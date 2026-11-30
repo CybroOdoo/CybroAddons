@@ -29,8 +29,7 @@ from odoo.tools import html_escape
 class XLSXReportController(http.Controller):
     """This is used to call the xlsx report function"""
 
-    @http.route('/xlsx_reports', type='http', auth='user',
-                methods=['POST'], csrf=False)
+    @http.route(['/advanced_excel_reports/xlsx_reports', '/xlsx_reports'], type='http', auth='user', csrf=False)
     def get_report_xlsx(self, model, options, output_format, report_name, **kw):
         """this is used to call the function"""
         uid = request.session.uid
@@ -43,8 +42,7 @@ class XLSXReportController(http.Controller):
                     None,
                     headers=[
                         ('Content-Type', 'application/vnd.ms-excel'),
-                        ('Content-Disposition',
-                         content_disposition(report_name + '.xlsx'))
+                        ('Content-Disposition', content_disposition(f"{report_name}.xlsx")),
                     ]
                 )
                 report_obj.get_xlsx_report(options, response)
@@ -52,9 +50,5 @@ class XLSXReportController(http.Controller):
             return response
         except Exception as e:
             se = http.serialize_exception(e)
-            error = {
-                'code': 200,
-                'message': 'Odoo Server Error',
-                'data': se
-            }
+            error = {'code': 200, 'message': 'Odoo Server Error', 'data': se}
             return request.make_response(html_escape(json.dumps(error)))

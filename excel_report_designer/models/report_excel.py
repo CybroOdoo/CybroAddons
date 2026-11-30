@@ -85,17 +85,14 @@ class ReportExcel(models.Model):
     def _compute_fields_ids_domain(self):
         """Domain for fields_ids"""
         for rec in self:
-            rec.fields_ids_domain = json.dumps(
-                [('model_id', '=', rec.model_id.id)]
-            )
+            rec.fields_ids_domain = json.dumps([('model_id', '=', rec.model_id.id)])
 
     @api.depends('model_id')
     def _compute_date_field_domain(self):
         """Domain for date_field"""
         for rec in self:
             rec.date_field_domain = json.dumps(
-                [('model_id', '=', rec.model_id.id),
-                 ('ttype', 'in', ['date', 'datetime'])]
+                [('model_id', '=', rec.model_id.id), ('ttype', 'in', ['date', 'datetime'])]
             )
 
     @api.onchange('model_id')
@@ -122,12 +119,12 @@ class ReportExcel(models.Model):
             }
             return {
                 'type': 'ir.actions.report',
-                'data': {'model': 'report.excel',
-                         'options': json.dumps(data,
-                                               default=json_default),
-                         'output_format': 'xlsx',
-                         'report_name': rec.name,
-                         },
+                'data': {
+                    'model': 'report.excel',
+                    'options': json.dumps(data, default=json_default),
+                    'output_format': 'xlsx',
+                    'report_name': rec.name,
+                },
                 'report_type': 'xlsx',
             }
 

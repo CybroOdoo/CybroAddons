@@ -38,8 +38,7 @@ class ExcelReportWizards(models.TransientModel):
 
     def print_excel_report(self):
         """this is used to do the report action"""
-        excel_report_id = self.env['report.excel'].browse(
-            self._context.get('excel'))
+        excel_report_id = self.env['report.excel'].browse(self._context.get('excel'))
         for rec in excel_report_id:
             data = {
                 'report_name': rec.name,
@@ -55,12 +54,12 @@ class ExcelReportWizards(models.TransientModel):
             }
             return {
                 'type': 'ir.actions.report',
-                'data': {'model': 'excel.report.wizards',
-                         'options': json.dumps(data,
-                                               default=json_default),
-                         'output_format': 'xlsx',
-                         'report_name': rec.name,
-                         },
+                'data': {
+                    'model': 'excel.report.wizards',
+                    'options': json.dumps(data, default=json_default),
+                    'output_format': 'xlsx',
+                    'report_name': rec.name,
+                },
                 'report_type': 'xlsx',
             }
 
