@@ -27,9 +27,9 @@ from odoo.tools import html_escape
 
 class XLSXReportController(http.Controller):
     """ Controller for xlsx report """
-    @http.route('/xlsx_report', type='http', auth='user', methods=['POST'],
-                csrf=False)
-    def get_report_xlsx(self, model, options, output_format, report_name):
+    @http.route(['/statement_report/xlsx_report', '/xlsx_report'],
+                type='http', auth='user', methods=['POST'], csrf=False)
+    def get_report_xlsx(self, model, options, output_format, report_name, **kwargs):
         """ Get xlsx report data """
         report_obj = request.env[model].sudo()
         options = json.loads(options)
