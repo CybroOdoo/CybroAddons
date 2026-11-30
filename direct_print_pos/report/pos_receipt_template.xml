@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="pos_receipt_template" name="Direct Print POS Receipt">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+
+                <style>
+                    .receipt {
+                    width: 280px;
+                    margin: auto;
+                    font-size: 12px;
+                    font-family: monospace;
+                    }
+                    .center { text-align: center; }
+                    .row { display: flex; justify-content: space-between; }
+                    .mt { margin-top: 8px; }
+                    .mb { margin-bottom: 8px; }
+                    .line { border-top: 1px dashed #000; margin: 8px 0; }
+                    img.logo { max-height: 70px; }
+                </style>
+
+                <div class="page receipt">
+
+                    <!-- LOGO -->
+                    <t t-if="docs.company_id.logo">
+                        <div class="center mb">
+                            <img class="logo"
+                                 t-att-src="image_data_uri(docs.company_id.logo)"/>
+                        </div>
+                    </t>
+
+                    <!-- TICKET INFO -->
+                    <div class="center">
+                        Ticket
+                        <t t-esc="docs.pos_reference"/>
+                    </div>
+                    <div class="center">
+                        <t t-esc="docs.date_order"/>
+                    </div>
+                    <div class="center mb">
+                        Served by:
+                        <t t-esc="docs.user_id.name"/>
+                    </div>
+
+                    <!-- ORDER LINES -->
+                    <t t-foreach="docs.lines" t-as="line">
+                        <div class="row">
+                            <div>
+                                <strong>
+                                    <t t-esc="int(line.qty)"/>
+                                </strong>
+                                <t t-esc="line.product_id.display_name"/>
+                                <div style="font-size:10px;">
+                                    <t t-esc="line.price_unit"/>
+                                    / Units
+                                </div>
+                            </div>
+                            <div class="row">
+                                <t t-esc="docs.company_id.currency_id.symbol"/>
+                                <t t-esc="line.price_subtotal_incl"/>
+                            </div>
+                        </div>
+                        <div class="mt"/>
+                    </t>
+
+                    <div class="line"/>
+
+                    <!-- SUBTOTAL -->
+                    <div class="row">
+                        <div>Subtotal</div>
+                        <div>
+                            <t t-esc="docs.company_id.currency_id.symbol"/>
+                            <t t-esc="docs.currency_id.round(docs.amount_total - docs.amount_tax)"/>
+                        </div>
+                    </div>
+
+
+                    <!-- TAX -->
+                    <t t-if="docs.amount_tax">
+                        <div class="row">
+                            <div>Taxes</div>
+                            <div>
+                                <t t-esc="docs.company_id.currency_id.symbol"/>
+                                <t t-esc="docs.amount_tax"/>
+                            </div>
+                        </div>
+                    </t>
+
+                    <!-- TOTAL -->
+                    <div class="row mt">
+                        <div class="row">
+                            <div>
+                                <strong>Total</strong>
+                            </div>
+                            <div>
+                                <strong>
+                                    <t t-esc="docs.company_id.currency_id.symbol"/>
+                                    <t t-esc="docs.amount_total"/>
+                                </strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PAYMENTS -->
+                    <t t-foreach="docs.payment_ids" t-as="pay">
+                        <div class="row mt">
+                            <div>
+                                <t t-esc="pay.payment_method_id.name"/>
+                            </div>
+                            <div>
+                                <t t-esc="docs.company_id.currency_id.symbol"/>
+                                <t t-esc="pay.amount"/>
+                            </div>
+                        </div>
+                    </t>
+
+                    <div class="line"/>
+
+                    <!-- QR CODE -->
+                    <t t-if="docs.company_id.point_of_sale_ticket_portal_url_display_mode in ('qr_code', 'qr_code_and_url') and docs.access_token">
+                        <div style="margin-top:8px; white-space:nowrap;">
+
+                            <!-- QR -->
+                            <div style="
+                                display:inline-block;
+                                vertical-align:top;
+                                width:120px;
+                            ">
+                                <img t-att-src="'/report/barcode/QR/%s?type=QR&amp;width=120&amp;height=120' % (
+                                        '/pos/ticket/validate%3Faccess_token%3D' + docs.access_token
+                                    )"
+                                    style="display:block;"
+                                />
+                            </div>
+
+                            <!-- TEXT -->
+                            <div style="
+                                display:inline-block;
+                                vertical-align:top;
+                                font-size:10px;
+                                margin-left:8px;
+                                white-space:normal;
+                                width:130px;
+                            ">
+                                <div style="font-weight:bold;">Need an invoice?</div>
+                                <div style="
+                                    white-space:nowrap;
+                                    font-size:9px;
+                                ">
+                                    <t t-esc="docs.get_base_url()"/>/pos/ticket
+                                </div>
+                                <div style="margin-top:4px;">
+                                    Code:
+                                    <t t-esc="docs.ticket_code"/>
+                                </div>
+                            </div>
+
+                        </div>
+                    </t>
+                    <!-- STORE NAME -->
+                    <div class="center mt">
+                        <t t-esc="docs.company_id.name"/>
+                    </div>
+                    <!-- FOOTER -->
+                    <div class="center mt">
+                        Powered by Odoo
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
