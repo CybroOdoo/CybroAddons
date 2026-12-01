@@ -43,10 +43,11 @@ class AccountMove(models.Model):
                 for line in move.invoice_line_ids
                 if line.display_type == 'product')
 
-    @api.onchange('discount_type', 'discount_rate', 'invoice_line_ids')
-    def _onchange_discount_rate(self):
-        """Apply the global discount on all the invoice lines."""
+    def _apply_discount(self):
+        """Distribute the global discount across all product invoice lines."""
         for move in self:
+            if not move.is_invoice(include_receipts=True):
+                continue
             lines = move.invoice_line_ids.filtered(
                 lambda line: line.display_type == 'product')
             if move.discount_type == 'percent':
@@ -56,7 +57,29 @@ class AccountMove(models.Model):
                 discount = move.discount_rate / total * 100 if total else 0.0
             lines.discount = discount
 
+    @api.onchange('discount_type', 'discount_rate')
+    def _onchange_discount_rate(self):
+        """Apply the global discount on all the invoice lines."""
+        self.filtered(lambda m: m.state == 'draft')._apply_discount()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Distribute any non-zero global discount on created invoices."""
+        moves = super().create(vals_list)
+        moves.filtered(
+            lambda m: m.discount_rate
+            and not any(line.sale_line_ids for line in m.invoice_line_ids)
+        )._apply_discount()
+        return moves
+
+    def write(self, vals):
+        """Distribute the global discount when its type or rate changes."""
+        res = super().write(vals)
+        if 'discount_type' in vals or 'discount_rate' in vals:
+            self.filtered(lambda m: m.state == 'draft')._apply_discount()
+        return res
+
     def button_dummy(self):
         """Apply the global discount on the invoice lines."""
-        self._onchange_discount_rate()
+        self._apply_discount()
         return True

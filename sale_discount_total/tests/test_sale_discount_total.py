@@ -256,3 +256,131 @@ class TestSaleDiscountTotal(TestSaleCommon):
             'account.report_invoice', invoice.ids)[0])
         self.assertIn('Discount', order_html)
         self.assertIn('Discount', invoice_html)
+
+    # Individual line discounts & programmatic create/write
+
+    def test_sale_order_individual_line_discount(self):
+        """Individual line discounts on sale orders are preserved on edit and save."""
+        with Form(self.env['sale.order']) as order_form:
+            order_form.partner_id = self.partner_a
+            with order_form.order_line.new() as line_form:
+                line_form.product_id = self.product_a
+                line_form.product_uom_qty = 2
+                line_form.price_unit = 100.0
+                line_form.tax_ids.clear()
+                line_form.discount = 15.0
+            order = order_form.save()
+        self.assertAlmostEqual(order.order_line.discount, 15.0)
+        self.assertAlmostEqual(order.amount_discount, 30.0)
+
+        # Even when header discount_rate is set, editing a line discount keeps it
+        order.write({'discount_type': 'percent', 'discount_rate': 10.0})
+        self.assertAlmostEqual(order.order_line.discount, 10.0)
+        with Form(order) as order_form:
+            with order_form.order_line.edit(0) as line_form:
+                line_form.discount = 25.0
+        self.assertAlmostEqual(order.order_line.discount, 25.0)
+        self.assertAlmostEqual(order.amount_discount, 50.0)
+
+    def test_invoice_individual_line_discount(self):
+        """Individual line discounts on invoices are preserved on edit and save."""
+        with Form(self.env['account.move'].with_context(
+                default_move_type='out_invoice')) as inv_form:
+            inv_form.partner_id = self.partner_a
+            with inv_form.invoice_line_ids.new() as line_form:
+                line_form.product_id = self.product_a
+                line_form.quantity = 2
+                line_form.price_unit = 100.0
+                line_form.tax_ids.clear()
+                line_form.discount = 15.0
+            invoice = inv_form.save()
+        self.assertAlmostEqual(invoice.invoice_line_ids.discount, 15.0)
+        self.assertAlmostEqual(invoice.amount_discount, 30.0)
+
+    def test_sale_order_create_write_global_discount(self):
+        """Programmatic create() and write() distribute global discounts and trigger approval."""
+        self._enable_approval(10.0)
+        order = self.env['sale.order'].create({
+            'partner_id': self.partner_a.id,
+            'discount_type': 'percent',
+            'discount_rate': 20.0,
+            'order_line': [Command.create({
+                'product_id': self.product_a.id,
+                'product_uom_qty': 2,
+                'price_unit': 100.0,
+                'tax_ids': [Command.clear()],
+            })],
+        })
+        self.assertAlmostEqual(order.order_line.discount, 20.0)
+        self.assertAlmostEqual(order.amount_discount, 40.0)
+        self.assertTrue(order._needs_discount_approval())
+        order.action_confirm()
+        self.assertEqual(order.state, 'waiting')
+
+        amount_order = self.env['sale.order'].create({
+            'partner_id': self.partner_a.id,
+            'discount_type': 'amount',
+            'discount_rate': 50.0,
+            'order_line': [
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'product_uom_qty': 2,
+                    'price_unit': 100.0,
+                    'tax_ids': [Command.clear()],
+                }),
+                Command.create({
+                    'product_id': self.product_a.id,
+                    'product_uom_qty': 1,
+                    'price_unit': 50.0,
+                    'tax_ids': [Command.clear()],
+                }),
+            ],
+        })
+        self.assertAlmostEqual(amount_order.order_line[0].discount, 20.0)
+        self.assertAlmostEqual(amount_order.amount_discount, 50.0)
+
+        amount_order.write({'discount_type': 'percent', 'discount_rate': 15.0})
+        self.assertEqual(amount_order.order_line.mapped('discount'), [15.0, 15.0])
+        amount_order.write({'discount_rate': 0.0})
+        self.assertEqual(amount_order.order_line.mapped('discount'), [0.0, 0.0])
+
+    def test_invoice_create_write_global_discount(self):
+        """Programmatic create() and write() on invoices distribute global discounts."""
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_a.id,
+            'discount_type': 'percent',
+            'discount_rate': 20.0,
+            'invoice_line_ids': [Command.create({
+                'product_id': self.product_a.id,
+                'quantity': 2,
+                'price_unit': 100.0,
+                'tax_ids': [Command.clear()],
+            })],
+        })
+        self.assertAlmostEqual(invoice.invoice_line_ids.discount, 20.0)
+        self.assertAlmostEqual(invoice.amount_discount, 40.0)
+        self.assertAlmostEqual(invoice.amount_total, 160.0)
+
+        invoice.write({'discount_type': 'amount', 'discount_rate': 50.0})
+        self.assertAlmostEqual(invoice.invoice_line_ids.discount, 25.0)
+        self.assertAlmostEqual(invoice.amount_discount, 50.0)
+        self.assertAlmostEqual(invoice.amount_total, 150.0)
+
+    def test_views_structure(self):
+        """Verify discount placement in order/invoice forms and unique settings id."""
+        sale_arch = self.env['sale.order'].get_view(view_type='form')['arch']
+        self.assertLess(
+            sale_arch.index('name="amount_discount"'),
+            sale_arch.index('name="tax_totals"'),
+        )
+        self.assertNotIn('name="amount_total"', sale_arch)
+        move_arch = self.env['account.move'].get_view(view_type='form')['arch']
+        self.assertLess(
+            move_arch.index('name="amount_discount"'),
+            move_arch.index('name="tax_totals"'),
+        )
+        settings_arch = self.env['res.config.settings'].get_view(
+            view_type='form')['arch']
+        self.assertEqual(settings_arch.count('id="discount_sale_order_lines"'), 1)
+        self.assertIn('id="sale_discount_approval"', settings_arch)

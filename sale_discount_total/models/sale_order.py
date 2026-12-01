@@ -58,15 +58,17 @@ class SaleOrder(models.Model):
             order.margin_test = order.margin if has_margin else 0.0
 
     def _needs_discount_approval(self):
-        """Return True when the average line discount of the order exceeds
-        the discount limit of its company."""
+        """Return True when the effective discount percentage of the order
+        exceeds the discount limit of its company."""
         self.ensure_one()
         company = self.company_id
         lines = self.order_line.filtered(lambda line: not line.display_type)
         if (company.so_double_validation != 'two_step'
                 or not company.so_double_validation_limit or not lines):
             return False
-        discount = sum(lines.mapped('discount')) / len(lines)
+        total_gross = sum(
+            line.product_uom_qty * line.price_unit for line in lines)
+        discount = (self.amount_discount / total_gross * 100) if total_gross else 0.0
         return discount > company.so_double_validation_limit
 
     def action_confirm(self):
@@ -99,9 +101,8 @@ class SaleOrder(models.Model):
                 "them before going further.")
         return False
 
-    @api.onchange('discount_type', 'discount_rate', 'order_line')
-    def _onchange_discount_rate(self):
-        """Apply the global discount on all the order lines."""
+    def _apply_discount(self):
+        """Distribute the global discount across all non-display order lines."""
         for order in self:
             lines = order.order_line.filtered(
                 lambda line: not line.display_type)
@@ -112,6 +113,25 @@ class SaleOrder(models.Model):
                             for line in lines)
                 discount = order.discount_rate / total * 100 if total else 0.0
             lines.discount = discount
+
+    @api.onchange('discount_type', 'discount_rate')
+    def _onchange_discount_rate(self):
+        """Apply the global discount on all the order lines."""
+        self.filtered(lambda o: o.state in ('draft', 'sent'))._apply_discount()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Distribute any non-zero global discount on created orders."""
+        orders = super().create(vals_list)
+        orders.filtered('discount_rate')._apply_discount()
+        return orders
+
+    def write(self, vals):
+        """Distribute the global discount when its type or rate changes."""
+        res = super().write(vals)
+        if 'discount_type' in vals or 'discount_rate' in vals:
+            self.filtered(lambda o: o.state in ('draft', 'sent'))._apply_discount()
+        return res
 
     def _prepare_invoice(self):
         """Pass the discount type and rate on to the invoice."""
@@ -124,5 +144,5 @@ class SaleOrder(models.Model):
 
     def button_dummy(self):
         """Apply the global discount from the '(update)' button."""
-        self._onchange_discount_rate()
+        self._apply_discount()
         return True
