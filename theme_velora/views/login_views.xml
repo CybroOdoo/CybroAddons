@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XML file to inherit and modify login view -->
+<odoo>
+
+    <template id="velora_login" inherit_id="website.login_layout"
+              name="Velora Login">
+
+        <!-- Page Banner -->
+        <xpath expr="//div[hasclass('oe_website_login_container')]"
+               position="before">
+
+            <section class="page-banner o_snippet oe_structure">
+                <div class="page-banner-bg"/>
+
+                <div class="page-banner-content container">
+
+                    <t t-if="not request.env.user._is_public()">
+
+                        <h1 class="page-banner-title hero-title">
+                            My
+                            <em>Account</em>
+                        </h1>
+
+                        <nav class="breadcrumb" aria-label="Breadcrumb">
+                            <a href="/">Home</a>
+                            <span aria-hidden="true">/</span>
+                            <span aria-current="page">Account</span>
+                        </nav>
+
+                    </t>
+
+                    <t t-elif="request.httprequest.path == '/web/login'">
+
+                        <h1 class="page-banner-title hero-title">
+                            Welcome
+                            <em>Back</em>
+                        </h1>
+
+                    </t>
+
+                    <t t-elif="request.httprequest.path == '/web/reset_password'">
+
+                        <h1 class="page-banner-title hero-title">
+                            Reset
+                            <em>Password</em>
+                        </h1>
+
+                        <nav class="breadcrumb" aria-label="Breadcrumb">
+                            <a href="/">Home</a>
+                            <span aria-hidden="true">/</span>
+                            <span aria-current="page">Reset Password</span>
+                        </nav>
+
+                    </t>
+
+                    <t t-elif="request.httprequest.path == '/web/signup'">
+
+                        <h1 class="page-banner-title hero-title">
+                            Create
+                            <em>Account</em>
+                        </h1>
+
+                        <nav class="breadcrumb" aria-label="Breadcrumb">
+                            <a href="/">Home</a>
+                            <span aria-hidden="true">/</span>
+                            <span aria-current="page">Sign Up</span>
+                        </nav>
+
+                    </t>
+
+                    <t t-else="">
+
+                        <t t-set="banner_info"
+                           t-value="banner or {'eyebrow': 'Maison Velora', 'title_before': 'Welcome', 'title_em': 'Back', 'page_name': 'Account'}"/>
+
+                        <p class="hero-eyebrow"
+                           t-if="banner_info.get('eyebrow')">
+                            <span class="hero-eyebrow-line"/>
+                            <t t-esc="banner_info.get('eyebrow')"/>
+                            <span class="hero-eyebrow-line"/>
+                        </p>
+
+                        <h1 class="page-banner-title hero-title">
+                            <t t-esc="banner_info.get('title_before', '')"/>
+                            <em>
+                                <t t-esc="banner_info.get('title_em', '')"/>
+                            </em>
+                        </h1>
+
+                        <nav class="breadcrumb" aria-label="Breadcrumb"
+                             t-if="banner_info.get('page_name')">
+                            <a href="/">Home</a>
+                            <span aria-hidden="true">/</span>
+                            <span aria-current="page">
+                                <t t-esc="banner_info.get('page_name')"/>
+                            </span>
+                        </nav>
+
+                    </t>
+
+                </div>
+            </section>
+        </xpath>
+
+        <!-- Replace Odoo Login Container -->
+        <xpath expr="//div[hasclass('oe_website_login_container')]"
+               position="replace">
+
+            <section class="velora-login-section">
+                <div class="login-container">
+
+                    <div class="contact-form reveal">
+
+                        <t t-if="not request.env.user._is_public()">
+                            <div class="section-head text-center">
+                                <h2 class="section-title">Already Logged In</h2>
+
+                                <p style="margin-top: 1rem;">
+                                    You are currently logged in as
+                                    <strong>
+                                        <t t-esc="request.env.user.name"/>
+                                    </strong>
+                                    .
+                                </p>
+                            </div>
+
+                            <div style="display: flex; gap: 1rem; justify-content: center; margin-top: 2rem;">
+                                <a href="/my" class="btn btn-primary">
+                                    <span>My Account</span>
+                                </a>
+
+                                <a href="/web/session/logout?redirect=/"
+                                   class="btn btn-secondary"
+                                   style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);">
+                                    <span>Logout</span>
+                                </a>
+                            </div>
+                        </t>
+
+                        <t t-elif="request.httprequest.path == '/web/login'">
+
+                            <div class="section-head">
+                                <h2 class="section-title">Sign In</h2>
+
+                                <p>
+                                    Enter your email and password to access your
+                                    account.
+                                </p>
+                            </div>
+
+                            <form class="form-wrapper"
+                                  action="/web/login"
+                                  method="post">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       t-att-value="request.csrf_token()"/>
+
+                                <input type="hidden"
+                                       name="redirect"
+                                       t-att-value="redirect"/>
+
+                                <div class="form-field">
+
+                                    <label for="login">Email Address</label>
+
+                                    <input type="text"
+                                           id="login"
+                                           name="login"
+                                           t-att-value="login"
+                                           placeholder="hello@example.com"
+                                           required="required"/>
+
+                                </div>
+
+                                <div class="form-field">
+
+                                    <label for="password">Password</label>
+
+                                    <input type="password"
+                                           id="password"
+                                           name="password"
+                                           placeholder="••••••••"
+                                           required="required"/>
+
+                                </div>
+
+                                <button type="submit"
+                                        class="btn btn-primary btn-full">
+
+                                    <span>Sign In</span>
+
+                                </button>
+
+                                <div class="login-links">
+
+                                    <a t-if="reset_password_enabled"
+                                       href="/web/reset_password"
+                                       class="forgot-link">
+                                        Forgot Password?
+                                    </a>
+
+                                    <p t-if="signup_enabled">
+                                        Don't have an account?
+                                        <a href="/web/signup"
+                                           class="signup-link">
+                                            Create one
+                                        </a>
+                                    </p>
+
+                                    <!-- Keep Odoo's database-manager access when list_db is enabled. -->
+                                    <p t-if="not disable_database_manager">
+                                        <a href="/web/database/manager"
+                                           class="signup-link">
+                                            Manage Databases
+                                        </a>
+                                    </p>
+
+                                </div>
+                            </form>
+
+                        </t>
+
+                        <t t-else="">
+
+                            <t t-out="0"/>
+
+                        </t>
+
+                    </div>
+
+                </div>
+            </section>
+        </xpath>
+
+    </template>
+
+</odoo>

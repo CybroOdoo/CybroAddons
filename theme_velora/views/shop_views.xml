@@ -1,0 +1,481 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XML file to inherit and modify shop views -->
+<odoo>
+
+
+    <template id="velora_products_item"
+              inherit_id="website_sale.products_item"
+              name="Velora Product Card"
+              priority="99">
+
+        <xpath expr="//form" position="replace">
+
+            <form action="/shop/cart/update"
+                  method="post"
+                  class="product-card reveal oe_product_cart h-100 d-flex flex-column"
+                  t-att-data-publish="product.website_published and 'on' or 'off'"
+                  itemscope="itemscope"
+                  itemtype="http://schema.org/Product">
+
+                <!-- ================================================= -->
+                <!-- PRODUCT VARIABLES -->
+                <!-- ================================================= -->
+
+                <t t-set="product_href"
+                   t-value="keep(product.website_url, page=(pager['page']['num'] if pager['page']['num'] > 1 else None))"/>
+
+                <t t-set="image_type"
+                   t-value="product._get_suitable_image_size(ppr, td_product['x'], td_product['y'])"/>
+
+                <t t-set="template_price_vals"
+                   t-value="get_product_prices(product)"/>
+
+                <!-- Use _get_first_possible_variant_id() as fallback so the
+                     add-to-cart button is always available even when the product
+                     has no single pre-selected variant (e.g. multi-attribute). -->
+                <t t-set="product_variant_id"
+                   t-value="product._get_first_possible_variant_id()"/>
+
+                <input type="hidden"
+                       name="csrf_token"
+                       t-att-value="request.csrf_token()"/>
+
+                <input type="hidden"
+                       name="product_id"
+                       t-att-value="product_variant_id"/>
+
+                <input type="hidden"
+                       name="add_qty"
+                       value="1"/>
+
+                <!-- ================================================= -->
+                <!-- PRODUCT IMAGE -->
+                <!-- ================================================= -->
+
+                <div class="product-media">
+
+                    <!-- Ribbon -->
+                    <!-- The editor (website_sale.editor.js) always looks for
+                         .o_ribbon inside the product cell. We must render one
+                         even when there is no ribbon so this.$ribbon[0] is
+                         never undefined in _renderCustomXML. -->
+
+                    <t t-if="td_product['ribbon']">
+
+                        <t t-set="bg_color"
+                           t-value="td_product['ribbon']['bg_color'] or ''"/>
+
+                        <t t-set="text_color"
+                           t-value="td_product['ribbon']['text_color']"/>
+
+                        <t t-set="bg_class"
+                           t-value="td_product['ribbon']['html_class']"/>
+
+                        <span t-attf-class="o_ribbon o_not_editable discount-badge #{bg_class}"
+                              t-attf-style="#{text_color and ('color:%s;' % text_color)}#{bg_color and ('background-color:%s;' % bg_color)}"
+                              t-out="td_product['ribbon']['html']"/>
+
+                    </t>
+
+                    <t t-else="">
+                        <!-- empty sentinel: keeps the editor's $ribbon[0] safe -->
+                        <span class="o_ribbon o_not_editable" style="display:none;"/>
+                    </t>
+
+                    <!-- Wishlist -->
+
+                    <button class="wishlist-btn"
+                            type="button"
+                            t-att-data-id="product.product_variant_id.id"
+                            t-att-aria-label="'Add %s to wishlist' % product.name"
+                            aria-pressed="false">
+                        <i class="fa fa-heart"/>
+                    </button>
+                    <!-- Image -->
+
+                    <a t-att-href="product_href">
+
+                        <t t-set="image_holder"
+                           t-value="product._get_image_holder()"/>
+
+                        <span t-field="image_holder.image_1920"
+                              t-options="{
+                              'widget':'image',
+                              'preview_image':image_type,
+                              'itemprop':'image',
+                              'class':'img-fluid'
+                          }"/>
+
+                    </a>
+
+                </div>
+
+                <!-- ================================================= -->
+                <!-- PRODUCT INFO -->
+                <!-- ================================================= -->
+
+                <div class="product-info">
+
+                    <!-- Brand -->
+
+                    <span class="product-brand">
+
+                        Velora Maison
+
+                    </span>
+
+                    <!-- Product Name -->
+
+                    <h3 class="product-name">
+
+                        <a t-att-href="product_href"
+                           class="text-decoration-none"
+                           itemprop="name"
+                           t-field="product.name"/>
+
+                    </h3>
+
+                    <!-- Short Description -->
+
+                    <p class="product-desc"
+                       t-if="product.description_sale">
+
+                        <t t-esc="product.description_sale[:60]"/>
+
+                    </p>
+
+                    <p class="product-desc"
+                       t-else="">
+
+                        Luxury Fragrance Collection
+
+                    </p>
+
+                    <!-- Rating -->
+
+                    <div class="product-rating">
+
+                        <span style="color:var(--color-gold)">
+
+                            ★★★★★
+
+                        </span>
+
+                        <span>
+
+                            5.0
+
+                        </span>
+
+                    </div>
+                    <!-- ============================================ -->
+                    <!-- PRICE + ADD TO CART -->
+                    <!-- ============================================ -->
+
+                    <div class="product-price-row">
+
+                        <div class="price-group">
+
+                            <!-- Original Price -->
+
+                            <t t-if="'base_price' in template_price_vals
+                                 and (template_price_vals['base_price'] > template_price_vals['price_reduce'])
+                                 and (template_price_vals['price_reduce']
+                                 or not website.prevent_zero_price_sale)">
+
+                                <span class="price-old">
+
+                                    <t t-esc="template_price_vals['base_price']"
+                                       t-options="{
+                                       'widget':'monetary',
+                                       'display_currency':website.currency_id
+                                   }"/>
+
+                                </span>
+
+                            </t>
+
+                            <!-- Selling Price -->
+
+                            <span class="price-current"
+                                  t-if="template_price_vals['price_reduce']
+                              or not website.prevent_zero_price_sale"
+                                  itemprop="price">
+
+                                <t t-esc="template_price_vals['price_reduce']"
+                                   t-options="{
+                                   'widget':'monetary',
+                                   'display_currency':website.currency_id
+                               }"/>
+
+                            </span>
+
+                            <span class="price-current"
+                                  t-elif="any(ptav.price_extra
+                              for ptav in product.attribute_line_ids.product_template_value_ids)">
+                                &#160;
+                            </span>
+                            <span class="price-current"
+                                  t-else=""
+                                  t-field="website.prevent_zero_price_sale_text"/>
+
+                        </div>
+
+                        <!-- ===================================== -->
+                        <!-- ADD TO CART -->
+                        <!-- ===================================== -->
+
+                        <div class="o_wsale_product_btn product-add-cart-wrapper">
+                            <button type="button"
+                                    class="btn add-cart-btn-text velora-add-cart"
+                                    t-att-data-product-id="product_variant_id"
+                                    title="Add to Cart"
+                                    aria-label="Add to Cart">
+                                <i class="fa fa-shopping-cart me-1"/>
+                                <span class="btn-text">Add to Cart</span>
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <!-- ===================================== -->
+                    <!-- SCHEMA PRICE -->
+                    <!-- ===================================== -->
+
+                    <span itemprop="price"
+                          style="display:none;"
+                          t-esc="template_price_vals['price_reduce']"/>
+
+                    <span itemprop="priceCurrency"
+                          style="display:none;"
+                          t-esc="website.currency_id.name"/>
+
+                    <!-- ===================================== -->
+                    <!-- UNPUBLISHED BADGE -->
+                    <!-- ===================================== -->
+
+                    <t t-if="not product.website_published">
+
+                        <div class="mt-3">
+
+                            <span class="badge bg-danger">
+
+                                Unpublished
+
+                            </span>
+
+                        </div>
+
+                    </t>
+
+                </div>
+
+            </form>
+
+        </xpath>
+
+    </template>
+
+    <!-- The standard wishlist module injects a second heart beside the
+         add-to-cart button. Velora uses its own heart in `.product-media`. -->
+    <template id="velora_hide_default_shop_wishlist"
+              inherit_id="website_sale_wishlist.add_to_wishlist"
+              name="Velora Shop Wishlist Button"
+              priority="30">
+        <xpath expr="//button[hasclass('o_add_wishlist')]"
+               position="replace"/>
+    </template>
+
+    <!-- ==========================================================
+                            Velora Shop
+    =========================================================== -->
+
+    <template id="velora_shop"
+              inherit_id="website_sale.products"
+              name="Velora Shop"
+              priority="15">
+
+        <!-- ======================================================
+                            PAGE BANNER
+        ======================================================= -->
+
+        <xpath expr="//div[@id='wrap']"
+               position="before">
+
+            <section class="page-banner">
+
+                <div class="page-banner-bg"/>
+
+                <div class="page-banner-content container">
+
+                    <p class="hero-eyebrow reveal">
+
+                        <span class="hero-eyebrow-line"/>
+
+                        Luxury Fragrances
+
+                        <span class="hero-eyebrow-line"/>
+
+                    </p>
+
+                    <h1 class="page-banner-title hero-title reveal">
+
+                        Shop
+                        <em>Fragrances</em>
+
+                    </h1>
+
+                    <nav class="breadcrumb reveal">
+
+                        <a href="/">Home</a>
+
+                        <span>/</span>
+
+                        <span>Shop</span>
+
+                    </nav>
+
+                </div>
+
+            </section>
+
+        </xpath>
+
+
+        <xpath expr="//div[hasclass('o_wsale_products_main_row')]"
+               position="replace">
+
+            <div class="row o_wsale_products_main_row align-items-start flex-nowrap">
+
+            <!-- ================= SIDEBAR (Categories + Attribute filters) ================= -->
+            <aside t-if="hasLeftColumn"
+                   id="products_grid_before"
+                   class="d-none d-lg-block position-sticky col-lg-3 velora-shop-sidebar px-3 clearfix">
+
+                <div class="o_wsale_products_grid_before_rail vh-100 ms-n2 mt-n2 pt-2 pe-lg-2 pb-lg-5 ps-2 overflow-y-scroll">
+
+                    <div t-if="opt_wsale_categories" class="products_categories mb-4">
+                        <t t-call="website_sale.products_categories_list"/>
+                    </div>
+
+                    <!-- Filled in by website_sale.products_attributes (Legs, Size, Gender, Fabric, ...) -->
+                    <div class="products_attributes_filters"/>
+
+                    <t t-if="opt_wsale_filter_price and opt_wsale_attributes"
+                       t-call="website_sale.filter_products_price"/>
+
+                </div>
+            </aside>
+
+            <div id="products_grid"
+                 t-attf-class="velora-shop-products {{'o_wsale_layout_list' if layout_mode == 'list' else ''}} {{'col-lg-9' if hasLeftColumn else 'col-12'}}">
+
+                <t t-call="website_sale.products_breadcrumb">
+                    <t t-set="_classes" t-valuef="d-none d-lg-flex w-100 p-0 small mb-3"/>
+                </t>
+
+                <!-- ================= TOOLBAR: search / pricelist / sort / layout toggle ================= -->
+                <div class="products_header velora-shop-toolbar d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+
+                    <t t-if="is_view_active('website_sale.search')" t-call="website_sale.search">
+                        <t t-set="search" t-value="original_search or search"/>
+                        <t t-set="_form_classes" t-valuef="d-lg-flex {{'d-flex' if not category else 'd-none'}} velora-search-form"/>
+                    </t>
+
+                    <t t-call="website_sale.pricelist_list" t-cache="pricelist">
+                        <t t-set="_classes" t-valuef="d-none d-lg-inline velora-pill-dropdown"/>
+                    </t>
+
+                    <t t-if="is_view_active('website_sale.sort')" t-call="website_sale.sort">
+                        <t t-set="_classes" t-valuef="d-none me-auto d-lg-inline-block velora-pill-dropdown"/>
+                    </t>
+
+                    <div t-if="category" class="d-flex align-items-center d-lg-none me-auto o_not_editable">
+                        <t t-if="not category.parent_id" t-set="backUrl" t-valuef="/shop"/>
+                        <t t-else="" t-set="backUrl" t-value="keep('/shop/category/' + slug(category.parent_id), category=0)"/>
+                        <a t-attf-class="btn btn-{{navClass}} me-2 rounded-circle" t-att-href="category.parent_id and keep('/shop/category/' + slug(category.parent_id), category=0) or '/shop'">
+                            <i class="fa fa-angle-left"/>
+                        </a>
+                        <h4 t-out="category.name" class="mb-0 me-auto"/>
+                    </div>
+
+                    <t t-if="is_view_active('website_sale.add_grid_or_list_option')" t-call="website_sale.add_grid_or_list_option">
+                        <t t-set="_classes" t-valuef="d-flex velora-layout-toggle"/>
+                    </t>
+
+                    <button t-if="is_view_active('website_sale.sort') or opt_wsale_categories or opt_wsale_attributes or opt_wsale_attributes_top"
+                            t-attf-class="btn velora-filter-toggle position-relative {{not opt_wsale_attributes_top and 'd-lg-none'}}"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#o_wsale_offcanvas">
+                        <i class="fa fa-sliders"/>
+                        <span t-if="isFilteringByPrice or attrib_set or tags" t-attf-class="position-absolute top-0 start-100 translate-middle border border-light rounded-circle bg-danger p-1"><span class="visually-hidden">filters active</span></span>
+                    </button>
+
+                </div>
+
+                <t t-if="opt_wsale_categories_top" t-call="website_sale.filmstrip_categories"/>
+
+                <div t-if="original_search and products" class="alert alert-warning mt8">
+                    No results found for '<span t-esc="original_search"/>'. Showing results for '<span t-esc="search"/>'.
+                </div>
+
+                <t t-if="category">
+                    <t t-set='editor_msg'>Drag building blocks here to customize the header for "<t t-esc='category.name'/>" category.</t>
+                    <div class="mb-4" id="category_header" t-att-data-editor-message="editor_msg" t-field="category.website_description"/>
+                </t>
+
+                <!-- ================= PRODUCTS =================
+                     Kept as a real <table> (native colspan/rowspan) so the
+                     website editor's tile-resize option, and any other
+                     website_sale customization that targets //table, keeps
+                     working. Velora's CSS (border-spacing + fixed layout)
+                     gives it the grid look without breaking that. -->
+                <div t-if="products" class="o_wsale_products_grid_table_wrapper velora-product-grid-wrapper pt-3 pt-lg-0">
+                    <table class="table table-borderless h-100 m-0" t-att-data-ppg="ppg" t-att-data-ppr="ppr" t-att-data-default-sort="website.shop_default_sort" t-att-data-name="grid_block_name">
+                        <colgroup t-ignore="true">
+                            <col t-foreach="ppr" t-as="p"/>
+                        </colgroup>
+                        <tbody>
+                            <tr t-foreach="bins" t-as="tr_product">
+                                <t t-foreach="tr_product" t-as="td_product">
+                                    <t t-if="td_product">
+                                        <td t-att-colspan="td_product['x'] != 1 and td_product['x']"
+                                            t-att-rowspan="td_product['y'] != 1 and td_product['y']"
+                                            class="oe_product"
+                                            t-att-data-ribbon-id="td_product['ribbon'].id"
+                                            t-att-data-name="product_block_name">
+                                            <div t-attf-class="o_wsale_product_grid_wrapper_#{td_product['x']}_#{td_product['y']} h-100">
+                                                <t t-call="website_sale.products_item">
+                                                    <t t-set="product" t-value="td_product['product']"/>
+                                                    <t t-set="product_image_big" t-value="td_product['x'] + td_product['y'] &gt; 2"/>
+                                                </t>
+                                            </div>
+                                        </td>
+                                    </t>
+                                </t>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div t-else="" class="text-center py-5">
+                    <h3>No Products Found</h3>
+                </div>
+
+                <!-- ================= PAGER ================= -->
+                <div class="products_pager d-flex justify-content-center py-5">
+                    <t t-call="website.pager"/>
+                </div>
+
+            </div>
+
+            </div>
+
+            <t t-call="website_sale.o_wsale_offcanvas"/>
+
+        </xpath>
+
+    </template>
+
+
+</odoo>

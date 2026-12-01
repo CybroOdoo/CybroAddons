@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XML file containing template for Page Banner section -->
+<odoo>
+
+    <!-- Register Snippet -->
+    <template id="index_page_banner"
+              inherit_id="website.snippets"
+              name="Velora Page Banner">
+
+        <xpath expr="//div[@id='snippet_structure']/div[hasclass('o_panel_body')]"
+               position="inside">
+
+            <t t-snippet="theme_velora.page_banner"
+               string="Velora Page Banner"
+            />
+
+        </xpath>
+
+    </template>
+
+    <!-- Page Banner Snippet -->
+    <template id="page_banner" name="Velora Page Banner">
+
+        <t t-set="curr_path"
+           t-value="(request.httprequest.path or '').split('?', 1)[0].rstrip('/')"/>
+        <!-- Snippets are rendered from a /website/... editor endpoint when dropped. -->
+        <t t-set="referrer" t-value="request.httprequest.referrer or ''"/>
+        <t t-set="referrer_path"
+           t-value="(('/' + referrer.split('://', 1)[-1].split('/', 1)[1]) if ('://' in referrer and '/' in referrer.split('://', 1)[-1]) else referrer).split('?', 1)[0].rstrip('/')"/>
+        <t t-set="active_path"
+           t-value="referrer_path if (curr_path.startswith('/website/') and referrer_path) else curr_path"/>
+        <!--
+            Keep the distinctive banner content defined in the Velora source files.
+            active_path uses the edited page URL during drag-and-drop, rather than
+            the editor rendering endpoint.
+        -->
+        <t t-set="banner_pages" t-value="{
+            '/contactus': {
+                'eyebrow': &quot;We'd Love To Hear From You&quot;,
+                'title_before': 'Get In',
+                'title_em': 'Touch',
+                'page_name': 'Contact'
+            },
+            '/ourstory': {
+                'eyebrow': 'Maison de Parfum',
+                'title_before': 'Our',
+                'title_em': 'Story',
+                'page_name': 'About'
+            },
+            '/collections': {
+                'eyebrow': 'Crafted for Every Occasion',
+                'title_before': 'Our latest',
+                'title_em': 'Collections',
+                'page_name': 'collections'
+            },
+            '/bestsellers': {
+                'eyebrow': 'Chosen by Connoisseurs',
+                'title_before': 'Our Bestselling',
+                'title_em': 'Fragrances',
+                'page_name': 'Best Sellers'
+            },
+            '/shop': {
+                'eyebrow': 'Luxury Fragrances',
+                'title_before': 'Shop',
+                'title_em': 'Fragrances',
+                'page_name': 'Shop'
+            }
+        }"/>
+        <t t-set="banner" t-value="banner_pages.get(active_path)"/>
+
+        <!-- Preserve the matching behaviour for sub-routes such as /shop/category/... -->
+        <t t-if="not banner">
+            <t t-if="'bestsellers' in active_path">
+                <t t-set="banner" t-value="banner_pages['/bestsellers']"/>
+            </t>
+            <t t-elif="'collections' in active_path">
+                <t t-set="banner" t-value="banner_pages['/collections']"/>
+            </t>
+            <t t-elif="'ourstory' in active_path">
+                <t t-set="banner" t-value="banner_pages['/ourstory']"/>
+            </t>
+            <t t-elif="'contactus' in active_path">
+                <t t-set="banner" t-value="banner_pages['/contactus']"/>
+            </t>
+            <t t-elif="'shop' in active_path">
+                <t t-set="banner" t-value="banner_pages['/shop']"/>
+            </t>
+        </t>
+
+        <t t-if="not banner">
+            <t t-set="current_page"
+               t-value="request.env['website.page'].sudo().search([('url', '=', active_path)], limit=1)"/>
+            <t t-set="page_title"
+               t-value="main_object.name if (main_object and hasattr(main_object, 'name') and main_object.name) else (current_page.name if current_page and current_page.name else (additional_title if additional_title else 'Velora'))"/>
+            <t t-set="banner"
+               t-value="{'eyebrow': 'Maison Velora', 'title_before': 'Discover', 'title_em': page_title, 'page_name': page_title}"/>
+        </t>
+
+        <section class="page-banner o_snippet oe_structure">
+            <div class="page-banner-bg"/>
+
+            <div class="page-banner-content container">
+                <p class="hero-eyebrow">
+                    <span class="hero-eyebrow-line"/>
+                    <t t-esc="banner['eyebrow']"/>
+                    <span class="hero-eyebrow-line"/>
+                </p>
+
+                <h1 class="page-banner-title hero-title">
+                    <t t-esc="banner['title_before']"/>
+                    <em>
+                        <t t-esc="banner['title_em']"/>
+                    </em>
+                </h1>
+
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <a href="/">Home</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">
+                        <t t-esc="banner['page_name']"/>
+                    </span>
+                </nav>
+            </div>
+        </section>
+
+    </template>
+</odoo>

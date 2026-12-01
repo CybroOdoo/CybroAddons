@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XML file to inherit and modify header view -->
+<odoo>
+
+    <template id="velora_header"
+              inherit_id="website.layout"
+              name="Velora Header">
+
+        <xpath expr="//header" position="replace">
+            <!-- Shared Velora page controls: present on every website.layout page. -->
+            <div class="scroll-progress" id="scrollProgress"
+                 aria-hidden="true"/>
+
+            <div class="modal fade"
+                 id="o_search_modal"
+                 aria-hidden="true"
+                 tabindex="-1">
+
+                <div class="modal-dialog modal-lg pt-5">
+
+                    <div class="modal-content mt-5">
+
+                        <t t-call="website.header_search_box_input">
+                            <t t-set="_classes"
+                               t-valuef="input-group-lg"/>
+                        </t>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <header id="siteHeader"
+        t-attf-class="site-header #{'velora-checkout-header' if request.httprequest.path not in ['/', '/shop'] and not any(request.httprequest.path.startswith(p) for p in ['/contactus', '/web/login', '/web/signup', '/ourstory', '/collections', '/bestsellers','/shop/category']) else ''}">
+
+                <nav class="navbar" aria-label="Primary navigation">
+
+                    <div class="nav-container">
+
+                        <!-- Logo -->
+                        <t t-call="website.placeholder_header_brand"/>
+                        <!-- Desktop Navigation -->
+                        <ul class="nav-links"
+                            id="navLinks">
+
+                            <t t-foreach="website.menu_id.child_id"
+                               t-as="submenu">
+
+
+                                <t t-call="website.submenu">
+
+                                    <t t-set="item_class"
+                                       t-value="'nav-item'"/>
+
+                                    <t t-set="link_class"
+                                       t-value="'nav-link'"/>
+
+                                </t>
+
+
+                            </t>
+
+                        </ul>
+
+                        <!-- Right Actions -->
+                        <div class="nav-actions">
+
+                            <!-- Search -->
+                            <button class="icon-btn"
+                                    id="searchToggle"
+                                    type="button"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#o_search_modal"
+                                    aria-label="Open search">
+
+                            <i class="fa fa-search"/>
+
+                            </button>
+                            <!-- Wishlist -->
+                            <a href="/shop/wishlist"
+                               class="icon-btn nav-actions-secondary velora-wishlist-link"
+                               aria-label="View wishlist">
+                                <i class="fa fa-heart"/>
+                                <span class="my_wish_quantity my_wishlist_quantity badge rounded-pill"
+                                      t-esc="len(request.env['product.wishlist'].current())"/>
+                            </a>
+
+                            <a href="#"
+                               class="icon-btn nav-actions-secondary velora-cart-toggle"
+                               aria-label="Shopping Cart">
+
+                                <i class="fa fa-shopping-bag"/>
+
+                                <span class="my_cart_quantity badge rounded-pill"
+                                      t-esc="request.website.sale_get_order().cart_quantity or 0"/>
+                            </a>
+
+                            <div class="dropdown">
+
+                                <button class="icon-btn dropdown-toggle"
+                                        type="button"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"
+                                        aria-label="My account">
+
+                                    <i class="fa fa-user"/>
+
+                                </button>
+
+                                <ul class="dropdown-menu dropdown-menu-end">
+
+                                    <t t-if="request.env.user._is_public()">
+
+                                        <li>
+                                            <a class="dropdown-item"
+                                               href="/web/login">
+                                                Sign In
+                                            </a>
+                                        </li>
+
+                                        <li t-if="signup_enabled">
+                                            <a class="dropdown-item"
+                                               href="/web/signup">
+                                                Create Account
+                                            </a>
+                                        </li>
+
+                                    </t>
+
+                                    <t t-else="">
+
+                                        <li>
+                                            <a class="dropdown-item" href="/my">
+                                                My Account
+                                            </a>
+                                        </li>
+
+                                        <li>
+                                            <a class="dropdown-item"
+                                               href="/web/session/logout?redirect=/">
+                                                Logout
+                                            </a>
+                                        </li>
+
+                                    </t>
+
+                                </ul>
+
+                            </div>
+
+                            <!-- Mobile Toggle -->
+
+                            <button class="hamburger navbar-toggler"
+                                    id="hamburger"
+                                    type="button"
+                                    aria-label="Open menu"
+                                    aria-expanded="false"
+                                    aria-controls="mobileMenu">
+
+                                <span></span>
+                                <span></span>
+                                <span></span>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </nav>
+
+                <!-- Search Overlay -->
+
+                <div class="search-overlay"
+                     id="searchOverlay">
+
+                    <div class="search-box">
+
+                        <i class="fa fa-search"></i>
+
+                        <input type="search"
+                               id="searchInput"
+                               placeholder="Search fragrances, brands, notes..."
+                               aria-label="Search"/>
+
+                        <button class="icon-btn"
+                                id="searchClose"
+                                aria-label="Close search">
+
+                            <i class="fa fa-times"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- Mobile navigation drawer -->
+            <div class="mobile-menu-backdrop"
+                 id="mobileMenuBackdrop"
+                 aria-hidden="true"/>
+
+            <aside class="mobile-menu"
+                   id="mobileMenu"
+                   aria-hidden="true"
+                   aria-label="Mobile navigation">
+
+                <div class="mobile-menu-header">
+
+                    <span class="mobile-menu-title">Menu</span>
+
+                    <button class="icon-btn"
+                            id="mobileMenuClose"
+                            aria-label="Close menu">
+
+                        <i class="fa fa-times"/>
+
+                    </button>
+
+                </div>
+
+                <ul>
+
+                    <t t-foreach="website.menu_id.child_id" t-as="submenu">
+
+
+                        <t t-call="website.submenu">
+                            <t t-set="item_class" t-value="'mobile-item'"/>
+                            <t t-set="link_class" t-value="'nav-link'"/>
+                        </t>
+
+
+                    </t>
+
+                </ul>
+
+                <div class="mobile-menu-actions">
+                    <a class="mobile-menu-action-btn velora-wishlist-link"
+                       href="/shop/wishlist">
+                        <i class="fa fa-heart"/>
+                        <span>Wishlist</span>
+                        <span class="my_wish_quantity my_wishlist_quantity badge rounded-pill"
+                              t-esc="len(request.env['product.wishlist'].current())"/>
+                    </a>
+
+                    <a class="mobile-menu-action-btn velora-cart-toggle"
+                       href="#"
+                       aria-label="Open shopping cart">
+                        <i class="fa fa-shopping-bag"/>
+                        <span>Cart</span>
+                        <span class="my_cart_quantity badge rounded-pill"
+                              t-esc="request.website.sale_get_order().cart_quantity or 0"/>
+                    </a>
+
+                </div>
+
+            </aside>
+
+            <!-- Available on desktop and mobile once the visitor has scrolled down. -->
+            <button class="back-to-top"
+                    id="backToTop"
+                    type="button"
+                    aria-label="Back to top">
+                <i class="fa fa-chevron-up"/>
+            </button>
+
+        </xpath>
+    </template>
+
+</odoo>
+

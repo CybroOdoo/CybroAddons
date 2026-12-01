@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- XML file containing template for Velora Cart Drawer -->
+<odoo>
+    <template id="velora_layout_cart"
+              inherit_id="website.layout">
+
+        <xpath expr="//div[@id='wrapwrap']"
+               position="inside">
+
+            <t t-call="theme_velora.velora_cart_drawer"/>
+
+        </xpath>
+
+    </template>
+
+    <template id="velora_cart_drawer">
+
+        <t t-set="order" t-value="request.website.sale_get_order()"/>
+
+        <aside class="drawer"
+               id="cartDrawer"
+               t-att-data-cart-quantity="order.cart_quantity or 0"
+               aria-label="Shopping cart"
+               aria-hidden="true">
+
+            <div class="drawer-header">
+                <h2>Your Bag</h2>
+
+                <button class="icon-btn"
+                        id="cartClose"
+                        aria-label="Close cart">
+
+                    <i class="fa fa-times"/>
+
+                </button>
+
+            </div>
+
+            <div class="drawer-body" id="cartItems">
+
+                <t t-if="order and order.website_order_line">
+
+                    <t t-foreach="order.website_order_line"
+                       t-as="line">
+
+                        <div class="cart-item">
+
+                            <div class="cart-item-image">
+
+                                <img t-if="line.product_id.image_128"
+                                     t-att-src="'/web/image/product.product/%s/image_128' % line.product_id.id"
+                                     t-att-alt="line.product_id.display_name"/>
+
+                            </div>
+
+                            <div class="cart-item-info">
+
+                                <h4 t-esc="line.product_id.display_name"/>
+
+                                <p>
+
+                                    Qty :
+                                    <span t-esc="int(line.product_uom_qty)"/>
+
+                                </p>
+
+                                <span class="cart-price"
+                                      t-field="line.price_subtotal"
+                                      t-options="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+                            </div>
+
+                            <a href="#"
+                               class="remove-cart-item"
+                               t-att-data-line-id="line.id"
+                               t-att-data-product-id="line.product_id.id">
+
+                                <i class="fa fa-trash"/>
+
+                            </a>
+
+                        </div>
+
+                    </t>
+
+                </t>
+
+                <t t-else="">
+
+                    <p class="empty-state">
+
+                        Your bag is empty.
+                        Discover a scent worth carrying.
+
+                    </p>
+
+                </t>
+
+            </div>
+
+            <div class="drawer-footer">
+
+                <div class="drawer-total">
+
+                    <span>Subtotal</span>
+
+                    <span>
+
+                        <t t-if="order">
+
+                            <t t-esc="order.currency_id.symbol"/>
+                            <t t-esc="order.amount_untaxed"/>
+
+                        </t>
+
+                        <t t-else="">
+                            $0.00
+                        </t>
+
+                    </span>
+
+                </div>
+
+                <a href="/shop/checkout"
+                   class="btn btn-primary btn-full">
+
+                    Proceed to Checkout
+
+                </a>
+
+            </div>
+
+        </aside>
+
+        <div class="drawer-backdrop"
+             id="drawerBackdrop"/>
+
+    </template>
+
+
+</odoo>

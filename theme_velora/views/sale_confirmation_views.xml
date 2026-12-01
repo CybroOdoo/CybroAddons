@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XML file to inherit and modify sale confirmation view -->
+<odoo>
+    <template id="velora_confirmation"
+              inherit_id="website_sale.confirmation"
+              name="Velora Order Confirmation">
+        <!--
+            Keep Odoo's confirmation route and transaction lookup intact.  Replacing the
+            checkout-layout call is considerably less fragile than removing individual
+            nodes from the upstream template (whose conditional expressions change over
+            Odoo releases).
+        -->
+        <xpath expr="//t[@t-call='website_sale.checkout_layout']"
+               position="replace">
+            <t t-call="website.layout">
+                <t t-set="no_footer" t-value="False"/>
+                <t t-set="show_footer" t-value="True"/>
+                <t t-set="additional_title">Shop - Confirmed</t>
+                <t t-set="hide_promotions" t-value="True"/>
+
+                <t t-set="tx_sudo"
+                   t-value="order.get_portal_last_transaction()"/>
+                <main id="wrap" class="velora-confirmation-page">
+                    <!-- Markup and sizing deliberately mirror Velora/success.html. -->
+                    <section class="page-banner"
+                             style="min-height: 100vh; padding-top: 0;">
+                        <div class="page-banner-bg"/>
+                        <div class="page-banner-content container"
+                             style="max-width: 600px; padding-top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
+                            <div style="font-size: 5rem; color: var(--color-gold); margin-bottom: 1.5rem;"
+                                 aria-hidden="true">
+                                <i class="fa fa-check-circle"/>
+                            </div>
+                            <h1 class="page-banner-title hero-title reveal"
+                                style="font-size: 3rem; margin-bottom: 1rem;">
+                                Order
+                                <em>Confirmed</em>
+                            </h1>
+                            <p style="font-size: 1.1rem; color: rgba(255,255,255,0.8); margin-bottom: 2.5rem; line-height: 1.8; text-align: center;">
+                                <t t-if="tx_sudo and tx_sudo.state == 'pending'">
+                                    Thank you for your purchase! Your payment is
+                                    being processed. We will send you an email
+                                    confirmation shortly.
+                                </t>
+                                <t t-else="">
+                                    Thank you for your purchase! Your bill has
+                                    been paid and your order is now being
+                                    processed. We will send you an email
+                                    confirmation shortly.
+                                </t>
+                            </p>
+                            <a href="/shop" class="btn btn-gold">
+                                <span>Continue Shopping</span>
+                            </a>
+                        </div>
+                    </section>
+                </main>
+
+                <!-- Keep the conversion event used by the standard confirmation page. -->
+                <input t-if="website.plausible_shared_key" type="hidden"
+                       class="js_plausible_push"
+                       data-event-name="Shop"
+                       t-attf-data-event-params='{"CTA": "Order Confirmed", "amount": "#{"%3s-%3s" % (max(0, round(website_sale_order.amount_total/100)*100 - 50), round(website_sale_order.amount_total/100)*100 + 50)}"}'/>
+            </t>
+        </xpath>
+    </template>
+</odoo>
