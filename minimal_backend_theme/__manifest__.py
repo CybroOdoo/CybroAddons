@@ -18,7 +18,7 @@
 {
     'name': 'Minimal Backend Theme',
     'version': '20.0.1.0.0',
-    'category': 'Theme/Backend',
+    'category': 'Productivity',
     'summary': 'Calm backend theme: search menus and records, pins, app board, sidebar, dark mode, mobile and RTL',
     'description': """
 A calm, focused backend theme for Odoo 20 (plum for actions, teal for links,
