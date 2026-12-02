@@ -52,11 +52,18 @@ class PortalLegalCase(CustomerPortal):
             "legal_case_management.portal_my_legal_case_requests",
             values)
 
-    @http.route(['/my/cases/<int:case_id>'], type='http', auth="public",
+    @http.route(['/my/cases/<int:case_id>'], type='http', auth="user",
                 website=True)
     def portal_my_details_detail(self, case_id):
         """ Returns the Portal details"""
         case_record = request.env['case.registration'].sudo().browse(case_id)
+        if not case_record.exists():
+            return request.not_found()
+
+        # Strictly allow ONLY the client who owns this case, else 404
+        if case_record.client_id.id != request.env.user.partner_id.id:
+            return request.not_found()
+
         evidences = request.env['legal.evidence'].sudo().search(
             [('client_id', '=', case_record.client_id.id),
              ('case_id', '=', case_record.id)])
