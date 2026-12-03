@@ -16,7 +16,7 @@
 #############################################################################
 {
     'name': "POS Product Magnify Image",
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Point of Sale',
     'summary': """Magnify product images in POS""",
     'description': "Allows you to enlarge the image of every product in the "

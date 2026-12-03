@@ -1,10 +1,11 @@
 import { Dialog } from "@web/core/dialog/dialog";
-import { Component, signal } from "@odoo/owl";
+import { Component, signal, useProps } from "@odoo/owl";
 
 export class MagnifyProductPopup extends Component {
     static template = "MagnifyProductPopup";
     static components = { Dialog };
 
+    props = useProps(["product", "close"]);
     imageRef = signal.ref();
 
     setup() {
