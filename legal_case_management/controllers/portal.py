@@ -15,6 +15,7 @@
 #    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
 #
 #############################################################################
+from werkzeug.exceptions import NotFound
 from odoo.addons.portal.controllers.portal import CustomerPortal
 from odoo import http
 from odoo.http import request
@@ -47,19 +48,16 @@ class PortalLegalCase(CustomerPortal):
                 website=True)
     def portal_my_details_detail(self, case_id):
         """ Returns the Portal details"""
-        case_record = request.env['case.registration'].browse(case_id)
-        if not case_record.exists():
-            return request.redirect('/my')
-        if not request.env.user.has_group('base.group_user'):
-            partner = request.env.user.partner_id
-            if case_record.client_id != partner and partner not in case_record.client_id.child_ids:
-                return request.redirect('/my')
+        case_record = request.env['case.registration'].sudo().browse(case_id)
+        if not case_record.exists() or case_record.client_id != request.env.user.partner_id:
+            raise NotFound()
         evidences = request.env['legal.evidence'].sudo().search(
             [('case_id', '=', case_record.id)])
         trials = request.env['legal.trial'].sudo().search(
             [('case_id', '=', case_record.id)])
         records = {
             'case_record': case_record,
+            'object': case_record,
             'evidence': evidences,
             'trial': trials,
             'page_name': 'case'

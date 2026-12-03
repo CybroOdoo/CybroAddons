@@ -17,7 +17,7 @@
 #############################################################################
 {
     'name': "Legal Case Management",
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Services',
     'summary': """Legal Case Management for Odoo 20. This module helps 
          to manage a legal case management firm. This allows managing all 
