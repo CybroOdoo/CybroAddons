@@ -39,10 +39,10 @@ class XLSXReportController(http.Controller):
         """
     _description = "XLSX Report Download Controller"
 
-    @http.route('/xlsx_reports', type='http', auth='user',
+    @http.route(['/advanced_excel_reports/xlsx_reports', '/xlsx_reports'], type='http', auth='user',
                 csrf=False)
     def get_report_xlsx(self, model, options, output_format, report_name,
-                        token='ads'):
+                        token='ads', **kw):
         """Generate an XLSX report and return it as an HTTP response."""
         session_unique_id = request.session.uid
         report_object = request.env[model].with_user(session_unique_id)
