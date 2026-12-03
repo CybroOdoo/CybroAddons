@@ -21,7 +21,7 @@
 ###############################################################################
 {
     'name': "Legal Case Management",
-    'version': '17.0.1.0.0',
+    'version': '17.0.1.0.1',
     'category': 'Services',
     'summary': 'Legal Case Management for odoo 17. This module will helps '
                'to manage a legal case management firm. This will allows to '

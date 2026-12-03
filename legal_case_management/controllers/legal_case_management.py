@@ -45,11 +45,12 @@ class LegalCaseController(http.Controller):
             'company_id': request.env.company.id,
         })
         for attachment in attached_files:
-            request.env['ir.attachment'].sudo().create({
-                'name': attachment.filename,
-                'res_model': 'case.registration',
-                'res_id': case.id,
-                'type': 'binary',
-                'datas': base64.b64encode(attachment.read())
-            })
+            if attachment and attachment.filename:
+                request.env['ir.attachment'].sudo().create({
+                    'name': attachment.filename,
+                    'res_model': 'case.registration',
+                    'res_id': case.id,
+                    'type': 'binary',
+                    'datas': base64.b64encode(attachment.read())
+                })
         return request.render("legal_case_management.thanks_page")
