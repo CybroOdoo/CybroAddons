@@ -19,7 +19,6 @@
     'version': '20.0.1.0.0',
     'category': 'Services',
     'summary': 'Manage vehicle rentals, recurring contracts, and maintenance checklists.',
-    'description': 'A longer description of what this module does.',
     'author': 'Cybrosys Techno Solutions',
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
@@ -47,7 +46,4 @@
     },
     'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }
