@@ -27,9 +27,9 @@ from odoo.tools import html_escape
 class SurveyXlsReportController(http.Controller):
     """This is used for get the xlsx report"""
 
-    @http.route('/xlsx_reports', type='http', auth='user',
+    @http.route(['/survey_export_xlsx/xlsx_reports', '/xlsx_reports'], type='http', auth='user',
                 methods=['POST'], csrf=False)
-    def get_report_xlsx(self, model, options, output_format, report_name):
+    def get_report_xlsx(self, model, options, output_format, report_name, **kw):
         """
         Generate and return an XLSX report for the specified model.
 
@@ -63,12 +63,24 @@ class SurveyXlsReportController(http.Controller):
             expectations.
         """
         if model != 'survey.xlsx.report':
-            error = {
-                'code': 400,
-                'message': 'Invalid model',
-                'data': {'name': 'AccessError', 'message': 'Invalid report model.'},
-            }
-            return request.make_response(html_escape(json.dumps(error)))
+            # Cooperative fallback if model has get_xlsx_report and user has read access
+            if model in request.env and hasattr(request.env[model], 'get_xlsx_report'):
+                try:
+                    request.env[model].check_access('read')
+                except Exception:
+                    error = {
+                        'code': 403,
+                        'message': 'Access Denied',
+                        'data': {'name': 'AccessError', 'message': 'Access denied to report model.'},
+                    }
+                    return request.make_response(html_escape(json.dumps(error)))
+            else:
+                error = {
+                    'code': 400,
+                    'message': 'Invalid model',
+                    'data': {'name': 'AccessError', 'message': 'Invalid report model.'},
+                }
+                return request.make_response(html_escape(json.dumps(error)))
         uid = request.session.uid
         report_obj = request.env[model].with_user(uid)
         options = json.loads(options)

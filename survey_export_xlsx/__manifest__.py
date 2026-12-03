@@ -17,7 +17,7 @@
 #############################################################################
 {
     'name': 'Survey XLSX Report',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Extra Tools',
     'summary': """This module helps to export survey answers in XLSX format""",
     'description': 'A longer description of what this module does.',
