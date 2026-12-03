@@ -1,10 +1,12 @@
 /** @odoo-module **/
 
+import { loadBundle } from "@web/core/assets";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import {
     Component,
     onMounted,
+    onWillStart,
     onWillUnmount,
     proxy,
 } from "@odoo/owl";
@@ -17,6 +19,8 @@ class SalesDashboard extends Component {
 
         this.charts = {};
         this.isMounted = false;
+
+        onWillStart(() => loadBundle("web.chartjs_lib"));
 
         this.state = proxy({
             data: {
@@ -267,7 +271,7 @@ class SalesDashboard extends Component {
 
         if (typeof Chart === "undefined") {
             console.error(
-                "Chart.js is not loaded. Add Chart.js to web.assets_backend."
+                "Chart.js is not loaded. Failed to load web.chartjs_lib."
             );
             return;
         }
