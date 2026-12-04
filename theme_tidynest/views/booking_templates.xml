@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Booking pages: the wizard (rendered by the booking interaction from the
+    catalogue records), the confirmation, My Bookings in the portal, the
+    review quotes and the sign in and sign up pages in the TidyNest design.
+-->
+<odoo>
+    <template id="booking_page" name="TidyNest Booking">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Book a Cleaning</t>
+            <div id="wrap" class="tn-s tn-bk-page tn-bk-page--book">
+                <div id="tn_booking_top" class="oe_structure"/>
+                <div class="tn-container">
+                    <nav class="tn-sp-crumbs" aria-label="Breadcrumb">
+                        <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Book a Cleaning</span>
+                    </nav>
+                    <div class="tn-bk-app" data-tn-booking="" t-att-data-config="json.dumps({'catalogue': catalogue, 'selected': selected, 'customer': customer})">
+                        <noscript><p class="tn-bk-sub">Please enable JavaScript to use online booking, or contact us.</p></noscript>
+                    </div>
+                </div>
+                <div id="tn_booking_bottom" class="oe_structure"/>
+            </div>
+        </t>
+    </template>
+
+        <template id="calendar_menu_items" name="TidyNest Calendar Options">
+        <t t-set="links" t-value="booking._tidynest_calendar_links()"/>
+        <div class="tn-cal-menu" role="menu">
+            <a role="menuitem" t-att-href="links['google']" target="_blank" rel="noopener"><i class="tn-i tn-ph-google-logo-light" role="img" aria-hidden="true"/> Google Calendar</a>
+            <a role="menuitem" t-att-href="links['apple']"><i class="tn-i tn-ph-apple-logo-light" role="img" aria-hidden="true"/> Apple Calendar (iPhone, iPad, Mac)</a>
+            <a role="menuitem" t-att-href="links['outlook']" target="_blank" rel="noopener"><i class="tn-i tn-ph-microsoft-outlook-logo-light" role="img" aria-hidden="true"/> Outlook</a>
+            <a role="menuitem" t-att-href="links['file']"><i class="tn-i tn-ph-download-simple-light" role="img" aria-hidden="true"/> Download .ics file</a>
+        </div>
+    </template>
+
+    <template id="calendar_menu" name="TidyNest Add to Calendar">
+        <details class="tn-cal">
+            <summary class="tn-btn tn-btn-outline">
+                <i class="tn-i tn-ph-calendar-plus-light" role="img" aria-hidden="true"/> Add to Calendar
+                <i class="tn-i tn-ph-caret-down-light tn-cal-caret" role="img" aria-hidden="true"/>
+            </summary>
+            <t t-call="theme_tidynest.calendar_menu_items"/>
+        </details>
+    </template>
+
+    <template id="calendar_menu_mini" name="TidyNest Add to Calendar (small)">
+        <details class="tn-cal tn-cal--mini">
+            <summary class="tn-bk-mini">
+                <i class="tn-i tn-ph-calendar-plus-light" role="img" aria-hidden="true"/> Calendar
+                <i class="tn-i tn-ph-caret-down-light tn-cal-caret" role="img" aria-hidden="true"/>
+            </summary>
+            <t t-call="theme_tidynest.calendar_menu_items"/>
+        </details>
+    </template>
+
+    <template id="booking_confirmed" name="TidyNest Booking Confirmed">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Booking Confirmed</t>
+            <div id="wrap" class="tn-s tn-bk-page tn-bk-page--confirm">
+                <div class="tn-container">
+                    <div class="tn-bk-app">
+                        <div class="tn-bk-done">
+                            <span class="tn-bk-done-icon"><i class="tn-i tn-ph-check-bold" role="img" aria-hidden="true"/></span>
+                            <span class="tn-label"><span class="tn-label-num">(✦)</span> Request received</span>
+                            <h2 class="tn-bk-title">You're booked, <t t-out="(booking.contact_name or booking.partner_id.name or '').split(' ')[0]"/>!</h2>
+                            <p class="tn-bk-sub">We've received your request and will confirm it shortly. Your reference is <b class="tn-bk-ref" t-out="booking.tidynest_reference"/>.</p>
+                            <div class="tn-bk-done-card">
+                                <div><i class="tn-i tn-ph-calendar-blank-light" role="img" aria-hidden="true"/><span><small>When</small><t t-out="booking.tidynest_booking_date" t-options="{'widget': 'date', 'format': 'EEEE, MMMM d'}"/> · <t t-out="booking._tidynest_slot_label()"/></span></div>
+                                <div><i class="tn-i tn-ph-sparkle-light" role="img" aria-hidden="true"/><span><small>Service</small><t t-out="booking.tidynest_service_id.name"/></span></div>
+                                <div><i class="tn-i tn-ph-map-pin-light" role="img" aria-hidden="true"/><span><small>Where</small><t t-out="booking.street"/>, <t t-out="booking.city"/></span></div>
+                                <div><i class="tn-i tn-ph-receipt-light" role="img" aria-hidden="true"/><span><small>Estimated total</small><t t-out="booking.tidynest_estimated_total" t-options="{'widget': 'monetary', 'display_currency': booking.company_currency}"/> · Pay after the clean</span></div>
+                            </div>
+                            <div class="tn-bk-done-actions">
+                                <t t-call="theme_tidynest.calendar_menu"/>
+                                <a class="tn-btn tn-btn-primary" href="/my/bookings">View My Bookings</a>
+                            </div>
+                            <a class="tn-btn tn-btn-link" href="/">Back to home</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="booking_not_found" name="TidyNest Booking Not Found">
+        <t t-call="website.layout">
+            <t t-set="additional_title">Booking not found</t>
+            <div id="wrap" class="tn-s tn-bk-page tn-bk-page--confirm">
+                <div class="tn-container">
+                    <div class="tn-bk-app">
+                        <div class="tn-bk-done">
+                            <span class="tn-bk-done-icon"><i class="tn-i tn-ph-warning-circle-light" role="img" aria-hidden="true"/></span>
+                            <h2 class="tn-bk-title">Booking not found</h2>
+                            <p class="tn-bk-sub">We couldn't find that booking on this account.</p>
+                            <div class="tn-bk-done-actions">
+                                <a class="tn-btn tn-btn-primary" href="/my/bookings">View My Bookings</a>
+                                <a class="tn-btn tn-btn-outline" href="/booking">Book a Cleaning</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="my_bookings" name="TidyNest My Bookings">
+        <t t-call="website.layout">
+            <t t-set="additional_title">My Bookings</t>
+            <div id="wrap" class="tn-s tn-bk-page tn-bk-page--account">
+                <div class="tn-container">
+                    <div class="tn-bk-app">
+                        <div class="tn-bk-mine" data-tn-bookings="">
+                            <header class="tn-bk-mine-head">
+                                <div>
+                                    <span class="tn-label"><span class="tn-label-num">(✦)</span> My Account</span>
+                                    <h2 class="tn-bk-title">My Bookings</h2>
+                                    <p class="tn-bk-sub">Signed in as <b t-out="user.name"/> · <t t-out="user.email"/></p>
+                                </div>
+                                <div class="tn-bk-mine-actions">
+                                    <a class="tn-btn tn-btn-primary" href="/booking"><i class="tn-i tn-ph-plus-bold" role="img" aria-hidden="true"/> New Booking</a>
+                                    <a class="tn-btn tn-btn-link" href="/web/session/logout?redirect=/"><i class="tn-i tn-ph-sign-out-light" role="img" aria-hidden="true"/> Sign out</a>
+                                </div>
+                            </header>
+                            <div class="tn-bk-mine-list">
+                                <t t-foreach="bookings" t-as="booking">
+                                    <t t-set="state" t-value="'cancelled' if booking.tidynest_status == 'cancelled' else 'completed' if booking.tidynest_status == 'completed' else 'upcoming'"/>
+                                    <article t-attf-class="tn-bk-booking tn-is-#{state}">
+                                        <div class="tn-bk-booking-date">
+                                            <t t-if="booking.tidynest_booking_date">
+                                                <small t-out="booking.tidynest_booking_date.strftime('%b')"/>
+                                                <b t-out="booking.tidynest_booking_date.day"/>
+                                                <small t-out="booking.tidynest_booking_date.strftime('%a')"/>
+                                            </t>
+                                        </div>
+                                        <div class="tn-bk-booking-info">
+                                            <div class="tn-bk-booking-top">
+                                                <b t-out="booking.tidynest_service_id.name"/>
+                                                <span t-attf-class="tn-bk-pill tn-is-#{state}" t-out="dict(booking._fields['tidynest_status'].selection)[booking.tidynest_status]"/>
+                                            </div>
+                                            <p><i class="tn-i tn-ph-clock-light" role="img" aria-hidden="true"/> <t t-out="booking._tidynest_slot_label()"/> · <i class="tn-i tn-ph-map-pin-light" role="img" aria-hidden="true"/> <t t-out="booking.street"/>, <t t-out="booking.city"/></p>
+                                            <p class="tn-bk-booking-meta">Ref <t t-out="booking.tidynest_reference"/> · <t t-out="booking.tidynest_estimated_total" t-options="{'widget': 'monetary', 'display_currency': booking.company_currency}"/></p>
+                                            <div class="tn-bk-booking-actions" data-tn-actions="">
+                                                <t t-if="state == 'upcoming'">
+                                                    <t t-call="theme_tidynest.calendar_menu_mini"/>
+                                                    <button type="button" class="tn-bk-mini" data-tn-cancel=""><i class="tn-i tn-ph-x-light" role="img" aria-hidden="true"/> Cancel</button>
+                                                </t>
+                                                <a class="tn-bk-mini" t-attf-href="/booking?service=#{booking.tidynest_service_id.code}"><i class="tn-i tn-ph-arrows-clockwise-light" role="img" aria-hidden="true"/> Book again</a>
+                                            </div>
+                                            <form t-if="state == 'upcoming'" class="tn-bk-confirm-cancel" hidden="" method="post" t-attf-action="/my/bookings/#{booking.tidynest_reference}/cancel">
+                                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                Cancel this booking?
+                                                <button type="submit" class="tn-btn tn-btn-sm tn-btn-primary">Yes, cancel</button>
+                                                <button type="button" class="tn-btn tn-btn-sm tn-btn-link" data-tn-keep="">Keep it</button>
+                                            </form>
+                                        </div>
+                                    </article>
+                                </t>
+                                <div t-if="not bookings" class="tn-bk-empty">
+                                    <i class="tn-i tn-ph-calendar-blank-light" role="img" aria-hidden="true"/>
+                                    <b>No bookings yet</b>
+                                    <p>Your upcoming and past cleanings will appear here.</p>
+                                    <a class="tn-btn tn-btn-primary" href="/booking">Book Your First Clean</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="reviews_items" name="TidyNest Review Items">
+        <t t-foreach="testimonials" t-as="item">
+            <figure t-attf-class="tn-quote #{'tn-is-active' if item_first else ''}">
+                <div class="tn-stars" t-attf-aria-label="#{item.rating} out of 5 stars">
+                    <t t-foreach="range(int(item.rating))" t-as="star"><i class="tn-i tn-ph-star-fill" role="img" aria-hidden="true"/></t>
+                </div>
+                <blockquote>“<t t-out="item.quote"/>”</blockquote>
+                <figcaption>
+                    <img t-if="item.image_128" t-attf-src="/web/image/tidynest.testimonial/#{item.id}/image_128" alt="" loading="lazy"/>
+                    <span><strong t-out="item.name"/><small t-if="item.service_id" t-out="item.service_id.name"/></span>
+                </figcaption>
+            </figure>
+        </t>
+    </template>
+
+    <!-- Sign in and sign up wear the split screen of the design. -->
+    <template id="login_layout" inherit_id="website.login_layout" priority="25" name="TidyNest Login Layout">
+        <xpath expr="//div[hasclass('oe_website_login_container')]" position="replace">
+            <t t-set="tn_signup" t-value="request.httprequest.path == '/web/signup'"/>
+            <div class="tn-s tn-bk-page tn-bk-page--login">
+                <div class="tn-container">
+                    <div class="tn-bk-app">
+                        <div class="tn-bk-auth">
+                            <div class="tn-bk-auth-side">
+                                <img src="/theme_tidynest/static/src/img/content/photo-1631679706909-1844bbd07221.jpg" alt=""/>
+                                <div class="tn-bk-auth-side-text">
+                                    <p>Your home,<br/>beautifully cared for.</p>
+                                    <ul>
+                                        <li><i class="tn-i tn-ph-check-bold" role="img" aria-hidden="true"/> Book in under a minute</li>
+                                        <li><i class="tn-i tn-ph-check-bold" role="img" aria-hidden="true"/> Manage every booking in one place</li>
+                                        <li><i class="tn-i tn-ph-check-bold" role="img" aria-hidden="true"/> Member-only seasonal offers</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="tn-bk-auth-main">
+                                <span class="tn-label"><span class="tn-label-num">(✦)</span> <t t-if="tn_signup">New here?</t><t t-else="">Welcome back</t></span>
+                                <h2 class="tn-bk-title"><t t-if="tn_signup">Create Your Account</t><t t-else="">Sign In to Book</t></h2>
+                                <p class="tn-bk-sub"><t t-if="tn_signup">It only takes a moment, and your details are saved for next time.</t><t t-else="">Sign in to book a cleaning and manage your appointments.</t></p>
+                                <div class="tn-bk-tabs" role="tablist" t-if="signup_enabled or tn_signup">
+                                    <a href="/web/login" role="tab" t-attf-class="#{'' if tn_signup else 'tn-is-on'}">Sign in</a>
+                                    <a href="/web/signup" role="tab" t-attf-class="#{'tn-is-on' if tn_signup else ''}">Create account</a>
+                                </div>
+                                <div class="oe_website_login_container tn-bk-form" t-out="0"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

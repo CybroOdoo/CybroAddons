@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Cart page of the Framely design. Only the presentation changes: the
+         lines, quantities, promo code and checkout steps are the standard
+         eCommerce ones and keep all their behaviour. -->
+
+    <!-- "Your bag (n)" panel title instead of "Order summary" -->
+    <template id="cart" name="Framely Cart Title" inherit_id="website_sale.cart">
+        <xpath expr="//div[@id='shop_cart']" position="attributes">
+            <attribute name="class" add="o_framely_cart_panel" separator=" "/>
+        </xpath>
+        <xpath expr="//div[@id='shop_cart']/div[1]" position="attributes">
+            <attribute name="class">o_framely_cart_head d-flex align-items-center justify-content-between gap-3</attribute>
+        </xpath>
+        <xpath expr="//div[@id='shop_cart']/div[1]/h4" position="replace">
+            <h4 class="o_framely_cart_title mb-0">
+                Your bag
+                <span t-if="website_sale_order and website_sale_order.cart_quantity"
+                      class="o_framely_cart_title_count">(<t t-out="int(website_sale_order.cart_quantity)"/>)</span>
+            </h4>
+        </xpath>
+        <xpath expr="//div[@id='shop_cart']/div[1]/div[hasclass('border-start')]" position="attributes">
+            <attribute name="class">o_framely_cart_head_actions d-flex align-items-center gap-2</attribute>
+        </xpath>
+        <xpath expr="//div[@id='shop_cart']/div[1]/div[hasclass('o_framely_cart_head_actions')]" position="inside">
+            <a t-if="website_sale_order and website_sale_order.website_order_line"
+               href="/shop" class="o_framely_cart_more">
+                <i class="oi" data-icon="add" role="img"/> Add another frame
+            </a>
+        </xpath>
+    </template>
+
+    <!-- Cart lines: brand above the name, and the empty state of the design -->
+    <template id="cart_lines" name="Framely Cart Lines" inherit_id="website_sale.cart_lines">
+        <xpath expr="//t[@t-call='website_sale.cart_line_product_link'][h6]" position="before">
+            <span t-if="line.product_id.brand_name" class="o_framely_brand o_framely_cart_brand"
+                  t-out="line.product_id.brand_name"/>
+        </xpath>
+        <xpath expr="//div[hasclass('js_cart_lines')][not(@id)]" position="replace">
+            <div t-if="not website_sale_order or not website_sale_order.website_order_line"
+                 class="js_cart_lines o_framely_cart_empty w-100">
+                <span class="o_framely_cart_empty_icon"><i class="oi" data-icon="shopping_bag" role="img"/></span>
+                <h5 class="o_framely_cart_empty_title">Your bag is empty</h5>
+                <p class="o_framely_cart_empty_text">
+                    Nothing in here yet. Start with the frames everyone else is wearing,
+                    or let us narrow it down by your face shape.
+                </p>
+                <div class="o_framely_cart_empty_ctas">
+                    <a href="/shop" class="btn btn-primary">Shop frames</a>
+                    <a href="/#face-finder" class="btn btn-outline-primary">Find my face shape</a>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Order summary rail: title, product thumbnails, totals, the checkout
+         button, then the promo code and the reassurance list -->
+    <template id="shorter_cart_summary" name="Framely Cart Summary"
+              inherit_id="website_sale.shorter_cart_summary">
+        <xpath expr="//div[@name='o_cart_total_card_body']" position="attributes">
+            <attribute name="class">card-body o_framely_summary</attribute>
+        </xpath>
+        <xpath expr="//div[@name='o_cart_total_card_body']/t[@t-call='website_sale.total']" position="before">
+            <h5 class="o_framely_summary_title">Order summary</h5>
+            <div class="o_framely_summary_mini">
+                <t t-foreach="website_sale_order.website_order_line" t-as="mini_line">
+                    <span class="o_framely_summary_mini_item" t-att-title="mini_line.name_short">
+                        <img t-if="mini_line.product_id.image_128" loading="lazy"
+                             t-att-src="image_data_uri(mini_line.product_id.image_128)"
+                             t-att-alt="mini_line.name_short"/>
+                        <span t-if="mini_line.product_uom_qty &gt; 1" class="o_framely_summary_mini_qty"
+                              t-out="int(mini_line.product_uom_qty)"/>
+                    </span>
+                </t>
+            </div>
+        </xpath>
+        <!-- The promo code moves under the checkout button, as in the design -->
+        <xpath expr="//div[@name='o_cart_total_card_body']/t[@t-call='website_sale.total']" position="attributes">
+            <attribute name="hide_promotions">True</attribute>
+        </xpath>
+        <xpath expr="//div[@name='o_cart_total_card_body']/t[@t-call='website_sale.navigation_buttons']" position="after">
+            <div t-if="is_view_active('website_sale.reduction_code')" class="o_framely_summary_promo coupon_form">
+                <t t-call="website_sale.coupon_form"/>
+            </div>
+            <div class="o_framely_summary_trust">
+                <span><i class="oi" data-icon="verified_user" role="img"/> Secure checkout · 256-bit encryption</span>
+                <span><i class="oi" data-icon="refresh" role="img"/> 14-day free returns, prepaid label</span>
+                <span><i class="oi" data-icon="support_agent" role="img"/> Talk to a real optician, 7 days a week</span>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Main checkout button: lock icon of the design -->
+    <template id="navigation_buttons" name="Framely Checkout Button"
+              inherit_id="website_sale.navigation_buttons">
+        <xpath expr="//a[@name='website_sale_main_button']/span" position="before">
+            <i class="oi me-2" data-icon="lock" role="img"/>
+        </xpath>
+    </template>
+</odoo>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Header: the standard website header, so every header template and option
+    of the website builder keeps working, dressed in the TidyNest design. The
+    call to action becomes the booking button, the text element holds the
+    phone number and the user dropdown gets the booking entries.
+-->
+<odoo>
+    <!-- The menu sits in the middle in the default header, as in the design.
+         It is applied before the builder's alignment options (lower
+         priority), so Left and Right still work, and it holds when the
+         header template is switched in the editor and set back to Default. -->
+    <template id="header_default_align" name="TidyNest Header Default Alignment" inherit_id="website.template_header_default" priority="10">
+        <xpath expr="//t[@t-call='website.navbar_nav']" position="attributes">
+            <attribute name="_nav_class.f">mx-auto</attribute>
+        </xpath>
+    </template>
+
+    <!-- The mobile menu opens with the logo, next to the close button. The
+         account button sits in the bar beside the menu toggle, as in the design. -->
+    <template id="template_header_mobile" name="TidyNest Mobile Menu Logo" inherit_id="website.template_header_mobile">
+        <xpath expr="//div[hasclass('offcanvas-header')]" position="inside">
+            <a href="/" class="tn-mm-logo" aria-label="Home">
+                <img t-att-src="website.image_url(website, 'logo')" t-att-alt="website.name" class="tn-mm-logo-img"/>
+            </a>
+        </xpath>
+        <xpath expr="//ul[hasclass('o_header_mobile_buttons_wrap')]" position="inside">
+            <t t-call="portal.user_dropdown"
+               _user_name="true"
+               _no_caret="true"
+               _link_class.f="nav-link"
+               _item_class.f="dropdown"
+               _dropdown_menu_class.f="dropdown-menu-end"/>
+        </xpath>
+        <xpath expr="//div[hasclass('offcanvas-body')]//t[@t-call='portal.user_dropdown']" position="replace"/>
+    </template>
+
+    <template id="header_call_to_action" name="TidyNest Header Booking Button" inherit_id="website.header_call_to_action">
+        <xpath expr="//a[hasclass('btn_cta')]" position="replace">
+            <a href="/booking" class="oe_unremovable btn btn-primary btn_cta">Book a Cleaning</a>
+        </xpath>
+    </template>
+
+    <template id="header_text_element" name="TidyNest Header Phone" inherit_id="website.header_text_element">
+        <xpath expr="//t[@t-if=&quot;_txt_elt_content == 'sentence'&quot;]//small" position="replace">
+            <a href="tel:+18005550199" class="tn-header-phone" aria-label="Call (800) 555-0199">
+                <span class="tn-phone-icon"><i class="tn-i tn-ph-phone-light" role="img" aria-hidden="true"/></span>
+                <span class="tn-phone-text"><small>Call us</small>(800) 555-0199</span>
+            </a>
+        </xpath>
+    </template>
+
+    <!-- The signed-in user is the round initials button of the design; its
+         menu is a card with the name, the e-mail and the booking entries. -->
+    <template id="user_dropdown" name="TidyNest User Dropdown" inherit_id="portal.user_dropdown">
+        <xpath expr="//li[@t-if='is_connected']" position="attributes">
+            <attribute name="t-attf-class" add="tn-acct" separator=" "/>
+        </xpath>
+        <xpath expr="//a[@data-bs-toggle='dropdown']" position="attributes">
+            <attribute name="t-att-aria-label">'Account menu for %s' % user_id.name</attribute>
+        </xpath>
+        <xpath expr="//a[@data-bs-toggle='dropdown']" position="inside">
+            <span class="tn-acct-initials" aria-hidden="true" t-out="''.join(word[0] for word in (user_id.name or '?').split()[:2]).upper()"/>
+        </xpath>
+        <xpath expr="//a[@id='o_backend_user_dropdown_link']" position="before">
+            <div class="tn-acct-who">
+                <b t-out="user_id.name"/>
+                <small t-out="user_id.email or user_id.login"/>
+            </div>
+            <a href="/my/bookings" role="menuitem" class="dropdown-item ps-3">
+                <i class="tn-i tn-ph-list-bullets-light me-1" role="img" aria-hidden="true"/> My bookings
+            </a>
+            <a href="/booking" role="menuitem" class="dropdown-item ps-3">
+                <i class="tn-i tn-ph-plus-bold me-1" role="img" aria-hidden="true"/> New booking
+            </a>
+            <div class="dropdown-divider"/>
+        </xpath>
+        <xpath expr="//button[@id='o_logout']" position="replace">
+            <button id="o_logout" type="submit" class="btn w-100 ps-3 text-start">
+                <i class="tn-i tn-ph-sign-out-light me-1" role="img" aria-hidden="true"/> Sign out
+            </button>
+        </xpath>
+    </template>
+
+    <template id="website_search_box" name="TidyNest Search Box Icon" inherit_id="website.website_search_box">
+        <xpath expr="//i[@data-icon='search']" position="replace">
+            <i t-attf-class="{{'d-none' if search else ''}} tn-i tn-ph-magnifying-glass-light" role="img" aria-hidden="true"/>
+        </xpath>
+    </template>
+</odoo>

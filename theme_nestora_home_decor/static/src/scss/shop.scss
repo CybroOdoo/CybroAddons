@@ -1,0 +1,940 @@
+// Nestora: the eCommerce pages. Odoo selectors, styled as the design's product
+// card, shop bar, purchase flow, drawers, quick view and search sheet. The tile
+// and the grid only set the defaults Odoo exposes as variables and option
+// classes, so that every option of the website builder keeps working.
+
+// ---- Product tile ----------------------------------------------------------
+:where(.o_nestora_tiles) {
+    --o-wsale-card-thumb-background: var(--nst-bg-sand);
+    --o-wsale-card-info-title-font-size: var(--nst-fs-lg);
+    --o-wsale-card-info-title-font-weight: 400;
+    --o-wsale-card-info-title-margin-bottom: 0;
+    --o-wsale-card-price-font-size: 1.1rem;
+}
+.o_nestora_tiles {
+    .o_ribbon, .o_ribbon_left, .o_ribbon_right, .o_tag_left, .o_tag_right {
+        font-size: var(--nst-fs-micro);
+        font-weight: 500;
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+    }
+    .o_wsale_products_item_title a {
+        background-image: linear-gradient(currentColor, currentColor);
+        background-repeat: no-repeat;
+        background-position: 0 100%;
+        background-size: 0% 1px;
+        transition: background-size var(--nst-t-med) var(--nst-ease-out);
+
+        &:hover, &:focus-visible {
+            background-size: 100% 1px;
+        }
+    }
+    .o_nestora_tile_label {
+        margin: 0.15rem 0 0;
+        font-size: var(--nst-fs-eyebrow);
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+        color: var(--nst-ink-soft);
+    }
+}
+
+// Quick view
+.o_nestora_quick_btn {
+    // A small pill in the top corner: the bottom of the picture belongs to the
+    // variant swatches and the other corner to the wishlist heart.
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 2;
+    padding: 0.45rem 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background-color: rgba(248, 247, 243, 0.95);
+    color: var(--nst-ink);
+    font-size: var(--nst-fs-micro);
+    font-weight: 500;
+    letter-spacing: var(--nst-ls-mid);
+    text-transform: uppercase;
+    opacity: 0;
+    transition: opacity var(--nst-t-med) var(--nst-ease),
+                background-color var(--nst-t-fast) var(--nst-ease),
+                color var(--nst-t-fast) var(--nst-ease);
+
+    &:hover, &:focus-visible {
+        background-color: var(--nst-ink);
+        color: var(--nst-ink-inverse);
+    }
+}
+.oe_product_cart:hover .o_nestora_quick_btn,
+.oe_product_cart:focus-within .o_nestora_quick_btn {
+    opacity: 1;
+}
+@media (hover: none), (max-width: 768px) {
+    .o_nestora_quick_btn {
+        opacity: 1;
+    }
+}
+// The list layout has only a thumbnail: the pill of the picture is replaced by
+// a Quick view button in the row of the actions, with a full size heart.
+.o_nestora_quick_row {
+    display: none;
+}
+#o_wsale_products_grid.o_wsale_products_opt_layout_list {
+    .oe_product_image .o_nestora_quick_btn {
+        display: none;
+    }
+    .o_wsale_product_btn {
+        display: flex;
+        align-items: center;
+        gap: var(--nst-space-xs);
+    }
+    .o_nestora_quick_row {
+        position: static;
+        display: inline-block;
+        flex: 0 0 auto;
+        padding: 0.7rem 1rem;
+        border: 1px solid var(--nst-line-strong);
+        border-radius: 0;
+        opacity: 1;
+        order: 1;
+        white-space: nowrap;
+    }
+    .o_wsale_product_btn_primary {
+        order: 2;
+    }
+    .o_wsale_product_btn .o_add_wishlist {
+        position: static;
+        inset: auto;
+        flex: 0 0 auto;
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 1px solid var(--nst-line-strong);
+        border-radius: 50%;
+        background: none;
+        color: var(--nst-ink);
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        order: 3;
+
+        .oi {
+            width: 1.4rem;
+            height: 1.4rem;
+        }
+    }
+}
+
+// The design's row: name and price, label, then the bag link. It only holds for
+// the options it was drawn for: any other design of the builder is Odoo's own.
+$nst-tile-row: ".o_nestora_tiles.o_wsale_products_opt_layout_catalog.o_wsale_products_opt_design_thumbs:not(.o_wsale_products_opt_text_align_center)";
+
+#{$nst-tile-row} {
+    .o_wsale_product_information {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: baseline;
+        column-gap: var(--nst-space-sm);
+        padding-top: var(--nst-space-sm);
+    }
+    // A card with a background colour (Card Colour option, the home block): the
+    // text keeps its distance from the edges of the card.
+    &[class*="o_wsale_products_opt_cc"] .o_wsale_product_information,
+    &.s_nestora_products .o_wsale_product_information {
+        padding: var(--nst-space-sm) var(--nst-space-md) var(--nst-space-md);
+    }
+    .o_wsale_product_info_attributes_wrapper,
+    .o_wsale_product_information_text,
+    .o_wsale_product_sub {
+        display: contents;
+    }
+    .o_wsale_attribute_previewer {
+        grid-column: 1 / -1;
+    }
+    .o_wsale_products_item_title {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    .product_price {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        white-space: nowrap;
+
+        .fw-bold {
+            font-weight: 400;
+        }
+    }
+    .o_nestora_tile_label {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    // The description and the rating of the options of the same name sit under the
+    // label, and the bag link follows whichever of them is the last row.
+    .oe_subdescription_wrapper {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        margin-top: 0.35rem;
+
+        .oe_subdescription {
+            color: var(--nst-ink-muted) !important;
+            font-size: var(--nst-fs-sm);
+            line-height: 1.5;
+        }
+    }
+    .o_wsale_product_rating_wrapper {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        margin-top: 0.3rem;
+        font-size: var(--nst-fs-xs);
+        color: var(--nst-ink);
+
+        [data-icon="star"].oi-filled, .oi-filled {
+            color: var(--nst-accent);
+        }
+    }
+    .o_wsale_product_btn {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        margin-bottom: 0;
+    }
+    .o_wsale_product_action_row {
+        margin-top: var(--nst-space-sm);
+    }
+}
+#{$nst-tile-row}.o_wsale_products_opt_actions_subtle .o_wsale_product_btn_primary {
+    flex-grow: 0;
+    padding: 0 0 0.3rem;
+    border: 0;
+    border-bottom: 1px solid var(--nst-line-strong);
+    border-radius: 0;
+    background: none;
+    color: var(--nst-ink);
+    font-size: var(--nst-fs-eyebrow);
+    font-weight: 500;
+    letter-spacing: var(--nst-ls-mid);
+    text-transform: uppercase;
+    transition: color var(--nst-t-fast) var(--nst-ease),
+                border-color var(--nst-t-fast) var(--nst-ease);
+
+    &:hover, &:focus-visible {
+        border-color: var(--nst-accent);
+        background: none;
+        color: var(--nst-accent);
+    }
+    .oi {
+        display: none;
+    }
+    .o_label {
+        margin: 0 !important;
+        font-size: inherit;
+    }
+}
+@media (max-width: 480px) {
+    #{$nst-tile-row} {
+        .o_wsale_product_information {
+            display: block;
+        }
+        .o_wsale_products_item_title {
+            font-size: 1rem;
+        }
+        .product_price {
+            margin-top: 0.1rem;
+            font-size: 0.9375rem;
+        }
+        .o_nestora_tile_label {
+            font-size: 0.625rem;
+        }
+        .o_wsale_product_action_row {
+            margin-top: 0.7rem;
+        }
+    }
+    .o_nestora_quick_btn {
+        top: 0.5rem;
+        left: 0.5rem;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.5625rem;
+        letter-spacing: 0.06em;
+    }
+    #o_wsale_categories_filmstrip.o_wsale_filmstrip_pills {
+        .o_wsale_filmstrip {
+            gap: 0.3rem;
+        }
+        .o_wsale_filmstrip_item {
+            padding: 0.45rem 0.9rem;
+            font-size: var(--nst-fs-micro);
+        }
+    }
+}
+
+// Home: with three columns (the number is the option of the block), the middle
+// one is dropped.
+.s_nestora_products .s_dynamic_snippet_grid_container {
+    gap: clamp(2rem, 4vw, 4rem) clamp(1.25rem, 2.4vw, 2.5rem);
+    align-items: start;
+}
+@media (min-width: 769px) {
+    .s_nestora_products .s_dynamic_snippet_grid_container[data-grid-columns="3"] > :nth-child(3n + 2) {
+        margin-top: clamp(1.5rem, 5vw, 5rem);
+    }
+}
+
+// ---- Shop page -------------------------------------------------------------
+.o_wsale_products_page {
+    background-color: var(--nst-bg-alt);
+
+    .o_wsale_page_contained {
+        max-width: var(--nst-container);
+    }
+    #o_wsale_container {
+        padding-inline: var(--nst-gutter);
+        padding-top: clamp(2.5rem, 5vw, 4.5rem);
+        padding-bottom: var(--nst-space-3xl);
+    }
+    #o_wsale_products_header {
+        padding-bottom: var(--nst-space-md) !important;
+        border-bottom: 1px solid var(--nst-line);
+        margin-bottom: var(--nst-space-xl);
+    }
+    // The category chips share a row with the toolbar, as in the design.
+    #o_wsale_products_header:has(.o_wsale_filmstrip_pills) {
+        flex-flow: row wrap !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--nst-space-md) !important;
+
+        > :not(.o_wsale_filmstrip_pills, .products_header) {
+            flex: 0 0 100%;
+        }
+        > :empty {
+            display: none;
+        }
+    }
+    .products_header {
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+    .o_wsale_products_header_inner {
+        align-items: center;
+        gap: var(--nst-space-md);
+    }
+    .o_nestora_shop_count {
+        order: -1;
+    }
+    @media (max-width: 991.98px) {
+        .products_header {
+            flex: 1 1 100%;
+            min-width: 0;
+            margin-left: 0;
+        }
+        .o_wsale_products_header_inner {
+            flex-wrap: wrap;
+            gap: var(--nst-space-sm);
+        }
+        .o_sortby_dropdown .dropdown-toggle {
+            min-width: 0;
+        }
+    }
+    .o_searchbar_form .form-control, .o_wsale_products_searchbar_form .form-control {
+        border-radius: 0;
+    }
+}
+
+// Sidebar: the categories and filters of the eCommerce
+#products_grid_before {
+    font-size: var(--nst-fs-sm);
+    color: var(--nst-ink-muted);
+
+    h6, .h6, .accordion-button, strong, b {
+        font-size: var(--nst-fs-micro);
+        font-weight: 500;
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+        color: var(--nst-ink);
+    }
+    .form-check-input {
+        border-color: var(--nst-line-strong);
+        border-radius: 0;
+
+        &:checked {
+            border-color: var(--nst-ink);
+            background-color: var(--nst-ink);
+        }
+    }
+    .form-check-label, a:not(.btn) {
+        color: var(--nst-ink-muted);
+        text-decoration: none;
+
+        &:hover {
+            color: var(--nst-ink);
+        }
+    }
+    .border-top, .border-bottom {
+        border-color: var(--nst-line) !important;
+    }
+}
+
+// Category chips: the Pills style of the builder, as in the journal
+#o_wsale_categories_filmstrip.o_wsale_filmstrip_pills {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    .o_wsale_filmstrip {
+        gap: 0.4rem;
+    }
+    .o_wsale_filmstrip_item {
+        align-items: center;
+        padding: 0.55rem 1.1rem;
+        border: 1px solid transparent;
+        border-radius: var(--nst-radius-pill);
+        background: none;
+        font-size: var(--nst-fs-xs);
+        font-weight: 500;
+        line-height: var(--nst-lh-body);
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+        color: var(--nst-ink-muted);
+        white-space: nowrap;
+        transition: color var(--nst-t-fast) var(--nst-ease),
+                    border-color var(--nst-t-fast) var(--nst-ease),
+                    background-color var(--nst-t-fast) var(--nst-ease);
+
+        span {
+            color: inherit;
+        }
+        &:hover {
+            border-color: var(--nst-line);
+            color: var(--nst-ink);
+        }
+    }
+    .o_wsale_filmstrip_item.active {
+        border-color: var(--nst-ink);
+        background-color: var(--nst-ink);
+        color: var(--nst-ink-inverse);
+    }
+    .o_wsale_filmstrip_image {
+        display: none;
+    }
+}
+
+// Grid / list switch of the shop bar
+.o_nestora_layout_switch {
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--nst-line-strong);
+
+    .o_nestora_layout_btn {
+        display: grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        color: var(--nst-ink-soft);
+
+        &:hover, &:focus-visible {
+            color: var(--nst-ink);
+        }
+        &.active {
+            background-color: var(--nst-ink);
+            color: var(--nst-ink-inverse);
+        }
+        .oi {
+            font-size: 1.125rem;
+        }
+    }
+}
+
+// Journal chips and shared bar
+.o_nestora_shop_count {
+    font-size: var(--nst-fs-micro);
+    letter-spacing: var(--nst-ls-mid);
+    text-transform: uppercase;
+    color: var(--nst-ink-soft);
+    white-space: nowrap;
+}
+.o_nestora_reset .o_nestora_post_meta {
+    list-style: none;
+    padding: 0;
+}
+.o_nestora_cover {
+    background-position: center;
+    background-size: cover;
+    transition: transform var(--nst-t-slow) var(--nst-ease-out);
+}
+
+// Sort dropdown
+.o_sortby_dropdown {
+    .dropdown-toggle {
+        display: flex;
+        align-items: center;
+        min-width: 11rem;
+        justify-content: space-between;
+        padding: 0.45rem 0.2rem;
+        border: 0 !important;
+        border-bottom: 1px solid var(--nst-line-strong) !important;
+        border-radius: 0;
+        background: none !important;
+        font-size: var(--nst-fs-sm);
+        color: var(--nst-ink);
+
+        small {
+            display: none !important;
+        }
+        &:hover {
+            border-color: var(--nst-ink) !important;
+        }
+    }
+    .dropdown-menu {
+        padding: 0.3rem;
+        border: 1px solid var(--nst-line);
+        border-radius: 0;
+        background-color: var(--nst-bg);
+        box-shadow: 0 14px 40px rgba(var(--nst-overlay-ink), 0.14);
+    }
+    .dropdown-item {
+        position: relative;
+        padding: 0.6rem 2rem 0.6rem 0.85rem;
+        font-size: var(--nst-fs-sm);
+        color: var(--nst-ink-muted);
+
+        &:hover, &:focus-visible {
+            background-color: rgba(36, 36, 36, 0.06);
+            color: var(--nst-ink);
+        }
+        &.active {
+            background: none;
+            color: var(--nst-ink);
+
+            &::after {
+                content: "";
+                position: absolute;
+                top: 50%;
+                right: 0.85rem;
+                width: 5px;
+                height: 5px;
+                margin-top: -2.5px;
+                border-radius: var(--nst-radius-pill);
+                background-color: var(--nst-accent);
+            }
+        }
+    }
+}
+
+// ---- Purchase flow ---------------------------------------------------------
+.o_website_sale_checkout .o_website_sale_checkout_container {
+    padding-top: var(--nst-space-2xl) !important;
+    padding-bottom: var(--nst-space-3xl) !important;
+
+    > .row {
+        --bs-gutter-x: clamp(2.5rem, 5vw, 5rem);
+    }
+
+    // Numbered steps
+    .o_wizard {
+        counter-reset: nst-step;
+        gap: var(--nst-space-md);
+        margin: 0 0 var(--nst-space-xl) !important;
+        padding-bottom: var(--nst-space-md);
+        border-bottom: 1px solid var(--nst-line);
+        font-size: var(--nst-fs-xs) !important;
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+
+        > * {
+            counter-increment: nst-step;
+            color: var(--nst-ink-soft);
+            text-decoration: none;
+            opacity: 1 !important;
+        }
+        p::before {
+            content: counter(nst-step, decimal-leading-zero);
+            margin-right: 0.5rem;
+            font-size: var(--nst-fs-micro);
+            color: var(--nst-color-taupe);
+        }
+        .fw-bold {
+            font-weight: 400 !important;
+            color: var(--nst-ink);
+
+            p::before {
+                color: var(--nst-accent);
+            }
+        }
+        .oi {
+            display: none !important;
+        }
+    }
+
+    // Lines
+    .o_cart_product {
+        padding-block: var(--nst-space-md) !important;
+        border-top: 0 !important;
+        border-bottom: 1px solid var(--nst-line) !important;
+
+        img {
+            border-radius: 0 !important;
+            object-fit: cover;
+        }
+    }
+    #shop_cart > .d-flex h4 {
+        font-size: var(--nst-fs-micro);
+        font-weight: 400;
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+        color: var(--nst-ink-soft);
+    }
+
+    // Summary
+    .o_wsale_sticky_object,
+    .o_total_card.sticky-lg-top {
+        top: calc(var(--nst-header-h) + 2rem) !important;
+    }
+    .o_total_card {
+        border: 0;
+        border-radius: 0;
+        background-color: var(--nst-bg-sand) !important;
+
+        > .card-body {
+            padding: var(--nst-space-lg) !important;
+        }
+    }
+    .o_nestora_summary_trust {
+        margin-bottom: 0;
+        padding-left: 0;
+        list-style: none;
+    }
+    .o_cart_total img, .o_total_card img {
+        border-radius: 0 !important;
+    }
+
+    // Fields: a single rule
+    .form-label, label.col-form-label {
+        font-size: var(--nst-fs-micro);
+        font-weight: 400;
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+        color: var(--nst-ink-soft);
+    }
+    .form-control, .form-select {
+        padding: 0.7rem 0.2rem;
+        border: 0;
+        border-bottom: 1px solid var(--nst-line-strong);
+        border-radius: 0;
+        background-color: transparent;
+        font-size: var(--nst-fs-base);
+        color: var(--nst-ink);
+        box-shadow: none;
+
+        &:focus {
+            border-color: var(--nst-accent);
+            box-shadow: 0 1px 0 0 var(--nst-accent);
+            outline: none;
+        }
+        &.is-invalid {
+            border-color: var(--nst-error);
+        }
+    }
+
+    // Delivery and payment options
+    .list-group-item {
+        margin-bottom: var(--nst-space-sm);
+        padding: var(--nst-space-md);
+        border: 1px solid var(--nst-line) !important;
+        border-radius: 0 !important;
+        background-color: transparent;
+        transition: border-color var(--nst-t-fast) var(--nst-ease),
+                    background-color var(--nst-t-fast) var(--nst-ease);
+
+        &:hover {
+            border-color: var(--nst-line-strong) !important;
+        }
+        &:has(input:checked) {
+            border-color: var(--nst-ink) !important;
+            background-color: var(--nst-bg-sand);
+        }
+        input[type="radio"] {
+            accent-color: var(--nst-ink);
+        }
+    }
+
+    h3, h4, .h4-fs {
+        font-weight: 400;
+    }
+    a:not(.btn):not(.o_nestora_reset a) {
+        color: var(--nst-ink);
+    }
+}
+@media (max-width: 991.98px) {
+    .o_website_sale_checkout .o_website_sale_checkout_container {
+        padding-top: var(--nst-space-xl);
+    }
+}
+
+// ---- Product page ----------------------------------------------------------
+#product_detail {
+    // Room between the header bar and the gallery.
+    padding-top: clamp(2.5rem, 5vw, 4.5rem);
+
+    h1[itemprop="name"], .o_wsale_product_details_content_section_title h1 {
+        font-size: clamp(2rem, 4vw, 3.25rem);
+        font-weight: 400;
+        line-height: var(--nst-lh-snug);
+    }
+    .o_add_wishlist_dyn {
+        display: inline-grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border-radius: var(--nst-radius-pill);
+    }
+    .css_quantity {
+        border: 1px solid var(--nst-line-strong);
+        border-radius: var(--nst-radius-pill);
+        overflow: hidden;
+
+        .btn, input {
+            border: 0;
+            background: none;
+        }
+    }
+}
+
+// ---- Drawers and quick view ------------------------------------------------
+.o_nestora_drawer.offcanvas {
+    width: #{"min(30rem, 100%)"};
+    border: 0;
+    color: var(--nst-ink);
+    box-shadow: -20px 0 60px rgba(var(--nst-overlay-ink), 0.2);
+    transition-duration: var(--nst-t-med);
+    transition-timing-function: var(--nst-ease-out);
+
+    .o_nestora_dialog_panel {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: var(--nst-space-lg) var(--nst-space-lg) var(--nst-space-md);
+    }
+    .o_nestora_dialog_title {
+        font-size: clamp(1.5rem, 2.4vw, 2rem);
+        font-weight: 400;
+    }
+    .o_nestora_drawer_content {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .o_nestora_dialog_close {
+        border: 0;
+        background: none;
+    }
+    .o_nestora_line_name {
+        font-weight: 400;
+    }
+    .o_nestora_qty_btn,
+    .o_nestora_line_add,
+    .o_nestora_line_remove {
+        border-width: 0 0 1px;
+        background: none;
+        color: inherit;
+        padding-inline: 0;
+    }
+    .o_nestora_qty_btn {
+        border: 0;
+        padding: 0;
+    }
+    .o_nestora_dialog_foot .o_nestora_btn {
+        width: 100%;
+        margin-top: var(--nst-space-sm);
+    }
+    .o_nestora_line_media img {
+        display: block;
+    }
+}
+
+#o_nestora_quick_view {
+    .modal-dialog {
+        max-width: #{"min(56rem, calc(100% - 3rem))"};
+    }
+    .modal-content {
+        max-height: 88vh;
+        padding: var(--nst-space-lg);
+        overflow-y: auto;
+        border: 0;
+        border-radius: 0;
+        background-color: var(--nst-bg);
+        box-shadow: 0 30px 80px rgba(var(--nst-overlay-ink), 0.28);
+    }
+    .o_nestora_dialog_close {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        z-index: 2;
+        border: 0;
+        background: none;
+    }
+    .o_nestora_quick_grid {
+        display: grid;
+        grid-template-columns: 0.9fr 1fr;
+        gap: clamp(1.5rem, 3vw, 2.5rem);
+    }
+    .o_nestora_quick_media {
+        background-color: var(--nst-bg-sand);
+        aspect-ratio: 4 / 5;
+        overflow: hidden;
+    }
+    .o_nestora_quick_name {
+        font-weight: 400;
+    }
+    .o_nestora_quick_actions .o_nestora_btn {
+        padding-inline: 1.6rem;
+    }
+}
+@media (max-width: 768px) {
+    #o_nestora_quick_view .o_nestora_quick_grid {
+        grid-template-columns: 1fr;
+    }
+    #o_nestora_quick_view .o_nestora_quick_media {
+        aspect-ratio: 4 / 3;
+    }
+}
+
+// ---- Search: a sheet dropping from the top ---------------------------------
+// The reference field: a rule under large display type, no box, no filled button.
+#o_search_modal {
+    .modal-dialog {
+        max-width: 100%;
+        margin: 0;
+        padding: 0 !important;
+    }
+    .modal-content {
+        min-height: 0;
+        margin: 0 !important;
+        padding: var(--nst-space-xl) var(--nst-gutter) var(--nst-space-xl);
+        border: 0;
+        border-radius: 0 !important;
+        background-color: var(--nst-bg);
+        box-shadow: 0 24px 60px rgba(var(--nst-overlay-ink), 0.22);
+    }
+    form {
+        width: 100%;
+        max-width: 46rem;
+        margin-inline: auto;
+    }
+    .o_search_input_group {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--nst-space-sm);
+        padding-bottom: 0.9rem;
+        border-bottom: 1px solid var(--nst-line-strong);
+        transition: border-color var(--nst-t-fast) var(--nst-ease);
+
+        &:focus-within {
+            border-color: var(--nst-accent);
+            box-shadow: 0 1px 0 0 var(--nst-accent);
+        }
+    }
+    .oe_search_box {
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: none !important;
+        box-shadow: none !important;
+        color: var(--nst-ink) !important;
+        font-family: var(--nst-font-display);
+        font-size: clamp(1.4rem, 3vw, 2.1rem);
+
+        &::placeholder {
+            color: var(--nst-ink-soft);
+        }
+        &:focus, &:focus-visible {
+            outline: none;
+        }
+        &::-webkit-search-cancel-button,
+        &::-webkit-search-decoration {
+            -webkit-appearance: none;
+            appearance: none;
+            display: none;
+        }
+    }
+    .oe_search_button {
+        flex: 0 0 auto;
+        padding: 0.15rem 0 !important;
+        border: 0 !important;
+        border-radius: 0;
+        background: none !important;
+        color: var(--nst-ink-soft) !important;
+        font-size: var(--nst-fs-micro);
+        letter-spacing: var(--nst-ls-mid);
+        text-decoration: none !important;
+        text-transform: uppercase;
+
+        &:hover, &:focus-visible {
+            color: var(--nst-ink) !important;
+        }
+        .oi {
+            font-size: 1.4rem;
+        }
+    }
+    .o_search_result_item, .o_dropdown_menu {
+        border-radius: 0;
+    }
+    .o_dropdown_menu {
+        border: 0;
+        box-shadow: none;
+    }
+}
+body:has(#o_search_modal.show) .modal-backdrop {
+    --bs-backdrop-bg: rgb(var(--nst-overlay-ink));
+    --bs-backdrop-opacity: 0.55;
+}
+
+// Hero options
+.o_nestora_hide_cue .o_nestora_scroll_cue,
+.o_nestora_hide_facts .o_nestora_hero_facts {
+    display: none;
+}
+
+// Newsletter: the rule belongs to the form, the input carries nothing.
+#wrapwrap .o_nestora_newsletter_input {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--nst-ink);
+    font-family: var(--nst-font-body);
+
+    &:focus, &:focus-visible {
+        outline: none;
+    }
+}
+
+// Empty bag
+.o_nestora_cart_empty {
+    padding-block: var(--nst-space-2xl);
+    text-align: center;
+
+    p {
+        margin: 0;
+        color: var(--nst-ink-muted);
+        font-size: var(--nst-fs-md);
+    }
+    .o_nestora_btn {
+        margin-top: var(--nst-space-lg);
+    }
+}
+
+// Wishlist page: room between the banner and the first row of products.
+.o_wsale_wishlist_page .wishlist-section {
+    padding-top: clamp(2.5rem, 5vw, 4.5rem);
+}

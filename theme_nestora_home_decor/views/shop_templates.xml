@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Nestora shop: editable page head, category chips, item count and product
+    tiles. The products, filters, sort order, pager, search and all the shop
+    options of the website builder are the eCommerce ones.
+-->
+<odoo>
+    <template id="products" name="Nestora Shop" inherit_id="website_sale.products">
+        <xpath expr="//div[@id='oe_structure_website_sale_products_1']" position="before">
+            <div id="oe_structure_nestora_shop_head" class="oe_structure">
+                <section class="o_cc o_cc5 oe_img_bg o_bg_img_center s_nestora_page_head o_nestora_reset" data-snippet="s_nestora_page_head" data-name="Page Head" style="background-image: url('/theme_nestora_home_decor/static/src/img/content/shop-hero.jpg');">
+                    <div class="o_nestora_page_head_scrim" aria-hidden="true"/>
+                    <div class="container o_nestora_page_head_inner">
+                        <nav class="o_nestora_crumbs" aria-label="Breadcrumb">
+                            <ol>
+                                <li><a href="/">Home</a></li>
+                                <li><a href="/shop">Shop</a></li>
+                            </ol>
+                        </nav>
+                        <h2 class="o_nestora_page_title">The <em>Collection</em></h2>
+                        <p class="o_nestora_page_lede">Objects made in small runs by the studios we work with. Filter by family, or sort by what suits you.</p>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+        <!-- The design marker is part of the page: the builder only keeps the
+             o_wsale_products_opt_ classes of the grid when it saves. -->
+        <xpath expr="//section[@id='o_wsale_products_grid']" position="attributes">
+            <attribute name="t-attf-class" add="o_nestora_tiles" separator=" "/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_wsale_products_header_inner')]" position="inside">
+            <span class="o_nestora_shop_count"><t t-out="search_count"/> <t t-if="search_count == 1">piece</t><t t-else="">pieces</t></span>
+        </xpath>
+        <!-- Grid / list switch next to the sort dropdown: the default layout is
+             the one of the builder, the visitor's choice is applied by the
+             shop_layout_switch interaction. -->
+        <xpath expr="//div[contains(@t-attf-class, 'o_wsale_products_header_dropdown_wrap')]" position="inside">
+            <div class="o_nestora_layout_switch d-flex" role="group" aria-label="Products layout">
+                <button type="button" class="btn o_nestora_layout_btn" data-layout="catalog"
+                        title="Grid view" aria-label="Grid view">
+                    <i class="oi" data-icon="grid_view" role="img"/>
+                </button>
+                <button type="button" class="btn o_nestora_layout_btn" data-layout="list"
+                        title="List view" aria-label="List view">
+                    <i class="oi" data-icon="format_list_bulleted" role="img"/>
+                </button>
+            </div>
+        </xpath>
+        <xpath expr="//div[@id='oe_structure_website_sale_products_2']" position="after">
+            <t t-call="theme_nestora_home_decor.newsletter_block"/>
+        </xpath>
+    </template>
+
+    <template id="filmstrip_categories" name="Nestora Category Chips"
+              inherit_id="website_sale.filmstrip_categories">
+        <xpath expr="//ul[hasclass('o_wsale_filmstrip')]/li[1]" position="before">
+            <li role="presentation">
+                <a t-att-href="keep(shop_path, **reset_filters)" role="menuitem"
+                   class="o_wsale_filmstrip_link d-block w-100 h-100 text-decoration-none" draggable="false">
+                    <div t-attf-class="o_wsale_filmstrip_item position-relative d-flex w-100 h-100 {{'active' if not category else ''}}">
+                        <span>All</span>
+                    </div>
+                </a>
+            </li>
+        </xpath>
+    </template>
+
+    <template id="product_image_and_ribbon" name="Nestora Tile Quick View"
+              inherit_id="website_sale.product_image_and_ribbon">
+        <xpath expr="//div[hasclass('oe_product_image')]" position="inside">
+            <button type="button" class="o_nestora_quick_btn o_not_editable"
+                    t-att-data-product-template-id="product.product_tmpl_id.id if product._name == 'product.product' else product.id">Quick view</button>
+        </xpath>
+    </template>
+
+    <!-- The list layout has a thumbnail too small for the pill: its Quick view
+         button sits with the other actions (hidden in the grid). -->
+    <template id="products_item" name="Nestora Tile List Quick View"
+              inherit_id="website_sale.products_item">
+        <xpath expr="//div[hasclass('o_wsale_product_btn')]" position="inside">
+            <button type="button" class="o_nestora_quick_btn o_nestora_quick_row o_not_editable"
+                    t-att-data-product-template-id="product.product_tmpl_id.id if product._name == 'product.product' else product.id">Quick view</button>
+        </xpath>
+    </template>
+
+    <template id="product_title_and_details" name="Nestora Tile Label"
+              inherit_id="website_sale.product_title_and_details">
+        <xpath expr="//h6[hasclass('o_wsale_products_item_title')]" position="after">
+            <t t-set="nestora_label" t-value="product.sudo().product_tag_ids[:1] or product.sudo().public_categ_ids[:1]"/>
+            <p t-if="nestora_label" class="o_nestora_tile_label" t-out="nestora_label.name"/>
+        </xpath>
+    </template>
+
+    <template id="product_wishlist" name="Nestora Wishlist Page"
+              inherit_id="website_sale.product_wishlist">
+        <xpath expr="//div[@id='oe_structure_website_sale_wishlist_product_wishlist_1']" position="before">
+            <div id="oe_structure_nestora_wishlist_head" class="oe_structure">
+                <section class="o_cc o_cc5 oe_img_bg o_bg_img_center s_nestora_page_head o_nestora_reset o_nestora_page_head_short" data-snippet="s_nestora_page_head" data-name="Page Head" style="background-image: url('/theme_nestora_home_decor/static/src/img/content/shop-hero.jpg');">
+                    <div class="o_nestora_page_head_scrim" aria-hidden="true"/>
+                    <div class="container o_nestora_page_head_inner">
+                        <nav class="o_nestora_crumbs" aria-label="Breadcrumb">
+                            <ol>
+                                <li><a href="/">Home</a></li>
+                                <li><a href="/shop">Shop</a></li>
+                                <li aria-current="page">Wishlist</li>
+                            </ol>
+                        </nav>
+                        <h1 class="o_nestora_page_title">My Wishlist</h1>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+        <xpath expr="//div[hasclass('o_wishlist_products_header')]" position="attributes">
+            <attribute name="class" add="d-none" separator=" "/>
+        </xpath>
+        <xpath expr="//div[@id='wrap']" position="inside">
+            <t t-call="theme_nestora_home_decor.newsletter_block"/>
+        </xpath>
+    </template>
+</odoo>

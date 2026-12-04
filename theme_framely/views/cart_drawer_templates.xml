@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Cart drawer: the header bag icon opens the current cart in a side
+         panel instead of leaving the page. Its content is loaded by the
+         cart_drawer interaction from /theme_framely/cart_drawer. -->
+    <template id="cart_drawer" name="Framely Cart Drawer" inherit_id="website.layout">
+        <xpath expr="//header[@id='top']" position="after">
+            <aside t-if="not no_header" id="o_framely_cart_drawer"
+                   class="o_framely_cart_drawer offcanvas offcanvas-end o_not_editable"
+                   tabindex="-1" aria-labelledby="o_framely_cart_drawer_title">
+                <div class="offcanvas-header">
+                    <h5 id="o_framely_cart_drawer_title" class="offcanvas-title">
+                        Your bag <span class="o_framely_cartd_count"/>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"/>
+                </div>
+                <div class="o_framely_cartd_content">
+                    <div class="o_framely_cartd_loading">
+                        <span class="spinner-border spinner-border-sm" role="status" aria-label="Loading"/>
+                    </div>
+                </div>
+            </aside>
+        </xpath>
+    </template>
+
+    <!-- Cart drawer content: lines with quantity controls, then the totals
+         and the checkout buttons, or an empty state. -->
+    <template id="cart_drawer_content" name="Framely Cart Drawer Content">
+        <t t-set="lines" t-value="website_sale_order and website_sale_order.website_order_line"/>
+        <div t-if="not lines" class="o_framely_cartd_empty">
+            <span class="o_framely_cartd_empty_icon"><i class="oi" data-icon="shopping_bag" role="img"/></span>
+            <h5>Your bag is empty</h5>
+            <p>Find a frame you love and it will wait for you here.</p>
+            <a href="/shop" class="btn btn-primary">Shop frames</a>
+        </div>
+        <t t-else="">
+            <t t-set="tax_excluded" t-value="website.show_line_subtotals_tax_selection == 'tax_excluded'"/>
+            <t t-set="currency" t-value="website_sale_order.currency_id"/>
+            <t t-set="show_quantity" t-value="is_view_active('website_sale.product_quantity')"/>
+            <div class="o_framely_cartd_body">
+                <div t-foreach="lines" t-as="line" class="o_framely_cartd_line">
+                    <t t-set="sellable" t-value="line._is_sellable()"/>
+                    <a class="o_framely_cartd_media" t-att-href="sellable and line.product_id.website_url or None">
+                        <img t-if="sellable" loading="lazy" t-att-alt="line.name_short"
+                             t-att-src="'/web/image/product.product/%s/image_256' % line.product_id.id"/>
+                        <img t-elif="line.product_id.image_128" t-att-alt="line.name_short"
+                             t-att-src="image_data_uri(line.product_id.image_128)"/>
+                    </a>
+                    <div class="o_framely_cartd_info">
+                        <div class="o_framely_cartd_top">
+                            <div>
+                                <span t-if="line.product_id.brand_name" class="o_framely_brand" t-out="line.product_id.brand_name"/>
+                                <a class="o_framely_cartd_name" t-att-href="sellable and line.product_id.website_url or None"
+                                   t-out="line._get_line_header()"/>
+                                <t t-set="combination_name" t-value="line._get_combination_name()"/>
+                                <span t-if="combination_name" class="o_framely_cartd_variant" t-out="combination_name"/>
+                            </div>
+                            <span class="o_framely_cartd_price"
+                                  t-out="line.price_subtotal if tax_excluded else line.price_total"
+                                  t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                        </div>
+                        <div class="o_framely_cartd_actions">
+                            <t t-set="quantity" t-value="int(line._get_displayed_quantity())"/>
+                            <div t-if="show_quantity and sellable" class="o_framely_cartd_qty">
+                                <button type="button" class="btn" aria-label="Remove one" title="Remove one"
+                                        t-att-data-line-id="line.id" t-att-data-product-id="line.product_id.id"
+                                        t-att-data-quantity="quantity - 1">
+                                    <i class="oi" data-icon="remove" role="img"/>
+                                </button>
+                                <span t-out="quantity"/>
+                                <button type="button" class="btn" aria-label="Add one" title="Add one"
+                                        t-att-data-line-id="line.id" t-att-data-product-id="line.product_id.id"
+                                        t-att-data-quantity="quantity + 1">
+                                    <i class="oi" data-icon="add" role="img"/>
+                                </button>
+                            </div>
+                            <span t-else="" class="o_framely_cartd_variant">Qty <t t-out="quantity"/></span>
+                            <button type="button" class="btn o_framely_cartd_remove"
+                                    t-att-data-line-id="line.id" t-att-data-product-id="line.product_id.id"
+                                    data-quantity="0">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="o_framely_cartd_foot">
+                <div class="o_framely_cartd_row">
+                    <span>Subtotal</span>
+                    <span t-out="website_sale_order.amount_untaxed" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                </div>
+                <div t-if="website_sale_order.amount_tax" class="o_framely_cartd_row">
+                    <span>Taxes</span>
+                    <span t-out="website_sale_order.amount_tax" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                </div>
+                <div class="o_framely_cartd_row o_framely_cartd_total">
+                    <span>Total</span>
+                    <span t-out="website_sale_order.amount_total" t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                </div>
+                <a t-att-href="checkout_href" class="btn btn-secondary btn-lg w-100">
+                    <i class="oi me-1" data-icon="lock" role="img"/> Secure checkout
+                </a>
+                <a href="/shop/cart" class="btn btn-link w-100 o_framely_cartd_view">View full bag</a>
+                <p class="o_framely_cartd_note">Taxes and shipping calculated at checkout · 14-day free returns</p>
+            </div>
+        </t>
+    </template>
+</odoo>

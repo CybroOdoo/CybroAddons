@@ -1,0 +1,497 @@
+// Nestora: header. An edge-to-edge bar that starts transparent over the page
+// imagery, tints in, then contracts into a floating capsule. Driven by the
+// scroll position with CSS only. Longhands only: the `animation` shorthand
+// resets animation-timeline and would detach the rule from the scroll.
+$nst-icon-search: "m228.24 219.76l-51.38-51.38a86.15 86.15 0 1 0-8.48 8.48l51.38 51.38a6 6 0 0 0 8.48-8.48M38 112a74 74 0 1 1 74 74a74.09 74.09 0 0 1-74-74";
+$nst-icon-heart: "M178 42c-21 0-39.26 9.47-50 25.34C117.26 51.47 99 42 78 42a60.07 60.07 0 0 0-60 60c0 29.2 18.2 59.59 54.1 90.31a334.7 334.7 0 0 0 53.06 37a6 6 0 0 0 5.68 0a334.7 334.7 0 0 0 53.06-37C219.8 161.59 238 131.2 238 102a60.07 60.07 0 0 0-60-60m-50 175.11c-16.41-9.47-98-59.39-98-115.11a48.05 48.05 0 0 1 48-48c19.79 0 36.4 10.51 43.35 27.44a6 6 0 0 0 11.1 0C139.6 64.51 156.21 54 176 54a48.05 48.05 0 0 1 48 48c0 55.72-81.59 105.64-98 115.11Z";
+$nst-icon-heart-fill: "M240 102c0 70-103.79 126.66-108.21 129a8 8 0 0 1-7.58 0C119.79 228.66 16 172 16 102a62.07 62.07 0 0 1 62-62c20.65 0 38.73 8.88 50 23.89C139.27 48.88 157.35 40 178 40a62.07 62.07 0 0 1 62 62";
+$nst-icon-bag: "m237.9 198.36l-14.25-120a14.06 14.06 0 0 0-14-12.36H174v-2a46 46 0 0 0-92 0v2H46.33a14.06 14.06 0 0 0-14 12.36l-14.25 120a14 14 0 0 0 14 15.64h191.84a14 14 0 0 0 14-15.64ZM94 64a34 34 0 0 1 68 0v2H94Zm131.5 137.3a2.07 2.07 0 0 1-1.58.7H32.08a2.07 2.07 0 0 1-1.58-.7a1.92 1.92 0 0 1-.42-1.52l14.25-120a2 2 0 0 1 2-1.78H82v22a6 6 0 0 0 12 0V78h68v22a6 6 0 0 0 12 0V78h35.71a2 2 0 0 1 2 1.78l14.25 120a1.92 1.92 0 0 1-.46 1.52";
+$nst-icon-user: "M229.19 213c-15.81-27.32-40.63-46.49-69.47-54.62a70 70 0 1 0-63.44 0C67.44 166.5 42.62 185.67 26.81 213a6 6 0 1 0 10.38 6c19.21-33.19 53.15-53 90.81-53s71.6 19.81 90.81 53a6 6 0 1 0 10.38-6M70 96a58 58 0 1 1 58 58a58.07 58.07 0 0 1-58-58";
+$nst-icon-close: "M204.24 195.76a6 6 0 1 1-8.48 8.48L128 136.49l-67.76 67.75a6 6 0 0 1-8.48-8.48L119.51 128L51.76 60.24a6 6 0 0 1 8.48-8.48L128 119.51l67.76-67.75a6 6 0 0 1 8.48 8.48L136.49 128Z";
+
+@function nst-icon($path) {
+    @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='#{$path}'/%3E%3C/svg%3E");
+}
+
+@mixin nst-mask($path, $size: 18px) {
+    display: block;
+    width: $size;
+    height: $size;
+    font-size: 0;
+    background-color: currentColor;
+    -webkit-mask: nst-icon($path) center / contain no-repeat;
+    mask: nst-icon($path) center / contain no-repeat;
+
+    &::before {
+        content: none;
+    }
+}
+
+@keyframes nst-bar-tint {
+    from { background-color: rgba(248, 247, 243, 0); }
+    to { background-color: var(--nst-bg); }
+}
+@keyframes nst-logo-ink {
+    from { filter: brightness(0) invert(1); }
+    to { filter: var(--nst-logo-solid, brightness(1) invert(0)); }
+}
+@keyframes nst-ink {
+    from { color: var(--nst-color-white); }
+    to { color: var(--nst-ink); }
+}
+@keyframes nst-dot-ink {
+    from { background-color: var(--nst-color-beige); }
+    to { background-color: var(--nst-accent); }
+}
+@keyframes nst-hdr-lift {
+    to { padding-block: 0.5rem; }
+}
+@keyframes nst-bar-shape {
+    to {
+        width: calc(100% - 3.5rem);
+        max-width: 1180px;
+        min-height: calc(var(--nst-header-h) - 1rem);
+        padding-inline: var(--nst-gutter);
+        border-radius: var(--nst-radius-pill);
+        box-shadow: 0 16px 40px rgba(var(--nst-overlay-ink), 0.17),
+                    0 0 0 1px rgba(36, 36, 36, 0.06);
+    }
+}
+@keyframes nst-brand-shrink {
+    to { height: 50px; }
+}
+
+// The design is drawn for the Default header template: `o_nestora_header` is only
+// set with it, every other template of the builder keeps its own layout.
+$nst-menu-color: o-color('menu-custom') or o-color('menu');
+
+// A background chosen in the builder, custom or from a colour combination,
+// replaces the one of the design. A dark bar keeps the logo light.
+@if $nst-menu-color and $nst-menu-color != o-color('o-color-3') {
+    #wrapwrap > header#top.o_nestora_header {
+        --nst-bg: #{$nst-menu-color};
+        --nst-ink: #{color-contrast($nst-menu-color)};
+        @if color-contrast($nst-menu-color) != $color-contrast-dark {
+            --nst-logo-solid: brightness(0) invert(1);
+
+            .navbar-brand.logo img {
+                filter: var(--nst-logo-solid);
+            }
+        }
+    }
+}
+// The bar only goes transparent over an opening banner. Once the banner of a page
+// is removed in the builder, the header stays solid above the content.
+$nst-overlay-page: '#wrapwrap.o_header_overlay:has(.s_nestora_page_head, .s_nestora_hero, #wrap > section:first-child.oe_img_bg, #wrap > section:first-child.parallax)';
+
+#wrapwrap.o_header_overlay:has(> header#top.o_nestora_header):not(:has(.s_nestora_page_head, .s_nestora_hero, #wrap > section:first-child.oe_img_bg, #wrap > section:first-child.parallax)) > main {
+    padding-top: var(--nst-header-h);
+}
+
+// Other templates stay readable over the dark page heads.
+#wrapwrap.o_header_overlay > header#top:not(.o_nestora_header) > nav.navbar {
+    background-color: var(--nst-bg);
+}
+
+#wrapwrap > header#top.o_nestora_header {
+    --nst-logo-h: 56px;
+    z-index: 1030;
+    border: 0;
+    background-color: transparent !important;
+    box-shadow: none !important;
+
+    > nav.navbar {
+        padding: 0;
+        background-color: transparent !important;
+        border: 0;
+        box-shadow: none !important;
+    }
+
+    .o_main_nav {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: var(--nst-space-md);
+        width: 100%;
+        max-width: 100%;
+        min-height: var(--nst-header-h);
+        margin-inline: auto;
+        padding-inline: #{"max(var(--nst-gutter), calc((100% - var(--nst-container)) / 2 + var(--nst-gutter)))"};
+        background-color: var(--nst-bg);
+        box-shadow: 0 0 0 rgba(var(--nst-overlay-ink), 0),
+                    0 0 0 0 rgba(36, 36, 36, 0);
+    }
+
+    .o_main_nav::before, .o_main_nav::after {
+        content: none !important;
+        display: none !important;
+    }
+    .navbar-brand.logo {
+        justify-self: start;
+        margin: 0 !important;
+        padding: 0;
+        transition: opacity var(--nst-t-fast) var(--nst-ease);
+
+        &:hover {
+            opacity: 0.68;
+        }
+        img {
+            width: auto;
+            height: var(--nst-logo-h);
+            max-height: none;
+        }
+    }
+
+    // Primary links
+    #top_menu, .o_menu_loading, nav.navbar:not(.o_header_mobile) .o_main_nav > .navbar-nav:not(.align-items-center) {
+        align-items: center;
+        gap: 0.3rem;
+        margin: 0 !important;
+    }
+
+    nav.navbar:not(.o_header_mobile) .nav-item > .nav-link:not(.o_nestora_account) {
+        position: relative;
+        isolation: isolate;
+        display: block;
+        padding: 0.5rem 0.95rem;
+        border-radius: var(--nst-radius-pill);
+        background: none !important;
+        font-size: var(--nst-fs-xs);
+        font-weight: 400;
+        line-height: var(--nst-lh-body);
+        letter-spacing: var(--nst-ls-mid);
+        text-transform: uppercase;
+        color: var(--nst-ink);
+
+        > span {
+            display: block;
+            color: inherit !important;
+            opacity: 0.7;
+            transition: opacity var(--nst-t-fast) var(--nst-ease);
+        }
+        &:hover > span, &:focus-visible > span, &.active > span {
+            opacity: 1;
+        }
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: -1;
+            border-radius: var(--nst-radius-pill);
+            background-color: currentColor;
+            opacity: 0;
+            transition: opacity var(--nst-t-fast) var(--nst-ease);
+        }
+        &:hover::before, &:focus-visible::before {
+            opacity: 0.1;
+        }
+        &.active::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: 0.2rem;
+            width: 4px;
+            height: 4px;
+            margin-left: -2px;
+            border-radius: var(--nst-radius-pill);
+            background-color: var(--nst-accent);
+        }
+    }
+
+    // Icons
+    .o_main_nav > ul.navbar-nav.align-items-center,
+    .o_header_mobile_buttons_wrap {
+        justify-self: end;
+        gap: clamp(0.15rem, 0.8vw, 0.6rem) !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        color: var(--nst-ink);
+    }
+    .o_search_btn,
+    .o_wsale_my_cart > a,
+    .o_wsale_my_wish > a,
+    a.o_nestora_account,
+    .o_header_mobile_buttons_wrap .o_search_btn {
+        position: relative;
+        display: grid !important;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: none !important;
+        color: inherit !important;
+        font-size: 0;
+        text-decoration: none;
+        transition: opacity var(--nst-t-fast) var(--nst-ease),
+                    transform var(--nst-t-fast) var(--nst-ease);
+
+        &:hover {
+            opacity: 0.6;
+            transform: translateY(-2px);
+        }
+        > div {
+            display: contents;
+        }
+    }
+    .o_main_nav > ul.navbar-nav.align-items-center > li:has(.o_search_btn),
+    .o_header_mobile_buttons_wrap > li:has(.o_search_btn) {
+        order: -3;
+    }
+    .o_wsale_my_wish {
+        order: -2;
+    }
+    .o_wsale_my_cart {
+        order: -1;
+    }
+    .o_search_btn .oi { @include nst-mask($nst-icon-search); }
+    .o_wsale_my_wish .oi { @include nst-mask($nst-icon-heart); }
+    .o_wsale_my_cart .oi { @include nst-mask($nst-icon-bag); }
+    a.o_nestora_account .oi { @include nst-mask($nst-icon-user); }
+    a.o_nestora_sign_in {
+        line-height: 0;
+        place-content: center;
+    }
+    a.o_nestora_sign_in::before {
+        content: "";
+        @include nst-mask($nst-icon-user);
+    }
+
+    .my_cart_quantity, .my_wish_quantity {
+        position: absolute;
+        top: 3px;
+        right: 1px;
+        min-width: 15px;
+        margin: 0 !important;
+        padding: 0 4px;
+        border-radius: var(--nst-radius-pill);
+        background-color: var(--nst-accent) !important;
+        color: var(--nst-ink-inverse) !important;
+        font-size: var(--nst-fs-micro);
+        font-weight: 500;
+        line-height: 15px;
+        text-align: center;
+        transform: none !important;
+    }
+
+    // Hamburger: two hairlines
+    .o_header_mobile .o_main_nav {
+        grid-template-columns: 1fr auto;
+        gap: 0;
+        padding-inline: var(--nst-gutter);
+
+        > .d-flex {
+            align-items: center;
+        }
+        > button.nav-link {
+            width: 40px;
+            height: 40px;
+            padding: 0 !important;
+            color: var(--nst-ink);
+        }
+        .navbar-toggler-icon {
+            display: block;
+            width: 20px;
+            height: 9px;
+            margin: auto;
+            border-block: 1px solid currentColor;
+            background: none !important;
+            mask: none !important;
+        }
+        .o_header_mobile_buttons_wrap {
+            gap: 0 !important;
+            margin-left: auto !important;
+        }
+    }
+}
+
+// Mobile menu
+#top_menu_collapse_mobile.o_navbar_mobile {
+    background-color: var(--nst-bg);
+    color: var(--nst-ink);
+
+    .o_searchbar_form {
+        display: none;
+    }
+    .nav-item {
+        border-color: var(--nst-line) !important;
+    }
+    .nav-item > .nav-link {
+        padding: 0.85rem 1rem !important;
+        font-size: 2rem;
+        line-height: 1.2;
+        letter-spacing: var(--nst-ls-tight);
+        color: var(--nst-ink) !important;
+
+        > span {
+            color: inherit !important;
+        }
+    }
+    .o_nestora_nav_meta {
+        display: grid;
+        justify-items: start;
+        gap: var(--nst-space-sm);
+        margin-top: var(--nst-space-lg);
+
+        a {
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid var(--nst-line-strong);
+            font-size: var(--nst-fs-sm);
+            color: var(--nst-ink);
+            text-decoration: none;
+        }
+    }
+}
+
+// The reference keeps the desktop row down to 769px, Bootstrap stops at 992px.
+@media (min-width: 769px) {
+    #wrapwrap > header#top.o_nestora_header {
+        > nav.navbar:not(.o_header_mobile) {
+            display: block !important;
+
+            .navbar-nav {
+                flex-direction: row;
+            }
+        }
+        > nav.o_header_mobile {
+            display: none !important;
+        }
+    }
+}
+@media (max-width: 768px) {
+    #wrapwrap > header#top.o_nestora_header {
+        > nav.navbar:not(.o_header_mobile) {
+            display: none !important;
+        }
+        > nav.o_header_mobile {
+            display: block !important;
+        }
+    }
+}
+@media (max-width: 1080px) {
+    #wrapwrap > header#top.o_nestora_header { --nst-logo-h: 48px; }
+}
+@media (max-width: 768px) {
+    #wrapwrap > header#top.o_nestora_header { --nst-logo-h: 42px; }
+}
+@media (max-width: 480px) {
+    #wrapwrap > header#top.o_nestora_header { --nst-logo-h: 38px; }
+}
+@media (max-width: 380px) {
+    #wrapwrap > header#top.o_nestora_header { --nst-logo-h: 32px; }
+}
+
+@supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+        body:not(.editor_enable) #wrapwrap > header#top.o_nestora_header.o_header_fixed {
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: 0;
+            transform: none !important;
+        }
+
+        // Over dark imagery: transparent, white, then tinted in.
+        body:not(.editor_enable) #{$nst-overlay-page} > header#top.o_nestora_header {
+            .o_main_nav,
+            .navbar-brand.logo img,
+            .o_main_nav > ul.navbar-nav.align-items-center,
+            .o_header_mobile_buttons_wrap,
+            .o_header_mobile button.nav-link {
+                animation-duration: 1ms;
+                animation-timing-function: linear;
+                animation-fill-mode: both;
+                animation-range: 30px 90px;
+                animation-timeline: scroll(root block);
+            }
+            .o_main_nav {
+                background-color: transparent;
+                animation-name: nst-bar-tint;
+            }
+            .navbar-brand.logo img {
+                animation-name: nst-logo-ink;
+            }
+            .o_main_nav > ul.navbar-nav.align-items-center,
+            .o_header_mobile_buttons_wrap,
+            .o_header_mobile button.nav-link {
+                animation-name: nst-ink;
+            }
+        }
+    }
+
+    @media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+        body:not(.editor_enable) #wrapwrap > header#top.o_nestora_header.o_header_fixed {
+            animation-name: nst-hdr-lift;
+            animation-duration: 1ms;
+            animation-range: 90px 320px;
+            animation-timing-function: var(--nst-ease-scroll);
+            animation-fill-mode: both;
+            animation-timeline: scroll(root block);
+
+            .o_main_nav {
+                animation-name: nst-bar-shape;
+                animation-duration: 1ms;
+                animation-range: 90px 320px;
+                animation-timing-function: var(--nst-ease-scroll);
+                animation-fill-mode: both;
+                animation-timeline: scroll(root block);
+            }
+            .navbar-brand.logo img {
+                animation-name: nst-brand-shrink;
+                animation-duration: 1ms;
+                animation-range: 90px 320px;
+                animation-timing-function: var(--nst-ease-scroll);
+                animation-fill-mode: both;
+                animation-timeline: scroll(root block);
+            }
+        }
+
+        body:not(.editor_enable) #{$nst-overlay-page} > header#top.o_nestora_header {
+            .o_main_nav {
+                animation-name: nst-bar-tint, nst-bar-shape;
+                animation-duration: 1ms, 1ms;
+                animation-range: 30px 90px, 90px 320px;
+                animation-timing-function: linear, var(--nst-ease-scroll);
+                animation-fill-mode: both, both;
+                animation-timeline: scroll(root block), scroll(root block);
+            }
+            .navbar-brand.logo img {
+                animation-name: nst-logo-ink, nst-brand-shrink;
+                animation-duration: 1ms, 1ms;
+                animation-range: 30px 90px, 90px 320px;
+                animation-timing-function: linear, var(--nst-ease-scroll);
+                animation-fill-mode: both, both;
+                animation-timeline: scroll(root block), scroll(root block);
+            }
+            nav.navbar:not(.o_header_mobile) .nav-item > .nav-link:not(.o_nestora_account),
+            nav.navbar:not(.o_header_mobile) .nav-item > .nav-link.active:not(.o_nestora_account)::after {
+                animation-duration: 1ms;
+                animation-timing-function: linear;
+                animation-fill-mode: both;
+                animation-range: 30px 90px;
+                animation-timeline: scroll(root block);
+            }
+            nav.navbar:not(.o_header_mobile) .nav-item > .nav-link:not(.o_nestora_account) {
+                animation-name: nst-ink;
+            }
+            nav.navbar:not(.o_header_mobile) .nav-item > .nav-link.active:not(.o_nestora_account)::after {
+                animation-name: nst-dot-ink;
+            }
+        }
+    }
+}
+
+// Close icon of the drawers and the quick view
+.o_nestora_dialog_close::before {
+    content: "";
+    @include nst-mask($nst-icon-close);
+}
+
+// Product tile and page wishlist hearts
+.o_add_wishlist .oi, .o_add_wishlist_dyn .oi {
+    @include nst-mask($nst-icon-heart, 17px);
+}
+.o_add_wishlist[disabled] .oi, .o_add_wishlist.o_in_wishlist .oi {
+    @include nst-mask($nst-icon-heart-fill, 17px);
+}

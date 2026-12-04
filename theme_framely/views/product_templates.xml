@@ -1,0 +1,229 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Product page of the Framely design. Only the presentation changes:
+         variants, price updates, quantity, add to cart, buy now, wishlist,
+         comparison, zoom, reviews and the builder options keep the standard
+         eCommerce behaviour. -->
+
+    <!-- Breadcrumb: Home › Shop › category › product -->
+    <template id="product_breadcrumb" name="Framely Product Breadcrumb" inherit_id="website_sale.product">
+        <xpath expr="//ol[hasclass('o_wsale_breadcrumb')]/li[1]" position="before">
+            <li class="breadcrumb-item d-none d-lg-inline-block"><a href="/">Home</a></li>
+        </xpath>
+        <xpath expr="//ol[hasclass('o_wsale_breadcrumb')]" position="attributes">
+            <attribute name="class" add="o_framely_pdp_crumbs" separator=" "/>
+        </xpath>
+    </template>
+
+    <template id="all_products_link_name" name="Framely All Products Name"
+              inherit_id="website_sale.all_products_link_name">
+        <xpath expr="//span" position="replace">
+            <span placeholder="Shop">Shop</span>
+        </xpath>
+    </template>
+
+    <!-- Title block: brand and reference above a display title -->
+    <template id="product_title" name="Framely Product Page Brand"
+              inherit_id="website_sale.product_title">
+        <xpath expr="//h1" position="before">
+            <div t-if="product.brand_name or (product.product_variant_count == 1 and product.default_code)"
+                 class="o_framely_pdp_brand">
+                <span t-if="product.brand_name" class="o_framely_brand" t-field="product.brand_name"/>
+                <span t-if="product.product_variant_count == 1 and product.default_code"
+                      class="o_framely_pdp_sku" t-out="product.default_code"/>
+            </div>
+        </xpath>
+        <xpath expr="//h1" position="attributes">
+            <attribute name="t-attf-class" add="o_framely_display o_framely_d3 o_framely_pdp_name" separator=" "/>
+        </xpath>
+    </template>
+
+    <!-- Gallery: virtual try-on shortcut over the main image -->
+    <template id="shop_product_carousel" name="Framely Product Try-On"
+              inherit_id="website_sale.shop_product_carousel">
+        <xpath expr="//div[hasclass('o_carousel_product_outer')]" position="inside">
+            <a href="/#try-on" class="o_framely_pdp_tryon">
+                <i class="oi" data-icon="photo_camera" role="img"/> Virtual Try-On
+            </a>
+        </xpath>
+    </template>
+
+    <template id="product" name="Framely Product Page" inherit_id="website_sale.product">
+        <!-- Price note under the price -->
+        <xpath expr="//t[@t-call='website_sale.product_price']" position="after">
+            <p class="o_framely_pdp_price_note">
+                Frame only. Prescription lenses from $39 — added at the next step.
+            </p>
+        </xpath>
+
+        <!-- Shipping, returns and warranty promises under the call to action -->
+        <xpath expr="//div[@id='o_wsale_product_cta_section']" position="after">
+            <div class="oe_structure oe_structure_solo o_wsale_product_details_content_section" id="oe_structure_framely_product_perks">
+                <section class="s_framely_perks o_colored_level" data-snippet="s_text_block" data-name="Product Assurances">
+                    <div class="s_framely_perks_list">
+                        <p class="s_framely_perk">
+                            <i class="oi" data-icon="local_shipping" role="img"/>
+                            <span><b>Free shipping</b> on orders over $50 · arrives in 3–5 working days</span>
+                        </p>
+                        <p class="s_framely_perk">
+                            <i class="oi" data-icon="refresh" role="img"/>
+                            <span><b>14-day free returns.</b> Wear them home, send them back if they are wrong.</span>
+                        </p>
+                        <p class="s_framely_perk">
+                            <i class="oi" data-icon="verified_user" role="img"/>
+                            <span><b>Two-year warranty</b> on frames and hinges, plus one free adjustment.</span>
+                        </p>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+
+        <!-- "About this frame": description and frame details on the left,
+             what's included and the shipping / returns / care answers on the
+             right. The frame details are the standard specifications, shown
+             here unless the builder places them at the bottom or in the
+             accordion of the page. -->
+        <xpath expr="//section[@id='product_detail']" position="after">
+            <section class="o_framely_pdp_detail" id="o_framely_pdp_detail">
+                <div class="container">
+                    <div class="row g-5 g-lg-6">
+                        <div class="col-md-6">
+                            <h2 class="o_framely_display o_framely_d3">About this frame</h2>
+                            <div class="o_framely_pdp_prose">
+                                <p t-if="product.description_sale" t-field="product.description_sale"/>
+                                <t t-set="attrib_categories"
+                                   t-value="product.valid_product_template_attribute_line_ids._prepare_categories_for_display()"/>
+                                <t t-if="attrib_categories
+                                         and not is_view_active('website_sale.product_attributes_body')
+                                         and not is_view_active('website_sale.accordion_specs_item')">
+                                    <h3>Frame details</h3>
+                                    <div class="o_framely_pdp_specs">
+                                        <t t-foreach="attrib_categories" t-as="category">
+                                            <t t-call="website_sale.specifications_table"/>
+                                        </t>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="oe_structure oe_structure_solo" id="oe_structure_framely_product_detail">
+                                <section class="s_framely_pdp_info o_colored_level" data-snippet="s_text_block" data-name="Product Information">
+                                    <h3 class="o_framely_pdp_info_title">What's included</h3>
+                                    <div class="o_framely_pdp_included">
+                                        <p class="o_framely_pdp_included_item">
+                                            <i class="oi" data-icon="visibility" role="img"/>
+                                            <span><b>Your frame</b> — hand-finished and quality-checked <span>in our own lab</span></span>
+                                        </p>
+                                        <p class="o_framely_pdp_included_item">
+                                            <i class="oi" data-icon="inventory_2" role="img"/>
+                                            <span><b>Hard shell case</b> <span>with a magnetic closure</span></span>
+                                        </p>
+                                        <p class="o_framely_pdp_included_item">
+                                            <i class="oi" data-icon="eco" role="img"/>
+                                            <span><b>Microfibre cloth</b> <span>made from recycled bottles</span></span>
+                                        </p>
+                                        <p class="o_framely_pdp_included_item">
+                                            <i class="oi" data-icon="square_foot" role="img"/>
+                                            <span><b>Fit card</b> <span>with your measurements and adjustment guide</span></span>
+                                        </p>
+                                    </div>
+                                    <div class="accordion accordion-flush o_framely_pdp_acc" id="o_framely_pdp_acc">
+                                        <div class="accordion-item">
+                                            <h4 class="accordion-header">
+                                                <button class="accordion-button" type="button" data-bs-toggle="collapse"
+                                                        data-bs-target="#o_framely_pdp_acc_shipping" aria-expanded="true"
+                                                        aria-controls="o_framely_pdp_acc_shipping">Shipping information</button>
+                                            </h4>
+                                            <div id="o_framely_pdp_acc_shipping" class="accordion-collapse collapse show" data-bs-parent="#o_framely_pdp_acc">
+                                                <div class="accordion-body">
+                                                    <p>Frame-only orders leave the lab the next working day. With prescription
+                                                        lenses, allow 3–5 working days for cutting, edging and quality control.</p>
+                                                    <p>Standard shipping is free over $50, otherwise $6.95. Express (next
+                                                        working day) is $14.95 and available on frame-only orders.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="accordion-item">
+                                            <h4 class="accordion-header">
+                                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                                        data-bs-target="#o_framely_pdp_acc_returns" aria-expanded="false"
+                                                        aria-controls="o_framely_pdp_acc_returns">Returns &amp; exchanges</button>
+                                            </h4>
+                                            <div id="o_framely_pdp_acc_returns" class="accordion-collapse collapse" data-bs-parent="#o_framely_pdp_acc">
+                                                <div class="accordion-body">
+                                                    <p>You have 14 days from delivery to send anything back, including
+                                                        prescription pairs. A prepaid label is in the box.</p>
+                                                    <p>Exchanges for a different size or colour are free and shipped as soon as
+                                                        the return scans. Refunds land within three working days of arrival.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="accordion-item">
+                                            <h4 class="accordion-header">
+                                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                                        data-bs-target="#o_framely_pdp_acc_size" aria-expanded="false"
+                                                        aria-controls="o_framely_pdp_acc_size">How to read frame measurements</button>
+                                            </h4>
+                                            <div id="o_framely_pdp_acc_size" class="accordion-collapse collapse" data-bs-parent="#o_framely_pdp_acc">
+                                                <div class="accordion-body">
+                                                    <p>Frames are described by three numbers, printed on the inside of the left
+                                                        temple: <b>lens width – bridge width – temple length</b>, all in millimetres.</p>
+                                                    <p>If you already own a pair that fits, compare those numbers rather than
+                                                        guessing from your face. Within 2mm on each is a safe match.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="accordion-item">
+                                            <h4 class="accordion-header">
+                                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                                        data-bs-target="#o_framely_pdp_acc_care" aria-expanded="false"
+                                                        aria-controls="o_framely_pdp_acc_care">Care &amp; cleaning</button>
+                                            </h4>
+                                            <div id="o_framely_pdp_acc_care" class="accordion-collapse collapse" data-bs-parent="#o_framely_pdp_acc">
+                                                <div class="accordion-body">
+                                                    <p>Rinse under lukewarm water before wiping — dry-wiping grinds dust into
+                                                        the coating and is the fastest way to scratch a lens.</p>
+                                                    <p>Bring them into any Framely store for a free adjustment and ultrasonic
+                                                        clean, as often as you like.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </xpath>
+
+        <!-- Newsletter band at the end of every product page -->
+        <xpath expr="//div[@id='oe_structure_website_sale_product_2']" position="inside">
+            <t t-call="theme_framely.newsletter_block"/>
+        </xpath>
+    </template>
+
+    <!-- Reviews: section head of the design -->
+    <template id="product_comment" name="Framely Product Reviews" inherit_id="website_sale.product_comment">
+        <xpath expr="//section[@id='o_product_page_reviews']/div[1]" position="replace">
+            <div class="o_framely_pdp_sec_head">
+                <p class="o_framely_eyebrow">Verified purchases</p>
+                <h2 class="o_framely_display o_framely_d3">What owners say</h2>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Alternative products: "You might also like" head of the design -->
+    <template id="alternative_products" name="Framely Alternative Products"
+              inherit_id="website_sale.alternative_products">
+        <xpath expr="//section[hasclass('s_dynamic_snippet_title')]/div" position="replace">
+            <div>
+                <p class="o_framely_eyebrow">You might also like</p>
+                <h2 class="o_framely_display o_framely_d3">Frames with a similar fit</h2>
+            </div>
+            <a href="/shop" class="o_framely_rule_link align-self-md-end">
+                Browse all <i class="oi" data-icon="arrow_forward" role="img"/>
+            </a>
+        </xpath>
+    </template>
+</odoo>

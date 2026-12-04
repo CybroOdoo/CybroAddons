@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Shop tile: show the brand above the product name -->
+    <template id="product_title_and_details" name="Framely Product Tile Brand"
+              inherit_id="website_sale.product_title_and_details">
+        <xpath expr="//h6[hasclass('o_wsale_products_item_title')]" position="before">
+            <span t-if="product.brand_name" class="o_framely_brand" t-field="product.brand_name"/>
+        </xpath>
+    </template>
+
+    <!-- Shop page head of the Framely design: breadcrumb, display title with
+         the number of frames found, and a short introduction on the right -->
+    <template id="products" name="Framely Shop Title" inherit_id="website_sale.products">
+        <xpath expr="//div[hasclass('o_wsale_shop_title')]" position="replace">
+            <div class="o_wsale_shop_title o_framely_plp_head" t-if="not category and not search">
+                <nav class="o_framely_crumbs" aria-label="Breadcrumb">
+                    <a href="/">Home</a>
+                    <i class="oi" data-icon="chevron_right" role="img"/>
+                    <span aria-current="page">Shop</span>
+                </nav>
+                <div class="o_framely_plp_head_top">
+                    <div>
+                        <h1 class="o_framely_display o_framely_d2 o_framely_shop_title">All Frames</h1>
+                        <p class="o_framely_plp_count">
+                            <b t-out="search_count or 0"/> frames in the collection
+                        </p>
+                    </div>
+                    <p class="o_framely_lede o_framely_plp_blurb">
+                        The full collection — optical, sun, blue light and reading — from
+                        independent labels and the houses you already know.
+                    </p>
+                </div>
+            </div>
+        </xpath>
+        <!-- Category pages: breadcrumb starts at Home as in the design -->
+        <xpath expr="//t[@t-call='website_sale.products_breadcrumb']" position="before">
+            <nav t-if="category and not search" class="o_framely_crumbs" aria-label="Breadcrumb">
+                <a href="/">Home</a>
+                <i class="oi" data-icon="chevron_right" role="img"/>
+                <a t-att-href="keep(shop_path, **reset_filters)">Shop</a>
+                <t t-foreach="category.parents_and_self" t-as="crumb_categ">
+                    <i class="oi" data-icon="chevron_right" role="img"/>
+                    <span t-if="crumb_categ == category" aria-current="page" t-field="crumb_categ.name"/>
+                    <a t-else="" t-att-href="keep(crumb_categ.website_url, **reset_filters)" t-field="crumb_categ.name"/>
+                </t>
+            </nav>
+        </xpath>
+        <xpath expr="//t[@t-call='website_sale.products_breadcrumb']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+        <!-- Number of frames on the left of the toolbar -->
+        <xpath expr="//div[contains(@t-attf-class, 'o_wsale_products_header_dropdown_wrap')]" position="before">
+            <span class="o_framely_toolbar_result d-none d-md-inline-flex">
+                <t t-out="search_count or 0"/> frames
+            </span>
+        </xpath>
+        <!-- Page head and toolbar span the full width above the filter sidebar
+             and the grid, as in the design. The shop JS refreshes the header by
+             its id, so it keeps working outside the products column. -->
+        <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
+            <xpath expr="//header[@id='o_wsale_products_header']" position="move"/>
+        </xpath>
+        <!-- "Filters" title on top of the sidebar -->
+        <xpath expr="//div[hasclass('o_wsale_products_grid_before_rail')]/*[1]" position="before">
+            <div class="o_framely_fside_head">
+                <span class="o_framely_fside_title">Filters</span>
+                <a t-if="attrib_values or tags or (show_price_filter and isFilteringByPrice)"
+                   t-att-href="keep(**reset_filters)" class="o_framely_fside_clear">Clear all</a>
+            </div>
+        </xpath>
+        <!-- Benefits strip and newsletter under the results, as on the design.
+             Both are regular editable blocks of the shop page. -->
+        <xpath expr="//div[@id='oe_structure_website_sale_products_2']" position="inside">
+            <section class="s_framely_benefits o_cc o_cc2 pt64 pb64" data-snippet="s_text_block" data-name="Shop Benefits">
+                <div class="container">
+                    <div class="row g-3 g-lg-4">
+                        <div class="col-6 col-lg-3">
+                            <div class="s_framely_benefit h-100">
+                                <span class="s_framely_benefit_icon"><i class="oi" data-icon="local_shipping" role="img"/></span>
+                                <p class="s_framely_benefit_title">Free Shipping</p>
+                                <p class="s_framely_benefit_text">Fast delivery on qualifying orders over $50.</p>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="s_framely_benefit h-100">
+                                <span class="s_framely_benefit_icon"><i class="oi" data-icon="refresh" role="img"/></span>
+                                <p class="s_framely_benefit_title">Easy Returns</p>
+                                <p class="s_framely_benefit_text">14-day hassle-free returns, prepaid label included.</p>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="s_framely_benefit h-100">
+                                <span class="s_framely_benefit_icon"><i class="oi" data-icon="photo_camera" role="img"/></span>
+                                <p class="s_framely_benefit_title">Try Before You Buy</p>
+                                <p class="s_framely_benefit_text">Find your perfect frame before buying it.</p>
+                            </div>
+                        </div>
+                        <div class="col-6 col-lg-3">
+                            <div class="s_framely_benefit h-100">
+                                <span class="s_framely_benefit_icon"><i class="oi" data-icon="verified_user" role="img"/></span>
+                                <p class="s_framely_benefit_title">Secure Checkout</p>
+                                <p class="s_framely_benefit_text">Safe and secure payments, every method encrypted.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <t t-call="theme_framely.newsletter_block"/>
+        </xpath>
+    </template>
+
+    <!-- Category pills: leading "All Frames" pill of the design -->
+    <template id="filmstrip_categories" name="Framely Category Pills All"
+              inherit_id="website_sale.filmstrip_categories">
+        <xpath expr="//ul[hasclass('o_wsale_filmstrip')]/li[1]" position="before">
+            <li role="presentation">
+                <a t-att-href="keep(shop_path, **reset_filters)" role="menuitem"
+                   class="o_wsale_filmstrip_link d-block w-100 h-100 text-decoration-none" draggable="false">
+                    <div t-attf-class="o_wsale_filmstrip_item position-relative d-flex w-100 h-100 {{'active' if not category else ''}}">
+                        <span>All Frames</span>
+                    </div>
+                </a>
+            </li>
+        </xpath>
+    </template>
+
+    <!-- Shop toolbar: grid / list switch next to the sort dropdown. The default
+         layout is the one chosen in the website builder; the visitor's choice
+         is applied by the shop_layout_switch interaction. -->
+    <template id="shop_layout_switch" name="Framely Grid List Switch" inherit_id="website_sale.products">
+        <xpath expr="//div[contains(@t-attf-class, 'o_wsale_products_header_dropdown_wrap')]" position="inside">
+            <div class="o_framely_layout_switch d-none d-md-flex" role="group" aria-label="Products layout">
+                <button type="button" class="btn o_framely_layout_btn" data-layout="catalog"
+                        title="Grid view" aria-label="Grid view">
+                    <i class="oi" data-icon="grid_view" role="img"/>
+                </button>
+                <button type="button" class="btn o_framely_layout_btn" data-layout="list"
+                        title="List view" aria-label="List view">
+                    <i class="oi" data-icon="format_list_bulleted" role="img"/>
+                </button>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Newsletter band of the design, shared by the shop and product pages -->
+    <template id="newsletter_block" name="Framely Newsletter Band">
+        <section class="s_framely_newsletter s_newsletter_list o_cc o_cc2 pt80 pb80" data-snippet="s_framely_newsletter" data-name="Framely Newsletter"
+                 t-att-data-list-id="(env.ref('mass_mailing.mailing_list_data', raise_if_not_found=False) or env['mailing.list']).id">
+            <div class="container">
+                <div class="row g-5 align-items-center">
+                    <div class="col-lg-6">
+                        <p class="o_framely_eyebrow">Newsletter</p>
+                        <h2 class="o_framely_display o_framely_d2">Stay Ahead of the Frame.</h2>
+                        <p class="o_framely_lede">
+                            Get first access to new collections, exclusive offers, and eyewear
+                            inspiration. One email a fortnight — never more.
+                        </p>
+                    </div>
+                    <div class="col-lg-6">
+                        <div data-vxml="001" data-list-id="0" data-name="Newsletter Form" class="s_newsletter_subscribe_form s_newsletter_list js_subscribe" data-snippet="s_newsletter_subscribe_form">
+                            <div class="js_subscribed_wrap d-none">
+                                <p class="h4-fs text-center text-success">
+                                    <i class="oi" data-icon="check_circle" role="img"/> Thanks for registering!</p>
+                            </div>
+                            <div class="js_subscribe_wrap">
+                                <div class="s_framely_newsletter_row">
+                                    <input type="email" name="email" placeholder="Enter your email" class="s_newsletter_subscribe_form_input js_subscribe_value form-control s_framely_newsletter_input"/>
+                                    <a role="button" href="#" class="js_subscribe_btn o_submit btn btn-primary btn-lg">Subscribe</a>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="s_framely_newsletter_fine">
+                            By subscribing you agree to our <a href="/privacy">Privacy Policy</a>.
+                            Unsubscribe in one click.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </template>
+</odoo>

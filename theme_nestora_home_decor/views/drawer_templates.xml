@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Nestora drawers: the content of the bag, wishlist and quick view panels, filled
+    by the store interactions from the routes of the theme controller.
+-->
+<odoo>
+    <template id="cart_drawer_content" name="Nestora Bag Drawer Content">
+        <t t-set="lines" t-value="website_sale_order and website_sale_order.website_order_line"/>
+        <p t-if="not lines" class="o_nestora_dialog_empty">There is nothing in your bag yet.</p>
+        <a t-if="not lines" href="/shop" class="btn btn-primary o_nestora_btn">Browse the collection</a>
+        <t t-if="lines">
+            <t t-set="tax_excluded" t-value="website.show_line_subtotals_tax_selection == 'tax_excluded'"/>
+            <t t-set="currency" t-value="website_sale_order.currency_id"/>
+            <ul class="o_nestora_line_items">
+                <li t-foreach="lines" t-as="line" class="o_nestora_line_item">
+                    <t t-set="sellable" t-value="line._is_sellable()"/>
+                    <a class="o_nestora_line_media" t-att-href="sellable and line.product_id.website_url or None">
+                        <img t-if="sellable" loading="lazy" t-att-alt="line.name_short"
+                             t-att-src="'/web/image/product.product/%s/image_256' % line.product_id.id"/>
+                    </a>
+                    <div>
+                        <h3 class="o_nestora_line_name" t-out="line._get_line_header()"/>
+                        <p class="o_nestora_line_price" t-out="line.price_subtotal if tax_excluded else line.price_total"
+                           t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                        <t t-set="quantity" t-value="int(line._get_displayed_quantity())"/>
+                        <div t-if="sellable" class="o_nestora_qty">
+                            <button type="button" class="o_nestora_qty_btn" aria-label="Remove one"
+                                    t-att-data-line-id="line.id" t-att-data-product-id="line.product_id.id"
+                                    t-att-data-quantity="quantity - 1">−</button>
+                            <span class="o_nestora_qty_value" t-out="quantity"/>
+                            <button type="button" class="o_nestora_qty_btn" aria-label="Add one"
+                                    t-att-data-line-id="line.id" t-att-data-product-id="line.product_id.id"
+                                    t-att-data-quantity="quantity + 1">+</button>
+                        </div>
+                        <button type="button" class="o_nestora_line_remove"
+                                t-att-data-line-id="line.id" t-att-data-product-id="line.product_id.id"
+                                data-quantity="0">Remove</button>
+                    </div>
+                </li>
+            </ul>
+            <div class="o_nestora_dialog_foot">
+                <div class="o_nestora_dialog_total">
+                    <span>Subtotal</span>
+                    <span t-out="website_sale_order.amount_untaxed if tax_excluded else website_sale_order.amount_total"
+                          t-options="{'widget': 'monetary', 'display_currency': currency}"/>
+                </div>
+                <p class="o_nestora_dialog_note">Delivery and taxes are worked out at checkout.</p>
+                <a t-att-href="checkout_href" class="btn btn-primary o_nestora_btn">Checkout</a>
+                <a href="/shop/cart" class="btn btn-outline-primary o_nestora_btn">View bag</a>
+            </div>
+        </t>
+    </template>
+
+    <template id="wishlist_drawer_content" name="Nestora Wishlist Drawer Content">
+        <p t-if="not wishes" class="o_nestora_dialog_empty">Nothing saved yet. Tap the heart on anything you like.</p>
+        <a t-if="not wishes" href="/shop" class="btn btn-primary o_nestora_btn">Browse the collection</a>
+        <t t-if="wishes">
+            <ul class="o_nestora_line_items">
+                <li t-foreach="wishes" t-as="wish" class="o_nestora_line_item" t-att-data-wish-id="wish.id"
+                    t-att-data-product-id="wish.product_id.id">
+                    <a class="o_nestora_line_media" t-att-href="wish.product_id.website_url">
+                        <img loading="lazy" t-att-alt="wish.product_id.name"
+                             t-att-src="'/web/image/product.product/%s/image_256' % wish.product_id.id"/>
+                    </a>
+                    <div>
+                        <h3 class="o_nestora_line_name" t-out="wish.product_id.display_name"/>
+                        <p class="o_nestora_line_price" t-out="wish.price"
+                           t-options="{'widget': 'monetary', 'display_currency': wish.currency_id}"/>
+                        <div class="o_nestora_line_actions">
+                            <button type="button" class="o_nestora_line_add"
+                                    t-att-data-product-template-id="wish.product_id.product_tmpl_id.id">Add to bag</button>
+                            <button type="button" class="o_nestora_line_remove">Remove</button>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+            <div class="o_nestora_dialog_foot">
+                <a href="/shop/wishlist" class="btn btn-outline-primary o_nestora_btn">View wishlist</a>
+            </div>
+        </t>
+    </template>
+
+    <template id="quick_view_content" name="Nestora Quick View Content">
+        <div class="o_nestora_quick_grid oe_website_sale">
+            <div class="o_nestora_quick_media">
+                <img t-att-src="'/web/image/product.template/%s/image_1024' % product.id" t-att-alt="product.name"/>
+            </div>
+            <div class="o_nestora_quick_body">
+                <t t-set="nestora_label" t-value="product.sudo().product_tag_ids[:1] or product.sudo().public_categ_ids[:1]"/>
+                <p t-if="nestora_label" class="o_nestora_line_cat" t-out="nestora_label.name"/>
+                <h2 class="o_nestora_quick_name" t-out="product.name"/>
+                <p class="o_nestora_quick_price" t-out="combination_info['price']"
+                   t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                <p class="o_nestora_quick_desc" t-out="product.description_sale"/>
+                <div class="o_nestora_quick_actions">
+                    <button type="button" name="add_to_cart" class="btn btn-primary o_nestora_btn"
+                            t-att-data-product-id="product_variant.id"
+                            t-att-data-product-template-id="product.id"
+                            t-att-data-product-type="product.type"
+                            t-att-data-show-quantity="is_view_active('website_sale.product_quantity')">
+                        <span class="o_label">Add to cart</span>
+                    </button>
+                    <a class="btn btn-outline-primary o_nestora_btn" t-att-href="product.website_url">View details</a>
+                </div>
+            </div>
+        </div>
+    </template>
+</odoo>

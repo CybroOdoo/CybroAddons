@@ -1,0 +1,530 @@
+// Framely layout: promo strip, header, mega menus and footer.
+
+// Promo strip
+// ----------------------------------------------------------------------------
+
+.s_framely_promo {
+    position: relative;
+    font-size: 12.5px;
+    letter-spacing: .01em;
+
+    .s_framely_promo_inner {
+        padding-block: 9px;
+
+        p {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 4px 12px;
+            margin: 0;
+            padding-inline: 32px;
+            color: rgba(255, 255, 255, .86);
+            text-align: center;
+        }
+    }
+
+    .s_framely_promo_dot {
+        opacity: .5;
+    }
+
+    .s_framely_promo_link {
+        border-bottom: 1px solid currentColor;
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .s_framely_promo_close {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: rgba(255, 255, 255, .6);
+        font-size: 14px;
+        transform: translateY(-50%);
+
+        &:hover {
+            background: rgba(255, 255, 255, .1);
+            color: #fff;
+        }
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .s_framely_promo .s_framely_promo_dot,
+    .s_framely_promo .s_framely_promo_inner span:nth-of-type(3) {
+        display: none;
+    }
+}
+
+// Header
+// ----------------------------------------------------------------------------
+// Standard Odoo header (default template, centered menu) restyled to the
+// Framely bar: plain menu links with thin chevrons, the accent "Offers" link
+// and the search / account / wishlist / bag icons on the right.
+
+header#top {
+    border-bottom: 1px solid $o-framely-line;
+
+    #o_main_nav {
+        min-height: 72px;
+    }
+
+    .navbar {
+        padding-block: 0;
+    }
+
+    .navbar-brand.logo img {
+        height: 28px;
+    }
+
+    // Menu links
+    #top_menu {
+        gap: 4px;
+
+        > .nav-item > .nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: none;
+            color: $o-framely-ink-700;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: .005em;
+            transition: color .28s $o-framely-ease;
+
+            &:hover,
+            &:focus,
+            &.show {
+                background: $o-framely-bone-deep;
+                color: $o-framely-ink;
+            }
+
+            // Current page: ink, semi-bold and a cognac underline
+            &.active {
+                position: relative;
+                background: none;
+                color: $o-framely-ink;
+                font-weight: 600;
+
+                &:not(.dropdown-toggle)::after {
+                    position: absolute;
+                    right: 10px;
+                    bottom: 2px;
+                    left: 10px;
+                    height: 1.5px;
+                    border-radius: 2px;
+                    background: $o-framely-accent;
+                    content: "";
+                }
+            }
+
+            // Thin chevron instead of the Bootstrap caret
+            &.dropdown-toggle::after {
+                width: 6px;
+                height: 6px;
+                margin: -3px 0 0 2px;
+                border: solid currentColor;
+                border-width: 0 1.5px 1.5px 0;
+                transform: rotate(45deg);
+                transition: transform .28s $o-framely-ease;
+            }
+
+            &.dropdown-toggle.show::after {
+                margin-top: 3px;
+                transform: rotate(-135deg);
+            }
+        }
+
+        // Odoo also marks "/shop" active on filtered shop links (Kids,
+        // Offers...): only underline the most specific one
+        &:has(> .nav-item > .nav-link.active:not([href="/shop"])) > .nav-item > .nav-link.active[href="/shop"] {
+            font-weight: 500;
+
+            &::after {
+                content: none;
+            }
+        }
+
+        // Last link is the "Offers" call of the design
+        > .nav-item:last-child > .nav-link {
+            color: $o-framely-accent;
+            font-weight: 600;
+        }
+    }
+
+    // Right side icons, ordered as in the design: search, account,
+    // wishlist, bag
+    #o_main_nav > .navbar-nav:last-child {
+        gap: 4px !important;
+
+        > li:has(.o_header_searchbar, .o_header_search_toggle) {
+            order: 1;
+        }
+
+        > li.o_no_autohide_item {
+            order: 2;
+        }
+
+        > li.o_wsale_my_wish {
+            order: 3;
+        }
+
+        > li.o_wsale_my_cart {
+            order: 4;
+        }
+
+        > li.o_header_pricelist_selector,
+        > li:has(.js_language_selector) {
+            order: 5;
+        }
+    }
+
+    .o_wsale_my_cart > a,
+    .o_wsale_my_wish > a,
+    .o_header_searchbar .btn,
+    .o_header_search_toggle,
+    .o_search_btn,
+    .o_framely_header_icon {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 50%;
+        background: transparent !important;
+        color: $o-framely-ink-700 !important;
+        transition: background-color .28s $o-framely-ease, color .28s $o-framely-ease;
+
+        &:hover {
+            background: $o-framely-bone-deep !important;
+            color: $o-framely-ink !important;
+        }
+
+        // Every icon is a 23px square centred in the 40px button: Odoo's
+        // line-heights (46px on the cart, wishlist and search icons, a text
+        // line around the account icon) would push them off centre
+        > div {
+            display: contents;
+        }
+
+        .oi {
+            display: block;
+            width: auto;
+            height: 23px;
+            font-size: 23px;
+            line-height: 23px !important; // beats Odoo's lh-lg on the search icon
+            font-variation-settings: 'FILL' 0, 'wght' 300;
+        }
+    }
+
+    // "Sign in" link shown as the account icon, its text stays for screen
+    // readers
+    .o_framely_header_sign_in {
+        overflow: hidden;
+        font-size: 0;
+
+        // Centred over the whole link: the hidden "Sign in" text is a grid
+        // item too and would otherwise push the icon up
+        &::before {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: 'Material Symbols Outlined';
+            font-size: 23px;
+            font-variation-settings: 'wght' 300;
+            line-height: 1;
+            content: "person";
+        }
+    }
+
+    // Small cognac count badges, separated from the icon by a white ring
+    // (a box-shadow, so it does not grow the badge)
+    .my_cart_quantity,
+    .my_wish_quantity {
+        top: 0 !important;
+        right: 0 !important;
+        display: grid;
+        place-items: center;
+        min-width: 18px;
+        height: 18px;
+        margin: 0 !important;
+        padding: 0 4px;
+        border: 0 !important;
+        border-radius: 999px;
+        background: $o-framely-accent !important;
+        box-shadow: 0 0 0 2px #fff;
+        color: #fff !important;
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        line-height: 18px;
+
+        &.d-none {
+            display: none !important;
+        }
+    }
+}
+
+// Shop grid / list switch
+// ----------------------------------------------------------------------------
+
+.o_framely_layout_switch {
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid $o-framely-line-strong;
+    border-radius: 999px;
+
+    .o_framely_layout_btn {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        color: $o-framely-ink-600;
+
+        &:hover {
+            color: $o-framely-ink;
+        }
+
+        &.active {
+            background: $o-framely-ink;
+            color: #fff;
+        }
+
+        .oi {
+            font-size: 18px;
+        }
+    }
+}
+
+// Mega menus
+// ----------------------------------------------------------------------------
+
+.s_framely_mega_menu {
+    border-top: 1px solid $o-framely-line;
+    box-shadow: $o-framely-shadow-lift;
+}
+
+#wrapwrap .s_framely_mega {
+    .s_framely_mega_title {
+        margin-bottom: 14px;
+        color: $o-framely-ink-500;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+    }
+
+    .s_framely_mega_list li + li {
+        margin-top: 9px;
+    }
+
+    .s_framely_mega_list .nav-link {
+        color: $o-framely-ink-700;
+        font-size: 14px;
+
+        &:hover {
+            color: $o-framely-accent;
+        }
+    }
+
+    .s_framely_mega_promo {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        min-height: 220px;
+        padding: 18px;
+        overflow: hidden;
+        border-radius: $o-framely-radius-lg;
+        color: #fff;
+        text-decoration: none;
+
+        img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .9s $o-framely-ease;
+        }
+
+        &::after {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, transparent 35%, rgba(22, 22, 26, .78));
+            content: "";
+        }
+
+        > span {
+            position: relative;
+            z-index: 1;
+            color: #fff;
+        }
+
+        &:hover img {
+            transform: scale(1.04);
+        }
+    }
+
+    .s_framely_mega_kicker {
+        color: rgba(255, 255, 255, .7);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+    }
+
+    .s_framely_mega_heading {
+        margin-top: 4px;
+        font-family: $o-framely-display-font;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .s_framely_mega_cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
+// Footer
+// ----------------------------------------------------------------------------
+
+.s_framely_footer {
+    .s_framely_footer_logo img {
+        height: 28px;
+    }
+
+    .s_framely_footer_blurb {
+        max-width: 34ch;
+        margin-top: 24px;
+        color: rgba(255, 255, 255, .62);
+        line-height: 1.7;
+    }
+
+    .s_framely_footer_social {
+        display: flex;
+        gap: 10px;
+        margin-top: 24px;
+
+        a {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(255, 255, 255, .14);
+            border-radius: 50%;
+            color: #fff;
+            text-decoration: none;
+            transition: background-color .28s $o-framely-ease, border-color .28s $o-framely-ease;
+
+            &:hover {
+                border-color: rgba(255, 255, 255, .4);
+                background: rgba(255, 255, 255, .08);
+            }
+        }
+
+        .oi {
+            font-size: 18px;
+        }
+    }
+
+    .s_framely_footer_title {
+        margin-bottom: 20px;
+        color: #fff;
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .18em;
+        text-transform: uppercase;
+    }
+
+    .s_framely_footer_links {
+        li {
+            color: rgba(255, 255, 255, .62);
+            font-size: 14.5px;
+        }
+
+        li + li {
+            margin-top: 12px;
+        }
+
+        a {
+            color: rgba(255, 255, 255, .62);
+            text-decoration: none;
+            transition: color .28s $o-framely-ease;
+
+            &:hover {
+                color: #fff;
+            }
+        }
+    }
+
+    .s_framely_footer_bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-top: 56px;
+        padding-top: 24px;
+        border-top: 1px solid rgba(255, 255, 255, .12);
+    }
+
+    .s_framely_footer_secure {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: rgba(255, 255, 255, .7);
+        font-size: 13px;
+    }
+
+    .s_framely_footer_pay {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+
+        span {
+            padding: 4px 8px;
+            border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 4px;
+            color: rgba(255, 255, 255, .72);
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: .06em;
+        }
+    }
+}
+
+footer#bottom .o_footer_copyright {
+    border-top: 1px solid rgba(255, 255, 255, .08);
+    font-size: 13px;
+}
+
+#wrapwrap .s_framely_footer .s_framely_footer_social a .oi {
+    color: #fff;
+}
