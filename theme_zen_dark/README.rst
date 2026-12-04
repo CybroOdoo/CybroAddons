@@ -1,0 +1,58 @@
+.. |license| image:: https://img.shields.io/badge/license-LGPL--3-blue.svg
+    :target: http://www.gnu.org/licenses/lgpl-3.0-standalone.html
+    :alt: License: LGPL-3
+
+.. |odoo| image:: https://img.shields.io/badge/Odoo-20.0-875A7B.svg
+    :target: https://www.odoo.com
+    :alt: Odoo 20.0
+
+.. |maintainer| image:: https://img.shields.io/badge/maintainer-Cybrosys-875A7B.svg
+    :target: https://cybrosys.com
+    :alt: Maintainer: Cybrosys Techno Solutions
+
+|license| |odoo| |edition| |maintainer|
+
+Theme Zen Dark
+==============
+
+Theme Zen Dark is a modern and responsive Odoo website theme that allows users to create attractive web pages using customizable snippets.
+
+Features
+--------
+
+* Stunning eCommerce Frontend.
+* Enhanced User Interaction.
+* Dynamic Product Sliders.
+* Comprehensive eCommerce Customization.
+
+Installation
+------------
+
+  - www.odoo.com/documentation/20.0/setup/install.html
+  - Install our custom addon
+
+Configuration
+-------------
+
+No additional configuration is required.
+
+License
+-------
+GNU Lesser General Public License, version 3 (LGPL v3).
+(http://www.gnu.org/licenses/lgpl-3.0-standalone.html)
+
+Contacts
+--------
+* Email: odoo@cybrosys.com
+* Website: https://cybrosys.com
+
+Maintainer
+----------
+.. image:: https://cybrosys.com/images/logo.png
+   :target: https://cybrosys.com
+
+
+Cybrosys Techno Solutions maintains this module.
+
+For support, visit the `Cybrosys website <https://cybrosys.com/>`__.
+

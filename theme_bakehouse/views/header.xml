@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+<!-- Bake House Google Fonts -->
+<template id="bakehouse_assets_head" inherit_id="website.layout" name="Bakehouse Google Fonts" priority="1">
+    <xpath expr="//head" position="inside">
+        <link rel="preconnect" href="https://fonts.googleapis.com"/>
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+        <link href="https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400;0,500;1,400;1,500&amp;family=Big+Shoulders+Stencil:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+        <script type="text/javascript">
+            document.documentElement.classList.add('js');
+            try {
+                if (sessionStorage.getItem('bh-visited')) document.documentElement.classList.add('rail-seen');
+                sessionStorage.setItem('bh-visited', '1');
+                if (localStorage.getItem('bh-rail-collapsed') === '1') document.documentElement.classList.add('rail-collapsed');
+            } catch (e) {}
+        </script>
+    </xpath>
+</template>
+
+<!-- Bake House side rail navigation.
+     Replaces Odoo's standard top navigation with the authentic Bakehouse side rail:
+     - Logo badge with spinning text ring
+     - Icon navigation with sliding active pill (.rail-indicator)
+     - Flyout labels on hover
+     - Order Now circular action button
+     - Collapsible desktop toggle (.rail-toggle)
+     - Mobile hamburger (.menu-btn) & bottom dock.
+-->
+<template id="template_header_bakehouse_rail" inherit_id="website.layout" name="Bake House Side Rail" active="True" priority="10">
+    <xpath expr="//header" position="replace">
+        <header id="top">
+            <!-- Hidden top_menu anchor to satisfy Odoo core header auto-adapt script -->
+            <ul id="top_menu" class="nav navbar-nav top_menu d-none" style="display:none;"/>
+
+            <button class="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-rail">
+                <span class="burger" aria-hidden="true"><i/><i/><i/></span>
+            </button>
+            <div class="nav-backdrop" aria-hidden="true"/>
+
+            <a href="/" class="float-logo" aria-label="Bake House — home">
+                <img class="float-logo-img" src="/theme_bakehouse/static/image_content/logo1.png" alt="Bake House" width="1202" height="254"/>
+            </a>
+
+            <nav class="side-rail" id="site-rail" aria-label="Main navigation">
+                <button class="rail-toggle" type="button" aria-controls="site-rail" aria-expanded="true" aria-label="Hide sidebar" title="Hide sidebar ( [ )">
+                    <svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M168.49 199.51a12 12 0 0 1-17 17l-80-80a12 12 0 0 1 0-17l80-80a12 12 0 0 1 17 17L97 128Z"/></svg>
+                </button>
+
+                <a href="/" class="rail-logo" aria-label="Bake House — home">
+                    <svg class="rail-logo-ring" viewBox="0 0 100 100" aria-hidden="true">
+                        <defs><path id="railRing" d="M50,50 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0"/></defs>
+                        <text><textPath href="#railRing" textLength="254" lengthAdjust="spacing">Bake House · Est. 1998 · Fresh Daily ·</textPath></text>
+                    </svg>
+                    <span class="rail-logo-mark"><img src="/theme_bakehouse/static/image_content/logo.png" alt="" width="468" height="413"/></span>
+                </a>
+
+                <t t-set="bh_current" t-value="request and request.httprequest.path or '/'"/>
+                <t t-set="ind_y" t-value="0"/>
+                <t t-set="has_active_tab" t-value="True"/>
+                <t t-if="bh_current == '/' or bh_current == '/index'"><t t-set="ind_y" t-value="0"/></t>
+                <t t-elif="bh_current.startswith('/menu')"><t t-set="ind_y" t-value="60"/></t>
+                <t t-elif="bh_current.startswith('/our-story') or bh_current.startswith('/story')"><t t-set="ind_y" t-value="120"/></t>
+                <t t-elif="bh_current.startswith('/specialties')"><t t-set="ind_y" t-value="180"/></t>
+                <t t-elif="bh_current.startswith('/contact')"><t t-set="ind_y" t-value="240"/></t>
+                <t t-else=""><t t-set="has_active_tab" t-value="False"/></t>
+
+                <ul t-attf-class="rail-list #{not has_active_tab and 'no-active' or ''}" t-attf-style="--ind-y: #{ind_y}px;">
+                    <li class="rail-indicator" aria-hidden="true"/>
+                    <li>
+                        <a href="/" t-attf-class="rail-link #{bh_current == '/' and 'is-active' or ''}" t-att-aria-current="bh_current == '/' and 'page' or None">
+                            <svg viewBox="0 0 256 256" aria-hidden="true"><path stroke="none" fill="currentColor" d="m217.9 110.1l-80-80a14 14 0 0 0-19.8 0l-80 80A13.92 13.92 0 0 0 34 120v96a6 6 0 0 0 6 6h64a6 6 0 0 0 6-6v-58h36v58a6 6 0 0 0 6 6h64a6 6 0 0 0 6-6v-96a13.92 13.92 0 0 0-4.1-9.9M210 210h-52v-58a6 6 0 0 0-6-6h-48a6 6 0 0 0-6 6v58H46v-90a2 2 0 0 1 .58-1.42l80-80a2 2 0 0 1 2.84 0l80 80A2 2 0 0 1 210 120Z"/></svg>
+                            <span class="rail-label">Home</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/menu" t-attf-class="rail-link #{bh_current.startswith('/menu') and 'is-active' or ''}" t-att-aria-current="bh_current.startswith('/menu') and 'page' or None">
+                            <svg viewBox="0 0 256 256" aria-hidden="true"><path stroke="none" fill="currentColor" d="M74 88V40a6 6 0 0 1 12 0v48a6 6 0 0 1-12 0m140-48v184a6 6 0 0 1-12 0v-50h-50a6 6 0 0 1-6-6c0-4.41.68-108.25 59.64-133.51A6 6 0 0 1 214 40m-12 10c-36.79 24.29-42.82 91.48-43.81 112H202Zm-84.08-11a6 6 0 1 0-11.84 2L114 88.48a34 34 0 0 1-68 0L53.92 41a6 6 0 0 0-11.84-2l-8 48a6.6 6.6 0 0 0-.08 1a46.06 46.06 0 0 0 40 45.6V224a6 6 0 0 0 12 0v-90.4A46.06 46.06 0 0 0 126 88a6.6 6.6 0 0 0-.08-1Z"/></svg>
+                            <span class="rail-label">Menu</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/our-story" t-attf-class="rail-link #{bh_current.startswith('/our-story') and 'is-active' or ''}" t-att-aria-current="bh_current.startswith('/our-story') and 'page' or None">
+                            <svg viewBox="0 0 256 256" aria-hidden="true"><path stroke="none" fill="currentColor" d="M232 50h-72a38 38 0 0 0-32 17.55A38 38 0 0 0 96 50H24a6 6 0 0 0-6 6v144a6 6 0 0 0 6 6h72a26 26 0 0 1 26 26a6 6 0 0 0 12 0a26 26 0 0 1 26-26h72a6 6 0 0 0 6-6V56a6 6 0 0 0-6-6M96 194H30V62h66a26 26 0 0 1 26 26v116.31A37.86 37.86 0 0 0 96 194m130 0h-66a37.87 37.87 0 0 0-26 10.32V88a26 26 0 0 1 26-26h66Z"/></svg>
+                            <span class="rail-label">Our Story</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/specialties" t-attf-class="rail-link #{bh_current.startswith('/specialties') and 'is-active' or ''}" t-att-aria-current="bh_current.startswith('/specialties') and 'page' or None">
+                            <svg viewBox="0 0 256 256" aria-hidden="true"><path stroke="none" fill="currentColor" d="M237.28 97.87A14.18 14.18 0 0 0 224.76 88l-60.25-4.87l-23.22-56.2a14.37 14.37 0 0 0-26.58 0L91.49 83.11L31.24 88a14.18 14.18 0 0 0-12.52 9.89A14.43 14.43 0 0 0 23 113.32l46 39.61l-14 59.25a14.4 14.4 0 0 0 5.59 15a14.1 14.1 0 0 0 15.91.6l51.5-31.66l51.58 31.71a14.1 14.1 0 0 0 15.91-.6a14.4 14.4 0 0 0 5.59-15l-14-59.25L233 113.32a14.43 14.43 0 0 0 4.28-15.45m-12.14 6.37l-48.69 42a6 6 0 0 0-1.92 5.92l14.88 62.79a2.35 2.35 0 0 1-.95 2.57a2.24 2.24 0 0 1-2.6.1L131.14 184a6 6 0 0 0-6.28 0l-54.72 33.61a2.24 2.24 0 0 1-2.6-.1a2.35 2.35 0 0 1-1-2.57l14.88-62.79a6 6 0 0 0-1.92-5.92l-48.69-42a2.37 2.37 0 0 1-.73-2.65a2.28 2.28 0 0 1 2.07-1.65l63.92-5.16a6 6 0 0 0 5.06-3.69l24.63-59.6a2.35 2.35 0 0 1 4.38 0l24.63 59.6a6 6 0 0 0 5.06 3.69l63.92 5.16a2.28 2.28 0 0 1 2.07 1.65a2.37 2.37 0 0 1-.68 2.66"/></svg>
+                            <span class="rail-label">Specialties</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="/contactus" t-attf-class="rail-link #{bh_current.startswith('/contactus') and 'is-active' or ''}" t-att-aria-current="bh_current.startswith('/contactus') and 'page' or None">
+                            <svg viewBox="0 0 256 256" aria-hidden="true"><path stroke="none" fill="currentColor" d="M224 50H32a6 6 0 0 0-6 6v136a14 14 0 0 0 14 14h176a14 14 0 0 0 14-14V56a6 6 0 0 0-6-6m-15.42 12L128 135.86L47.42 62ZM216 194H40a2 2 0 0 1-2-2V69.64l86 78.78a6 6 0 0 0 8.1 0L218 69.64V192a2 2 0 0 1-2 2"/></svg>
+                            <span class="rail-label">Contact</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <div class="rail-foot">
+                    <a href="/order" t-attf-class="rail-cta #{bh_current.startswith('/order') and 'is-active' or ''}" aria-label="Start an order">
+                        <svg viewBox="0 0 256 256" aria-hidden="true"><path stroke="none" fill="currentColor" d="M236.78 68.37A6 6 0 0 0 232 66H55.67l-9.89-35.61A6 6 0 0 0 40 26H16a6 6 0 0 0 0 12h19.44L71 165.89A22.08 22.08 0 0 0 92.16 182H191a22.08 22.08 0 0 0 21.2-16.11l25.63-92.28a6 6 0 0 0-1.05-5.24m-36.2 94.31A10 10 0 0 1 191 170H92.16a10 10 0 0 1-9.63-7.32L59 78h165.11ZM102 216a14 14 0 1 1-14-14a14 14 0 0 1 14 14m104 0a14 14 0 1 1-14-14a14 14 0 0 1 14 14"/></svg>
+                        <span class="rail-label">Order Now</span>
+                    </a>
+                </div>
+            </nav>
+        </header>
+    </xpath>
+</template>
+
+</odoo>

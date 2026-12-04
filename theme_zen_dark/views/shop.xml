@@ -1,0 +1,93 @@
+<odoo>
+    <template id="pricelist_list" name="Pricelists Dropdown">
+        <t t-set="website_sale_pricelists" t-value="website_sale_pricelists or website.get_pricelist_available(show_visible=True)"/>
+        <t t-set="hasPricelistDropdown" t-value="hasPricelistDropdown or (website_sale_pricelists and len(website_sale_pricelists)&gt;1)"/>
+        <t t-set="pricelist" t-value="request.pricelist"/>
+        <t t-set="pricelist_label">Pricelist</t>
+        <div t-attf-class="o_pricelist_dropdown dropdown #{_classes if hasPricelistDropdown else 'd-none'}">
+            <a role="button" href="#" t-attf-class="dropdown-toggle btn px-2" data-bs-toggle="dropdown">
+                <small class="d-none d-md-inline opacity-75"><t t-out="pricelist_label"/>:</small>
+                <span class="d-none d-md-inline" t-out="pricelist and pricelist.name or ' - '"/>
+                <span class="d-md-none"><t t-out="pricelist_label"/></span>
+            </a>
+            <div class="dropdown-menu" role="menu">
+                <t t-foreach="website_sale_pricelists" t-as="pl">
+                    <t t-set="_is_active" t-value="pricelist.id == pl.id"/>
+                    <a role="menuitem" t-att-href="'/shop/change_pricelist/%s' % pl.id" t-attf-class="dropdown-item {{_is_active and 'active'}}" t-att-aria-current="_is_active and 'true' or 'false'">
+                        <span class="switcher_pricelist" t-att-data-pl_id="pl.id" t-out="pl.name"/>
+                    </a>
+                </t>
+            </div>
+        </div>
+    </template>
+
+    <!-- Shop inherit -->
+    <template id="zen_shop_banner" name="zen Shop" inherit_id="website_sale.products">
+        <xpath expr="//div[@id='o_wsale_container']" position="before">
+            <section class="banner_about">
+                <div class="container">
+                    <h4 class="b_head">
+                        Shop
+                    </h4>
+                </div>
+            </section>
+        </xpath>
+    </template>
+
+    <!-- Price list button inherit -->
+    <template id="zen_dark_pricelist_button" name="Zen Pricelist Button" inherit_id="website_sale.products">
+        <xpath expr="//div[hasclass('products_header')]" position="replace">
+            <div class="products_header btn-toolbar flex-nowrap align-items-center justify-content-between mb-3">
+                <t t-call="website_sale.search" search="original_search or search" _form_classes.f="d-lg-inline {{'d-inline' if not category else 'd-none'}}">
+                    </t>
+                <t t-call="theme_zen_dark.pricelist_list" _classes.f="d-none d-lg-inline ms-3">
+                    </t>
+                <t t-if="is_view_active('website_sale.sort')" t-call="website_sale.sort" _classes.f="d-none d-lg-inline-block ms-3">
+                    </t>
+                <button t-if="wsale_has_filters_btn" t-attf-class="btn btn-{{navClass}} position-relative ms-3 {{not wsale_has_filters_btn_lg and 'd-lg-none'}}" data-bs-toggle="offcanvas" data-bs-target="#o_wsale_offcanvas">
+                    <i class="oi" data-icon="tune"/>
+                    <span t-if="isFilteringByPrice or attrib_set" t-attf-class="position-absolute top-0 start-100 translate-middle badge border border-{{navClass}} rounded-circle bg-danger p-1">
+                        <span class="visually-hidden">filters active</span>
+                    </span>
+                </button>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Custom pagination -->
+    <template id="zen_pager" name="Zen pager">
+        <div class="pagination1">
+            <t t-if="pager['page']['num'] != 1">
+                <a t-att-href="pager['page_previous']['url']">
+                    <i class="oi" data-icon="chevron_left"/>
+                </a>
+            </t>
+            <t t-foreach="pager['pages']" t-as="page">
+                <a t-att-href="page['url']">
+                    <t t-out="page['num']"/>
+                </a>
+            </t>
+            <t t-if="pager['page']['num'] != pager['page_count']">
+                <a t-att-href="pager['page_next']['url']">
+                    <i class="oi" data-icon="chevron_right"/>
+                </a>
+            </t>
+            <div class="bar1"/>
+        </div>
+    </template>
+
+    <template id="zen_pagination" name="Zen pagination" inherit_id="website_sale.products">
+        <xpath expr="//div[@id='o_wsale_pager']" position="replace">
+            <div id="o_wsale_pager" t-attf-class="products_pager d-flex justify-content-center {{opt_wsale_design_grid and 'py-4' or 'py-5 pb-4'}}">
+                <t t-call="theme_zen_dark.zen_pager"/>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Preserve Zen's wishlist styling using Odoo 20's shared button template. -->
+    <template id="zen_wishlist" inherit_id="website_sale.wishlist_button" name="Zen Wishlist">
+        <xpath expr="//button" position="attributes">
+            <attribute name="t-attf-class" add="btn-change1 btn-secondary" separator=" "/>
+        </xpath>
+    </template>
+</odoo>

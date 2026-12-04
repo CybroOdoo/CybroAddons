@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="s_bakehouse_menu_filter" name="Bakehouse - Menu Catalog">
+        <section class="section s_bakehouse_menu_filter" aria-labelledby="menu-title" data-snippet="s_bakehouse_menu_filter" data-name="Bakehouse - Menu Catalog">
+            <div class="container">
+                <h2 class="visually-hidden" id="menu-title">Menu items</h2>
+
+                <t t-set="bh_categs" t-value="request.env['product.public.category'].sudo().search([('website_id', 'in', [False, website.id]), ('has_published_products', '=', True)], order='sequence asc, id asc')"/>
+                <t t-set="bh_all_prods" t-value="request.env['product.template'].sudo().search([('website_published', '=', True), ('sale_ok', '=', True), ('website_id', 'in', [False, website.id])], order='website_sequence asc, id asc')"/>
+
+                <div class="menu-filter">
+                    <div class="filter-track" role="group" aria-label="Filter menu by category">
+                        <span class="filter-pill" aria-hidden="true"/>
+                        <t t-if="bh_all_prods">
+                            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">
+                                All<span class="filter-count" t-out="len(bh_all_prods)"/>
+                            </button>
+                            <t t-foreach="bh_categs" t-as="cat">
+                                <t t-set="cat_prods" t-value="bh_all_prods.filtered(lambda p: cat.id in p.public_categ_ids.ids)"/>
+                                <t t-set="cat_key" t-value="cat.name.lower().replace(' &amp; ', '-').replace(' ', '-')"/>
+                                <button t-if="len(cat_prods) > 0" type="button" class="filter-btn" t-att-data-filter="cat_key" aria-pressed="false">
+                                    <t t-out="cat.name"/><span class="filter-count" t-out="len(cat_prods)"/>
+                                </button>
+                            </t>
+                        </t>
+                        <t t-else="">
+                            <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All<span class="filter-count">18</span></button>
+                            <button type="button" class="filter-btn" data-filter="breads" aria-pressed="false">Breads<span class="filter-count">4</span></button>
+                            <button type="button" class="filter-btn" data-filter="pastries" aria-pressed="false">Pastries<span class="filter-count">5</span></button>
+                            <button type="button" class="filter-btn" data-filter="cakes" aria-pressed="false">Cakes &amp; Tarts<span class="filter-count">6</span></button>
+                            <button type="button" class="filter-btn" data-filter="coffee" aria-pressed="false">Coffee<span class="filter-count">3</span></button>
+                        </t>
+                    </div>
+                </div>
+
+                <ul class="menu-grid" aria-live="polite">
+                    <t t-if="bh_all_prods">
+                        <t t-foreach="bh_all_prods" t-as="item">
+                            <t t-set="item_cat" t-value="' '.join([c.name.lower().replace(' &amp; ', '-').replace(' ', '-') for c in item.public_categ_ids]) if item.public_categ_ids else 'all'"/>
+                            <li class="menu-item" t-att-data-category="item_cat" data-reveal="" t-attf-style="--d: #{item_index * 0.05}s">
+                                <article class="menu-card">
+                                    <figure class="menu-card-media">
+                                            <img t-if="item.image_1024" t-att-src="'/web/image/product.template/%s/image_1024' % item.id" t-att-alt="item.name" width="800" height="600" loading="lazy"/>
+                                            <img t-else="" src="/theme_bakehouse/static/image_content/menu-sourdough.jpg" t-att-alt="item.name" width="800" height="600" loading="lazy"/>
+                                        <span t-if="item_index in [0, 4, 7]" class="menu-tag menu-tag--hot">Bestseller</span>
+                                        <a class="menu-order-btn" t-att-href="'/order?product_id=%s' % item.id">Order Now</a>
+                                    </figure>
+                                    <div class="menu-card-body">
+                                        <div class="product-line">
+                                            <h3 class="product-name">
+                                                <t t-out="item.name"/>
+                                            </h3>
+                                            <p class="product-price">
+                                                <span class="visually-hidden">Price: </span>
+                                                <span t-field="item.list_price" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                            </p>
+                                        </div>
+                                        <p class="product-desc" t-out="item.description_sale or ''"/>
+                                        <ul t-if="item.public_categ_ids" class="menu-meta menu-categories" aria-label="Product categories">
+                                            <li t-foreach="item.public_categ_ids" t-as="item_category" t-out="item_category.name"/>
+                                        </ul>
+                                        <ul t-if="item.product_tag_ids" class="menu-meta" aria-label="Product tags">
+                                            <li t-foreach="item.product_tag_ids" t-as="product_tag" t-out="product_tag.name"/>
+                                        </ul>
+                                    </div>
+                                </article>
+                            </li>
+                        </t>
+                    </t>
+                    <t t-else="">
+                        <!-- Static Fallback items for builder preview -->
+                        <li class="menu-item" data-category="breads" data-reveal="" style="--d: 0s">
+                            <article class="menu-card">
+                                <figure class="menu-card-media">
+                                    <img src="/theme_bakehouse/static/image_content/menu-sourdough.jpg" alt="A round, flour-dusted sourdough boule with a scored crust" width="800" height="600" loading="lazy"/>
+                                    <span class="menu-tag menu-tag--hot">Bestseller</span>
+                                </figure>
+                                <div class="menu-card-body">
+                                    <div class="product-line">
+                                        <h3 class="product-name">Country Sourdough</h3>
+                                        <p class="product-price"><span class="visually-hidden">Price: </span>$9.00</p>
+                                    </div>
+                                    <p class="product-desc">Our 25-year-old starter, 36-hour ferment and a blistered, deeply caramelised crust.</p>
+                                </div>
+                            </article>
+                        </li>
+
+                        <li class="menu-item" data-category="pastries" data-reveal="" style="--d: 0.08s">
+                            <article class="menu-card">
+                                <figure class="menu-card-media">
+                                    <img src="/theme_bakehouse/static/image_content/menu-croissant.jpg" alt="A pile of golden butter croissants" width="800" height="600" loading="lazy"/>
+                                    <span class="menu-tag menu-tag--hot">Bestseller</span>
+                                </figure>
+                                <div class="menu-card-body">
+                                    <div class="product-line">
+                                        <h3 class="product-name">Butter Croissant</h3>
+                                        <p class="product-price"><span class="visually-hidden">Price: </span>$4.50</p>
+                                    </div>
+                                    <p class="product-desc">Three days of lamination with French cultured butter for a shattering, honeycombed crumb.</p>
+                                </div>
+                            </article>
+                        </li>
+
+                        <li class="menu-item" data-category="cakes" data-reveal="" style="--d: 0.16s">
+                            <article class="menu-card">
+                                <figure class="menu-card-media">
+                                    <img src="/theme_bakehouse/static/image_content/menu-meringue-tart.jpg" alt="Lemon meringue tart slice" width="800" height="600" loading="lazy"/>
+                                    <span class="menu-tag menu-tag--hot">Bestseller</span>
+                                </figure>
+                                <div class="menu-card-body">
+                                    <div class="product-line">
+                                        <h3 class="product-name">Lemon Meringue Tart</h3>
+                                        <p class="product-price"><span class="visually-hidden">Price: </span>$6.50</p>
+                                    </div>
+                                    <p class="product-desc">Crisp sweet-crust pastry filled with sharp Meyer lemon curd and pillowy Italian meringue.</p>
+                                </div>
+                            </article>
+                        </li>
+                    </t>
+                </ul>
+            </div>
+        </section>
+    </template>
+</odoo>
