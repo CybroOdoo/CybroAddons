@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates xml:space="preserve">
+    <!-- Event ticket QR code scanner -->
+    <t t-name="event_ticket_qr_scanner.QrCodeScanner">
+        <div class="o_event_ticket_qr_scanner text-center">
+            <t t-if="!this.isScannerSupported">
+                <p class="text-danger">Unable to access the camera. Check your browser permissions.</p>
+            </t>
+            <t t-elif="this.state.scanning">
+                <div class="o_event_ticket_qr_reader mx-auto">
+                    <BarcodeVideoScanner facingMode="'environment'"
+                                         onResult.bind="this.onResult"
+                                         onError.bind="this.onError"/>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="o_event_ticket_qr_result">
+                    <p t-if="this.state.error" class="text-danger" t-out="this.state.error"/>
+                    <p t-if="this.state.success" class="text-success" t-out="this.state.success"/>
+                    <t t-if="this.state.attendees.length">
+                        <h3 class="text-success">Ticket Scanned</h3>
+                        <p>Event: <t t-out="this.state.eventName"/></p>
+                        <label class="form-label" for="o_event_ticket_qr_attendee">Select Attendee</label>
+                        <select id="o_event_ticket_qr_attendee" class="form-select"
+                                t-on-change="this.onSelectAttendee">
+                            <option t-foreach="this.state.attendees" t-as="attendee"
+                                    t-key="attendee.id" t-att-value="attendee.id"
+                                    t-out="attendee.name"/>
+                        </select>
+                        <button type="button" class="btn btn-primary mt-3"
+                                t-att-disabled="this.state.processing"
+                                t-on-click="this.onMarkAttending">
+                            Mark as Attending
+                        </button>
+                    </t>
+                    <div t-if="!this.state.processing" class="mt-3">
+                        <button type="button" class="btn btn-secondary"
+                                t-on-click="this.onScanAgain">
+                            Scan Another Ticket
+                        </button>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

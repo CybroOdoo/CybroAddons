@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Breadcrumbs for Licenses Portal -->
+    <template id="portal_my_home_menu_licenses" name="Portal layout: licenses menu entries"
+              inherit_id="portal.portal_breadcrumbs" priority="30">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name in ('license', 'license_form')"
+                t-attf-class="breadcrumb-item #{'active' if page_name == 'license' else ''}">
+                <a t-if="page_name == 'license_form'" href="/my/license">My Licenses</a>
+                <t t-else="">My Licenses</t>
+            </li>
+            <li t-if="page_name == 'license_form' and my_license" class="breadcrumb-item active">
+                <t t-out="my_license.license_number"/>
+            </li>
+        </xpath>
+    </template>
+
+    <!-- License List Portal Template -->
+    <template id="portal_my_license" name="My Licenses">
+        <t t-call="portal.portal_layout" breadcrumbs_searchbar="True">
+            <t t-call="portal.portal_searchbar" breadcrumbs_searchbar="True">
+                <t t-set="title">My Licenses</t>
+            </t>
+            <t t-call="certificate_license_expiry.portal_my_license_tree"/>
+        </t>
+    </template>
+
+    <!-- License Search / Table Template -->
+    <template id="portal_my_license_tree" name="My Licenses">
+        <div class="search_license">
+            <t t-if="not license">
+                <h5>There Are Currently No Licenses For Your Account</h5>
+            </t>
+            <t t-if="license" t-call="portal.portal_table">
+                <thead>
+                    <tr class="active">
+                        <th>License #</th>
+                        <th class="text-end">Customer</th>
+                        <th class="text-end">Start Date</th>
+                        <th class="text-end">Expiry Date</th>
+                        <th class="text-end">Project</th>
+                        <th class="text-end">Task</th>
+                        <th class="text-end">Product</th>
+                        <th class="text-center">Status</th>
+                    </tr>
+                </thead>
+                <t t-foreach="license" t-as="lic">
+                    <tr>
+                        <td>
+                            <a class="my_license_link"
+                               t-attf-data-id="{{lic.id}}"
+                               t-attf-href="/my/license/form/{{lic.id}}">
+                                <t t-out="lic.license_number"/>
+                            </a>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="lic.customer_id.name"/>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="lic.start_date"/>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="lic.expire_date"/>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="lic.project_id.name"/>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="lic.task_id.name"/>
+                        </td>
+                        <td class="text-end">
+                            <span t-field="lic.product_id.name"/>
+                        </td>
+                        <td class="text-center">
+                            <span t-if="lic.state == 'new'"
+                                  class="badge rounded-pill text-bg-info">New
+                            </span>
+                            <span t-if="lic.state == 'active'"
+                                  class="badge rounded-pill text-bg-success">Active
+                            </span>
+                            <span t-if="lic.state == 'expired_soon'"
+                                  class="badge rounded-pill text-bg-warning">Expiring Soon
+                            </span>
+                            <span t-if="lic.state == 'expired'"
+                                  class="badge rounded-pill text-bg-danger">Expired
+                            </span>
+                        </td>
+                    </tr>
+                </t>
+            </t>
+        </div>
+    </template>
+
+    <!-- License Portal Detail Template -->
+    <template id="license_portal_form_template" name="License Portal Content">
+        <t t-call="portal.portal_layout" breadcrumbs_searchbar="True">
+            <t t-call="portal.portal_searchbar" breadcrumbs_searchbar="True"/>
+            <div class="row mt-3 o_portal_sale_sidebar">
+                <t t-call="portal.portal_record_sidebar">
+                    <t t-set="classes" t-value="'col-lg-auto d-print-none'"/>
+                    <t t-set="title">
+                        <h4 class="mb-0">
+                            <t t-out="my_license.license_number"/>
+                        </h4>
+                    </t>
+                    <t t-set="entries">
+                        <ul class="list-group list-group-flush flex-wrap flex-row flex-lg-column">
+                            <li class="list-group-item d-grid align-content-start">
+                                <div class="small mb-1">
+                                    <strong class="text-muted">Your Contact</strong>
+                                </div>
+                                <div class="row flex-nowrap">
+                                    <div class="col flex-grow-0 pe-2">
+                                        <img class="rounded-circle me-1 float-start o_portal_contact_img"
+                                             t-att-src="image_data_uri(my_license.customer_id.avatar_1024)"
+                                             alt="Contact"/>
+                                    </div>
+                                    <div class="col ps-0" style="min-width: 150px">
+                                        <div t-field="my_license.customer_id"
+                                             t-options='{"widget": "contact", "fields": ["name", "phone"], "no_marker": True}'/>
+                                    </div>
+                                </div>
+                            </li>
+                        </ul>
+                    </t>
+                </t>
+                <div id="license_call_page_details"
+                     class="col-12 col-lg justify-content-end">
+                    <div t-attf-class="card #{'pb-5' if report_type == 'html' else ''}"
+                         id="lic_portal_doc_content">
+                        <div class="p-3">
+                            <div class="container">
+                                <h4 class="mb-0">
+                                    <b>
+                                        <t t-out="my_license.license_number"/>
+                                    </b>
+                                </h4>
+                                <hr class="w-100"/>
+                            </div>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th>Customer</th>
+                                    <td>
+                                        <t t-out="my_license.customer_id.name"/>
+                                    </td>
+                                    <th>Project</th>
+                                    <td>
+                                        <t t-out="my_license.project_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>License Type</th>
+                                    <td>
+                                        <t t-out="my_license.license_types_id.license_type"/>
+                                    </td>
+                                    <th>Task</th>
+                                    <td>
+                                        <t t-out="my_license.task_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Start Date</th>
+                                    <td>
+                                        <t t-out="my_license.start_date"/>
+                                    </td>
+                                    <th>Product</th>
+                                    <td>
+                                        <t t-out="my_license.product_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Expiry Date</th>
+                                    <td>
+                                        <t t-out="my_license.expire_date"/>
+                                    </td>
+                                    <th>Responsible Person</th>
+                                    <td>
+                                        <t t-out="my_license.user_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Issued By</th>
+                                    <td>
+                                        <t t-out="my_license.issued_company_id.name"/>
+                                    </td>
+                                    <th>Company</th>
+                                    <td>
+                                        <t t-out="my_license.company_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th colspan="4">Description</th>
+                                </tr>
+                                <tr>
+                                    <td colspan="4">
+                                        <t t-out="my_license.description"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- License Group By Template -->
+    <template id="license_group_by_template">
+        <t t-if="not license">
+            <h5>Choose a Group By Option</h5>
+        </t>
+        <t t-if="license" t-call="portal.portal_table">
+            <tbody>
+                <t t-foreach="license" t-as="lic_group">
+                    <tr>
+                        <th class="table-light" colspan="4">
+                            <t t-out="lic_group['name']"/>
+                        </th>
+                    </tr>
+                    <t t-foreach="lic_group['data']" t-as="data">
+                        <tr>
+                            <td>
+                                <a t-attf-href="/my/license/form/{{data.id}}">
+                                    <t t-out="data.license_number"/>
+                                </a>
+                            </td>
+                            <td class="text-end">
+                                <span t-field="data.product_id.name"/>
+                            </td>
+                            <td class="text-end">
+                                <span t-field="data.license_types_id.license_type"/>
+                            </td>
+                            <td class="text-center">
+                                <span t-if="data.state == 'new'"
+                                      class="badge rounded-pill text-bg-info">New
+                                </span>
+                                <span t-if="data.state == 'active'"
+                                      class="badge rounded-pill text-bg-success">Active
+                                </span>
+                                <span t-if="data.state == 'expired_soon'"
+                                      class="badge rounded-pill text-bg-warning">Expiring Soon
+                                </span>
+                                <span t-if="data.state == 'expired'"
+                                      class="badge rounded-pill text-bg-danger">Expired
+                                </span>
+                            </td>
+                        </tr>
+                    </t>
+                </t>
+            </tbody>
+        </t>
+    </template>
+</odoo>
