@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Aivy snippet options of the website builder. Each option writes a class
+    or a data attribute on the snippet; the Aivy interactions and styles read
+    those values (speed, discount, behaviour, labels, categories...).
+-->
+<templates xml:space="preserve">
+
+<!-- Marquee rows shared by the hero image strip and the service ticker;
+     called inside a BuilderContext that targets the marquee element -->
+<t t-name="theme_aivy.MarqueeRows">
+    <BuilderRow label.translate="Loop Duration (s)">
+        <BuilderNumberInput dataAttributeAction="'speed'" min="5" max="300" step="1" default="30"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Direction">
+        <BuilderButtonGroup>
+            <BuilderButton classAction="''" title.translate="Scroll to the left">Left</BuilderButton>
+            <BuilderButton classAction="'s_aivy_marquee_reverse'" title.translate="Scroll to the right">Right</BuilderButton>
+        </BuilderButtonGroup>
+    </BuilderRow>
+    <BuilderRow label.translate="Pause on Hover">
+        <BuilderCheckbox classAction="'s_aivy_marquee_pausable'"/>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.HeroOption">
+    <BuilderRow label.translate="Badge">
+        <BuilderCheckbox classAction="'s_aivy_hero_no_badge'" inverseAction="true"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Colour Glow">
+        <BuilderCheckbox classAction="'s_aivy_hero_no_glow'" inverseAction="true"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Image Strip" applyTo="'.s_aivy_hero_strip'">
+        <BuilderCheckbox id="'aivy_hero_strip_opt'" classAction="'d-none'" inverseAction="true"/>
+    </BuilderRow>
+    <t t-if="this.isActiveItem('aivy_hero_strip_opt')">
+        <BuilderContext applyTo="'.s_aivy_hero_strip'">
+            <t t-call="theme_aivy.MarqueeRows"/>
+        </BuilderContext>
+        <BuilderRow label.translate="Tiles" applyTo="'.s_aivy_marquee_track'">
+            <BuilderButton type="'success'" action="'addItem'" actionParam="'.s_aivy_marquee_item'" preview="false">
+                Add Tile
+            </BuilderButton>
+        </BuilderRow>
+    </t>
+</t>
+
+<t t-name="theme_aivy.TickerOption">
+    <BuilderContext applyTo="'.s_aivy_marquee'">
+        <t t-call="theme_aivy.MarqueeRows"/>
+    </BuilderContext>
+    <BuilderRow label.translate="Separator" applyTo="'.s_aivy_marquee'">
+        <BuilderSelect>
+            <BuilderSelectItem classAction="'s_aivy_ticker_sep_diamond'">Diamond</BuilderSelectItem>
+            <BuilderSelectItem classAction="'s_aivy_ticker_sep_dot'">Dot</BuilderSelectItem>
+            <BuilderSelectItem classAction="''">Square</BuilderSelectItem>
+            <BuilderSelectItem classAction="'s_aivy_ticker_sep_none'">None</BuilderSelectItem>
+        </BuilderSelect>
+    </BuilderRow>
+    <BuilderRow label.translate="Edge Fade" applyTo="'.s_aivy_marquee'">
+        <BuilderCheckbox classAction="'s_aivy_marquee_fade'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Items" applyTo="'.s_aivy_marquee_track'">
+        <BuilderButton type="'success'" action="'addItem'" actionParam="'.s_aivy_marquee_item'" preview="false">
+            Add Item
+        </BuilderButton>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.PricingOption">
+    <BuilderRow label.translate="Billing Switch">
+        <BuilderCheckbox id="'aivy_pricing_switch_opt'" classAction="'s_aivy_pricing_no_switch'" inverseAction="true"/>
+    </BuilderRow>
+    <t t-if="this.isActiveItem('aivy_pricing_switch_opt')">
+        <BuilderRow label.translate="Default Period" level="1">
+            <BuilderSelect dataAttributeAction="'defaultPeriod'">
+                <BuilderSelectItem dataAttributeActionValue="'monthly'">Monthly</BuilderSelectItem>
+                <BuilderSelectItem dataAttributeActionValue="'yearly'">Yearly</BuilderSelectItem>
+            </BuilderSelect>
+        </BuilderRow>
+        <BuilderRow label.translate="Yearly Discount (%)" level="1"
+                    tooltip.translate="Yearly prices are the monthly prices minus this discount.">
+            <BuilderNumberInput action="'aivyDiscount'" min="0" max="90" step="1"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Yearly Note" level="1">
+            <BuilderTextInput dataAttributeAction="'noteYearly'"/>
+        </BuilderRow>
+    </t>
+    <BuilderRow label.translate="Monthly Note">
+        <BuilderTextInput action="'aivyMonthlyNote'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Assurances" applyTo="'.s_aivy_pricing_assurances'">
+        <BuilderCheckbox classAction="'d-none'" inverseAction="true"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Plans" applyTo="'.s_aivy_pricing_row'">
+        <BuilderButton type="'success'" action="'addItem'" actionParam="'.s_aivy_pricing_col:last-child'" preview="false">
+            Add Plan
+        </BuilderButton>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.PlanYearlyOption">
+    <BuilderRow label.translate="Yearly Price" applyTo="'.s_aivy_plan'"
+                tooltip.translate="Amount shown when Yearly is selected. Leave empty to apply the Yearly Discount of the section to the monthly price.">
+        <BuilderTextInput dataAttributeAction="'yearlyPrice'"/>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.PlanOption">
+    <BuilderRow label.translate="Featured" applyTo="'.s_aivy_plan'">
+        <BuilderCheckbox classAction="'s_aivy_plan_featured'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Artwork" applyTo="'.s_aivy_plan_art'">
+        <BuilderSelect>
+            <BuilderSelectItem classAction="'s_aivy_plan_art_ember'">Ember</BuilderSelectItem>
+            <BuilderSelectItem classAction="'s_aivy_plan_art_coral'">Coral</BuilderSelectItem>
+            <BuilderSelectItem classAction="'s_aivy_plan_art_orchid'">Orchid</BuilderSelectItem>
+            <BuilderSelectItem classAction="'d-none'">None</BuilderSelectItem>
+        </BuilderSelect>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.StatsOption">
+    <BuilderRow label.translate="Count Up">
+        <BuilderCheckbox id="'aivy_stats_count_opt'" classAction="'s_aivy_stats_static'" inverseAction="true"/>
+    </BuilderRow>
+    <BuilderContext preview="false">
+        <BuilderRow t-if="this.isActiveItem('aivy_stats_count_opt')" label.translate="Duration (ms)" level="1">
+            <BuilderNumberInput dataAttributeAction="'duration'" min="200" max="10000" step="100" default="1500"/>
+        </BuilderRow>
+    </BuilderContext>
+    <BuilderRow label.translate="Gradient Figures">
+        <BuilderCheckbox classAction="'s_aivy_stats_gradient'"/>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.PortfolioOption">
+    <BuilderRow label.translate="Card Height">
+        <BuilderSelect>
+            <BuilderSelectItem classAction="''">Regular</BuilderSelectItem>
+            <BuilderSelectItem classAction="'s_aivy_portfolio_tall'">Tall</BuilderSelectItem>
+        </BuilderSelect>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.AccordionOption">
+    <BuilderRow label.translate="Behavior" applyTo="'.s_aivy_accordion'">
+        <BuilderSelect dataAttributeAction="'mode'">
+            <BuilderSelectItem dataAttributeActionValue="'single'">One at a time</BuilderSelectItem>
+            <BuilderSelectItem dataAttributeActionValue="'multiple'">Several at once</BuilderSelectItem>
+        </BuilderSelect>
+    </BuilderRow>
+    <BuilderRow label.translate="Numbers" applyTo="'.s_aivy_accordion'">
+        <BuilderCheckbox classAction="'s_aivy_accordion_no_num'" inverseAction="true"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Items" applyTo="'.s_aivy_accordion'">
+        <BuilderButton type="'success'" action="'addItem'" actionParam="'.s_aivy_accordion_item:last-child'" preview="false">
+            Add Item
+        </BuilderButton>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.AccordionItemOption">
+    <BuilderRow label.translate="Expanded" tooltip.translate="Open this item when the page loads">
+        <BuilderCheckbox classAction="'s_aivy_accordion_open'"/>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.PageHeadOption">
+    <BuilderRow label.translate="Colour Glow">
+        <BuilderCheckbox classAction="'s_aivy_page_head_no_glow'" inverseAction="true"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Key Facts">
+        <BuilderCheckbox classAction="'s_aivy_page_head_no_facts'" inverseAction="true"/>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.WalkthroughOption">
+    <BuilderRow label.translate="Stage Rail">
+        <BuilderCheckbox id="'aivy_walkthrough_rail_opt'" classAction="'s_aivy_walkthrough_no_rail'" inverseAction="true"/>
+    </BuilderRow>
+    <t t-if="this.isActiveItem('aivy_walkthrough_rail_opt')">
+        <BuilderRow label.translate="Rail Title" level="1">
+            <BuilderTextInput dataAttributeAction="'railTitle'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Sticky" level="1">
+            <BuilderCheckbox classAction="'s_aivy_walkthrough_static'" inverseAction="true"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Numbers" level="1">
+            <BuilderCheckbox classAction="'s_aivy_walkthrough_no_num'" inverseAction="true"/>
+        </BuilderRow>
+    </t>
+    <BuilderRow label.translate="Stages" applyTo="'.s_aivy_walkthrough_steps'">
+        <BuilderButton type="'success'" action="'addItem'" actionParam="'.s_aivy_walkthrough_step:last-child'" preview="false">
+            Add Stage
+        </BuilderButton>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.FeatureCaseOption">
+    <BuilderRow label.translate="Image Position">
+        <BuilderButtonGroup>
+            <BuilderButton classAction="''">Left</BuilderButton>
+            <BuilderButton classAction="'s_aivy_feature_case_reverse'">Right</BuilderButton>
+        </BuilderButtonGroup>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.WorkFilterOption">
+    <BuilderRow label.translate="Filter Bar">
+        <BuilderCheckbox id="'aivy_work_filter_bar_opt'" classAction="'s_aivy_work_filter_no_bar'" inverseAction="true"/>
+    </BuilderRow>
+    <t t-if="this.isActiveItem('aivy_work_filter_bar_opt')">
+        <BuilderRow label.translate="All Label" level="1">
+            <BuilderTextInput dataAttributeAction="'allLabel'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Counts" level="1">
+            <BuilderCheckbox classAction="'s_aivy_work_filter_counts'"/>
+        </BuilderRow>
+        <BuilderRow label.translate="Filter Order" level="1" tooltip.translate="Categories to show first, separated by commas">
+            <BuilderTextInput dataAttributeAction="'categoryOrder'"/>
+        </BuilderRow>
+    </t>
+    <BuilderRow label.translate="Projects" applyTo="'.s_aivy_work_filter_grid'">
+        <BuilderButton type="'success'" action="'addItem'" actionParam="'.s_aivy_work_filter_item:last-child'" preview="false">
+            Add Project
+        </BuilderButton>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.WorkFilterItemOption">
+    <BuilderRow label.translate="Category" tooltip.translate="Projects with the same category are grouped under one filter">
+        <BuilderTextInput dataAttributeAction="'category'"/>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.ServiceIndexOption">
+    <BuilderRow label.translate="Disciplines" applyTo="'.s_aivy_service_index_list'">
+        <BuilderButton type="'success'" action="'addItem'" actionParam="'.s_aivy_service_row:last-child'" preview="false">
+            Add Discipline
+        </BuilderButton>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.ContactFormOption">
+    <BuilderRow t-if="this.state.actions.length > 1" label.translate="Action" preview="false">
+        <BuilderSelect action="'aivyContactFormAction'">
+            <t t-foreach="this.state.actions" t-as="action" t-key="action.id">
+                <BuilderSelectItem actionValue="action.model" t-out="action.website_form_label"/>
+            </t>
+        </BuilderSelect>
+    </BuilderRow>
+</t>
+
+<t t-name="theme_aivy.ButtonArrowOption">
+    <BuilderRow label.translate="Arrow Badge">
+        <BuilderCheckbox classAction="'o_aivy_btn'"/>
+    </BuilderRow>
+</t>
+
+<t t-inherit="website.BuilderOptions" t-inherit-mode="extension">
+    <xpath expr="//t[@id='snippet_specific_options']" position="after">
+        <aivy_hero_option template="theme_aivy.HeroOption" selector=".s_aivy_hero"/>
+        <aivy_ticker_option template="theme_aivy.TickerOption" selector=".s_aivy_ticker"/>
+        <aivy_pricing_option template="theme_aivy.PricingOption" selector=".s_aivy_pricing"/>
+        <aivy_plan_option template="theme_aivy.PlanOption" selector=".s_aivy_pricing_col"/>
+        <aivy_plan_yearly_option template="theme_aivy.PlanYearlyOption" selector=".s_aivy_pricing:not(.s_aivy_pricing_no_switch) .s_aivy_pricing_col"/>
+        <aivy_stats_option template="theme_aivy.StatsOption" selector=".s_aivy_stats"/>
+        <aivy_portfolio_option template="theme_aivy.PortfolioOption" selector=".s_aivy_portfolio"/>
+        <aivy_accordion_option template="theme_aivy.AccordionOption" selector=".s_aivy_services, .s_aivy_faq"/>
+        <aivy_accordion_item_option template="theme_aivy.AccordionItemOption" selector=".s_aivy_accordion_item"/>
+        <aivy_page_head_option template="theme_aivy.PageHeadOption" selector=".s_aivy_page_head"/>
+        <aivy_walkthrough_option template="theme_aivy.WalkthroughOption" selector=".s_aivy_walkthrough"/>
+        <aivy_feature_case_option template="theme_aivy.FeatureCaseOption" selector=".s_aivy_feature_case"/>
+        <aivy_work_filter_option template="theme_aivy.WorkFilterOption" selector=".s_aivy_work_filter"/>
+        <aivy_work_filter_item_option template="theme_aivy.WorkFilterItemOption" selector=".s_aivy_work_filter_item"/>
+        <aivy_service_index_option template="theme_aivy.ServiceIndexOption" selector=".s_aivy_service_index"/>
+        <aivy_contact_form_option selector=".s_aivy_contact_form" applyTo="form"/>
+        <aivy_button_arrow_option template="theme_aivy.ButtonArrowOption" selector="a.btn" exclude=".s_website_form_send, [data-oe-xpath]"/>
+    </xpath>
+</t>
+
+</templates>
