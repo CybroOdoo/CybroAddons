@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+    <!-- templates for the BarcodeLocation views-->
+    <t t-name="barcode_for_community.BarcodeLocation">
+        <div class="container-fluid o_custom_barcode_location p-0">
+            <div class="d-flex w-100 p-0 m-0 o_bfc_bg_surface border-bottom">
+                <nav class="navbar navbar-light w-100 justify-content-between barcode-custom-primary">
+                    <div class="d-flex align-items-center">
+                        <div class="d-flex barcode_header_container">
+                            <div t-on-click="this.actionGoBack" class="arrow-line-go-back">
+                                <i class="oi" data-icon="chevron_backward" role="img" aria-label="Go Back" title="Go Back" />
+                            </div>
+                            <span class="navbar-brand text-light" t-out="this.state.data.name"/>
+                        </div>
+                    </div>
+                    <form class="form-inline d-flex gap-3">
+                        <button class="btn custom_barcode_main_scanner" type="button" title="Scan"
+                                t-on-click="this._onClickScanProduct"><i class="oi barcode-icon" data-icon="barcode" aria-hidden="true" /></button>
+                        <button class="btn go-back-big-screen btn-outline-light my-2 my-sm-0" type="button"
+                                title="Back to barcode menu" t-on-click="this.backToMain">
+                            <i class="oi" data-icon="logout" aria-hidden="true" /></button>
+                    </form>
+                </nav>
+            </div>
+            <div t-if="this.state.data.state != 'done'">
+                 <div class="justify-content-center d-flex border-bottom" t-att-class="{'p-2': !this.isSmall}">
+                     <a class="navbar-brand o_bfc_text adjustment_location_header"
+                        t-att-class="{marquee: this.navHasLargeText}"><span t-att-class="{'marquee-text': this.navHasLargeText}"><t t-out="this.nextInstruction"/><i
+                             class="oi ms-1" data-icon="barcode" aria-hidden="true" /></span></a>
+                </div>
+            </div>
+            <div class="d-flex flex-column o_bfc_location_body">
+                    <div t-if="this.state.data.state != 'done'" class="flex-grow-1 o_bfc_location_lines">
+                        <div class="custom-card-grid custom-reset">
+                            <t t-foreach="this.state.transfer" t-as="transfer" t-key="transfer_index">
+                                <CustomBarcodeLocationLines transfer="transfer" destination="this.state.data.destination"
+                                                           type="this.type" notify.bind="this.notify" showNotification.bind="this.showNotification"/>
+                            </t>
+                        </div>
+                    </div>
+                <div t-else="" class="custom-barcode_section align-items-start">
+                    <div class="custom-barcode--container custom_barcode-verify-container mt-5">
+                        <div class="custom-barcode-img_container">
+                            <img src="/barcode_for_community/static/src/img/box.svg" alt="verified product"
+                                 class="custom-validate-img"/>
+                        </div>
+                        <h2 class="custom-barcode-verifyheader">This picking is already done !</h2>
+                        <p class="custom-barcode-verify-description">You can create a return order by clicking the button below.</p>
+                        <button class="btn custom-button-stroke return-btn"
+                                t-on-click="this.action_return"><i class="oi" data-icon="arrow_back" aria-hidden="true" />Return</button>
+                    </div>
+                </div>
+                <div class="w-100 o_bfc_bg_surface p-0 o_bfc_action_bar">
+                    <div class="d-flex justify-content-center">
+                        <button class="btn btn-secondary w-100 border-radius-unset"
+                                style="padding: 12px 20px; font-size: 16px !important;" type="button"
+                                t-on-click="this.action_put_in_pack">Put in Pack</button>
+                        <button class="btn btn-primary w-100 border-radius-unset"
+                                style="padding: 12px 20px; font-size: 16px !important;" type="button"
+                                t-on-click="this._onClickApplyPicking">Validate</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+    <!-- templates for the BarcodeLocationLines views-->
+    <t t-name="barcode_for_community.BarcodeLocationLines">
+        <div>
+            <div class="custom-card h-100">
+                <div class="custom-card-image-wrapper">
+                    <img t-if="this.transfer.image" t-attf-src="data:image/png;base64,{{this.transfer.image}}"
+                         alt="Image" class="custom-card-image"/>
+                    <img t-else="" src="/barcode_for_community/static/src/img/box.svg" alt="Image" class="custom-card-image"/>
+                </div>
+                <div class="custom-card-content">
+                    <div class="d-flex justify-content-between w-100 align-items-start mb-1">
+                        <h2 class="custom-card-heading" t-out="this.transfer.product_name"/>
+                        <div class="border_unset_button custom-barcode-toggle">
+                            <Dropdown position="'bottom-end'">
+                                <button class="btn p-0 border-0" title="Options">
+                                    <span class="oi mt-0" data-icon="more_vert" style="vertical-align: top;" aria-hidden="true" />
+                                </button>
+                                <t t-set-slot="content">
+                                    <DropdownItem class="'dropdown-item-style'" onSelected="() => this.handleEditLine()">
+                                        <i class="oi oi-fw" data-icon="edit" style="margin-right: 8px;" aria-hidden="true" />
+                                        Edit
+                                    </DropdownItem>
+                                    <DropdownItem class="'dropdown-item-style'" onSelected="() => this._onclickCancel()">
+                                        <i class="oi oi-fw" data-icon="delete" style="margin-right: 8px;" aria-hidden="true" />
+                                        Delete
+                                    </DropdownItem>
+                                </t>
+                            </Dropdown>
+                        </div>
+                    </div>
+                    <p class="custom-card-subheading"><i class="oi me-1" data-icon="my_location" aria-hidden="true" />
+                        <span t-out="this.transfer.source"/>
+                    </p>
+                    <p class="custom-card-subheading"><i class="oi me-1" data-icon="location_on" aria-hidden="true" />
+                        <span t-out="this.transfer.destination"/>
+                    </p>
+                    <p t-if="this.transfer.product_code" class="custom-card-subheading"><i class="oi me-1" data-icon="sell" aria-hidden="true" />
+                        <span t-out="this.transfer.product_code"/>
+                    </p>
+                    <p t-if="this.transfer.lot_name" class="custom-card-subheading"><i class="oi me-1" data-icon="barcode" aria-hidden="true" />
+                        <span t-out="this.transfer.lot_name"/>
+                    </p>
+                    <p t-if="this.transfer.package_name" class="custom-card-subheading"><i class="oi me-1" data-icon="package_2" aria-hidden="true" />
+                        <span t-out="this.transfer.package_name"/>
+                    </p>
+                    <div class="mb-2 d-flex justify-content-between w-90 qty-update-barcode-card">
+                        <div class="card-text d-flex align-items-center">
+                            <i class="oi" data-icon="inventory_2" aria-hidden="true" />
+                            <div class="ms-2 inv-quick-adj-barcode">
+                                <button class="oi btn btn-secondary" data-icon="remove" title="Decrease"
+                                        t-on-click="() => this._onClickExternalOperation('minus')"
+                                        t-if="this.transfer.tracking == 'none'" />
+                                    <span class="custom-value"><span t-out="this.transfer.line_quantity" />
+                                        /
+                                        <span class="barcode-denominator" t-out="this.transfer.product_uom_qty"/>
+                                </span>
+                                    <button class="oi btn btn-secondary" data-icon="add" title="Increase"
+                                            t-on-click="() => this._onClickExternalOperation('add')"
+                                            t-if="this.transfer.tracking == 'none'" />
+                            </div>
+                        </div>
+                        <div t-att-data-tooltip="this.transfer.overall_qty > this.transfer.product_uom_qty ? 'More than the demanded quantity has been counted' : 'Shows the overall counted quantity of the move (counted/demanded)'"
+                             class="button-round-pin"
+                             t-att-class="{'o_bfc_over_qty': this.transfer.overall_qty > this.transfer.product_uom_qty}">
+                            <span class="me-1" t-out="this.transfer.overall_qty"/> / <span class="ms-1" t-out="this.transfer.product_uom_qty"/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

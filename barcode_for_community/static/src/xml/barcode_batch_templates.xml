@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+    <!--    templates for the BarcodeBatchTransfer views-->
+    <t t-name="barcode_for_community.BarcodeBatchTransfer">
+        <div class="o_custom_barcode_batch ">
+            <div class="d-flex w-100 p-0 m-0 o_bfc_bg_surface border-bottom">
+                <nav class="navbar navbar-light w-100 justify-content-between barcode-custom-primary">
+                    <span class="navbar-brand text-light">Batch Transfer</span>
+                    <form class="form-inline d-flex gap-3">
+                        <button class="btn go-back-big-screen btn-outline-light my-2 my-sm-0"
+                                type="button" title="Go Back"
+                                t-on-click="this.handleGoBack"><i class="oi" data-icon="logout" aria-hidden="true" /></button>
+                    </form>
+                </nav>
+            </div>
+            <div class="container"
+                 style="max-height: 90.5vh; overflow-y: auto;">
+                <div class="card-columns row" style="padding-bottom: 10px;">
+                <div class="col-sm-4" style="margin: 10px 0;"
+                     t-foreach="this.state.batches" t-as="batch"
+                     t-key="batch.id">
+                    <div class="card"
+                         t-on-click="() => this._onClickOpenTransfer(batch.id, batch.name)">
+                      <div class="card-body">
+                          <div class="badge-stock-picking">Ready</div>
+                          <div class="row">
+                            <h4 class="card-title d-flex col-sm-9"
+                                t-out="batch.name"/>
+                              <i class="oi btn col-sm-3 d-flex justify-content-end" data-icon="open_in_new"
+                                 role="img" aria-label="Open Batch Transfer" title="Open Batch Transfer"
+                                 t-on-click="(ev) => this.OpenBatchTransfer(ev, batch.id, batch.name)" />
+                              <p class="text-muted col-sm-8"
+                                 t-out="batch.picking_type_id[1]"/>
+                              <t t-set="date"
+                                 t-value="batch.scheduled_date.split(' ')"/>
+                              <p class="text-muted col-sm-4 d-flex justify-content-end"
+                                 t-out="date[0]"/>
+                          </div>
+                      </div>
+                    </div>
+                  </div>
+                  </div>
+            </div>
+        </div>
+    </t>
+    <!--    templates for the BarcodeBatchTransferLines views-->
+    <t t-name="barcode_for_community.BarcodeBatchTransferLines">
+        <div class="o_custom_barcode_batch_line position-relative">
+            <div class="d-flex w-100 p-0 m-0 o_bfc_bg_surface border-bottom">
+                <nav class="navbar navbar-light w-100 justify-content-between barcode-custom-primary">
+                    <div class="d-flex align-items-center">
+                        <div class="d-flex barcode_header_container">
+                            <div t-on-click="this._onClickExit" class="arrow-line-go-back">
+                                <i class="oi" data-icon="chevron_backward" role="img" aria-label="Go Back" title="Go Back" />
+                            </div>
+                            <span class="navbar-brand text-light"
+                                  t-out="this.state.data.name"/>
+                        </div>
+                    </div>
+                    <form class="form-inline d-flex gap-3">
+                        <button class="btn custom_barcode_main_scanner" type="button" title="Scan"
+                                t-on-click="this._onClickScanProduct"><i class="oi barcode-icon" data-icon="barcode" aria-hidden="true" /></button>
+                        <button class="btn go-back-big-screen btn-outline-light my-2 my-sm-0"
+                                type="button" style="margin-right: 10px" title="Back to barcode menu"
+                                t-on-click="() => this.actionService.doAction('barcode_for_community.custom_barcode_action')"><i class="oi" data-icon="logout" aria-hidden="true" /></button>
+                    </form>
+                </nav>
+            </div>
+            <t t-if="this.state.data.state != 'done'">
+                <div class="justify-content-center d-flex border-bottom" t-att-class="{'p-2': !this.isSmall}">
+                     <a class="navbar-brand o_bfc_text adjustment_location_header"
+                        t-att-class="{marquee: this.navHasLargeText}"><span t-att-class="{'marquee-text': this.navHasLargeText}"><t t-out="this.nextInstruction"/><i
+                             class="oi ms-1" data-icon="barcode" aria-hidden="true" /></span></a>
+                </div>
+                <div class="container custom-barcode-adjustment-container">
+                    <div class="card-columns row" style="padding-bottom: 10px;">
+                        <div class="dummy-top"/>
+                        <div class="col-sm-4" style="margin: 10px 0;"
+                             t-foreach="this.state.move_line" t-as="move_line"
+                             t-key="move_line.id">
+                            <CustomBarcodeMoveLines line="move_line" picking_type="this.state.data.picking_type"/>
+                          </div>
+                        <div class="col-sm-4" style="margin: 10px 0;"
+                             t-foreach="this.state.unavailable_moves" t-as="move"
+                             t-key="'unavailable_' + move.id">
+                            <div class="card barcode-move-line border-warning" style="min-height: 100%;">
+                                <div class="card-body">
+                                    <h4 class="card-title d-flex"><i class="oi" data-icon="sell" style="padding-right: 10px;" aria-hidden="true" />
+                                        <span t-out="move.product_name"/></h4>
+                                    <p><i class="oi" data-icon="package_2" style="padding-right: 10px;" aria-hidden="true" />
+                                        0 / <t t-out="move.product_uom_qty"/></p>
+                                    <p><i class="oi" data-icon="local_shipping" style="padding-right: 10px;" aria-hidden="true" />
+                                        <t t-out="move.picking_name"/></p>
+                                    <p class="text-warning mb-0">Not reserved: scan the product to process it.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="row custom-barcode_section">
+                <div class="custom-barcode--container custom_barcode-verify-container">
+                    <div class="custom-barcode-img_container">
+                        <img src="/barcode_for_community/static/src/img/box.svg" alt="verified product"
+                             class="custom-validate-img"/>
+                    </div>
+
+                    <h2 class="custom-barcode-verifyheader">This Batch Transfer is Validated !</h2>
+                </div>
+                </div>
+            </t>
+            <div class="position-absolute bottom-0 w-100 row d-flex m-0"
+                 t-if="this.state.data.state != 'done'">
+            <div class="col-md-6 col-sm-6 btn-adjustment put_in_pack justify-content-center align-items-center d-flex border-top o_bfc_bg_light"
+                 t-on-click="this._onClickActionPackage"
+                 t-if="this.group_stock_tracking_lot" style="height:43px;">
+                Put In Pack
+            </div>
+                <div t-attf-class="btn-adjustment justify-content-center barcode-custom-primary align-items-center text-light d-flex {{this.group_stock_tracking_lot ? 'col-md-6 col-sm-6 ' : ''}}"
+                     t-on-click="this._onClickActionValidate" style="height:43px;">
+                    Validate
+            </div>
+        </div>
+        </div>
+    </t>
+    <!--    templates for the CustomBarcodeMoveLines views-->
+    <t t-name="barcode_for_community.CustomBarcodeMoveLines">
+        <div class="card barcode-move-line" style="min-height: 100%;" t-ref="this.root">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <p t-if="this.props.picking_type === 'incoming'"> <i
+                            class="oi" data-icon="logout" style="padding-right: 10px;" aria-hidden="true" />
+                        <span t-out="this.line.location_dest_id[1]"/> </p>
+                    <p t-if="this.props.picking_type === 'outgoing'"> <i
+                            class="oi" data-icon="logout" style="padding-right: 10px;" aria-hidden="true" />
+                        <span t-out="this.line.location_id[1]"/> </p>
+                    <h4 class="card-title d-flex "> <i class="oi" data-icon="sell" style="padding-right: 10px;" aria-hidden="true" />
+                        <span t-out="this.line.product_id[1]"/></h4>
+                    <p t-if="this.line.lot_id[1]"><i class="oi me-1" data-icon="barcode" style="padding-right: 10px;" aria-hidden="true" />
+                        <span t-out="this.line.lot_id[1]"/>
+                    </p>
+                    <p t-if="this.line.result_package_id[1]"><i class="oi me-1" data-icon="package_2" style="padding-right: 10px;" aria-hidden="true" />
+                        <span t-out="this.line.result_package_id[1]"/>
+                    </p>
+                    <p t-att-class="{'o_bfc_over_qty_text': this.line.is_barcode_scanned and this.line.quantity_product_uom > this.line.move_id[0].product_uom_qty}"><i class="oi" data-icon="package_2" style="padding-right: 10px;" aria-hidden="true" />
+                        <span t-if="this.line.is_barcode_scanned">
+                            <t t-out="this.line.quantity_product_uom"/>
+                        </span>
+                        <span t-else="">
+                            0
+                        </span>
+                        /
+                        <t t-out="this.line.move_id[0].product_uom_qty"/>
+                        </p>
+                    <p><i class="oi" data-icon="local_shipping" style="padding-right: 10px;" aria-hidden="true" />
+                        <t t-out="this.line.picking_id[1]"/></p>
+                </div>
+                <div class="row" style="min-height: 33px;padding: 0 10px;">
+                    <div class="col-md-6 col-sm-6 border justify-content-center align-items-center d-flex btn"
+                         t-if="this.line.qty_done == 0"
+                         t-on-click="() => this._onClickApplyChanges(this.line.quantity_product_uom)">
+                        + <t t-out="this.line.quantity_product_uom"/>
+                    </div>
+                    <div class="d-flex action-buttons">
+                        <div t-attf-class="btn-adjustment edit-button-batch justify-content-center barcode-custom-primary btn align-items-center text-light d-flex {{this.line.qty_done == 0 ? 'col-md-6 col-sm-6 ' : ''}}"
+                            t-on-click="() => this.handleEdit()"
+                            title="Edit Item">
+                            <i class="oi" data-icon="edit" aria-hidden="true"></i>
+                        </div>
+                        <div
+                            class="delete-button align-items-center d-flex justify-content-center text-light"
+                            title="Delete Item"
+                            t-on-click="() => this.handleDelete()">
+                            <i class="oi" data-icon="delete" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

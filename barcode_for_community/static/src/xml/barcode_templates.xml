@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+    <!-- Main Barcode dashboard interface template displaying header, camera launcher, instruction guide, and operation sections -->
+    <t t-name="barcode_for_community.Barcode">
+        <div class="o_custom_barcode_main">
+            <div class="d-flex align-items-center sidebar-toggler">
+                <t t-call="barcode_for_community.AppsMenu"/>
+            </div>
+
+            <div class="container-fluid barcode_board">
+                <div class="row custom-barcode_section">
+                    <div class="barcode-header-container is-small">
+                        <t t-call="barcode_for_community.AppsMenu"/>
+                        <div class="custom-barcode--header ms-1">Barcode Scanner</div>
+                    </div>
+                    <div class="custom-barcode--container">
+                        <div class="barcode-header-container">
+                            <div class="custom-barcode--header ms-1">Barcode Scanner</div>
+                        </div>
+                        <div>
+                        <div class="custom-barcode__scanner-section">
+                            <div class="barcode-reader">
+                                <img src="/barcode_for_community/static/src/img/barcode_scanner.svg"
+                                     t-on-click="this._onClickScanProduct" alt="Open camera scanner"/>
+                                <span class="info-text"><i class="oi" data-icon="photo_camera" role="img" aria-hidden="true" />
+                                    Click here to open camera</span>
+                            </div>
+                            <ul class="barcode-point__list">
+                                <li class="custom-barcode-point--list_item">Scan an <b>operation</b> type
+                                    to create a new
+                                    transfer.</li>
+                                <li class="custom-barcode-point--list_item">Scan a <b>location</b> to
+                                    create a new transfer
+                                    from this location.</li>
+                                <li class="custom-barcode-point--list_item">Scan a <b>product</b> to
+                                    show its location and
+                                    quantity.</li>
+                                <li class="custom-barcode-point--list_item">Scan a <b>document</b> to
+                                    open it.</li>
+                            </ul>
+
+                        </div>
+                            </div>
+                        <t t-if="this.isSmall">
+                            <div class="mt-3"/>
+                            <t t-call="barcode_for_community.operation_button"/>
+                            <t t-call="barcode_for_community.move_operations_small"/>
+                        </t>
+                        <t t-else="">
+                            <t t-call="barcode_for_community.move_operations"/>
+                            <t t-call="barcode_for_community.operation_button"/>
+                        </t>
+
+                    </div>
+                </div>
+                <div id="BarcodeMainModal" class="barcode-modal"
+                     t-att-style="this.state.showOperationModal ? 'display: block;' : ''">
+                    <!-- Modal content -->
+                    <div class="barcode-modal-content">
+                        <div class="custom-barcode--header">Operation</div>
+                        <i class="oi barcode-close" data-icon="close" role="img" aria-label="Close" title="Close"
+                           t-on-click="() => this.state.showOperationModal = false" />
+                        <div class="custom-barcode_option--container operation_modal">
+                            <t t-foreach="this.state.types" t-as="type" t-key="type.id">
+                                <t t-call="barcode_for_community.operation_card" buttonPrefix="''"/>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Apps button shown in the barcode dashboard header: goes back to the home page -->
+    <t t-name="barcode_for_community.AppsMenu">
+        <div class="o_navbar_apps_menu">
+            <a href="/odoo" class="btn" title="Home Menu">
+                <i class="oi" data-icon="apps" role="img" aria-label="Home Menu"/>
+            </a>
+        </div>
+    </t>
+
+    <!-- Card for one operation type with its draft/ready/done counters -->
+    <t t-name="barcode_for_community.operation_card">
+        <div class="custom-barcode_option--box">
+            <h3 class="barcode_option-head" t-out="type.name"/>
+            <div class="custom-barcode_state-container">
+                <div class="d-flex-mobile-view">
+                    <div class="custom-barcode__state">
+                        <span class="">Draft</span>
+                        <span class="custom-barcode__state-count custom-barcode__draft"
+                              t-out="type.PickingDraft"/>
+                    </div>
+                    <div class="custom-barcode__state">
+                        <span>Ready</span>
+                        <span class="custom-barcode__state-count custom-barcode__ready"
+                              t-out="type.PickingReady"/>
+                    </div>
+                    <div class="custom-barcode__state">
+                        <span>Done</span>
+                        <span class="custom-barcode__state-count custom-barcode__done"
+                              t-out="type.PickingDone"/>
+                    </div>
+                </div>
+                <button class="custom-barcode__btn"
+                        t-on-click="() => this._onClickOperation(type.id, type.name)">
+                    <t t-out="buttonPrefix"/>
+                    <t t-out="type.name"/>
+                    <i class="oi" data-icon="chevron_forward" aria-hidden="true" />
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <!-- Skeleton placeholders shown while operation types are loading -->
+    <t t-name="barcode_for_community.operation_skeleton">
+        <div class="custom-barcode_option_skeleton custom-barcode_option--box"/>
+        <div class="custom-barcode_option_skeleton custom-barcode_option--box"/>
+        <div class="custom-barcode_option_skeleton custom-barcode_option--box"/>
+        <div class="custom-barcode_option_skeleton custom-barcode_option--box"/>
+    </t>
+
+    <!-- "More operations" button -->
+    <t t-name="barcode_for_community.show_more">
+        <div class="custom-barcode-view-more" t-if="this.hasShowMore">
+            <button class="custom-barcode-viewmore-btn"
+                    t-on-click="this.handleShowMore"><i class="oi" data-icon="expand_circle_down" aria-hidden="true" />
+                More operations</button>
+        </div>
+    </t>
+
+    <!-- Mobile template rendering available stock operation cards and show-more toggle for small screen devices -->
+    <t t-name="barcode_for_community.move_operations_small">
+        <div class="custom-barcode_option--container"
+             style="min-height:240px !important;">
+            <t t-if="this.availableOperations.length > 0">
+                <t t-foreach="this.availableOperations" t-as="type" t-key="type.id">
+                    <t t-call="barcode_for_community.operation_card" buttonPrefix="'View '"/>
+                </t>
+            </t>
+            <t t-else="">
+                <t t-call="barcode_for_community.operation_skeleton"/>
+            </t>
+        </div>
+        <t t-call="barcode_for_community.show_more"/>
+    </t>
+
+    <!-- Desktop template rendering operation type cards with state counts and view-more button -->
+    <t t-name="barcode_for_community.move_operations">
+        <div class="custom-barcode_option--container"
+             style="min-height:240px !important;">
+            <t t-if="this.state.types.length > 0">
+                <t t-foreach="this.state.types.slice(0, 4)" t-as="type" t-key="type.id">
+                    <t t-call="barcode_for_community.operation_card" buttonPrefix="'View '"/>
+                </t>
+            </t>
+            <t t-else="">
+                <t t-call="barcode_for_community.operation_skeleton"/>
+            </t>
+        </div>
+        <t t-call="barcode_for_community.show_more"/>
+    </t>
+
+    <!-- Buttons template for triggering Inventory Adjustment and Batch Transfer action views -->
+    <t t-name="barcode_for_community.operation_button">
+        <div class="d-flex">
+            <button type="button"
+                    class="btn btn-secondary w-50 col-md-4 mr-3 main-barcode-button"
+                    t-on-click="this._onClickOpenInventoryAdjustment">Inventory Adjustment</button>
+            <button type="button"
+                    class="btn btn-secondary w-50 main-barcode-button"
+                    t-on-click="this._onClickOpenBatch">Batch Transfer</button>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Kanban view for stock.picking using the custom barcode kanban controller -->
+    <record id="view_stock_picking_kanban" model="ir.ui.view">
+        <field name="name">view.stock.picking.kanban</field>
+        <field name="model">stock.picking</field>
+        <field name="arch" type="xml">
+            <kanban js_class="barcode_kanban" class="custom_barcode_kanban" quick_create="false" records_draggable="false" action="open_record" type="object"
+                    create="0">
+                <field name="name"/>
+                <field name="state"/>
+                <field name="partner_id"/>
+                <field name="scheduled_date"/>
+                <templates>
+                    <t t-name="card">
+                    <div class="card">
+                      <div class="card-body">
+                           <div class="badge-stock-picking" t-out="record.state.value"/>
+                          <div class="row">
+                            <h4 class="card-title d-flex col-sm-9"
+                                t-out="record.name.value"/>
+                              <button class="oi btn col-sm-3 d-flex justify-content-end" data-icon="open_in_new" name="open_picking" type="object" title="Open Picking" aria-label="Open Picking" />
+                              <p class="text-muted col-sm-6 text-truncate"
+                                 t-out="record.partner_id.value"/>
+                              <p class="text-muted col-sm-6 d-flex justify-content-end"
+                                 t-out="record.scheduled_date.value"/>
+                          </div>
+                      </div>
+                    </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Transfers of one operation type (given as active_id), opened from the barcode dashboard.
+         A stored action with a path keeps the screen restorable from the URL after a reload. -->
+    <record id="action_barcode_picking_kanban" model="ir.actions.act_window">
+        <field name="name">Barcode Transfers</field>
+        <field name="path">barcode-community-transfers</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_stock_picking_kanban"/>
+        <field name="domain">[
+            ('picking_type_id', '=', active_id),
+            '|', ('state', '=', 'assigned'), '&amp;', ('state', '=', 'draft'), ('with_barcode', '=', True),
+            '|', ('user_id', '=', uid), ('user_id', '=', False),
+        ]</field>
+        <field name="context">{'kanban_view_ref': 'barcode_for_community.view_stock_picking_kanban'}</field>
+    </record>
+</odoo>

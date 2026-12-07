@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+    <!--    templates for the BarcodeAdjustment views-->
+    <t t-name="barcode_for_community.BarcodeAdjustment">
+        <div class="container-fluid o_custom_barcode_adjustment p-0">
+            <div class="d-flex w-100 p-0 m-0 o_bfc_bg_surface border-bottom">
+                <nav class="navbar navbar-light w-100 justify-content-between barcode-custom-primary">
+                    <div class="d-flex align-items-center">
+                        <div class="d-flex barcode_header_container">
+                            <div t-on-click="this.handleGoBack" class="arrow-line-go-back">
+                                <i class="oi" data-icon="chevron_backward" role="img" aria-label="Go Back" title="Go Back" />
+                            </div>
+                            <div class="inv-adj-nav-header navbar-brand ">Inventory Adjustment</div>
+                        </div>
+                    </div>
+                    <form class="form-inline d-flex gap-3">
+                        <button class="btn custom_barcode_main_scanner" type="button" title="Scan"
+                                t-on-click="this._onClickScanProduct"><i class="oi barcode-icon" data-icon="barcode" aria-hidden="true" /></button>
+                        <button class="btn go-back-big-screen btn-outline-light my-2 my-sm-0" type="button" title="Go Back"
+                                t-on-click="this.handleGoBack"><i class="oi" data-icon="logout" aria-hidden="true" /></button>
+                    </form>
+                </nav>
+            </div>
+            <div class="justify-content-center d-flex border-bottom" t-att-class="{'p-2': !this.isSmall}">
+                <a t-if="this.state.locationName" class="navbar-brand o_bfc_text adjustment_location_header marquee">
+                    <span class="marquee-text">Scan product from the location <t t-out="this.state.locationName"/> <i class="oi" data-icon="barcode" aria-hidden="true" /></span>
+                </a>
+                <a t-else="" class="navbar-brand o_bfc_text adjustment_location_header marquee">Scan Product/Location <i class="oi" data-icon="barcode" aria-hidden="true" /></a>
+            </div>
+            <div class="d-flex flex-column">
+                <div class="flex-grow-1">
+                    <div class="dummy-top"/>
+                    <div class="custom-card-grid custom-reset">
+                        <t t-foreach="this.state.adjust_stock" t-as="stock" t-key="stock.id">
+                            <CustomBarcodeAdjustmentLines stock="stock"/>
+                        </t>
+                    </div>
+                </div>
+            </div>
+            <div t-if="this.state.adjust_stock.length and !this.state.selected_stock.length"
+                 class="text-center text-muted small py-2">
+                Tap the counted products to select them, then press Apply.
+            </div>
+            <div class="position-absolute custom_barcode_adjustment_bottom bottom-0 w-100 d-flex"
+                 t-att-disabled="this.state.selected_stock.length &lt;= 0">
+                <div class="col-md-6 btn-adjustment-clear justify-content-center align-items-center o_bfc_text d-flex border-top"
+                     t-on-click="() => this._onClickCancelSelected(this.state.selected_stock)" style="height:50px;"
+                     t-att-disabled="this.state.adjust_stock.length &lt;= 0">
+                    Clear
+                </div>
+                <div class="col-md-6 btn-adjustment justify-content-center barcode-custom-primary align-items-center  d-flex"
+                     t-on-click="this._onClickApplySelected" style="height:50px;">
+                    Apply
+                    <t t-out="'(' + this.state.selected_stock.length + ')'"/>
+                </div>
+            </div>
+            </div>
+    </t>
+    <!--    templates for the BarcodeAdjustmentLines views-->
+    <t t-name="barcode_for_community.BarcodeAdjustmentLines">
+        <div t-ref="this.root" t-att-class="{'barcode-card-active': this.stock.value}">
+            <div class="custom-card h-100" t-on-click="this._onSelectCards" t-att-class="this.state.className">
+                <div class="custom-card-image-wrapper">
+                    <img class="custom-card-image" alt="Product"
+                         t-attf-src="/web/image/product.product/{{this.stock.product}}/image_1920"/>
+                </div>
+                <div class="custom-card-content">
+                    <div class="d-flex justify-content-between w-100 align-items-start">
+                        <h2 class="custom-card-heading" t-out="this.stock.product_name" />
+                        <div class="border_unset_button custom-barcode-toggle">
+                            <Dropdown position="'bottom-end'">
+                                <button class="btn p-0 border-0" title="Options">
+                                    <span class="oi mt-0" data-icon="more_vert" style="vertical-align: top;" aria-hidden="true" />
+                                </button>
+                                <t t-set-slot="content">
+                                    <DropdownItem class="'dropdown-item-style'" onSelected="() => this.handleEdit()">
+                                        <i class="oi oi-fw" data-icon="edit" style="margin-right: 8px;" aria-hidden="true" />
+                                        Edit
+                                    </DropdownItem>
+                                    <DropdownItem class="'dropdown-item-style'" onSelected="() => this._onclickCancel()">
+                                        <i class="oi oi-fw" data-icon="delete" style="margin-right: 8px;" aria-hidden="true" />
+                                        Delete
+                                    </DropdownItem>
+                                </t>
+                            </Dropdown>
+                        </div>
+                    </div>
+                    <p class="custom-card-subheading"><i class="oi me-1" data-icon="location_on" aria-hidden="true" />
+                        <span t-out="this.stock.location" />
+                    </p>
+                    <p t-if="this.stock.lot_id" class="custom-card-subheading">
+                        Lot/Serial: <span t-out="this.stock.lot_id" />
+                    </p>
+                    <p t-if="this.stock.package" class="custom-card-subheading">
+                        Package: <span t-out="this.stock.package" />
+                    </p>
+                    <p t-if="this.stock.product_code" class="custom-card-subheading"><i class="oi me-1" data-icon="sell" aria-hidden="true" />
+                        <span t-out="this.stock.product_code" />
+                    </p>
+                    <div class="custom-card-controls">
+                        <div class="mb-2 card-text d-flex align-items-center">
+                            <i class="oi" data-icon="inventory_2" aria-hidden="true" />
+                            <div class="ms-2 inv-quick-adj-barcode">
+                                <button class="oi btn btn-secondary" data-icon="remove" title="Decrease"
+                                        t-on-click.stop="() => this._onClickExternalOperation('minus')" />
+                                <span t-out="this.stock.inv_quantity"/>
+                                /
+                                <span class="barcode-denominator" t-out="this.stock.quantity"/>
+                                <button class="oi btn btn-secondary" data-icon="add" title="Increase"
+                                        t-on-click.stop="() => this._onClickExternalOperation('add')" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="AdjustmentLinesModal" class="barcode-modal custom-Barcode-modal">
+                <!-- Modal content -->
+                <div class="barcode-modal-content">
+                    <i class="oi barcode-close" data-icon="close" role="img" aria-label="Close" title="Close"
+                       t-on-click="this._onClickDiscardChanges" />
+                    <div class="barcode-adjustment-line-content d-grid justify-content-center">
+                        <h4 class="card-text o_bfc_text"><i class="oi" data-icon="sell" aria-hidden="true" />
+                            <span class="btn" t-out="this.stock.product_name"
+                                  t-on-click="() => this._onClickOpenWizard('product.product', this.stock.product)"/>
+                        </h4>
+                        <div class="d-flex" style="margin: 6px 0;"><i class="oi o_bfc_text" data-icon="inventory_2" style="font-size: 23px;padding-top: 3px;" aria-hidden="true" />
+                            <input type="number" min="0" class="form-control input_for_quantity"
+                                   t-att-value="this.stock.inv_quantity" style="margin-left:3px;"/>
+                            <div style="border-top-right-radius: 7px;border-bottom-right-radius: 7px;width: 42px;"
+                                 class=" align-items-center d-flex justify-content-center barcode-custom-primary"
+                                 t-out="this.stock.quantity"/>
+                        </div>
+                        <div id="barcode-numpad-container">
+                            <ul id="barcode-numpad-keyboard">
+                                <li class="letter" t-on-click="() => this._onclickNumber('1')">1</li>
+                                <li class="letter" t-on-click="() => this._onclickNumber('2')">2</li>
+                                <li class="letter" t-on-click="() => this._onclickNumber('3')">3</li>
+                                <li class="letter barcode-numpad-clearl"
+                                    t-on-click="() => this._onclickNumber('4')">4</li>
+                                <li class="letter" t-on-click="() => this._onclickNumber('5')">5</li>
+                                <li class="letter" t-on-click="() => this._onclickNumber('6')">6</li>
+                                <li class="letter barcode-numpad-clearl"
+                                    t-on-click="() => this._onclickNumber('7')">7</li>
+                                <li class="letter" t-on-click="() => this._onclickNumber('8')">8</li>
+                                <li class="letter" t-on-click="() => this._onclickNumber('9')">9</li>
+                                <li class="letter" t-on-click="() => this._onClickDialOperation('minus')">-1</li>
+                                <li class="letter  barcode-numpad-clearl" t-on-click="this._onClickDialDecimal">.</li>
+                                <li class="letter" t-on-click="() => this._onclickNumber('0')">0</li>
+                                <li class="letter" t-on-click="() => this._onClickDialRemove()"><i class="oi" data-icon="backspace" role="img" aria-label="Remove last digit" /></li>
+                                <li class="letter" t-on-click="() => this._onClickDialOperation('add')">+1</li>
+                            </ul>
+                        </div>
+                        <h4 class="card-text o_bfc_text"><i class="oi me-1" data-icon="location_on" aria-hidden="true" />
+                            <span t-out="this.stock.location" class="btn"
+                                  t-on-click="() => this._onClickOpenWizard('stock.location', this.stock.location_id)"/>
+                        </h4>
+                    </div>
+                    <div class="row barcode-modal-buttons" style="justify-content: space-between !important; padding:1px; gap:6px;">
+                        <div class="col-md-6 btn-adjustment-clear justify-content-center align-items-center o_bfc_text d-flex border"
+                             t-on-click="this._onClickDiscardChanges">
+                            Discard
+                        </div>
+                        <div class="col-md-6 btn-adjustment justify-content-center barcode-custom-primary align-items-center  d-flex"
+                             t-on-click="() => this._onClickApplyChanges(this.quantityInput.value)">
+                            Apply
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
