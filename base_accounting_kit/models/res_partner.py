@@ -23,7 +23,6 @@ from collections import defaultdict
 from datetime import timedelta
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
-import base64
 import io
 import json
 import xlsxwriter
@@ -417,11 +416,10 @@ class ResPartner(models.Model):
             }
             report = self.env['ir.actions.report'].sudo()._render_qweb_pdf(
                 'base_accounting_kit.res_partner_action', self, data=data)
-            data_record = base64.b64encode(report[0])
             ir_values = {
                 'name': 'Statement Report',
                 'type': 'binary',
-                'datas': data_record,
+                'raw': report[0],
                 'mimetype': 'application/pdf',
                 'res_model': 'res.partner'
             }
@@ -668,13 +666,12 @@ class ResPartner(models.Model):
                               remain_balance, txt)
             workbook.close()
             output.seek(0)
-            xlsx = base64.b64encode(output.read())
+            xlsx = output.read()
             output.close()
             ir_values = {
                 'name': "Statement Report.xlsx",
                 'type': 'binary',
-                'datas': xlsx,
-                'store_fname': xlsx,
+                'raw': xlsx,
             }
             attachment = self.env['ir.attachment'].sudo().create(ir_values)
             email_values = {
@@ -781,7 +778,7 @@ class ResPartner(models.Model):
         attachment = self.env['ir.attachment'].sudo().create({
             'name': 'Vendor Statement Report',
             'type': 'binary',
-            'datas': base64.b64encode(report[0]),
+            'raw': report[0],
             'mimetype': 'application/pdf',
             'res_model': 'res.partner',
         })
@@ -806,7 +803,7 @@ class ResPartner(models.Model):
         attachment = self.env['ir.attachment'].sudo().create({
             'name': 'Vendor Statement Report.xlsx',
             'type': 'binary',
-            'datas': base64.b64encode(output.read()),
+            'raw': output.read(),
             'mimetype': 'application/vnd.openxmlformats-officedocument'
                         '.spreadsheetml.sheet',
             'res_model': 'res.partner',
