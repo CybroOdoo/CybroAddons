@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit product page to customize layout, add custom cart actions, and show recently viewed products slider -->
+    <template id="product_view_inherit" inherit_id="website_sale.product" priority="999">
+        <xpath expr="//div[@id='product_detail_main']" position="replace">
+            <div class="row" id="product_detail_main"
+                 data-name="Product Page"
+                 t-att-data-image-width="website.product_page_image_width"
+                 t-att-data-image-layout="website.product_page_image_layout">
+                <div class="col-lg-6 o_electronest_product_gallery_col">
+                        <div class="container-product-view p-5 float-left w-100">
+                            <div class="product-view-img text-center o_wsale_product_images"
+                                 t-att-data-image-amount="len(product_variant._get_images() if product_variant else product._get_images())"
+                                 t-att-data-product-variant-id="product_variant.id">
+                                <t t-call="website_sale.shop_product_images"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6" id="product_details">
+                        <div class="item-details w-100 float-left text-right js_product js_main_product">
+                            <div class="content">
+                                <h1>
+                                    <span t-field="product.name"/>
+                                </h1>
+                                <div class="rating flex-wrap gap-2 pb-4">
+                                    <div class="d-flex gap-3" t-if="product.rating_count">
+                                        <span>
+                                            <t t-out="'%.1f' % product.rating_avg"/>
+                                            <img src="/theme_electronest/static/src/img/icons/star.svg" alt="Rating"
+                                                 width="10"/>
+                                        </span>
+                                    </div>
+                                    <div class="d-flex gap-3">
+                                        <p>Category:
+                                            <label t-field="product.categ_id.name"/>
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="w-100 text-left">
+                                    <div class="price">
+                                        <div class="d-flex gap-2 main align-items-center">
+                                            <t t-call="website_sale.product_price"/>
+                                            <small t-if="'base_unit_price' in combination_info"
+                                                   class="ms-1 text-muted o_base_unit_price_wrapper d-none"
+                                                   groups="website_sale.group_show_uom_price">
+                                                <t t-call='website_sale.base_unit_price'/>
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <form t-if="product._has_ecommerce_sellable_variants()" action="/shop/cart/update"
+                                      method="POST">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <div class="mb-3">
+                                        <input type="hidden" class="product_id" name="product_id"
+                                               t-att-value="product_variant.id"/>
+                                        <input type="hidden" class="product_template_id"
+                                               name="product_template_id"
+                                               t-att-value="product.id"/>
+                                        <input t-if="product.public_categ_ids.ids" type="hidden"
+                                               class="product_category_id" name="product_category_id"
+                                               t-att-value="product.public_categ_ids.ids[0]"/>
+                                        <t t-call="website_sale.variants"
+                                           ul_class.f="flex-column"
+                                           combination="combination_info['combination']"/>
+                                        <p t-if="True" class="css_not_available_msg alert alert-warning">This
+                                            combination
+                                            does not exist.
+                                        </p>
+                                        <div class="buy flex-wrap align-items-center">
+                                            <div class="count o_electronest_qty_count">
+                                                <button type="button"
+                                                        class="o_electronest_qty_btn o_electronest_qty_dec"
+                                                        aria-label="Decrease quantity">
+                                                    <img src="/theme_electronest/static/src/img/icons/minus.svg" alt=""
+                                                         width="25"/>
+                                                </button>
+                                                <input type="number" name="add_qty" value="1" min="1"
+                                                       class="o_electronest_qty_input"/>
+                                                <button type="button"
+                                                        class="px-2 o_electronest_qty_btn o_electronest_qty_inc"
+                                                        aria-label="Increase quantity">
+                                                    <img src="/theme_electronest/static/src/img/icons/plus.svg" alt=""
+                                                         width="25"/>
+                                                </button>
+                                            </div>
+                                            <div id="o_wsale_cta_wrapper" class="d-flex flex-wrap align-items-center">
+                                                <t t-set="hasQuantities" t-value="false"/>
+                                                <t t-set="hasBuyNow" t-value="false"/>
+                                                <t t-set="ctaSizeBig" t-value="not hasQuantities or not hasBuyNow"/>
+                                                <div id="product_option_block" class="d-flex flex-wrap"/>
+                                                <div class="o_electronest_cta_group">
+                                                    <!-- Add to Cart Button -->
+                                                    <div id="add_to_cart_wrap"
+                                                         t-attf-class="{{'d-none' if combination_info.get('prevent_sale') or combination_info.get('is_sold_out') else 'd-flex'}} align-items-center">
+                                                        <button type="button"
+                                                                name="add_to_cart"
+                                                                data-action="add_to_cart"
+                                                                data-animation-selector=".o_wsale_product_images"
+                                                                t-att-data-product-id="product_variant.id"
+                                                                t-att-data-product-template-id="product.id"
+                                                                t-att-data-product-type="product.type"
+                                                                t-att-data-show-quantity="is_view_active('website_sale.product_quantity')"
+                                                                class="bttn border-0 o_electronest_cta_btn"
+                                                                id="add_to_cart">
+                                                            Add to Cart
+                                                        </button>
+                                                    </div>
+                                                    <div>
+                                                        <button type="button"
+                                                                name="add_to_cart"
+                                                                data-action="buy_now"
+                                                                t-att-data-product-id="product_variant.id"
+                                                                t-att-data-product-template-id="product.id"
+                                                                t-att-data-product-type="product.type"
+                                                                t-att-data-show-quantity="is_view_active('website_sale.product_quantity')"
+                                                                class="bttn bttn1 border-0 o_we_buy_now o_electronest_cta_btn">
+                                                            Buy Now
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <t
+                                                    t-if="is_view_active('website_sale.product_tags')"
+                                                    t-call="website_sale.product_tags"
+                                                    all_product_tags="product_variant.all_product_tag_ids"/>
+                                        </div>
+                                    </div>
+
+                                    <t t-set="product_variant"
+                                       t-value="product_variant or product._create_first_product_variant()"/>
+                                    <div class="war">
+                                        <div class="sec bor">
+                                            <div class="d-flex gap-3 flex-wrap align-items-center">
+                                                <span>
+                                                    <img
+                                                            src="/theme_electronest/static/src/img/icons/payment.svg"
+                                                            alt=""
+                                                            width="30"
+                                                    />
+                                                </span>
+                                                <p>
+                                                    <b>Payment.</b>
+                                                    Pay upon delivery, by card in store, or online via
+                                                    credit/debit card and Google Pay.
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div class="sec">
+                                            <div class="d-flex gap-3 flex-wrap align-items-center">
+                                                <span>
+                                                    <img
+                                                            src="/theme_electronest/static/src/img/icons/warrenty.svg"
+                                                            alt=""
+                                                            width="25"
+                                                    />
+                                                </span>
+                                                <p>
+                                                    <b>Warranty.</b>
+                                                    Standard manufacturer warranty applies; eligible returns
+                                                    follow applicable consumer protection regulations.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <ul class="wish flex-wrap">
+                                        <li>
+                                            <a href="#" role="button"
+                                               class="o_add_wishlist"
+                                               data-action="o_wishlist"
+                                               t-att-data-product-template-id="product.id"
+                                               t-att-data-product-product-id="product_variant.id">
+                                                <img src="/theme_electronest/static/src/img/icons/add1.svg" alt=""
+                                                     width="30"/>
+                                                Add to Wishlist
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" role="button"
+                                               class="o_add_compare"
+                                               data-action="o_comparelist"
+                                               t-att-data-product-product-id="product_variant.id">
+                                                <img src="/theme_electronest/static/src/img/icons/add3.svg" alt=""
+                                                     width="30"/>
+                                                Compare
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+
+            <div class="row mt-5">
+                    <div class="col-md-12 pb-4">
+                        <div class="head-flex head2">
+                            <h3>Recently Viewed
+                                <span>Products</span>
+                            </h3>
+                            <a href="/shop">View All</a>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="swiper recentswiper">
+                            <div class="swiper-wrapper">
+                                <t t-set="products"
+                                   t-value="website.get_recently_viewed_products(current_product_id=product.id, limit=10)"/>
+                                <t t-foreach="products" t-as="product">
+                                    <div class="swiper-slide">
+                                        <div class="mycard">
+                                            <div class="img">
+                                                <img
+                                                        t-att-src="'/web/image/product.template/%s/image_512' % product.id"
+                                                        alt=""
+                                                        width="200"
+                                                />
+                                                <button type="button"
+                                                        name="add_to_cart"
+                                                        data-action="add_to_cart"
+                                                        t-att-data-product-id="product.product_variant_id.id"
+                                                        t-att-data-product-template-id="product.id"
+                                                        t-att-data-product-type="product.type"
+                                                        t-att-data-show-quantity="is_view_active('website_sale.product_quantity')"
+                                                        class="cartbtn border-0">
+                                                    <img src="/theme_electronest/static/src/img/icons/cart.svg"
+                                                         alt=""/>
+                                                </button>
+                                            </div>
+                                            <div class="con">
+                                                <h3>
+                                                    <t t-out="product.name"/>
+                                                </h3>
+                                                <div class="fw-bold o_electronest_card_price">
+                                                    <t t-out="product.list_price"
+                                                       t-options="{'widget': 'monetary', 'display_currency': product.currency_id}"/>
+                                                </div>
+                                            </div>
+
+                                            <a t-att-href="product.website_url" class="stretched-link"></a>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                            <div class="swiper-button-next normal-next"></div>
+                            <div class="swiper-button-prev normal-prev"></div>
+                        </div>
+                    </div>
+                </div>
+        </xpath>
+    </template>
+</odoo>

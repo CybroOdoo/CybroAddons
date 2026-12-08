@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Replace the main navbar with your custom header -->
+    <template id="template_header_default_inherited"
+              inherit_id="website.template_header_default"
+              priority="999">
+        <xpath expr="//t[@t-call='website.navbar']" position="replace">
+            <header>
+                <nav class="navbar navbar-expand-lg container-fluid cmpad">
+                    <div class="head-main w-100">
+                        <!-- Logo -->
+                        <a href="/" class="logo-sec navbar-brand">
+                            <img src="/theme_electronest/static/src/img/logo/logo.svg" alt="Logo" width="100%"/>
+                        </a>
+
+                        <!-- Mobile: Icons + Hamburger button (visible only on mobile) -->
+                        <div class="d-flex align-items-center gap-2 d-lg-none">
+
+                            <!-- Mobile Icons -->
+                            <div class="head-icon d-flex gap-2 align-items-center">
+
+                                <t t-if="is_view_active('website_sale.add_to_wishlist')">
+                                    <t t-set="wishcount"
+                                       t-value="len(request.env['product.wishlist'].current())"/>
+                                    <t t-set="show_wishes" t-value="website.has_ecommerce_access()"/>
+                                    <li t-attf-class="o_wsale_my_wish #{not show_wishes and 'd-none'} #{_item_class or ''}">
+                                        <a href="/shop/wishlist" t-attf-class="#{_link_class or ''}">
+                                            <img src="/theme_electronest/static/src/img/icons/wish.svg" alt="Wishlist"
+                                                 width="16"/>
+                                            <span t-if="wishcount" t-out="wishcount"
+                                                  t-attf-class="my_wish_quantity o_animate_blink badge bg-primary #{_badge_class or ''}"/>
+                                            <span t-else="" class="my_wish_quantity d-none">0</span>
+                                        </a>
+                                    </li>
+                                </t>
+
+                                <!-- Cart Icon (Mobile) -->
+                                <t t-set="website_sale_cart_quantity"
+                                   t-value="request.session.get('website_sale_cart_quantity', request.cart.cart_quantity) or 0"/>
+                                <t t-set="show_cart" t-value="website.has_ecommerce_access()"/>
+                                <li t-attf-class="o_wsale_my_cart #{not show_cart and 'd-none'}">
+                                    <a href="/shop/cart" aria-label="eCommerce cart" class="position-relative">
+                                        <img src="/theme_electronest/static/src/img/icons/cart.svg" alt=""
+                                             width="18"/>
+                                        <span t-attf-class="my_cart_quantity badge bg-primary position-absolute top-0 start-100 translate-middle #{'d-none' if (website_sale_cart_quantity == 0) else ''}"
+                                              t-out="website_sale_cart_quantity"
+                                              t-att-data-order-id="request.session.get('sale_order_id', '')"/>
+                                    </a>
+                                </li>
+                            </div>
+
+                            <!-- Hamburger Toggle Button -->
+                            <button class="navbar-toggler border-0"
+                                    type="button"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#mobileMenu"
+                                    aria-controls="mobileMenu"
+                                    aria-expanded="false"
+                                    aria-label="Toggle navigation">
+                                <span class="navbar-toggler-icon"/>
+                            </button>
+                        </div>
+
+                        <!-- Desktop Menu (hidden on mobile) -->
+                        <div class="menu-sec d-none d-lg-flex align-items-center justify-content-between flex-grow-1 ms-4">
+                            <div class="d-flex gap-4 align-items-center">
+                                <div class="dropdown">
+                                    <a class="catbtn">
+                                        <img src="/theme_electronest/static/src/img/icons/menu.svg" alt="" width="18"/>
+                                        Categories
+                                    </a>
+                                    <div class="dropdown-content">
+                                        <div class="drop-sec">
+                                            <div class="sec1">
+                                                <div
+                                                        class="nav flex-column nav-pills me-3"
+                                                        id="mytab"
+                                                        role="tablist"
+                                                        aria-orientation="vertical">
+                                                    <t t-set="is_internal" t-value="request.env.user._is_internal()"/>
+                                                    <t t-set="root_categories" t-value="request.env['product.public.category'].search([
+                                                ('website_id', 'in', [False, website.id]),
+                                                ('parent_id', '=', False)
+                                            ], order='sequence, name').filtered(lambda c: c.has_published_products or (is_internal and (c.product_tmpl_ids or any(sc.product_tmpl_ids for sc in c.child_id))))"/>
+
+                                                    <t t-foreach="root_categories" t-as="cat">
+                                                        <button
+                                                                t-attf-class="nav-link #{'active' if cat_first else ''}"
+                                                                t-attf-id="tab-#{cat.id}-tab"
+                                                                data-bs-toggle="pill"
+                                                                t-attf-data-bs-target="#tab-#{cat.id}"
+                                                                t-attf-data-href="/shop?category=#{cat.id}"
+                                                                type="button"
+                                                                role="tab"
+                                                                t-attf-aria-controls="tab-#{cat.id}"
+                                                                t-att-aria-selected="'true' if cat_first else 'false'">
+                                                            <t t-out="cat.name"/>
+                                                        </button>
+                                                    </t>
+                                                </div>
+                                            </div>
+                                            <div class="sec2">
+                                                <div class="tab-content" id="v-pills-tabContent">
+                                                    <t t-foreach="root_categories" t-as="cat">
+                                                        <div t-attf-class="tab-pane fade #{'show active' if cat_index == 0 else ''}"
+                                                             t-attf-id="tab-#{cat.id}"
+                                                             role="tabpanel"
+                                                             t-attf-aria-labelledby="tab-#{cat.id}-tab"
+                                                             tabindex="0">
+
+                                                            <t t-set="child_cats" t-value="request.env['product.public.category'].search([
+                                                        ('parent_id', '=', cat.id),
+                                                        ('website_id', 'in', [False, website.id])
+                                                    ], order='sequence, name').filtered(lambda c: c.has_published_products or (is_internal and (c.product_tmpl_ids or any(sc.product_tmpl_ids for sc in c.child_id))))"/>
+
+                                                            <t t-if="child_cats">
+                                                                <!-- Has children: list them -->
+                                                                <ul>
+                                                                    <t t-foreach="child_cats" t-as="child">
+                                                                        <li>
+                                                                            <a t-attf-href="/shop?category=#{child.id}"
+                                                                               t-out="child.name"/>
+                                                                        </li>
+                                                                    </t>
+                                                                </ul>
+                                                            </t>
+                                                            <t t-else="">
+                                                                <ul>
+                                                                    <li>
+                                                                        <a t-attf-href="/shop?category=#{cat.id}"
+                                                                           t-out="cat.name"/>
+                                                                    </li>
+                                                                </ul>
+                                                            </t>
+                                                        </div>
+                                                    </t>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <ul class="menu-list top_menu d-flex list-unstyled mb-0 gap-3">
+                                    <t t-foreach="website.menu_id.child_id" t-as="submenu">
+                                        <t t-call="website.submenu"/>
+                                    </t>
+                                </ul>
+                            </div>
+
+                            <div class="d-flex gap-3 align-items-center">
+                                <!-- Search Bar -->
+                                <form method="get" action="/shop" class="header-search d-none d-md-block">
+                                    <img src="/theme_electronest/static/src/img/icons/search.svg" alt="" width="15"/>
+                                    <input type="text" name="search"
+                                           placeholder="Search for products, brands and more..."
+                                           t-att-value="search or request.httprequest.args.get('search', '')"/>
+                                </form>
+
+                                <div class="head-icon d-flex gap-2 align-items-center">
+                                    <!-- User Icon -->
+                                    <t t-if="user_id._is_public()">
+                                        <a href="/web/login" aria-label="Sign In">
+                                            <img src="/theme_electronest/static/src/img/icons/user.svg" alt=""
+                                                 width="15"/>
+                                        </a>
+                                    </t>
+                                    <t t-else="">
+                                        <a href="/my/home" aria-label="My Account">
+                                            <img src="/theme_electronest/static/src/img/icons/user.svg" alt=""
+                                                 width="15"/>
+                                        </a>
+                                    </t>
+
+                                    <!-- Wishlist Icon (Desktop) -->
+                                    <t t-if="is_view_active('website_sale.add_to_wishlist')">
+                                        <t t-set="wishcount"
+                                           t-value="len(request.env['product.wishlist'].current())"/>
+                                        <t t-set="show_wishes" t-value="website.has_ecommerce_access()"/>
+                                        <li t-attf-class="o_wsale_my_wish #{not show_wishes and 'd-none'} #{_item_class or ''}">
+                                            <a href="/shop/wishlist" t-attf-class="#{_link_class or ''}" aria-label="Wishlist">
+                                                <img src="/theme_electronest/static/src/img/icons/wish.svg" alt=""
+                                                     width="16"/>
+                                                <span t-if="wishcount" t-out="wishcount"
+                                                      t-attf-class="my_wish_quantity o_animate_blink badge bg-primary #{_badge_class or ''}"/>
+                                                <span t-else="" class="my_wish_quantity d-none">0</span>
+                                            </a>
+                                        </li>
+                                    </t>
+
+                                    <!-- Cart Icon (Desktop) -->
+                                    <t t-set="website_sale_cart_quantity"
+                                       t-value="request.session.get('website_sale_cart_quantity', request.cart.cart_quantity) or 0"/>
+                                    <t t-set="show_cart" t-value="website.has_ecommerce_access()"/>
+                                    <li t-attf-class="#{_item_class or ''} divider d-none"/>
+                                    <li t-attf-class="o_wsale_my_cart #{not show_cart and 'd-none'} #{_item_class or ''}">
+                                        <a href="/shop/cart" t-attf-class="#{_link_class or ''}"
+                                           aria-label="eCommerce cart">
+                                            <div t-attf-class="#{_icon_wrap_class or ''}">
+                                                <img src="/theme_electronest/static/src/img/icons/cart.svg" alt=""
+                                                     width="18"/>
+                                                <span t-attf-class="my_cart_quantity badge bg-primary #{_badge_class or ''} #{'d-none' if (website_sale_cart_quantity == 0) else ''}"
+                                                      t-out="website_sale_cart_quantity"
+                                                      t-att-data-order-id="request.session.get('sale_order_id', '')"/>
+                                                <span t-if="_text" t-attf-class="#{_text_class or ''}">My Cart</span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mobile Collapsible Menu -->
+                        <div class="collapse navbar-collapse w-100 o_electronest_mobile_menu" id="mobileMenu">
+                            <!-- Mobile Search -->
+                            <form method="get" action="/shop" class="mobile-search my-2 d-lg-none">
+                                <img src="/theme_electronest/static/src/img/icons/search.svg" alt="" width="15"/>
+                                <input type="text" name="search" placeholder="Search for products, brands and more..."
+                                       t-att-value="search or request.httprequest.args.get('search', '')"/>
+                            </form>
+
+                            <!-- Mobile Nav Links -->
+                            <ul class="navbar-nav d-lg-none">
+                                <t t-call="website.placeholder_header_search_box"
+                                   _input_classes.f="rounded-start-pill ps-3 text-bg-light"
+                                   _submit_classes.f="rounded-end-pill bg-o-color-3"
+                                   limit.f="0"/>
+
+                                <t t-foreach="website.menu_id.child_id" t-as="submenu">
+                                    <li class="nav-item">
+                                        <t t-call="website.submenu"
+                                           item_class.f="nav-item"
+                                           link_class.f="nav-link"/>
+                                    </li>
+                                </t>
+                                <!-- User Dropdown -->
+                                <t t-call="portal.user_dropdown"
+                                   _icon="true"
+                                   _user_name="true"
+                                   _user_name_class.f="me-auto small"
+                                   _link_class.f="{{ _additional_btn_color or 'nav-link'}} d-flex align-items-center border-0"
+                                   _icon_class.f="me-2"
+                                   _item_class.f="dropdown dropup"
+                                   _dropdown_menu_class.f="w-100"/>
+                            </ul>
+
+                        </div>
+                    </div>
+                </nav>
+            </header>
+        </xpath>
+        <xpath expr="//t[@t-call='website.template_header_mobile']" position="replace"/>
+    </template>
+
+    <template id="header_no_autohide" inherit_id="website.layout" priority="999">
+        <xpath expr="//header[@id='top']" position="attributes">
+            <attribute name="class" add="o_no_autohide_menu" separator=" "/>
+        </xpath>
+    </template>
+
+</odoo>

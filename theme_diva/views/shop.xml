@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="product_page" inherit_id="website_sale.products"
+              active="True" name="Products 1">
+        <xpath expr="//div[@id='o_wsale_container']" position="before">
+            <Section class="banner_sub">
+                <div class="wrapper" style=" background-color: #b0dbf081;
+                padding: 50px 0;">
+                    <div class="container">
+                        <div class="row">
+                            <div class="sub_page">
+                                <div class="name"
+                                     style="color: #222831;
+                                     font-size: 28px;font-weight: 700;
+                                     padding-left: 12px">
+                                    Shop
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </Section>
+        </xpath>
+    </template>
+    <template id="diva_search" name="diva Search"
+              inherit_id="website.website_search_box">
+        <!-- Only restyle the standard search box: replacing it entirely breaks
+             the "simple button" layout (header / mobile search) of Odoo 20. -->
+        <xpath expr="//input[@name='search']" position="attributes">
+            <attribute name="style">padding: 10px; font-size: 17px; border: 1px solid #ccc !important; background: #ffffff !important;</attribute>
+        </xpath>
+        <xpath expr="//button[@type='submit']" position="attributes">
+            <attribute name="style">padding: 10px; background: transparent; color: #8d8d8d; font-size: 17px; border: 1px solid #ccc; border-left: none;</attribute>
+        </xpath>
+    </template>
+    <template id="products_featured" inherit_id="website_sale.products"
+              active="False" customize_show="True" name="Featured Products">
+        <xpath expr="//div[hasclass('o_wsale_products_main_row')]" position="before">
+            <t t-set="enable_left_column" t-value="True"/>
+        </xpath>
+    </template>
+
+    <!-- Odoo 20 only shows the pricelist selector in the header and the footer:
+         bring it back in the shop toolbar, before the sort-by dropdown. -->
+    <template id="diva_shop_pricelist" inherit_id="website_sale.products"
+              name="Diva Shop Pricelist Dropdown">
+        <xpath expr="//t[@t-if=&quot;is_view_active('website_sale.sort')&quot;]"
+               position="before">
+            <div t-if="website_sale_pricelists and len(website_sale_pricelists) &gt; 1 and not hide_pricelist_selector"
+                 t-attf-class="o_pricelist_dropdown dropdown {{_classes}}">
+                <t t-set="curr_pl" t-value="website.pricelist_id"/>
+                <a role="button" href="#"
+                   t-attf-class="dropdown-toggle btn btn-{{navClass}}"
+                   data-bs-toggle="dropdown">
+                    <t t-out="curr_pl and curr_pl.name or ' - '"/>
+                </a>
+                <div class="dropdown-menu" role="menu">
+                    <t t-foreach="website_sale_pricelists" t-as="pl">
+                        <a role="menuitem"
+                           t-att-href="'/shop/change_pricelist/%s' % pl.id"
+                           t-attf-class="dropdown-item {{pl == curr_pl and 'active'}}">
+                            <span class="switcher_pricelist"
+                                  t-att-data-pl_id="pl.id" t-out="pl.name"/>
+                        </a>
+                    </t>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+</odoo>
