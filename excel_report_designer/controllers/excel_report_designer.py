@@ -14,6 +14,10 @@
 #    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 #    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
 #
+#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
+#    (LGPL v3) along with this program.
+#    If not, see <http://www.gnu.org/licenses/>.
+#
 #############################################################################
 import json
 from odoo import http
@@ -26,12 +30,19 @@ from odoo.tools import html_escape
 class XLSXReportController(http.Controller):
     """This is used to call the xlsx report function"""
 
-    @http.route('/xlsx_reports', type='http', auth='user',
+    @http.route(['/excel_report_designer/xlsx_reports', '/xlsx_reports'], type='http', auth='user',
                 methods=['POST'])
     def get_report_xlsx(self, model, options, output_format, report_name, **kw):
         """this is used to call the function"""
         if model not in ('report.excel', 'excel.report.wizards'):
-            raise Forbidden()
+            # Cooperative fallback if model has get_xlsx_report and user has read access
+            if model in request.env and hasattr(request.env[model], 'get_xlsx_report'):
+                try:
+                    request.env[model].check_access('read')
+                except Exception:
+                    raise Forbidden()
+            else:
+                raise Forbidden()
         uid = request.session.uid
         report_obj = request.env[model].with_user(uid)
         options = json.loads(options)

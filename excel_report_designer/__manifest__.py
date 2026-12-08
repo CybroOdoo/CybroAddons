@@ -17,7 +17,7 @@
 #############################################################################
 {
     'name': 'Excel Report Designer',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Extra Tools',
     'summary': 'Create Excel reports for any model, with the fields to print selected by the user.',
     'description': """Create Excel Reports for Any Model""",
