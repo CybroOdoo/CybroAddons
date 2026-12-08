@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Nestora journal: page head, featured post, topic chips and post grid. Posts,
+    tags and the pager are the Blog ones. Picking another blog layout in the
+    website builder falls back on the standard layout under the same page head.
+-->
+<odoo>
+    <template id="blog_post_short" name="Nestora Journal" inherit_id="website_blog.blog_post_short">
+        <xpath expr="//div[@id='o_wblog_blog_top']" position="before">
+            <div id="oe_structure_nestora_journal_head" class="oe_structure">
+            <section class="o_cc o_cc5 oe_img_bg o_bg_img_center s_nestora_page_head o_nestora_reset" data-snippet="s_nestora_page_head" data-name="Page Head" style="background-image: url('/theme_nestora_home_decor/static/src/img/content/journal-hero.jpg');">
+                <div class="o_nestora_page_head_scrim" aria-hidden="true"/>
+                <div class="container o_nestora_page_head_inner">
+                    <nav class="o_nestora_crumbs" aria-label="Breadcrumb">
+                        <ol>
+                            <li><a href="/">Home</a></li>
+                            <li><span aria-current="page">Journal</span></li>
+                        </ol>
+                    </nav>
+                    <h2 class="o_nestora_page_title">The <em>Journal</em></h2>
+                    <p class="o_nestora_page_lede">What we are making, where it comes from, and the occasional strong opinion about how a room should be put together.</p>
+                </div>
+            </section>
+            </div>
+        </xpath>
+        <xpath expr="//section[@id='o_wblog_index_content']" position="before">
+            <t t-if="not opt_blog_list_view">
+                <t t-set="nestora_is_first_page" t-value="not tag and not date_begin and not search and (not pager or pager['page']['num'] == 1)"/>
+                <t t-set="nestora_featured" t-value="nestora_is_first_page and posts[:1] or posts.browse()"/>
+                <section t-if="nestora_featured" class="s_nestora_featured_post o_nestora_reset o_nestora_section">
+                    <t t-set="post" t-value="nestora_featured"/>
+                    <div class="container o_nestora_post_hero">
+                        <a class="o_nestora_post_hero_media" t-att-href="post.website_url" t-att-aria-label="post.name">
+                            <div class="o_nestora_media_frame o_nestora_cover" t-attf-style="background-image: #{post._get_background()};"/>
+                        </a>
+                        <div class="o_nestora_post_hero_body">
+                            <p class="o_nestora_eyebrow">Latest</p>
+                            <ul class="o_nestora_post_meta">
+                                <li t-if="post.tag_ids" t-out="post.tag_ids[:1].name"/>
+                                <li t-out="post.post_date" t-options="{'widget': 'date', 'format': 'd MMMM y'}"/>
+                            </ul>
+                            <h2 class="o_nestora_post_hero_title" t-out="post.name"/>
+                            <p class="o_nestora_post_hero_excerpt" t-out="post.teaser"/>
+                            <a class="o_nestora_link_arrow" t-att-href="post.website_url">Read the piece
+                                <svg viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="m220.24 132.24l-72 72a6 6 0 0 1-8.48-8.48L201.51 134H40a6 6 0 0 1 0-12h161.51l-61.75-61.76a6 6 0 0 1 8.48-8.48l72 72a6 6 0 0 1 0 8.48"/></svg>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+                <t t-set="posts" t-value="posts - nestora_featured"/>
+            </t>
+        </xpath>
+        <xpath expr="//section[@id='o_wblog_index_content']" position="after">
+            <t t-call="theme_nestora_home_decor.newsletter_block"/>
+        </xpath>
+    </template>
+</odoo>

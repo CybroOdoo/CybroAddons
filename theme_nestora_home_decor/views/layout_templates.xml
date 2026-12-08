@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+    Nestora layout: the bag, wishlist and quick view panels, the overlay header on the store pages that open on a dark
+    band, the header icons, the mobile menu links and the footer.
+-->
+<odoo>
+    <template id="layout" name="Nestora Layout" inherit_id="website.layout">
+        <xpath expr="//div[@id='wrapwrap']" position="attributes">
+            <attribute name="t-attf-class" add="#{'o_header_overlay' if is_view_active('website.template_header_default') and xmlid in ('website.homepage', 'website.contactus', 'website_sale.products', 'website_sale.cart', 'website_sale_wishlist.product_wishlist', 'website_sale.checkout', 'website_sale.payment', 'website_sale.address', 'website_sale.confirmation', 'website_sale.extra_info', 'website_blog.blog_post_short') else ''}" separator=" "/>
+        </xpath>
+        <xpath expr="//header[@id='top']" position="attributes">
+            <attribute name="t-attf-class" add="#{'o_nestora_header' if is_view_active('website.template_header_default') else ''}" separator=" "/>
+        </xpath>
+        <xpath expr="//header[@id='top']" position="after">
+            <t t-if="not no_header">
+                <aside id="o_nestora_cart_drawer" tabindex="-1" aria-labelledby="o_nestora_cart_title"
+                       class="o_nestora_drawer offcanvas offcanvas-end o_not_editable">
+                    <div class="o_nestora_dialog_panel o_nestora_reset">
+                        <div class="o_nestora_dialog_head">
+                            <h2 id="o_nestora_cart_title" class="o_nestora_dialog_title">Shopping Bag</h2>
+                            <button type="button" class="o_nestora_dialog_close" data-bs-dismiss="offcanvas" aria-label="Close bag"/>
+                        </div>
+                        <div class="o_nestora_drawer_content"/>
+                    </div>
+                </aside>
+                <aside id="o_nestora_wishlist_drawer" tabindex="-1" aria-labelledby="o_nestora_wish_title"
+                       class="o_nestora_drawer offcanvas offcanvas-end o_not_editable">
+                    <div class="o_nestora_dialog_panel o_nestora_reset">
+                        <div class="o_nestora_dialog_head">
+                            <h2 id="o_nestora_wish_title" class="o_nestora_dialog_title">Wishlist</h2>
+                            <button type="button" class="o_nestora_dialog_close" data-bs-dismiss="offcanvas" aria-label="Close wishlist"/>
+                        </div>
+                        <div class="o_nestora_drawer_content"/>
+                    </div>
+                </aside>
+                <div id="o_nestora_quick_view" class="modal fade o_not_editable" tabindex="-1" aria-label="Quick view">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content o_nestora_reset">
+                            <button type="button" class="o_nestora_dialog_close" data-bs-dismiss="modal" aria-label="Close quick view"/>
+                            <div class="o_nestora_quick_content"/>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="template_header_default" name="Nestora Header Account Icon"
+              inherit_id="website.template_header_default">
+        <xpath expr="//t[@t-call='portal.user_dropdown']" position="attributes">
+            <attribute name="_user_name">False</attribute>
+            <attribute name="_icon">True</attribute>
+            <attribute name="_no_caret">True</attribute>
+            <attribute name="_link_class.f">o_nestora_account nav-link border-0</attribute>
+        </xpath>
+        <xpath expr="//t[@t-call='portal.placeholder_user_sign_in']" position="attributes">
+            <attribute name="_link_class">'o_nestora_account o_nestora_sign_in nav-link'</attribute>
+        </xpath>
+    </template>
+
+    <template id="template_header_mobile" name="Nestora Mobile Header"
+              inherit_id="website.template_header_mobile">
+        <xpath expr="//ul[hasclass('o_header_mobile_buttons_wrap')]" position="inside">
+            <!-- Own popup id: the standard one belongs to the desktop header -->
+            <li t-if="is_view_active('website.template_header_default') and is_view_active('website.header_search_box')">
+                <div class="modal fade css_editable_mode_hidden" id="o_nestora_search_modal" aria-hidden="true" tabindex="-1">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <t t-call="website.header_search_box_input" _classes.f="input-group-lg"/>
+                        </div>
+                    </div>
+                </div>
+                <a class="btn o_navlink_background rounded-circle p-1 lh-1 text-reset o_not_editable"
+                   data-bs-target="#o_nestora_search_modal" data-bs-toggle="modal" role="button" title="Search" href="#">
+                    <i class="oi oi-search fa-stack lh-lg"/>
+                </a>
+            </li>
+        </xpath>
+        <xpath expr="//div[hasclass('offcanvas-body')]/ul[1]" position="inside">
+            <li class="o_nestora_nav_meta o_not_editable">
+                <a href="/contactus">Book a design consultation</a>
+                <a href="/#newsletter">Join the journal</a>
+            </li>
+        </xpath>
+    </template>
+
+    <template id="footer_custom" name="Nestora Footer" inherit_id="website.footer_custom">
+        <xpath expr="//div[@id='footer']" position="replace">
+            <div id="footer" class="oe_structure oe_structure_solo" t-ignore="true" t-if="not no_footer">
+                <section class="s_nestora_footer s_text_block" data-snippet="s_text_block" data-name="Footer">
+                    <div class="container">
+                        <div class="o_nestora_footer_grid">
+                            <div class="o_nestora_footer_brand">
+                                <h2 class="o_nestora_footer_tagline">Elevate Your<br/><em>Everyday Living.</em></h2>
+                                <p class="o_nestora_footer_address">Studio 12, Rua da Boavista<br/>1200-068 Lisbon, Portugal</p>
+                            </div>
+                            <div class="o_nestora_footer_col">
+                                <h2 class="o_nestora_footer_title">Shop</h2>
+                                <ul>
+                                    <li><a href="/shop">Furniture</a></li>
+                                    <li><a href="/shop">Lighting</a></li>
+                                    <li><a href="/shop">Accessories</a></li>
+                                    <li><a href="/shop?order=create_date+desc">New Arrivals</a></li>
+                                </ul>
+                            </div>
+                            <div class="o_nestora_footer_col">
+                                <h2 class="o_nestora_footer_title">About</h2>
+                                <ul>
+                                    <li><a href="/about">Our Story</a></li>
+                                    <li><a href="/blog">Journal</a></li>
+                                    <li><a href="/contactus">Contact</a></li>
+                                    <li><a href="/faqs">FAQs</a></li>
+                                </ul>
+                            </div>
+                            <div class="o_nestora_footer_col">
+                                <h2 class="o_nestora_footer_title">Follow Us</h2>
+                                <ul>
+                                    <li><a href="https://www.instagram.com/">Instagram</a></li>
+                                    <li><a href="https://www.pinterest.com/">Pinterest</a></li>
+                                    <li><a href="https://www.facebook.com/">Facebook</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                        <p class="o_nestora_footer_wordmark" aria-hidden="true">NESTORA</p>
+                        <div class="o_nestora_footer_bottom">
+                            <div class="o_nestora_footer_legal">
+                                <a href="/privacy">Privacy Policy</a>
+                                <a href="/terms-and-conditions">Terms &amp; Conditions</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+    </template>
+</odoo>
