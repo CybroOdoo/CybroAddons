@@ -1,0 +1,99 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+  <template id="shop_product_page" inherit_id="website_sale.products" active="True" name="Products Page">
+    <xpath expr="//div[@id='wrap']" position="before">
+      <section class="banner_about" style="margin-top:-80px;">
+        <div class="banner-heading text-center">
+          <h1 style="color:#fff; font-weight:bold;">Shop</h1>
+          <ol class="breadcrumb mb-0">
+            <li>
+              <a style="color:#fff" href="/">Home</a>
+              <span style="color:#fff" class="oi" data-icon="keyboard_double_arrow_right"/>
+            </li>
+            <li style="color:#fff; font-weight:bold;">Shop</li>
+          </ol>
+        </div>
+      </section>
+    </xpath>
+  </template>
+  <template id="fuge_pricelist_button" name="Fuge Pricelist Button" inherit_id="website_sale.sort">
+    <xpath expr="//div[contains(@t-attf-class, 'o_sortby_dropdown')]" position="replace">
+      <div t-attf-class="o_sortby_dropdown dropdown dropdown_sorty_by ms-lg-3 btn-primary {{_classes}}">
+        <a role="button" href="#" t-attf-class="dropdown-toggle btn" data-bs-toggle="dropdown">
+          <span class="d-none d-lg-inline">
+            <t t-if="isSortingBy" t-out="isSortingBy[0][1]"/>
+            <span t-else="1" t-out="dict(website_sale_sortable)[website.shop_default_sort]"/>
+          </span>
+          <i class="oi d-lg-none" data-icon="sort"/>
+        </a>
+        <div class="dropdown-menu dropdown-menu-end" role="menu">
+          <t t-foreach="website_sale_sortable" t-as="sortby">
+            <a role="menuitem" rel="noindex,nofollow" t-att-href="keep('/shop', order=sortby[0])" class="dropdown-item">
+              <span t-out="sortby[1]"/>
+            </a>
+          </t>
+        </div>
+      </div>
+    </xpath>
+  </template>
+  <template id="fuge_pager" name="Fuge pager">
+    <ul t-if="pager['page_count'] &gt; 1" t-attf-class="#{ classname or '' } pagination m-0 #{_classes}" style="justify-content:center;margin-bottom:15px !important;">
+      <li t-attf-class="page-item #{'disabled' if pager['page']['num'] == 1 else ''}">
+        <a t-att-href=" pager['page_previous']['url'] if pager['page']['num'] != 1 else None" class="page-link" style="margin-right:10px; margin-left:10px;">
+          <span class="oi" data-icon="keyboard_double_arrow_left"/>
+        </a>
+      </li>
+      <t t-foreach="pager['pages']" t-as="page">
+        <li t-attf-class="page-item #{'active' if page['num'] == pager['page']['num'] else ''}">
+          <a t-att-href="page['url']" class="page-link" t-out="page['num']" style="margin-right:10px; margin-left:10px;"/>
+        </li>
+      </t>
+      <li t-attf-class="page-item #{'disabled' if pager['page']['num'] == pager['page_count'] else ''}">
+        <a t-att-href="pager['page_next']['url'] if pager['page']['num'] != pager['page_count'] else None" class="page-link" style="margin-right:10px; margin-left:10px;">
+          <span class="oi" data-icon="keyboard_double_arrow_right"/>
+        </a>
+      </li>
+    </ul>
+  </template>
+  <template id="Fuge_pagination" name="fuge pagination" inherit_id="website_sale.products">
+    <xpath expr="//div[@id='o_wsale_pager']" position="replace">
+      <div id="o_wsale_pager" t-attf-class="products_pager d-flex justify-content-center {{opt_wsale_design_grid and 'py-4' or 'py-5 pb-4'}}">
+        <t t-call="theme_fuge.fuge_pager"/>
+      </div>
+    </xpath>
+  </template>
+  <template id="fuge_shop_images" name="Fuge Shop Images" inherit_id="website_sale.product_title_and_details">
+    <xpath expr="//div[hasclass('o_wsale_product_information_text')]" position="attributes">
+      <attribute name="class" add="p-2" separator=" "/>
+    </xpath>
+  </template>
+  <!-- Keep this view ID so upgrading removes the former in-cart banner. -->
+  <template id="fuge_cart" name="Shopping Cart" inherit_id="website_sale.cart">
+    <xpath expr="//t[@t-call='website_sale.checkout_layout']" position="inside">
+      <!-- The checkout layout already supplies the page header. -->
+    </xpath>
+  </template>
+  <!--Template for shop checkout layout-->
+  <template id="fuge_payment" name="Payment" inherit_id="website_sale.checkout_layout">
+    <xpath expr="//t[@t-set='show_wizard_checkout']" position="after">
+      <section class="banner_about" style="margin-top:-80px;">
+        <div class="banner-heading text-center">
+          <h1 style="color:#fff; font-weight:bold;">Checkout</h1>
+          <ol class="breadcrumb mb-0">
+            <li>
+              <a style="color:#fff" href="/">Home</a>
+              <span style="color:#fff" class="oi" data-icon="keyboard_double_arrow_right"/>
+            </li>
+            <li style="color:#fff" class="active">Checkout</li>
+          </ol>
+        </div>
+      </section>
+    </xpath>
+  </template>
+  <!-- Retain the view ID so upgrades remove the former confirmation banner. -->
+  <template id="confirmation" inherit_id="website_sale.confirmation">
+    <xpath expr="//t[@t-call='website_sale.checkout_layout']" position="inside">
+      <!-- Order confirmation content is supplied by the checkout layout. -->
+    </xpath>
+  </template>
+</odoo>

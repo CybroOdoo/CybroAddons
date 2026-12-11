@@ -1,0 +1,188 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <!--template for blog -->
+    <template id="Fuge_blog" name="fuge Blog" inherit_id="website_blog.blog_post_short">
+        <!-- Render cards directly so saved list-view options cannot change their markup. -->
+        <xpath expr="//t[@t-call='website_blog.posts_loop']" position="replace">
+            <div id="o_wblog_posts_loop" class="fuge_blog_grid pb-5">
+                <t t-set="opt_blog_cards_design" t-value="False"/>
+                <t t-set="opt_blog_bordered_grid_view" t-value="False"/>
+                <t t-set="is_first_sticky_blog" t-value="False"/>
+                <t t-set="opt_posts_loop_show_cover" t-value="True"/>
+                <t t-set="opt_posts_loop_show_author" t-value="True"/>
+                <t t-set="opt_posts_loop_show_teaser" t-value="True"/>
+                <t t-set="opt_posts_loop_show_tags" t-value="True"/>
+                <t t-set="show_author_or_date" t-value="True"/>
+                <div class="row gx-4 gy-5" style="--lines-clamp: 3;">
+                    <div t-foreach="posts" t-as="blog_post" class="col-12 col-md-6 col-lg-4 fuge_blog_grid_item">
+                        <t t-call="website_blog.blog_post_card"/>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+        <xpath expr="//div[@id='o_wblog_blog_top']" position="replace">
+            <div style="display:none;">
+                <div id="o_wblog_blog_top_droppable"/>
+            </div>
+            <section class="banner_about fuge_blog_banner">
+                <div class="banner-heading text-center">
+                    <h1 style="color:#fff; font-weight:bold;">Blog</h1>
+                    <ol class="breadcrumb mb-0">
+                        <li>
+                            <a style="color:#fff" href="/">Home</a>
+                            <span style="color:#fff" class="oi" data-icon="keyboard_double_arrow_right"/>
+                        </li>
+                        <li style="color:#fff" class="active">Blog</li>
+                    </ol>
+                </div>
+            </section>
+            <aside id="fuge_blog_sidebar" class="col-12">
+                <div class="filter_sidebar2">
+                    <div class="filter_sidebar_main">
+                        <div class="kk">
+                            <h3 class="filter_heading">
+                                SUBSCRIBE TO
+                                <span>BLOG</span>
+                            </h3>
+                        </div>
+                        <div class="filter_sidebar_sub">
+                            <div class="ecommerce_shoe-type">
+                                <div class="s_newsletter_subscribe_form s_newsletter_list js_subscribe"
+                                     t-att-data-list-id="(request.env.ref('mass_mailing.mailing_list_data', raise_if_not_found=False) or request.env['mailing.list']).id or 0">
+                                    <div class="js_subscribed_wrap d-none">
+                                        <p>Thanks for registering!</p>
+                                    </div>
+                                    <div class="js_subscribe_wrap signin-form">
+                                        <div class="forms-gds">
+                                            <div class="form-input">
+                                                <input type="email" name="email" class="js_subscribe_value"
+                                                       placeholder="Your email here"/>
+                                            </div>
+                                            <div class="form-input">
+                                                <a role="button" href="#"
+                                                   class="js_subscribe_btn o_submit btn btn-search"
+                                                   aria-label="Subscribe">
+                                                    <i class="oi" data-icon="send"/>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filter_sidebar_main">
+                        <h3 class="filter_heading">
+                            OUR
+                            <span>CATEGORIES</span>
+                        </h3>
+                        <div class="filter_sidebar_sub">
+                            <ul>
+                                <li class="hh">
+                                    <a href="/blog" t-attf-class="nav-link font-weight-bold #{(not blog) and ''}">
+                                        All
+                                    </a>
+                                    <span class="nu">
+                                        <t t-out="search_count"/>
+                                    </span>
+                                </li>
+                                <li class="hh" t-foreach="blogs" t-as="nav_blog">
+                                    <a t-attf-href="/blog/#{slug(nav_blog)}"
+                                       t-attf-class="nav-link #{(blog and nav_blog.id == blog.id) and '' or ''}">
+                                        <b t-field="nav_blog.name"/>
+                                    </a>
+                                    <span class="nu">
+                                        <t t-out="nav_blog.blog_post_count"/>
+                                    </span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="row fuge_blog_widgets">
+                        <div class="filter_sidebar_main  col">
+                            <div class="kk">
+                                <h3 class="filter_heading">
+                                    POPULAR
+                                    <span>POSTS</span>
+                                </h3>
+                            </div>
+                            <div class="filter_sidebar_sub">
+                                <t t-call="theme_fuge.popular_post_fuge"/>
+                            </div>
+                        </div>
+                        <div class="filter_sidebar_main col">
+                            <div class="kk">
+                                <h3 class="filter_heading">
+                                    BROWSE
+                                    <span>TAGS</span>
+                                </h3>
+                            </div>
+                            <div class="filter_sidebar_sub">
+                                <div class="tags">
+                                    <t t-call="website_blog.tags_list" hide_title="not len(tag_category)"
+                                       categ_title.translate="Others" tags="other_tags" showInactive="True">
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="filter_sidebar_main col">
+                            <div class="kk">
+                                <h3 class="filter_heading">
+                                    RECENT
+                                    <span>COMMENTS</span>
+                                </h3>
+                            </div>
+                            <div class="filter_sidebar_sub">
+                                <div class="recent">
+                                    <div class="row">
+                                        <div class="rec_img d-flex">
+                                            <img src="/theme_fuge/static/src/images/team/team1.jpg"/>
+                                            <div class=" product_details ">
+                                                <a href="#">
+                                                    <h6>
+                                                        Women top
+                                                    </h6>
+                                                </a>
+                                                <p>
+                                                    <span>$500.00</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="rec_img d-flex">
+                                            <img src="/theme_fuge/static/src/images/team/team2.jpg"/>
+                                            <div class=" product_details ">
+                                                <a href="#">
+                                                    <h6>
+                                                        Women top
+                                                    </h6>
+                                                </a>
+                                                <p>
+                                                    <span>$500.00</span>
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </xpath>
+        <xpath expr="//div[@id='o_wblog_posts_loop_container']" position="before">
+            <xpath expr="//aside[@id='fuge_blog_sidebar']" position="move"/>
+        </xpath>
+        <xpath expr="//div[@id='o_wblog_posts_loop_container']" position="attributes">
+            <attribute name="class">col-12 fuge_blog_posts</attribute>
+        </xpath>
+        <!-- Fuge supplies its own sidebar; suppress the additional Odoo 20 sidebar. -->
+        <xpath expr="//div[t[@t-call='website_blog.sidebar_blog_index']]" position="replace"/>
+        <xpath expr="//section[@id='o_wblog_index_content']" position="attributes">
+            <attribute name="class" add="fuge_blog_index" separator=" "/>
+        </xpath>
+        <xpath expr="//t[@t-call='website_blog.blogs_nav']" position="replace">
+        </xpath>
+    </template>
+</odoo>

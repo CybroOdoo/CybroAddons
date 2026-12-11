@@ -1,0 +1,1 @@
+window.odometerOptions = { auto: false };
