@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ═══════════════════════════════════════════════
+         Coffee Shop Table Booking Views
+    ═══════════════════════════════════════════════ -->
+
+    <!-- List View -->
+    <record id="view_coffee_table_booking_list" model="ir.ui.view">
+        <field name="name">coffee.table.booking.list</field>
+        <field name="model">coffee.table.booking</field>
+        <field name="arch" type="xml">
+            <list string="Table Bookings" decoration-info="state == 'draft'" decoration-success="state == 'confirmed'" decoration-muted="state == 'done'" decoration-danger="state == 'cancelled'">
+                <field name="name"/>
+                <field name="customer_name"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="booking_date"/>
+                <field name="booking_time"/>
+                <field name="guest_count"/>
+                <field name="table_count"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-success="state == 'confirmed'"
+                       decoration-muted="state == 'done'"
+                       decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_coffee_table_booking_form" model="ir.ui.view">
+        <field name="name">coffee.table.booking.form</field>
+        <field name="model">coffee.table.booking</field>
+        <field name="arch" type="xml">
+            <form string="Table Booking">
+                <header>
+                    <button name="action_confirm" string="Confirm Booking" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_done" string="Mark as Completed" type="object" class="oe_highlight" invisible="state != 'confirmed'"/>
+                    <button name="action_cancel" string="Cancel Booking" type="object" invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_draft" string="Reset to Draft" type="object" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" string="Booking Reference"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <separator string="Guest Information"/>
+                            <field name="customer_name" readonly="state in ('done', 'cancelled')"/>
+                            <field name="email" widget="email" readonly="state in ('done', 'cancelled')"/>
+                            <field name="phone" widget="phone" readonly="state in ('done', 'cancelled')"/>
+                            <field name="partner_id" readonly="state in ('done', 'cancelled')"/>
+                        </group>
+                        <group>
+                            <separator string="Reservation Details"/>
+                            <field name="booking_date" readonly="state in ('done', 'cancelled')"/>
+                            <field name="booking_time" readonly="state in ('done', 'cancelled')"/>
+                            <field name="guest_count" readonly="state in ('done', 'cancelled')"/>
+                            <field name="table_count" readonly="state in ('done', 'cancelled')"/>
+                            <field name="user_id" readonly="state in ('done', 'cancelled')"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state in ('done', 'cancelled')"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Special Requests &amp; Notes">
+                            <field name="notes" placeholder="Note down any dietary requirements, seating preferences, etc..." readonly="state in ('done', 'cancelled')"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter>
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </chatter>
+            </form>
+        </field>
+    </record>
+
+    <!-- Calendar View -->
+    <record id="view_coffee_table_booking_calendar" model="ir.ui.view">
+        <field name="name">coffee.table.booking.calendar</field>
+        <field name="model">coffee.table.booking</field>
+        <field name="arch" type="xml">
+            <calendar string="Table Bookings" date_start="booking_date" color="state" mode="month">
+                <field name="customer_name"/>
+                <field name="booking_time"/>
+                <field name="guest_count"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_coffee_table_booking_search" model="ir.ui.view">
+        <field name="name">coffee.table.booking.search</field>
+        <field name="model">coffee.table.booking</field>
+        <field name="arch" type="xml">
+            <search string="Search Table Bookings">
+                <field name="name"/>
+                <field name="customer_name"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <separator/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_confirmed" string="Confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="filter_today" string="Today's Reservations" domain="[('booking_date', '=', context_today())]"/>
+                <separator/>
+                <group>
+                    <filter name="group_by_state" string="Status" domain="[]" context="{'group_by': 'state'}"/>
+                    <filter name="group_by_date" string="Date" domain="[]" context="{'group_by': 'booking_date'}"/>
+                    <filter name="group_by_time" string="Time Slot" domain="[]" context="{'group_by': 'booking_time'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_coffee_table_booking" model="ir.actions.act_window">
+        <field name="name">Table Bookings</field>
+        <field name="res_model">coffee.table.booking</field>
+        <field name="view_mode">list,form,calendar</field>
+        <field name="search_view_id" ref="view_coffee_table_booking_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No table bookings yet!
+            </p>
+            <p>
+                Table reservations made through your website will automatically appear here.
+            </p>
+        </field>
+    </record>
+
+    <!-- Root Menu -->
+    <menuitem id="menu_coffee_shop_root"
+              name="Coffee Shop"
+              sequence="15"
+              web_icon="theme_coffee_shop,static/description/icon.png"/>
+
+    <!-- Table Bookings Submenu -->
+    <menuitem id="menu_coffee_table_booking"
+              name="Table Bookings"
+              parent="menu_coffee_shop_root"
+              action="action_coffee_table_booking"
+              sequence="10"/>
+
+</odoo>
