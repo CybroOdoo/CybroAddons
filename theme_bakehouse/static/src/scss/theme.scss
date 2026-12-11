@@ -1,0 +1,274 @@
+//==============================================================================
+// Bake House — frontend theme layer
+//
+// Styling only. No content, no markup assumptions beyond Odoo's own snippet
+// classes, so the builder stays free to add, remove and reorder blocks.
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// "BH Digits" — digit-only subset of Big Shoulders Stencil, shipped locally.
+// Covers "$", "%" and 0-9 only; every other glyph falls through to Baskervville.
+//------------------------------------------------------------------------------
+@font-face {
+    font-family: 'BH Digits';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/theme_bakehouse/static/src/fonts/big-shoulders-stencil-latin.woff2') format('woff2');
+    unicode-range: U+0024-0025, U+0030-0039;
+}
+
+//------------------------------------------------------------------------------
+// Design tokens exposed as custom properties, so snippet-level tweaks made in
+// the builder can reuse them.
+//------------------------------------------------------------------------------
+:root {
+    --bh-tracking-eyebrow: .22em;
+    --bh-tracking-btn: .08em;
+    --bh-ease-out: cubic-bezier(.22, 1, .36, 1);
+    --bh-duration-fast: .25s;
+    --bh-duration-base: .45s;
+    --bh-line: #{rgba(#3B2418, .14)};
+    --bh-line-light: #{rgba(#F8F3EA, .18)};
+}
+
+//------------------------------------------------------------------------------
+// Side rail — the design's narrow, icon-only vertical navigation.
+//
+// 96px wide (set as 'sidebar-width' in primary_variables.scss so Odoo offsets
+// the page body for us), chocolate-deep background, a spinning logo badge at the
+// top, a 48px caramel tile marking the current page, and a round order button at
+// the foot. Below lg Odoo's own mobile header takes over.
+//------------------------------------------------------------------------------
+$bh-rail-item: 48px;
+$bh-chocolate-deep: #25160F;
+$bh-caramel: #C49A6C;
+$bh-cream: #F8F3EA;
+
+@keyframes bh-rail-spin {
+    to { transform: rotate(360deg); }
+}
+
+.o_bh_rail {
+
+    // The design's rail is 96px wide (--rail-w) while the page is offset by
+    // 84px (body padding-left), so the rail overlaps the content by 12px.
+    // Odoo sizes the header from 'sidebar-width', which we set to the 84px
+    // offset, so widen the rail itself back to 96px here.
+    $bh-rail-w: 96px;
+
+    &, #top, .navbar {
+        width: $bh-rail-w !important;
+    }
+
+    #top, .navbar {
+        background-color: $bh-chocolate-deep !important;
+        border-inline-end: 1px solid rgba($bh-cream, .08) !important;
+        box-shadow: none !important;
+        // Odoo pads .navbar by $spacer all round; the design pads the rail
+        // vertically only.
+        padding: 1.5rem 0 !important;
+    }
+
+    .o_main_nav {
+        padding-block: 0;
+    }
+
+    // -- Logo badge ----------------------------------------------------------
+    .o_bh_rail_logo {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 84px;
+        height: 84px;
+        color: $bh-caramel;
+        text-decoration: none;
+        border-radius: 50%;
+
+        &:focus-visible {
+            outline: 2px solid $bh-caramel;
+            outline-offset: 3px;
+        }
+    }
+
+    .o_bh_rail_ring {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        animation: bh-rail-spin 18s linear infinite;
+
+        text {
+            fill: rgba($bh-cream, .6);
+            font-size: 9.5px;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+        }
+    }
+
+    .o_bh_rail_mark {
+        display: grid;
+        place-items: center;
+        width: 54px;
+        height: 54px;
+        padding: 8px;
+        border-radius: 50%;
+        background: #FFFDF9;
+        box-shadow: 0 0 0 3px rgba($bh-caramel, .35), 0 10px 20px -8px rgba(0, 0, 0, .7);
+        transition: transform .45s cubic-bezier(.34, 1.6, .5, 1), box-shadow .45s ease;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    }
+
+    .o_bh_rail_logo:hover {
+        .o_bh_rail_ring { animation-duration: 6s; }
+        .o_bh_rail_mark {
+            transform: scale(1.1) rotate(-6deg);
+            box-shadow: 0 0 0 4px rgba($bh-caramel, .6), 0 12px 24px -8px rgba(0, 0, 0, .7);
+        }
+    }
+
+    // -- Icon navigation -----------------------------------------------------
+    .o_bh_rail_list {
+        gap: .75rem;
+    }
+
+    .o_bh_rail_link {
+        position: relative;
+        display: grid !important;
+        place-items: center;
+        width: $bh-rail-item;
+        height: $bh-rail-item;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 16px;
+        color: rgba($bh-cream, .55) !important;
+        text-transform: none;
+        letter-spacing: normal;
+        transition: color .45s ease, background-color .25s ease;
+
+        .oi {
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        &:hover {
+            color: $bh-cream !important;
+            background: rgba($bh-cream, .07);
+            padding-inline-start: 0 !important;
+        }
+
+        &.active {
+            background: $bh-caramel;
+            color: $bh-chocolate-deep !important;
+
+            // the little tab that bleeds off the rail's left edge
+            &::before {
+                content: "";
+                position: absolute;
+                top: 50%;
+                left: -24px;
+                width: 4px;
+                height: 22px;
+                border-radius: 0 4px 4px 0;
+                background: $bh-caramel;
+                transform: translateY(-50%);
+            }
+        }
+    }
+
+    // -- Hover label -----------------------------------------------------------
+    .o_bh_rail_label {
+        position: absolute;
+        top: 50%;
+        left: calc(100% + 22px);
+        padding: .45rem .95rem;
+        border-radius: 999px;
+        background: $bh-chocolate-deep;
+        color: $bh-cream;
+        font-size: .875rem;
+        letter-spacing: .04em;
+        line-height: 1.2;
+        white-space: nowrap;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-50%) translateX(-6px);
+        transition: opacity .25s ease, transform .25s ease, visibility 0s linear .25s;
+        pointer-events: none;
+        z-index: 10;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: -4px;
+            width: 9px;
+            height: 9px;
+            background: inherit;
+            border-radius: 2px;
+            transform: translateY(-50%) rotate(45deg);
+        }
+    }
+
+    :is(.o_bh_rail_link, .o_bh_rail_cta):is(:hover, :focus-visible) .o_bh_rail_label {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(-50%) translateX(0);
+        transition-delay: 0s;
+    }
+
+    // -- Order button ----------------------------------------------------------
+    .o_bh_rail_cta {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: #B8603E;
+        color: #FFFDF9;
+        text-decoration: none;
+        box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .8);
+        transition: transform .25s var(--bh-ease-out), background-color .25s ease;
+
+        .oi { font-size: 22px; line-height: 1; }
+
+        &:hover {
+            transform: translateY(-3px) scale(1.06);
+            background: #9A4C2E;
+            color: #FFFDF9;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_bh_rail .o_bh_rail_ring { animation: none; }
+    .o_bh_rail .o_bh_rail_cta:hover,
+    .o_bh_rail .o_bh_rail_logo:hover .o_bh_rail_mark { transform: none; }
+}
+
+//------------------------------------------------------------------------------
+// Odoo adds a float clearfix to containers inside #wrap:
+//
+//   #wrap .container::before, #wrap .container::after
+//       { content: ""; display: table; clear: both; }
+//
+// The design turns several containers into CSS grids (.container.split,
+// .container.page-hero-inner, .container.cta-inner, .container.hero-inner).
+// Inside a grid those two pseudo-elements become grid ITEMS: ::before takes
+// the first cell, so every real child shifts one cell along — the Story page's
+// image jumped to column 2 and its text dropped to row 2.
+//
+// The design uses no floats, so the clearfix has nothing to clear here.
+//------------------------------------------------------------------------------
+#wrap .container {
+    &::before,
+    &::after {
+        content: none;
+    }
+}

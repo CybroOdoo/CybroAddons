@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bakehouse Order Form View -->
+    <record id="view_bakehouse_order_form" model="ir.ui.view">
+        <field name="name">bakehouse.order.form</field>
+        <field name="model">bakehouse.order</field>
+        <field name="arch" type="xml">
+            <form string="Bake House Order">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_ready" string="Ready for Pickup" type="object" class="btn-success"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_done" string="Completed" type="object" class="btn-primary"
+                            invisible="state != 'ready'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('done', 'cancel')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,ready,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Order Info">
+                            <field name="lead_id" readonly="1"/>
+                            <field name="occasion"/>
+                            <field name="pickup_date"/>
+                            <field name="quantity"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Customer Details">
+                            <field name="contact_name"/>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Order Requirements / Details" name="details">
+                            <field name="description" placeholder="Customer notes and order items..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Bakehouse Order Tree View -->
+    <record id="view_bakehouse_order_tree" model="ir.ui.view">
+        <field name="name">bakehouse.order.list</field>
+        <field name="model">bakehouse.order</field>
+        <field name="arch" type="xml">
+            <list string="Bake House Orders" decoration-info="state == 'draft'" decoration-warning="state == 'confirmed'" decoration-success="state == 'ready'" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="lead_id" optional="show"/>
+                <field name="contact_name"/>
+                <field name="occasion"/>
+                <field name="pickup_date"/>
+                <field name="quantity"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'draft'"
+                       decoration-warning="state == 'confirmed'"
+                       decoration-success="state == 'ready'"
+                       decoration-muted="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Bakehouse Order Search View -->
+    <record id="view_bakehouse_order_search" model="ir.ui.view">
+        <field name="name">bakehouse.order.search</field>
+        <field name="model">bakehouse.order</field>
+        <field name="arch" type="xml">
+            <search string="Search Orders">
+                <field name="name"/>
+                <field name="contact_name"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <filter string="New Enquiries" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Ready for Pickup" name="ready" domain="[('state', '=', 'ready')]"/>
+                <group name="group_by">
+                    <filter string="Occasion" name="group_occasion" context="{'group_by': 'occasion'}"/>
+                    <filter string="Pickup Date" name="group_pickup_date" context="{'group_by': 'pickup_date'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Bakehouse Order Action -->
+    <record id="action_bakehouse_order" model="ir.actions.act_window">
+        <field name="name">Bakery Orders</field>
+        <field name="res_model">bakehouse.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_bakehouse_order_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No orders yet!
+            </p>
+            <p>
+                Customer orders placed through the website will appear here.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item under Website -> Orders -->
+    <menuitem id="menu_bakehouse_order_root"
+              name="Bakery Orders"
+              parent="website.menu_website_global_configuration"
+              action="action_bakehouse_order"
+              sequence="30"/>
+</odoo>
