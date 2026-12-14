@@ -5,7 +5,6 @@ import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 
 export class ClientSupportSystray extends Component {
     static template = "cybrosys_support_client.ClientSupportSystray";
-    static props = {};
 
     setup() {
         this.actionService = useService("action");
