@@ -59,6 +59,15 @@ class TestProductTemplate(TransactionCase):
             'default_product_id': self.product.id,
         })
 
+    def test_variant_action_open_ai_image_wizard(self):
+        """Test the variant button opens the wizard for its template."""
+        variant = self.product.product_variant_id
+        action = variant.action_open_ai_image_wizard()
+        self.assertEqual(action.get('res_model'), 'smart.product.image.generator')
+        self.assertEqual(action.get('context'), {
+            'default_product_id': self.product.id,
+        })
+
     def test_action_open_ai_image_wizard_multiple_records_raises(self):
         """Test action_open_ai_image_wizard raises ValueError if called on multi-recordset."""
         products = self.product | self.product_2

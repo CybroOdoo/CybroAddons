@@ -17,7 +17,7 @@
 #############################################################################
 {
     'name': 'Smart Product Image Generator',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales/Products',
     'summary': 'Generate product images using AI (OpenAI, Stability AI, Gemini)',
     'description': 'A longer description of what this module does.',

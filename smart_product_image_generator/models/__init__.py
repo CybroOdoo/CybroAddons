@@ -16,5 +16,6 @@
 #
 #############################################################################
 from . import product_template
+from . import product_product
 from . import ai_image_generation_log
 from . import res_config_settings
