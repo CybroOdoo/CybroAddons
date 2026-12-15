@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="advanced_quality_management.QualityCoqDashboard">
+        <div class="o_action o_view_controller h-100 bg-light p-0">
+            <!-- Custom wrapper to ensure row layout and prevent Odoo's o_action column override -->
+            <div class="d-flex flex-row h-100 w-100 overflow-hidden">
+
+                <!-- Sleek Left Sidebar -->
+                <div class="coq-sidebar d-flex flex-column flex-shrink-0" style="width: 280px;">
+                    <!-- Sidebar Header -->
+                    <div class="coq-sidebar-header p-4 border-bottom d-flex align-items-center gap-3">
+                        <div class="coq-header-icon text-primary d-flex align-items-center justify-content-center rounded-circle" style="width: 36px; height: 36px; background-color: #eff6ff;">
+                            <i class="oi fs-5" data-icon="speed" style="color: #2563eb;"></i>
+                        </div>
+                        <div class="d-flex flex-column">
+                            <span class="font-weight-bold text-dark fs-6 tracking-wide" style="font-size: 1rem; line-height: 1.2;">CoQ Console</span>
+                            <span class="text-muted extra-small" style="font-size: 0.7rem;">Quality Control Center</span>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar Content -->
+                    <div class="coq-sidebar-body overflow-auto flex-grow-1 py-4 px-3 d-flex flex-column gap-4">
+
+                        <!-- Navigation Section -->
+                        <div class="sidebar-section">
+                            <div class="sidebar-section-title text-uppercase font-weight-bold mb-2">Navigation</div>
+                            <div class="nav flex-column gap-1">
+                                <a href="#" class="coq-nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded text-decoration-none"
+                                   t-att-class="this.state.activeTab == 'overview' ? 'active' : ''"
+                                   t-on-click="() => this.selectTab('overview')">
+                                    <i class="oi" data-icon="speed"></i>
+                                    <span>Overview &amp; Trends</span>
+                                </a>
+                                <a href="#" class="coq-nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded text-decoration-none"
+                                   t-att-class="this.state.activeTab == 'products' ? 'active' : ''"
+                                   t-on-click="() => this.selectTab('products')">
+                                    <i class="oi" data-icon="inventory_2"></i>
+                                    <span>Product Analysis</span>
+                                </a>
+                                <a href="#" class="coq-nav-link d-flex align-items-center gap-3 px-3 py-2.5 rounded text-decoration-none"
+                                   t-att-class="this.state.activeTab == 'failures' ? 'active' : ''"
+                                   t-on-click="() => this.selectTab('failures')">
+                                    <i class="oi" data-icon="warning"></i>
+                                    <span>Failure Details</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Filters Section -->
+                        <div class="sidebar-section">
+                            <div class="sidebar-section-title text-uppercase font-weight-bold mb-3">Filters</div>
+                            <div class="d-flex flex-column gap-3">
+                                <!-- Product Filter -->
+                                <div class="coq-filter-card">
+                                    <label class="coq-filter-label"><i class="oi me-1.5 text-info" data-icon="inventory_2"></i> Product</label>
+                                    <select class="form-select form-select-sm coq-filter-select" t-on-change="this.onProductFilterChange">
+                                        <option value="">All Products</option>
+                                        <t t-foreach="this.state.products" t-as="p" t-key="p.id">
+                                            <option t-att-value="p.id" t-att-selected="this.state.selectedProduct == p.id"><t t-out="p.display_name"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+
+                                <!-- Vendor Filter -->
+                                <div class="coq-filter-card">
+                                    <label class="coq-filter-label"><i class="oi me-1.5 text-warning" data-icon="person"></i> Vendor</label>
+                                    <select class="form-select form-select-sm coq-filter-select" t-on-change="this.onVendorFilterChange">
+                                        <option value="">All Vendors</option>
+                                        <t t-foreach="this.state.vendors" t-as="v" t-key="v.id">
+                                            <option t-att-value="v.id" t-att-selected="this.state.selectedVendor == v.id"><t t-out="v.display_name"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+
+                                <!-- Company Filter -->
+                                <div class="coq-filter-card">
+                                    <label class="coq-filter-label"><i class="oi me-1.5 text-danger" data-icon="business"></i> Company</label>
+                                    <select class="form-select form-select-sm coq-filter-select" t-on-change="this.onCompanyFilterChange">
+                                        <option value="">All Companies</option>
+                                        <t t-foreach="this.state.companies" t-as="c" t-key="c.id">
+                                            <option t-att-value="c.id" t-att-selected="this.state.selectedCompany == c.id"><t t-out="c.name"/></option>
+                                        </t>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Main Content Pane (Right side) -->
+                <div class="o_dashboard_main_scroll flex-grow-1 overflow-auto bg-light p-4" t-ref="this.scrollContainerRef">
+
+                    <!-- Dashboard Custom Header -->
+                    <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom bg-light sticky-top" style="top: -24px; margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; z-index: 100;">
+                        <div>
+                            <h2 class="h4 font-weight-bold text-dark mb-0">Cost of Quality Dashboard</h2>
+                            <span class="text-muted extra-small">Real-time Cost of Quality (CoQ) analytics dashboard</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small font-weight-bold"><svg class="me-1" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.125em;"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Period:</span>
+                            <select class="form-select form-select-sm border-secondary-subtle rounded-pill shadow-sm" style="width: 140px; cursor: pointer; font-size: 0.85rem;" t-on-change="this.onFilterChange">
+                                <option value="This month" t-att-selected="this.state.selectedPeriod == 'This month'">This Month</option>
+                                <option value="Today" t-att-selected="this.state.selectedPeriod == 'Today'">Today</option>
+                                <option value="This week" t-att-selected="this.state.selectedPeriod == 'This week'">This Week</option>
+                                <option value="This quarter" t-att-selected="this.state.selectedPeriod == 'This quarter'">This Quarter</option>
+                                <option value="This year" t-att-selected="this.state.selectedPeriod == 'This year'">This Year</option>
+                                <option value="Custom Date" t-att-selected="this.state.selectedPeriod == 'Custom Date'">Custom Date</option>
+                            </select>
+
+                            <!-- Custom Date range picker -->
+                            <div id="custom_date_range" class="align-items-center gap-2" t-att-class="this.state.selectedPeriod == 'Custom Date' ? 'd-flex' : 'd-none'">
+                                <input type="date" id="start_date" class="form-control form-control-sm rounded-pill border-secondary-subtle shadow-sm" style="width: 130px;"/>
+                                <span class="text-muted small">to</span>
+                                <input type="date" id="end_date" class="form-control form-control-sm rounded-pill border-secondary-subtle shadow-sm" style="width: 130px;"/>
+                                <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" t-on-click="this.onCustomDateSubmit">Apply</button>
+                            </div>
+
+                            <!-- Export buttons -->
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 shadow-sm d-flex align-items-center gap-2" t-on-click="this.exportExcel" style="font-size: 0.85rem; background-color: #fff;">
+                                    <i class="oi text-success" data-icon="table_chart"></i> Excel
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 shadow-sm d-flex align-items-center gap-2" t-on-click="this.exportPDF" style="font-size: 0.85rem; background-color: #fff;">
+                                    <i class="oi text-danger" data-icon="picture_as_pdf"></i> PDF
+                                </button>
+                            </div>
+
+                            <button class="btn btn-sm btn-white border rounded-pill px-3 shadow-sm d-flex align-items-center gap-2" t-on-click="this.fetchDashboardData" title="Refresh Data" style="font-size: 0.85rem; background-color: #fff;">
+                                <i class="oi text-primary" data-icon="refresh"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+
+                <!-- Loader -->
+                <t t-if="this.state.loading">
+                    <div class="d-flex justify-content-center align-items-center my-5 py-5 h-75">
+                        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Dashboard Content Sheet -->
+                <t t-else="">
+                    <div class="o_spreadsheet_sheet d-flex flex-column gap-5 mt-2" style="max-width: 1300px; margin: 0 auto;">
+
+                        <!-- Top KPI Scorecards (Dashboard Ninja Style with Gradients & Icons) -->
+                        <div class="row g-3">
+                            <!-- Total CoQ -->
+                            <div class="col-md-3 col-sm-6">
+                                <div class="ninja-kpi-card ninja-purple shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openCoQList('all')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Total Quality Cost</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1">$<t t-out="this.state.data.total_coq"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">All quality operations</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="payments"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Quality Score -->
+                            <div class="col-md-3 col-sm-6">
+                                <div class="ninja-kpi-card ninja-green shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Quality Score</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1"><t t-out="this.state.data.quality_score"/>%</div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Pass rate in checks</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="star"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Cost Reduction % -->
+                            <div class="col-md-3 col-sm-6">
+                                <div class="ninja-kpi-card ninja-cyan shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Cost Reduction</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1">
+                                            <t t-if="this.state.data.cost_reduction >= 0">+</t><t t-out="this.state.data.cost_reduction"/>%
+                                        </div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">vs previous month</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="arrow_circle_down"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Prevention Cost -->
+                            <div class="col-md-3 col-sm-6">
+                                <div class="ninja-kpi-card ninja-blue shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openCoQList('prevention')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Prevention Cost</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1">$<t t-out="this.state.data.prevention_cost"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Training &amp; planning</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <svg width="3em" height="3em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 4.5 5.5v6c0 4.7 3.1 8.9 7.5 10 4.4-1.1 7.5-5.3 7.5-10v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2 of KPIs -->
+                        <div class="row g-3">
+                            <!-- Appraisal Cost -->
+                            <div class="col-md-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-green-light shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openCoQList('appraisal')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Appraisal Cost</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1">$<t t-out="this.state.data.appraisal_cost"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Inspections &amp; audits</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="check_box"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Internal Failure Cost -->
+                            <div class="col-md-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-orange shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openCoQList('internal')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Internal Failure Cost</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1">$<t t-out="this.state.data.internal_failure_cost"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Scrap &amp; rework</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="build"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- External Failure Cost -->
+                            <div class="col-md-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-red shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openCoQList('external')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">External Failure Cost</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1">$<t t-out="this.state.data.external_failure_cost"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Returns &amp; support</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="local_shipping"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 1. OVERVIEW & TRENDS SECTION -->
+                        <div class="section-overview border-top pt-4">
+                            <h4 class="text-dark font-weight-bold mb-3 d-flex align-items-center gap-2">
+                                <i class="oi text-primary" data-icon="bar_chart"></i> Overview &amp; Trends
+                            </h4>
+
+                            <div class="row g-4">
+                                <!-- Monthly Trend -->
+                                <div class="col-md-8">
+                                    <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                        <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                            <i class="oi text-primary me-1" data-icon="show_chart"></i> Cost of Quality Monthly Trend
+                                        </div>
+                                        <div class="chart-container" style="height: 300px; position: relative;">
+                                            <canvas t-ref="this.chartMonthlyTrendRef"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Cost Distribution -->
+                                <div class="col-md-4">
+                                    <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                        <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                            <i class="oi text-success me-1" data-icon="pie_chart"></i> Cost Category Distribution
+                                        </div>
+                                        <div class="chart-container" style="height: 300px; position: relative;">
+                                            <canvas t-ref="this.chartCostDistributionRef"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. PRODUCT ANALYSIS SECTION -->
+                        <div class="section-products border-top pt-4">
+                            <h4 class="text-dark font-weight-bold mb-3 d-flex align-items-center gap-2">
+                                <i class="oi text-primary" data-icon="inventory_2"></i> Product &amp; Vendor Cost Analysis
+                            </h4>
+
+                            <div class="row g-4">
+                                <!-- Top Products CoQ -->
+                                <div class="col-md-6">
+                                    <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                        <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                            <i class="oi text-purple me-1" data-icon="bar_chart"></i> Top 5 Products by Quality Cost
+                                        </div>
+                                        <div class="chart-container" style="height: 300px; position: relative;">
+                                            <canvas t-ref="this.chartProductCoqRef"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Top Vendors CoQ -->
+                                <div class="col-md-6">
+                                    <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                        <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                            <i class="oi text-info me-1" data-icon="bar_chart"></i> Top 5 Vendors by Quality Cost
+                                        </div>
+                                        <div class="chart-container" style="height: 300px; position: relative;">
+                                            <canvas t-ref="this.chartVendorCoqRef"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. FAILURE DETAILS SECTION -->
+                        <div class="section-failures border-top pt-4 mb-5">
+                            <h4 class="text-dark font-weight-bold mb-3 d-flex align-items-center gap-2">
+                                <i class="oi text-danger" data-icon="warning"></i> Failure Cost Details
+                            </h4>
+
+                            <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                    <i class="oi text-warning me-1" data-icon="build"></i> Internal Failure Analysis by Type (Scrap, Rework, etc.)
+                                </div>
+                                <div class="chart-container" style="height: 320px; position: relative;">
+                                    <canvas t-ref="this.chartFailureAnalysisRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </div>
+            </div>
+        </div>
+    </t>
+</templates>

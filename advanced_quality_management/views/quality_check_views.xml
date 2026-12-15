@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="quality_check_view_tree" model="ir.ui.view">
+        <field name="name">quality.check.view.tree</field>
+        <field name="model">quality.check</field>
+        <field name="arch" type="xml">
+            <list string="Quality Checks" decoration-info="state in ('draft', 'assigned')" decoration-warning="state == 'in_progress'" decoration-success="result == 'pass'" decoration-danger="result == 'fail'">
+                <field name="name"/>
+                <field name="point_id"/>
+                <field name="product_id"/>
+                <field name="picking_id"/>
+                <field name="production_id"/>
+                <field name="team_id"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="validation_type"/>
+                <field name="qty_to_check" optional="show"/>
+                <field name="qty_passed" optional="show"/>
+                <field name="qty_failed" optional="show"/>
+                <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="quality_check_view_form" model="ir.ui.view">
+        <field name="name">quality.check.view.form</field>
+        <field name="model">quality.check</field>
+        <field name="arch" type="xml">
+            <form string="Quality Check">
+                <header>
+                    <button name="action_assign" string="Assign to Me" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_start" string="Start Inspection" type="object" class="oe_highlight" invisible="state not in ('draft', 'assigned')"/>
+                    <button name="action_pass" string="Pass" type="object" class="btn-success" invisible="state != 'in_progress'"/>
+                    <button name="action_fail" string="Fail" type="object" class="btn-danger" invisible="state != 'in_progress'"/>
+                    <button name="action_complete" string="Complete" type="object" class="oe_highlight" invisible="state not in ('passed', 'failed')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,assigned,in_progress,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Inspection Context">
+                            <field name="picking_product_ids" invisible="1"/>
+                            <field name="production_product_id" invisible="1"/>
+                            <field name="point_team_id" invisible="1"/>
+                            <field name="product_categ_id" invisible="1"/>
+                            <field name="point_id" readonly="state == 'completed'" domain="['|', ('product_categ_ids', '=', False), ('product_categ_ids', 'in', product_categ_id)]"/>
+                            <field name="picking_id" readonly="state == 'completed'" invisible="production_id"/>
+                            <field name="production_id" readonly="state == 'completed'" invisible="picking_id"/>
+
+                            <!-- Product field conditionally displayed with dynamic domain -->
+                            <field name="product_id" readonly="state == 'completed'" domain="[('id', 'in', picking_product_ids)]" invisible="not picking_id"/>
+                            <field name="product_id" readonly="state == 'completed'" domain="[('id', '=', production_product_id)]" invisible="not production_id"/>
+                            <field name="product_id" readonly="state == 'completed'" domain="[]" invisible="picking_id or production_id"/>
+
+                            <!-- Team field (pre-populated by Quality Point but user-editable) -->
+                            <field name="team_id" readonly="state == 'completed'"/>
+
+                            <field name="user_id" widget="many2one_avatar_user" readonly="state == 'completed'"/>
+                        </group>
+                        <group string="Results &amp; Status">
+                            <field name="validation_type"/>
+                            <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                            <field name="qty_to_check"/>
+                            <field name="qty_passed" readonly="state == 'completed'"/>
+                            <field name="qty_failed" readonly="state == 'completed'"/>
+                            <field name="alert_id" invisible="not alert_id"/>
+                            <field name="date_completed" invisible="not date_completed"/>
+                        </group>
+                    </group>
+                    <group string="Inspection Details" invisible="validation_type != 'measurement'">
+                        <group>
+                            <label for="measure" string="Actual Measure"/>
+                            <div class="o_row">
+                                <field name="measure" required="validation_type == 'measurement'" readonly="state == 'completed'" class="oe_inline"/>
+                                <field name="norm_unit" readonly="1" class="oe_inline"/>
+                            </div>
+                            <label for="norm" string="Target Measure"/>
+                            <div class="o_row">
+                                <field name="norm" readonly="1" class="oe_inline"/>
+                                <field name="norm_unit" readonly="1" class="oe_inline"/>
+                            </div>
+                        </group>
+                        <group>
+                            <label for="tolerance_min" string="Tolerance Range"/>
+                            <div class="o_row">
+                                <span class="oe_inline">From </span>
+                                <field name="tolerance_min" readonly="1" class="oe_inline"/>
+                                <span class="oe_inline"> to </span>
+                                <field name="tolerance_max" readonly="1" class="oe_inline"/>
+                                <field name="norm_unit" readonly="1" class="oe_inline"/>
+                            </div>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Instructions" name="instructions" invisible="not instructions">
+                            <field name="instructions"/>
+                        </page>
+                        <page string="Quality Predictions" name="quality_predictions">
+                            <div class="alert alert-info d-flex align-items-center my-3" role="alert">
+                                <i class="oi oi-2x me-3 text-info" data-icon="show_chart" title="Prediction"/>
+                                <div>
+                                    <strong>Predictive Quality Intelligence:</strong> The system automatically evaluates risk levels and probability scores based on historical data using Bayesian models.
+                                </div>
+                            </div>
+                            <div>
+                                <field name="prediction_summary_html" widget="html" readonly="1" nolabel="1"/>
+                            </div>
+                        </page>
+                        <page string="Inspection Notes &amp; Attachments" name="notes">
+                            <field name="notes" placeholder="Enter findings, observations or notes..." required="validation_type == 'notes'" readonly="state == 'completed'"/>
+                            <group string="Evidence Upload">
+                                <field name="attachment_ids" widget="many2many_binary" string="Evidence Upload" readonly="state == 'completed'"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="quality_check_view_search" model="ir.ui.view">
+        <field name="name">quality.check.view.search</field>
+        <field name="model">quality.check</field>
+        <field name="arch" type="xml">
+            <search string="Search Quality Checks">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="picking_id"/>
+                <field name="team_id"/>
+                <field name="user_id"/>
+                <filter string="Draft" name="state_draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Assigned" name="state_assigned" domain="[('state', '=', 'assigned')]"/>
+                <filter string="In Progress" name="state_in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Passed Checks" name="result_passed" domain="[('result', '=', 'pass')]"/>
+                <filter string="Failed Checks" name="result_failed" domain="[('result', '=', 'fail')]"/>
+                <filter string="Pending Completion" name="pending_completion" domain="[('state', '!=', 'completed')]"/>
+                <group>
+                    <filter string="Product" name="group_by_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Quality Team" name="group_by_team" context="{'group_by': 'team_id'}"/>
+                    <filter string="Inspector" name="group_by_user" context="{'group_by': 'user_id'}"/>
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Result" name="group_by_result" context="{'group_by': 'result'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_quality_check" model="ir.actions.act_window">
+        <field name="name">Quality Checks</field>
+        <field name="res_model">quality.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="quality_check_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No quality checks pending execution!
+            </p>
+            <p>
+                Checks are generated automatically during receipts, internal transfers, and delivery orders.
+            </p>
+        </field>
+    </record>
+</odoo>

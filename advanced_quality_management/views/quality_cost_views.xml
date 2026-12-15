@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- CORE QUALITY COST VIEWS (CONSOLIDATED) -->
+    <record id="view_quality_cost_tree" model="ir.ui.view">
+        <field name="name">quality.cost.tree</field>
+        <field name="model">quality.cost</field>
+        <field name="arch" type="xml">
+            <list create="false">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="prevention_cost_name"/>
+                <field name="vendor_id"/>
+                <field name="production_id"/>
+                <field name="date"/>
+                <field name="prevention_cost" sum="Total Prevention"/>
+                <field name="appraisal_cost" sum="Total Appraisal"/>
+                <field name="internal_failure_cost" sum="Total Internal Failure"/>
+                <field name="external_failure_cost" sum="Total External Failure"/>
+                <field name="total_coq" sum="Total Cost of Quality"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- View: quality.cost.form for model quality.cost -->
+    <record id="view_quality_cost_form" model="ir.ui.view">
+        <field name="name">quality.cost.form</field>
+        <field name="model">quality.cost</field>
+        <field name="arch" type="xml">
+            <form create="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="product_id" readonly="1"/>
+                            <field name="vendor_id" readonly="1"/>
+                            <field name="prevention_cost_name" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="production_id" readonly="1"/>
+                            <field name="date" readonly="1"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Prevention Costs" name="prevention">
+                            <field name="prevention_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="cost_amount" sum="Total"/>
+                                    <field name="date"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Appraisal Costs" name="appraisal">
+                            <field name="appraisal_ids" readonly="1">
+                                <list>
+                                    <field name="check_id"/>
+                                    <field name="inspection_cost"/>
+                                    <field name="labor_cost"/>
+                                    <field name="test_cost"/>
+                                    <field name="total_cost" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Internal Failure Costs" name="internal_failure">
+                            <field name="internal_failure_ids" readonly="1">
+                                <list>
+                                    <field name="failure_type"/>
+                                    <field name="failed_qty"/>
+                                    <field name="rework_cost"/>
+                                    <field name="material_loss"/>
+                                    <field name="delay_cost"/>
+                                    <field name="total_cost" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="External Failure Costs" name="external_failure">
+                            <field name="external_failure_ids" readonly="1">
+                                <list>
+                                    <field name="complaint_ref"/>
+                                    <field name="sale_id"/>
+                                    <field name="refund_amount"/>
+                                    <field name="replacement_cost"/>
+                                    <field name="support_cost"/>
+                                    <field name="total_cost" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <group class="oe_subtotal_footer oe_right">
+                        <field name="prevention_cost"/>
+                        <field name="appraisal_cost"/>
+                        <field name="internal_failure_cost"/>
+                        <field name="external_failure_cost"/>
+                        <field name="total_coq" class="oe_subtotal_footer_separator"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- View: quality.cost.search for model quality.cost -->
+    <record id="view_quality_cost_search" model="ir.ui.view">
+        <field name="name">quality.cost.search</field>
+        <field name="model">quality.cost</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="vendor_id"/>
+                <field name="production_id"/>
+                <filter string="Date" name="filter_date" date="date"/>
+                <group>
+                    <filter string="Product" name="group_product" context="{'group_by':'product_id'}"/>
+                    <filter string="Vendor" name="group_vendor" context="{'group_by':'vendor_id'}"/>
+                    <filter string="Manufacturing Order" name="group_mo" context="{'group_by':'production_id'}"/>
+                    <filter string="Date (Month)" name="group_date" context="{'group_by':'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- PIVOT VIEW FOR COQ ENGINE -->
+    <record id="view_quality_cost_pivot" model="ir.ui.view">
+        <field name="name">quality.cost.pivot</field>
+        <field name="model">quality.cost</field>
+        <field name="arch" type="xml">
+            <pivot string="Cost of Quality Analysis">
+                <field name="product_id" type="row"/>
+                <field name="date" interval="month" type="col"/>
+                <field name="prevention_cost" type="measure"/>
+                <field name="appraisal_cost" type="measure"/>
+                <field name="internal_failure_cost" type="measure"/>
+                <field name="external_failure_cost" type="measure"/>
+                <field name="total_coq" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- GRAPH VIEW FOR COQ ENGINE -->
+    <record id="view_quality_cost_graph" model="ir.ui.view">
+        <field name="name">quality.cost.graph</field>
+        <field name="model">quality.cost</field>
+        <field name="arch" type="xml">
+            <graph string="Cost of Quality Trend" type="line">
+                <field name="date" interval="month"/>
+                <field name="total_coq" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ACTIONS -->
+    <record id="action_quality_cost" model="ir.actions.act_window">
+        <field name="name">Cost of Quality Reports</field>
+        <field name="res_model">quality.cost</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_quality_cost_search"/>
+    </record>
+
+    <!-- Window Action: Prevention Cost (quality.cost.prevention) -->
+    <record id="action_quality_cost_prevention" model="ir.actions.act_window">
+        <field name="name">Prevention Cost</field>
+        <field name="res_model">quality.cost.prevention</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quality_cost_prevention_search"/>
+    </record>
+
+    <!-- Window Action: Appraisal Cost (quality.cost.appraisal) -->
+    <record id="action_quality_cost_appraisal" model="ir.actions.act_window">
+        <field name="name">Appraisal Cost</field>
+        <field name="res_model">quality.cost.appraisal</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quality_cost_appraisal_search"/>
+    </record>
+
+    <!-- Window Action: Internal Failure Cost (quality.cost.internal.failure) -->
+    <record id="action_quality_cost_internal_failure" model="ir.actions.act_window">
+        <field name="name">Internal Failure Cost</field>
+        <field name="res_model">quality.cost.internal.failure</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quality_cost_internal_failure_search"/>
+    </record>
+
+    <!-- Window Action: External Failure Cost (quality.cost.external.failure) -->
+    <record id="action_quality_cost_external_failure" model="ir.actions.act_window">
+        <field name="name">External Failure Cost</field>
+        <field name="res_model">quality.cost.external.failure</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quality_cost_external_failure_search"/>
+    </record>
+
+    <!-- PDF Report Action -->
+    <record id="action_report_coq_dashboard" model="ir.actions.report">
+        <field name="name">Cost of Quality Dashboard Report</field>
+        <field name="model">quality.cost</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">advanced_quality_management.report_coq_dashboard</field>
+        <field name="binding_model_id" ref="model_quality_cost"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- QWeb Template -->
+    <template id="report_coq_dashboard">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <div class="text-center" style="border-bottom: 2px solid #1f2937; margin-bottom: 20px; padding-bottom: 10px;">
+                        <h2>Cost of Quality Dashboard Report</h2>
+                        <span class="text-muted">Generated on <t t-out="data.get('date')"/></span>
+                    </div>
+
+                    <div class="row" style="margin-bottom: 20px;">
+                        <div class="col-6">
+                            <strong>Filters Applied:</strong><br/>
+                            Period: <t t-out="data.get('period') or 'All'"/><br/>
+                            <t t-if="data.get('product_id')">
+                                Product: <t t-out="data.get('product_name')"/><br/>
+                            </t>
+                            <t t-if="data.get('vendor_id')">
+                                Vendor: <t t-out="data.get('vendor_name')"/><br/>
+                            </t>
+                        </div>
+                    </div>
+
+                    <table class="table table-sm table-bordered" style="width: 100%; border: 1px solid #ddd; margin-bottom: 30px;">
+                        <thead>
+                            <tr style="background-color: #7c4dff; color: white;">
+                                <th>Metric Card</th>
+                                <th class="text-end">Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Total Cost of Quality</strong></td>
+                                <td class="text-end"><strong><t t-out="data.get('dashboard_data').get('total_coq')" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/></strong></td>
+                            </tr>
+                            <tr>
+                                <td>Prevention Cost</td>
+                                <td class="text-end"><t t-out="data.get('dashboard_data').get('prevention_cost')" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/></td>
+                            </tr>
+                            <tr>
+                                <td>Appraisal Cost</td>
+                                <td class="text-end"><t t-out="data.get('dashboard_data').get('appraisal_cost')" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/></td>
+                            </tr>
+                            <tr>
+                                <td>Internal Failure Cost</td>
+                                <td class="text-end"><t t-out="data.get('dashboard_data').get('internal_failure_cost')" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/></td>
+                            </tr>
+                            <tr>
+                                <td>External Failure Cost</td>
+                                <td class="text-end"><t t-out="data.get('dashboard_data').get('external_failure_cost')" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/></td>
+                            </tr>
+                            <tr>
+                                <td>Quality Score</td>
+                                <td class="text-end"><t t-out="data.get('dashboard_data').get('quality_score')"/>%</td>
+                            </tr>
+                            <tr>
+                                <td>Cost Reduction</td>
+                                <td class="text-end"><t t-out="data.get('dashboard_data').get('cost_reduction')"/>%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h4>Product Quality Cost Distribution (Top 5)</h4>
+                    <table class="table table-sm table-striped table-bordered" style="width: 100%; margin-bottom: 30px;">
+                        <thead>
+                            <tr style="background-color: #f2f2f2;">
+                                <th>Product</th>
+                                <th class="text-end">Total CoQ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="range(len(data.get('dashboard_data').get('product_quality_cost').get('labels', [])))" t-as="idx">
+                                <tr>
+                                    <td><t t-out="data.get('dashboard_data').get('product_quality_cost').get('labels')[idx]"/></td>
+                                    <td class="text-end"><t t-out="data.get('dashboard_data').get('product_quality_cost').get('datasets')[0].get('data')[idx]" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <h4>Prevention Costs Detail</h4>
+                    <table class="table table-sm table-striped table-bordered" style="width: 100%;">
+                        <thead>
+                            <tr style="background-color: #7c4dff; color: white;">
+                                <th>Cost Name</th>
+                                <th>Product</th>
+                                <th>Date</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-if="data.get('dashboard_data').get('prevention_costs')">
+                                <t t-foreach="data.get('dashboard_data').get('prevention_costs')" t-as="prev">
+                                    <tr>
+                                        <td><t t-out="prev.get('name')"/></td>
+                                        <td><t t-out="prev.get('product_name')"/></td>
+                                        <td><t t-out="prev.get('date')"/></td>
+                                        <td class="text-end"><t t-out="prev.get('cost_amount')" t-options="{'widget': 'monetary', 'display_currency': res_company.currency_id}"/></td>
+                                    </tr>
+                                </t>
+                            </t>
+                            <t t-else="">
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">No prevention costs recorded.</td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

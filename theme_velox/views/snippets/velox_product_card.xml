@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="velox_product_card" name="Velox Product Card">
+        <article class="velox-card h-100">
+            <div class="velox-card-img-link d-block">
+                <div class="velox-card-img-wrap">
+                    <a t-att-href="product.website_url" class="d-block text-decoration-none">
+                        <t t-if="product.image_1920">
+                            <img t-attf-src="/web/image/product.template/#{product.id}/image_512/400x500"
+                                 t-att-alt="product.name"
+                                 class="velox-card-img"
+                                 loading="lazy"/>
+                        </t>
+                        <t t-else="">
+                            <img src="/web/static/img/placeholder.png"
+                                 t-att-alt="product.name"
+                                 class="velox-card-img"
+                                 loading="lazy"/>
+                        </t>
+                        <t t-if="product.website_ribbon_id">
+                            <span class="velox-card-ribbon" t-out="product.website_ribbon_id.name"/>
+                        </t>
+                        <t t-elif="product.compare_list_price and product.compare_list_price &gt; product.list_price">
+                            <span class="velox-card-ribbon">SALE</span>
+                        </t>
+    
+                    </a>
+                    <!-- Cart and wishlist controls remain outside the product link. -->
+                    <t t-set="_variant_id" t-value="product._get_first_possible_variant_id()"/>
+                    <t t-if="_variant_id and product._website_show_quick_add()">
+                        <form t-att-action="product.website_url" method="get"
+                              class="velox-card-cart-form"
+                              t-att-data-product-template-id="product.id">
+                            <input type="hidden" name="product_id" t-att-value="_variant_id"/>
+                            <input type="hidden" name="product_template_id" t-att-value="product.id"/>
+                            <input type="hidden" name="add_qty" value="1"/>
+                            <button type="submit"
+                                    class="velox-grid-cart-btn"
+                                    data-velox-cart="1"
+                                    t-att-data-product-template-id="product.id"
+                                    t-att-data-product-product-id="_variant_id"
+                                    t-att-data-product-type="product.type"
+                                    aria-label="Add to cart"
+                                    title="Add to cart">
+                                <i class="oi" data-icon="shopping_cart" role="img"/>
+                            </button>
+                        </form>
+                    </t>
+
+                    <!-- Use the native wishlist interaction to update storage and the navbar. -->
+                    <t t-set="_in_wish" t-value="product in (products_in_wishlist or [])"/>
+                    <button
+                            type="button"
+                            t-attf-class="velox-grid-wishlist-btn o_add_wishlist #{_in_wish and 'o_in_wishlist' or ''}"
+                            t-att-data-product-template-id="product.id"
+                            t-att-data-product-product-id="_variant_id"
+                            t-att-data-product-id="_variant_id"
+                            t-att-disabled="_in_wish or False"
+                            aria-label="Add to wishlist"
+                            title="Add to wishlist"
+                    >
+                        <i t-attf-class="oi #{_in_wish and 'oi-filled' or ''}"
+                           data-icon="favorite" role="img"/>
+                    </button>
+                </div>
+            </div>
+            <div class="velox-card-body">
+                <p class="velox-card-brand">VELOX</p>
+                <a t-att-href="product.website_url" class="velox-card-name-link text-decoration-none">
+                    <h3 class="velox-card-name" t-out="product.name"/>
+                </a>
+                <!-- Snippet previews use a backend RPC without frontend pricing attributes. -->
+                <t t-set="card_website" t-value="website or request.env.website"/>
+                <t t-set="card_currency" t-value="card_website.currency_id or product.currency_id or request.env.company.currency_id"/>
+                <t t-set="card_pricelist" t-value="request.pricelist if request.is_frontend else request.env['product.pricelist']"/>
+                <t t-set="card_fiscal_position" t-value="request.fiscal_position if request.is_frontend else request.env['account.fiscal.position']"/>
+                <t t-set="card_prices" t-value="product._get_sales_prices(card_pricelist, card_fiscal_position, card_website)[product.id]"/>
+                <div class="velox-card-price-row">
+                    <span class="velox-card-price" t-out="card_prices['price_reduce']"
+                          t-options="{'widget': 'monetary', 'display_currency': card_currency}"/>
+                    <span t-if="card_prices.get('base_price', 0) &gt; card_prices['price_reduce']"
+                          class="velox-card-price-old" t-out="card_prices['base_price']"
+                          t-options="{'widget': 'monetary', 'display_currency': card_currency}"/>
+                </div>
+            </div>
+        </article>
+    </template>
+</odoo>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--        Template for the Customer credit payment      -->
+        <template id="credit_payment_page" name="Credit Details">
+            <t t-call="website.layout">
+                <div class="oe_structure">
+                    <div class="container">
+                        <br/>
+                        <div class="text-center">
+                            <h3>Your Credit Details</h3>
+                            <br/>
+                            <div>
+                                <img src="/customer_credit_payment_website/static/src/img/credit_web.png"
+                                     class="o_credit_balance_image bg-white" alt=""/>
+                            </div>
+                            <div>
+                                <h3>Credit balance
+                                    <span t-out="credit_amount"
+                                          t-options="{'widget': 'float', 'precision': 2}"/>
+                                </h3>
+                            </div>
+                            <div class="pt-3 pb-5">
+                                <a role="button" class="btn btn-primary"
+                                   href="/add/credit/balance">Add Credit Balance
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </template>
+        <template id="credit_payment_confirmation" inherit_id="website_sale.confirmation"
+                  name="Credit Payment Confirmation">
+            <xpath expr="//t[@t-call='website_sale.payment_confirmation_status']" position="before">
+                <section t-if="tx_sudo.provider_code == 'credit_pay' and tx_sudo.state in ('pending', 'authorized', 'done')"
+                         class="mb-3">
+                    <h5>Payment Information</h5>
+                    <div class="d-flex justify-content-between gap-3 border-bottom pb-2">
+                        <span t-field="tx_sudo.provider_id.name"/>
+                        <strong class="d-flex gap-3">
+                            <span t-if="not order.currency_id.compare_amounts(tx_sudo.amount, order.amount_total)">Total:</span>
+                            <span t-else="">Amount:</span>
+                            <span t-field="tx_sudo.amount"
+                                  t-options="{'widget': 'monetary', 'display_currency': tx_sudo.currency_id}"/>
+                        </strong>
+                    </div>
+                </section>
+            </xpath>
+        </template>
+        <template id="add_credit_payment_page" name="Credit Details">
+            <t t-call="website.layout">
+                <div class="oe_structure">
+                    <div class="container">
+                        <br/>
+                        <div class="text-center">
+                            <h3>Add Credit Balance</h3>
+                            <br/>
+                            <form action="/credit/cart" method="post">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <div class="d-inline-flex align-items-center gap-2">
+                                    <label for="amount">
+                                        Amount
+                                    </label>
+                                    <input type="text" class="form-control o_credit_topup_amount"
+                                           name="amount" id="amount"
+                                           required="required"/>
+                                </div>
+                                <br/>
+                                <div>
+                                    <button type="submit"
+                                            class="btn btn-primary btn-lg mt-3">
+                                        Add Credit
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </template>
+    </data>
+</odoo>

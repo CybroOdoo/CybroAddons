@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Sent to the vendor of a receipt when one of its quality checks fails -->
+        <record id="mail_template_check_failed_vendor" model="mail.template">
+            <field name="name">Quality: Check Failed (Vendor)</field>
+            <field name="model_id" ref="advanced_quality_management.model_quality_check"/>
+            <field name="subject">Quality Check Failed: {{ object.product_id.name }}</field>
+            <field name="email_from">{{ (object.team_id.user_id or object.user_id or user).email_formatted }}</field>
+            <field name="email_to">{{ object.picking_id.partner_id.email_formatted }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the vendor when a quality check of a receipt fails</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Dear <t t-out="object.picking_id.partner_id.name or ''">Azure Interior</t>,
+        <br/><br/>
+        This is an automated notification to inform you that the quality check for product
+        <strong t-out="object.product_id.name or ''">Customizable Desk</strong>
+        associated with transfer <strong t-out="object.picking_id.name or ''">WH/IN/00001</strong> has failed.
+        <br/><br/>
+        Inspector: <t t-out="object.user_id.name or 'N/A'">Mitchell Admin</t><br/>
+        Manager: <t t-out="(object.team_id.user_id or object.user_id or user).name or ''">Mitchell Admin</t><br/>
+        Notes: <t t-out="object.notes or 'No notes provided'">Scratches on the surface</t>
+        <br/><br/>
+        Best regards,<br/>
+        Quality Team
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- Sent to the vendor when a corrective action is confirmed on a receipt alert -->
+        <record id="mail_template_alert_action_vendor" model="mail.template">
+            <field name="name">Quality: Alert Action Taken (Vendor)</field>
+            <field name="model_id" ref="advanced_quality_management.model_quality_alert"/>
+            <field name="subject">Quality Alert Action Taken: {{ object.name }}</field>
+            <field name="email_from">{{ user.email_formatted }}</field>
+            <field name="email_to">{{ object.check_id.picking_id.partner_id.email_formatted }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the vendor when a corrective action is confirmed on a quality alert</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Dear <t t-out="object.check_id.picking_id.partner_id.name or ''">Azure Interior</t>,
+        <br/><br/>
+        We would like to inform you about the corrective action taken for the Quality Alert
+        <strong t-out="object.name or ''">QA/00001</strong> associated with your product
+        <strong t-out="object.product_id.name or ''">Customizable Desk</strong>
+        (Transfer: <t t-out="object.check_id.picking_id.name or ''">WH/IN/00001</t>).
+        <br/><br/>
+        Action Taken: <t t-out="ctx.get('action_label') or ''">Return to Vendor</t><br/>
+        Completion Date: <t t-out="object.completion_date or ''">2026-12-05</t><br/>
+        Responsible User: <t t-out="object.user_id.name or ''">Mitchell Admin</t>
+        <br/><br/>
+        Best regards,<br/>
+        Quality Team
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- Sent internally when a corrective action is confirmed on a manufacturing alert -->
+        <record id="mail_template_alert_action_internal" model="mail.template">
+            <field name="name">Quality: Manufacturing Alert Action Confirmed</field>
+            <field name="model_id" ref="advanced_quality_management.model_quality_alert"/>
+            <field name="subject">Manufacturing Quality Alert Action Confirmed: {{ object.name }}</field>
+            <field name="email_from">{{ user.email_formatted }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the team leader, the responsible user and the administrator when a corrective action is confirmed on a manufacturing quality alert</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Hello,
+        <br/><br/>
+        A corrective action has been confirmed for the Manufacturing Quality Alert
+        <strong t-out="object.name or ''">QA/00001</strong> for product
+        <strong t-out="object.product_id.name or ''">Ply Veneer</strong>
+        (Manufacturing Order: <t t-out="object.check_id.production_id.name or ''">WH/MO/00001</t>).
+        <br/><br/>
+        Action Taken: <t t-out="ctx.get('action_label') or ''">Rework / Repair Product</t><br/>
+        Completion Date: <t t-out="object.completion_date or ''">2026-12-05</t><br/>
+        Responsible User: <t t-out="object.user_id.name or ''">Mitchell Admin</t>
+        <br/><br/>
+        Best regards,<br/>
+        Quality System
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- Sent to Quality Managers when a CoQ record exceeds the configured threshold -->
+        <record id="mail_template_coq_threshold" model="mail.template">
+            <field name="name">Quality: High Cost of Quality Alert</field>
+            <field name="model_id" ref="advanced_quality_management.model_quality_cost"/>
+            <field name="subject">High Cost of Quality Alert: {{ object.name }}</field>
+            <field name="email_from">{{ user.email_formatted }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to Quality Managers when the Cost of Quality of a record exceeds the threshold</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Hello,
+        <br/><br/>
+        This is an automated notification to inform you that the Cost of Quality for
+        <strong t-out="object.product_id.name or object.name or ''">Customizable Desk</strong>
+        has exceeded the defined threshold of <t t-out="ctx.get('threshold') or ''">5000.0</t>.
+        <br/><br/>
+        Current Total CoQ: <t t-out="object.total_coq">6000.0</t><br/>
+        Prevention Cost: <t t-out="object.prevention_cost">3000.0</t><br/>
+        Appraisal Cost: <t t-out="object.appraisal_cost">1500.0</t><br/>
+        Internal Failure Cost: <t t-out="object.internal_failure_cost">1000.0</t><br/>
+        External Failure Cost: <t t-out="object.external_failure_cost">500.0</t>
+        <br/><br/>
+        Please review the record in Odoo.
+        <br/><br/>
+        Best regards,<br/>
+        Quality System
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <!-- Monthly CoQ summary sent by the scheduled action to Quality Managers -->
+        <record id="mail_template_coq_monthly_report" model="mail.template">
+            <field name="name">Quality: Monthly Cost of Quality Report</field>
+            <field name="model_id" ref="advanced_quality_management.model_quality_cost"/>
+            <field name="subject">Monthly Cost of Quality Report - {{ ctx.get('month') }}</field>
+            <field name="email_from">{{ user.email_formatted }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Monthly Cost of Quality summary sent to Quality Managers</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>
+        Dear Quality Team,
+        <br/><br/>
+        Please find the summary of the Cost of Quality (CoQ) for the month of
+        <t t-out="ctx.get('month') or ''">November 2026</t>:
+        <br/><br/>
+        Total Cost of Quality: <t t-out="ctx.get('total_coq', 0.0)">8670.5</t><br/>
+        - Prevention Cost: <t t-out="ctx.get('prevention', 0.0)">6000.0</t><br/>
+        - Appraisal Cost: <t t-out="ctx.get('appraisal', 0.0)">1550.0</t><br/>
+        - Internal Failure Cost: <t t-out="ctx.get('internal', 0.0)">860.0</t><br/>
+        - External Failure Cost: <t t-out="ctx.get('external', 0.0)">260.5</t>
+        <br/><br/>
+        Number of recorded CoQ entry groups: <t t-out="ctx.get('groups', 0)">8</t>
+        <br/><br/>
+        Please visit the Quality Dashboard to view detailed charts and analysis.
+        <br/><br/>
+        Best regards,<br/>
+        Quality System
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+    </data>
+</odoo>

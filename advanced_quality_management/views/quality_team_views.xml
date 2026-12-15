@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="quality_team_view_tree" model="ir.ui.view">
+        <field name="name">quality.team.view.tree</field>
+        <field name="model">quality.team</field>
+        <field name="arch" type="xml">
+            <list string="Quality Teams">
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="quality_team_view_form" model="ir.ui.view">
+        <field name="name">quality.team.view.form</field>
+        <field name="model">quality.team</field>
+        <field name="arch" type="xml">
+            <form string="Quality Team">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_checks" type="object" class="oe_stat_button" icon="check_box">
+                            <field name="check_count" widget="statinfo" string="Checks"/>
+                        </button>
+                        <button name="action_view_alerts" type="object" class="oe_stat_button" icon="warning">
+                            <field name="alert_count" widget="statinfo" string="Alerts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Purchase Quality Team"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                        </group>
+                        <group>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Members" name="members">
+                            <field name="member_ids">
+                                <list string="Members">
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                    <field name="email"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Quality Checks" name="checks">
+                            <field name="check_ids" readonly="1">
+                                <list string="Quality Checks">
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="picking_id"/>
+                                    <field name="user_id"/>
+                                    <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Quality Alerts" name="alerts">
+                            <field name="alert_ids" readonly="1">
+                                <list string="Quality Alerts">
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="user_id"/>
+                                    <field name="priority" widget="priority"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="quality_team_view_search" model="ir.ui.view">
+        <field name="name">quality.team.view.search</field>
+        <field name="model">quality.team</field>
+        <field name="arch" type="xml">
+            <search string="Search Quality Teams">
+                <field name="name"/>
+                <field name="user_id"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Team Leader" name="group_by_leader" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_quality_team" model="ir.actions.act_window">
+        <field name="name">Quality Teams</field>
+        <field name="res_model">quality.team</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="quality_team_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Quality Team!
+            </p>
+            <p>
+                Organize inspections by assigning users to dedicated teams.
+            </p>
+        </field>
+    </record>
+</odoo>

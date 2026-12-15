@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="quality_point_view_tree" model="ir.ui.view">
+        <field name="name">quality.point.view.tree</field>
+        <field name="model">quality.point</field>
+        <field name="arch" type="xml">
+            <list string="Quality Points">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="product_categ_ids" widget="many2many_tags"/>
+                <field name="picking_type_id"/>
+                <field name="validation_type"/>
+                <field name="team_id"/>
+                <field name="user_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="quality_point_view_form" model="ir.ui.view">
+        <field name="name">quality.point.view.form</field>
+        <field name="model">quality.point</field>
+        <field name="arch" type="xml">
+            <form string="Quality Point">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                        <label for="title" class="oe_edit_only"/>
+                        <h2>
+                            <field name="title" placeholder="e.g. Visual Condition Check"/>
+                        </h2>
+                    </div>
+                    <group>
+                        <group string="Target Definition">
+                            <field name="product_categ_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="picking_type_id"/>
+                            <field name="team_id"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                        </group>
+                        <group string="Inspection Trigger">
+                            <field name="validation_type"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Appraisal Costs">
+                            <field name="inspection_cost"/>
+                            <field name="labor_cost"/>
+                            <field name="test_cost"/>
+                        </group>
+                    </group>
+                    <group string="Tolerance Configuration" invisible="validation_type != 'measurement'">
+                        <group>
+                            <label for="norm" string="Target Measure"/>
+                            <div class="o_row">
+                                <field name="norm" required="validation_type == 'measurement'"/>
+                                <field name="norm_unit" placeholder="e.g. mm" class="oe_inline"/>
+                            </div>
+                        </group>
+                        <group>
+                            <label for="tolerance_min" string="Tolerance Range"/>
+                            <div class="o_row">
+                                <span class="oe_inline">From </span>
+                                <field name="tolerance_min" required="validation_type == 'measurement'" class="oe_inline"/>
+                                <span class="oe_inline"> to </span>
+                                <field name="tolerance_max" required="validation_type == 'measurement'" class="oe_inline"/>
+                            </div>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Instructions" name="instructions">
+                            <field name="instructions" widget="html" placeholder="Describe how to validate the product..."/>
+                        </page>
+                        <page string="Quality Checks" name="checks">
+                            <field name="check_ids" readonly="1">
+                                <list string="Quality Checks">
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="picking_id"/>
+                                    <field name="user_id"/>
+                                    <field name="result" widget="badge" decoration-success="result == 'pass'" decoration-danger="result == 'fail'"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="quality_point_view_search" model="ir.ui.view">
+        <field name="name">quality.point.view.search</field>
+        <field name="model">quality.point</field>
+        <field name="arch" type="xml">
+            <search string="Search Quality Points">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="product_categ_ids"/>
+                <field name="picking_type_id"/>
+                <field name="team_id"/>
+                <field name="user_id"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Operation Type" name="group_by_picking_type" context="{'group_by': 'picking_type_id'}"/>
+                    <filter string="Quality Team" name="group_by_team" context="{'group_by': 'team_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_quality_point" model="ir.actions.act_window">
+        <field name="name">Quality Points</field>
+        <field name="res_model">quality.point</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="quality_point_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Define your first Quality Point!
+            </p>
+            <p>
+                Configure where in your logistics pipeline products should undergo inspection.
+            </p>
+        </field>
+    </record>
+</odoo>

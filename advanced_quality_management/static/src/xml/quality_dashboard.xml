@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="advanced_quality_management.QualityDashboard">
+        <div class="o_action o_view_controller h-100 d-flex flex-row">
+            <!-- Sidebar (Sleek Left Pane) -->
+            <div class="o_spreadsheet_dashboard_sidebar bg-dark border-end d-flex flex-column p-0 flex-shrink-0" style="width: 240px; background-color: #1f2937 !important;">
+                <div class="p-4 border-bottom border-secondary d-flex align-items-center justify-content-between">
+                    <span class="font-weight-bold text-white fs-6 tracking-wide">QC Control Panel</span>
+                    <button class="btn btn-sm btn-outline-light border-0 rounded-circle p-1" t-on-click="this.fetchDashboardData" title="Refresh">
+                        <i class="oi text-light" data-icon="refresh"></i>
+                    </button>
+                </div>
+
+                <div class="o_sidebar_navigation overflow-auto flex-grow-1 py-3 px-2">
+                    <div class="sidebar-group mb-3">
+                        <div class="text-uppercase text-secondary extra-small font-weight-bold px-3 py-2" style="font-size: 0.75rem; letter-spacing: 0.05em;">ANALYTICS SECTIONS</div>
+                        <div class="list-group list-group-flush gap-1">
+                            <a href="#" class="list-group-item list-group-item-action border-0 rounded px-3 py-2 text-light bg-transparent sidebar-link d-flex align-items-center gap-2"
+                               t-att-class="this.state.activeTab == 'overview' ? 'active bg-primary text-white font-weight-bold' : ''"
+                               t-on-click="() => this.selectTab('overview')">
+                                <i class="oi w-20" data-icon="speed"></i> Overview &amp; Trends
+                            </a>
+                            <a href="#" class="list-group-item list-group-item-action border-0 rounded px-3 py-2 text-light bg-transparent sidebar-link d-flex align-items-center gap-2"
+                               t-att-class="this.state.activeTab == 'teams' ? 'active bg-primary text-white font-weight-bold' : ''"
+                               t-on-click="() => this.selectTab('teams')">
+                                <i class="oi w-20" data-icon="group"></i> Team Performance
+                            </a>
+                            <a href="#" class="list-group-item list-group-item-action border-0 rounded px-3 py-2 text-light bg-transparent sidebar-link d-flex align-items-center gap-2"
+                               t-att-class="this.state.activeTab == 'defects' ? 'active bg-primary text-white font-weight-bold' : ''"
+                               t-on-click="() => this.selectTab('defects')">
+                                <i class="oi w-20" data-icon="warning"></i> Defect Analysis
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Dashboard Area (Right Pane) -->
+            <div class="o_dashboard_main_scroll flex-grow-1 overflow-auto bg-light p-4" t-ref="this.scrollContainerRef">
+
+                <!-- Dashboard Ninja Custom Header -->
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom bg-light sticky-top" style="top: -24px; margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; z-index: 100;">
+                    <div>
+                        <h2 class="h4 font-weight-bold text-dark mb-0">Quality Control Dashboard</h2>
+                        <span class="text-muted extra-small">Real-time statistics &amp; key performance indicators</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small font-weight-bold"><svg class="me-1" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-0.125em;"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Period:</span>
+                        <select class="form-select form-select-sm border-secondary-subtle rounded-pill shadow-sm" style="width: 140px; cursor: pointer; font-size: 0.85rem;" t-on-change="this.onFilterChange">
+                            <option value="This month" t-att-selected="this.state.selectedPeriod == 'This month'">This Month</option>
+                            <option value="Today" t-att-selected="this.state.selectedPeriod == 'Today'">Today</option>
+                            <option value="This week" t-att-selected="this.state.selectedPeriod == 'This week'">This Week</option>
+                            <option value="Custom Date" t-att-selected="this.state.selectedPeriod == 'Custom Date'">Custom Date</option>
+                        </select>
+
+                        <!-- Custom Date range picker -->
+                        <div id="custom_date_range" class="align-items-center gap-2" t-att-class="this.state.selectedPeriod == 'Custom Date' ? 'd-flex' : 'd-none'">
+                            <input type="date" id="start_date" class="form-control form-control-sm rounded-pill border-secondary-subtle shadow-sm" style="width: 130px;"/>
+                            <span class="text-muted small">to</span>
+                            <input type="date" id="end_date" class="form-control form-control-sm rounded-pill border-secondary-subtle shadow-sm" style="width: 130px;"/>
+                            <button class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" t-on-click="this.onCustomDateSubmit">Apply</button>
+                        </div>
+
+                        <button class="btn btn-sm btn-white border rounded-pill px-3 shadow-sm d-flex align-items-center gap-2" t-on-click="this.fetchDashboardData" title="Refresh Data" style="font-size: 0.85rem; background-color: #fff;">
+                            <i class="oi text-primary" data-icon="refresh"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loader -->
+                <t t-if="this.state.loading">
+                    <div class="d-flex justify-content-center align-items-center my-5 py-5 h-75">
+                        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Dashboard Content Sheet -->
+                <t t-else="">
+                    <div class="o_spreadsheet_sheet d-flex flex-column gap-5 mt-2" style="max-width: 1300px; margin: 0 auto;">
+
+                        <!-- Top KPI Scorecards (Dashboard Ninja Style with Gradients & Icons) -->
+                        <div class="row g-3">
+                            <!-- Total Inspections -->
+                            <div class="col-md-2-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-blue shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openQCList('all')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Total Inspections</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1"><t t-out="this.state.data.total_checks"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Completed &amp; pending</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="assignment"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Passed Checks -->
+                            <div class="col-md-2-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-green shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openQCList('pass')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Passed Checks</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1"><t t-out="this.state.data.passed_checks"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Passed verification</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="check_circle"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Failed Checks -->
+                            <div class="col-md-2-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-red shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openQCList('fail')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Failed Checks</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1"><t t-out="this.state.data.failed_checks"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Defective records</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="cancel"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Pass Rate -->
+                            <div class="col-md-2-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-cyan shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openQCList('all')">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Pass Rate</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1"><t t-out="this.state.data.pass_rate"/>%</div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Acceptance ratio</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="percent"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Open Alerts -->
+                            <div class="col-md-2-4 col-sm-6">
+                                <div class="ninja-kpi-card ninja-orange shadow-sm d-flex justify-content-between align-items-center p-3 rounded-lg h-100" style="cursor: pointer;" t-on-click="() => this.openAlertsList()">
+                                    <div class="ninja-kpi-info text-white">
+                                        <div class="ninja-kpi-label opacity-75 small font-weight-bold text-uppercase">Open Alerts</div>
+                                        <div class="ninja-kpi-value h2 font-weight-bold my-1"><t t-out="this.state.data.open_alerts"/></div>
+                                        <div class="ninja-kpi-footer extra-small opacity-75">Pending action</div>
+                                    </div>
+                                    <div class="ninja-kpi-icon-wrap text-white opacity-50">
+                                        <i class="oi oi-3x" data-icon="warning"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 1. OVERVIEW & TRENDS SECTION -->
+                        <div class="section-overview border-top pt-4">
+                            <h4 class="text-dark font-weight-bold mb-3 d-flex align-items-center gap-2">
+                                <i class="oi text-primary" data-icon="bar_chart"></i> Overview &amp; Trends
+                            </h4>
+
+                            <div class="row g-4">
+                                <!-- Pass vs Fail Doughnut -->
+                                <div class="col-md-6">
+                                    <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                        <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                            <i class="oi text-success me-1" data-icon="pie_chart"></i> Pass vs Fail Outcome
+                                        </div>
+                                        <div class="chart-container" style="height: 300px; position: relative;">
+                                            <canvas t-ref="this.chartPassFailRef"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Monthly Trend -->
+                                <div class="col-md-6">
+                                    <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                        <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                            <i class="oi text-primary me-1" data-icon="show_chart"></i> Monthly Inspection Volume
+                                        </div>
+                                        <div class="chart-container" style="height: 300px; position: relative;">
+                                            <canvas t-ref="this.chartMonthlyTrendRef"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. TEAM PERFORMANCE SECTION -->
+                        <div class="section-teams border-top pt-4">
+                            <h4 class="text-dark font-weight-bold mb-3 d-flex align-items-center gap-2">
+                                <i class="oi text-primary" data-icon="group"></i> Team Performance
+                            </h4>
+
+                            <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                    <i class="oi text-info me-1" data-icon="tune"></i> Team Performance Analysis
+                                </div>
+                                <div class="chart-container" style="height: 320px; position: relative;">
+                                    <canvas t-ref="this.chartTeamPerformanceRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. DEFECT ANALYSIS SECTION -->
+                        <div class="section-defects border-top pt-4 mb-5">
+                            <h4 class="text-dark font-weight-bold mb-3 d-flex align-items-center gap-2">
+                                <i class="oi text-danger" data-icon="bug_report"></i> Defect Analysis
+                            </h4>
+
+                            <div class="ninja-chart-card border rounded bg-white shadow-sm p-4">
+                                <div class="font-weight-bold text-dark mb-3 border-bottom pb-2" style="font-size: 0.95rem;">
+                                    <i class="oi text-danger me-1" data-icon="bar_chart"></i> Product Defect Analysis (Top 5 Defective)
+                                </div>
+                                <div class="chart-container" style="height: 320px; position: relative;">
+                                    <canvas t-ref="this.chartProductDefectsRef"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>
