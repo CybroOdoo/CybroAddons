@@ -256,7 +256,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         for theme in themes:
             sale_order.theme_id = theme
             html, _ = self.env['ir.actions.report']._render_qweb_html(
-                'base_advanced_report_templates.report_saleorder_custom',
+                'sale.action_report_saleorder',
                 [sale_order.id],
             )
             self.assertTrue(html)
@@ -282,7 +282,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         for theme in themes:
             purchase_order.theme_id = theme
             html, _ = self.env['ir.actions.report']._render_qweb_html(
-                'base_advanced_report_templates.report_purchase_custom',
+                'purchase.action_report_purchase_order',
                 [purchase_order.id],
             )
             self.assertTrue(html)
@@ -303,7 +303,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         for theme in themes:
             invoice.theme_id = theme
             html, _ = self.env['ir.actions.report']._render_qweb_html(
-                'base_advanced_report_templates.report_invoice_custom',
+                'account.account_invoices',
                 [invoice.id],
             )
             self.assertTrue(html)
@@ -331,7 +331,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         for theme in themes:
             picking.theme_id = theme
             html, _ = self.env['ir.actions.report']._render_qweb_html(
-                'base_advanced_report_templates.report_deliveryslip_custom',
+                'stock.action_report_delivery',
                 [picking.id],
             )
             self.assertTrue(html)
@@ -355,7 +355,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         })
         sale_order.theme_id = self.theme_standard
         html_so, _ = self.env['ir.actions.report']._render_qweb_html(
-            'base_advanced_report_templates.report_saleorder_custom',
+            'sale.action_report_saleorder',
             [sale_order.id],
         )
         self.assertIn('#336699', str(html_so))
@@ -372,7 +372,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         })
         purchase_order.theme_id = self.theme_standard
         html_po, _ = self.env['ir.actions.report']._render_qweb_html(
-            'base_advanced_report_templates.report_purchase_custom',
+            'purchase.action_report_purchase_order',
             [purchase_order.id],
         )
         self.assertIn('#336699', str(html_po))
@@ -399,7 +399,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         })
         sale_order.theme_id = custom_theme_modern
         html, _ = self.env['ir.actions.report']._render_qweb_html(
-            'base_advanced_report_templates.report_saleorder_custom',
+            'sale.action_report_saleorder',
             [sale_order.id],
         )
         self.assertIn('#2ecc71', str(html))
@@ -415,7 +415,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         })
         sale_order.theme_id = custom_theme_default
         html_def, _ = self.env['ir.actions.report']._render_qweb_html(
-            'base_advanced_report_templates.report_saleorder_custom',
+            'sale.action_report_saleorder',
             [sale_order.id],
         )
         self.assertIn('#111111', str(html_def))
@@ -424,7 +424,7 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
         # Test sale order without any theme falls back to standard sale report
         sale_order.theme_id = False
         html_base, _ = self.env['ir.actions.report']._render_qweb_html(
-            'base_advanced_report_templates.report_saleorder_custom',
+            'sale.action_report_saleorder',
             [sale_order.id],
         )
         self.assertTrue(html_base)
@@ -468,3 +468,123 @@ class TestBaseAdvancedReportTemplates(TransactionCase):
             ctx_wizard = wizard.with_context(active_model=model_name)
             base_document_layout.BaseDocumentLayout._compute_preview(ctx_wizard)
             self.assertTrue(ctx_wizard.preview)
+
+    def test_standard_report_actions_preserved_and_render(self):
+        """Verify core ir.actions.report records keep standard report_name and render custom themes."""
+        expected_actions = {
+            'sale.action_report_saleorder': 'sale.report_saleorder',
+            'purchase.report_purchase_quotation': 'purchase.report_purchasequotation',
+            'purchase.action_report_purchase_order': 'purchase.report_purchaseorder',
+            'account.account_invoices': 'account.report_invoice_with_payments',
+            'stock.action_report_delivery': 'stock.report_deliveryslip',
+        }
+        for xmlid, expected_report_name in expected_actions.items():
+            action = self.env.ref(xmlid)
+            self.assertEqual(action.report_name, expected_report_name)
+
+        sale_order = self.env['sale.order'].create({
+            'partner_id': self.partner.id,
+            'company_id': self.company.id,
+            'order_line': [(0, 0, {
+                'product_id': self.product.id,
+                'product_uom_qty': 1.0,
+                'price_unit': 100.0,
+            })],
+        })
+        html_so, _ = self.env['ir.actions.report']._render_qweb_html(
+            'sale.action_report_saleorder', [sale_order.id]
+        )
+        self.assertIn(self.theme_modern.base_color, str(html_so))
+
+        purchase_order = self.env['purchase.order'].create({
+            'partner_id': self.partner.id,
+            'company_id': self.company.id,
+            'order_line': [(0, 0, {
+                'product_id': self.product.id,
+                'product_qty': 1.0,
+                'price_unit': 50.0,
+            })],
+        })
+        html_po, _ = self.env['ir.actions.report']._render_qweb_html(
+            'purchase.action_report_purchase_order', [purchase_order.id]
+        )
+        self.assertIn(self.theme_standard.base_color, str(html_po))
+        html_rfq, _ = self.env['ir.actions.report']._render_qweb_html(
+            'purchase.report_purchase_quotation', [purchase_order.id]
+        )
+        self.assertIn(self.theme_standard.base_color, str(html_rfq))
+
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner.id,
+            'company_id': self.company.id,
+            'invoice_line_ids': [(0, 0, {
+                'product_id': self.product.id,
+                'quantity': 1.0,
+                'price_unit': 120.0,
+            })],
+        })
+        html_inv, _ = self.env['ir.actions.report']._render_qweb_html(
+            'account.account_invoices', [invoice.id]
+        )
+        self.assertIn(self.theme_traditional.base_color, str(html_inv))
+
+        warehouse = self.env['stock.warehouse'].search([
+            ('company_id', '=', self.company.id),
+        ], limit=1)
+        picking_type = warehouse.out_type_id
+        customer_loc = self.env.ref('stock.stock_location_customers')
+        picking = self.env['stock.picking'].create({
+            'partner_id': self.partner.id,
+            'company_id': self.company.id,
+            'picking_type_id': picking_type.id,
+            'location_id': picking_type.default_location_src_id.id,
+            'location_dest_id': customer_loc.id,
+            'move_ids': [(0, 0, {
+                'product_id': self.product.id,
+                'product_uom_qty': 1.0,
+                'location_id': picking_type.default_location_src_id.id,
+                'location_dest_id': customer_loc.id,
+            })],
+        })
+        html_pick, _ = self.env['ir.actions.report']._render_qweb_html(
+            'stock.action_report_delivery', [picking.id]
+        )
+        self.assertIn(self.theme_attractive.base_color, str(html_pick))
+
+    def test_uninstall_hook_restores_legacy_report_actions(self):
+        """Verify uninstall_hook restores legacy custom report_name overrides."""
+        from odoo.addons.base_advanced_report_templates import uninstall_hook
+
+        legacy_overrides = {
+            'sale.action_report_saleorder': 'base_advanced_report_templates.report_saleorder_custom',
+            'purchase.report_purchase_quotation': 'base_advanced_report_templates.report_purchase_custom',
+            'purchase.action_report_purchase_order': 'base_advanced_report_templates.report_purchase_custom',
+            'account.account_invoices': 'base_advanced_report_templates.report_invoice_custom',
+            'stock.action_report_delivery': 'base_advanced_report_templates.report_deliveryslip_custom',
+        }
+        for xmlid, custom_name in legacy_overrides.items():
+            self.env.ref(xmlid).write({'report_name': custom_name})
+
+        uninstall_hook(self.env)
+
+        self.assertEqual(
+            self.env.ref('sale.action_report_saleorder').report_name,
+            'sale.report_saleorder',
+        )
+        self.assertEqual(
+            self.env.ref('purchase.report_purchase_quotation').report_name,
+            'purchase.report_purchasequotation',
+        )
+        self.assertEqual(
+            self.env.ref('purchase.action_report_purchase_order').report_name,
+            'purchase.report_purchaseorder',
+        )
+        self.assertEqual(
+            self.env.ref('account.account_invoices').report_name,
+            'account.report_invoice_with_payments',
+        )
+        self.assertEqual(
+            self.env.ref('stock.action_report_delivery').report_name,
+            'stock.report_deliveryslip',
+        )

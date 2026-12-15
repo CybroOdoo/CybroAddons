@@ -19,7 +19,7 @@
 ## pylint: disable=missing-module-docstring
 {
     'name': 'Odoo Professional Report Templates',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales',
     'summary': (
         'Customizable professional report templates for '
@@ -58,6 +58,7 @@
         'report/account_attractive_templates.xml',
     ],
     'images': ['static/description/banner.jpg'],
+    'uninstall_hook': 'uninstall_hook',
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,

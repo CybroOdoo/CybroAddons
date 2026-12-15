@@ -1,43 +1,49 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record id="stock.action_report_delivery" model="ir.actions.report">
-        <field name="name">Delivery Slip</field>
-        <field name="model">stock.picking</field>
-        <field name="report_type">qweb-pdf</field>
-        <field name="report_name">base_advanced_report_templates.report_deliveryslip_custom</field>
-        <field name="print_report_name">'Delivery Slip - %s - %s' % (object.partner_id.name or '', object.name)</field>
-        <field name="binding_type">report</field>
-    </record>
+    <template id="report_deliveryslip_custom_document">
+        <t t-set="theme_style" t-value="o.theme_id.theme_style or ((o.theme_id.name or '').lower())"/>
+        <t t-if="theme_style == 'traditional' or 'traditional' in theme_style">
+            <t t-call="base_advanced_report_templates.report_stock_traditional_document"
+               t-lang="o.partner_id.lang"/>
+        </t>
+        <t t-elif="theme_style == 'standard' or 'standard' in theme_style">
+            <t t-call="base_advanced_report_templates.report_stock_standard_document"
+               t-lang="o.partner_id.lang"/>
+        </t>
+        <t t-elif="theme_style == 'modern' or 'modern' in theme_style">
+            <t t-call="base_advanced_report_templates.report_stock_modern_document"
+               t-lang="o.partner_id.lang"/>
+        </t>
+        <t t-elif="theme_style == 'attractive' or 'attractive' in theme_style">
+            <t t-call="base_advanced_report_templates.report_stock_attractive_document"
+               t-lang="o.partner_id.lang"/>
+        </t>
+        <t t-elif="o.theme_id">
+            <t t-call="base_advanced_report_templates.report_stock_traditional_document"
+               t-lang="o.partner_id.lang"/>
+        </t>
+        <t t-else="">
+            <t t-call="stock.report_delivery_document"
+               t-lang="o.partner_id.lang"/>
+        </t>
+    </template>
     <template id="report_deliveryslip_custom">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
-                <t t-set="theme_style" t-value="o.theme_id.theme_style or ((o.theme_id.name or '').lower())"/>
-                <t t-if="theme_style == 'traditional' or 'traditional' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_stock_traditional_document"
-                       t-lang="o.partner_id.lang"/>
-                </t>
-                <t t-elif="theme_style == 'standard' or 'standard' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_stock_standard_document"
-                       t-lang="o.partner_id.lang"/>
-                </t>
-                <t t-elif="theme_style == 'modern' or 'modern' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_stock_modern_document"
-                       t-lang="o.partner_id.lang"/>
-                </t>
-                <t t-elif="theme_style == 'attractive' or 'attractive' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_stock_attractive_document"
-                       t-lang="o.partner_id.lang"/>
-                </t>
-                <t t-elif="o.theme_id">
-                    <t t-call="base_advanced_report_templates.report_stock_traditional_document"
-                       t-lang="o.partner_id.lang"/>
-                </t>
-                <t t-else="">
-                    <t t-call="stock.report_delivery_document"
-                       t-lang="o.partner_id.lang"/>
-                </t>
+                <t t-call="base_advanced_report_templates.report_deliveryslip_custom_document"/>
             </t>
         </t>
+    </template>
+    <template id="report_deliveryslip_inherit" inherit_id="stock.report_deliveryslip">
+        <xpath expr="//t[@t-call='stock.report_delivery_document']" position="attributes">
+            <attribute name="t-if" add="not o.theme_id" separator="and"/>
+        </xpath>
+        <xpath expr="//t[@t-call='stock.report_delivery_document']" position="after">
+            <t t-elif="o.theme_id" t-call="web.html_container">
+                <t t-call="base_advanced_report_templates.report_deliveryslip_custom_document"
+                   t-lang="o.partner_id.lang"/>
+            </t>
+        </xpath>
     </template>
 <!--    Stock traditional report template-->
     <template id="report_stock_traditional_document">

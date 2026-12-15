@@ -1,43 +1,44 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record id="account.account_invoices" model="ir.actions.report">
-        <field name="name">Invoices</field>
-        <field name="model">account.move</field>
-        <field name="report_type">qweb-pdf</field>
-        <field name="report_name">base_advanced_report_templates.report_invoice_custom</field>
-        <field name="print_report_name">(object._get_report_base_filename())</field>
-        <field name="attachment">(object.state == 'posted') and ((object.name or 'INV').replace('/','_')+'.pdf')</field>
-        <field name="binding_model_id" ref="model_account_move"/>
-        <field name="binding_type">report</field>
-        <field name="group_ids" eval="[(4, ref('account.group_account_invoice')), (4, ref('account.group_account_readonly'))]"/>
-        </record>
 <!--    Custom invoice report template-->
+    <template id="report_invoice_custom_document">
+        <t t-set="theme_style" t-value="o.theme_id.theme_style or ((o.theme_id.name or '').lower())"/>
+        <t t-if="theme_style == 'traditional' or 'traditional' in theme_style">
+            <t t-call="base_advanced_report_templates.report_account_traditional_document" t-lang="lang"/>
+        </t>
+        <t t-elif="theme_style == 'standard' or 'standard' in theme_style">
+            <t t-call="base_advanced_report_templates.report_account_standard_document" t-lang="lang"/>
+        </t>
+        <t t-elif="theme_style == 'modern' or 'modern' in theme_style">
+            <t t-call="base_advanced_report_templates.report_account_modern_document" t-lang="lang"/>
+        </t>
+        <t t-elif="theme_style == 'attractive' or 'attractive' in theme_style">
+            <t t-call="base_advanced_report_templates.report_account_attractive_document" t-lang="lang"/>
+        </t>
+        <t t-elif="o.theme_id">
+            <t t-call="base_advanced_report_templates.report_account_traditional_document" t-lang="lang"/>
+        </t>
+        <t t-else="">
+            <t t-call="account.report_invoice_document" t-lang="lang"/>
+        </t>
+    </template>
     <template id="report_invoice_custom">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
                 <t t-set="lang" t-value="o.partner_id.lang"/>
-                <t t-if="o._get_name_invoice_report() == 'base_advanced_report_templates.report_invoice_custom'"/>
-                <t t-set="theme_style" t-value="o.theme_id.theme_style or ((o.theme_id.name or '').lower())"/>
-                <t t-if="theme_style == 'traditional' or 'traditional' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_account_traditional_document" t-lang="lang"/>
-                </t>
-                <t t-elif="theme_style == 'standard' or 'standard' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_account_standard_document" t-lang="lang"/>
-                </t>
-                <t t-elif="theme_style == 'modern' or 'modern' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_account_modern_document" t-lang="lang"/>
-                </t>
-                <t t-elif="theme_style == 'attractive' or 'attractive' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_account_attractive_document" t-lang="lang"/>
-                </t>
-                <t t-elif="o.theme_id">
-                    <t t-call="base_advanced_report_templates.report_account_traditional_document" t-lang="lang"/>
-                </t>
-                <t t-else="">
-                    <t t-call="account.report_invoice_document" t-lang="lang"/>
-                </t>
+                <t t-call="base_advanced_report_templates.report_invoice_custom_document"/>
             </t>
         </t>
+    </template>
+    <template id="report_invoice_inherit" inherit_id="account.report_invoice">
+        <xpath expr="//t[@t-call='account.report_invoice_document']" position="attributes">
+            <attribute name="t-if" add="not o.theme_id" separator="and"/>
+        </xpath>
+        <xpath expr="//t[@t-call='account.report_invoice_document']" position="after">
+            <t t-elif="o.theme_id"
+               t-call="base_advanced_report_templates.report_invoice_custom_document"
+               t-lang="lang"/>
+        </xpath>
     </template>
 <!--    Account report traditional template-->
     <template id="report_account_traditional_document">

@@ -1,45 +1,48 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record id="sale.action_report_saleorder" model="ir.actions.report">
-        <field name="name">PDF Sale Order</field>
-        <field name="model">sale.order</field>
-        <field name="report_type">qweb-pdf</field>
-        <field name="report_name">base_advanced_report_templates.report_saleorder_custom</field>
-        <field name="print_report_name">(object.state in ('draft', 'sent') and 'Quotation - %s' % (object.name)) or 'Order - %s' % (object.name)
-        </field>
-        <field name="binding_model_id" ref="model_sale_order"/>
-        <field name="binding_type">report</field>
-    </record>
+    <template id="report_saleorder_custom_document">
+        <t t-set="theme_style" t-value="doc.theme_id.theme_style or ((doc.theme_id.name or '').lower())"/>
+        <t t-if="theme_style == 'traditional' or 'traditional' in theme_style">
+            <t t-call="base_advanced_report_templates.report_saleorder_traditional_document"
+               t-lang="doc.partner_id.lang"/>
+        </t>
+        <t t-elif="theme_style == 'standard' or 'standard' in theme_style">
+            <t t-call="base_advanced_report_templates.report_saleorder_standard_document"
+               t-lang="doc.partner_id.lang"/>
+        </t>
+        <t t-elif="theme_style == 'modern' or 'modern' in theme_style">
+            <t t-call="base_advanced_report_templates.report_saleorder_modern_document"
+               t-lang="doc.partner_id.lang"/>
+        </t>
+        <t t-elif="theme_style == 'attractive' or 'attractive' in theme_style">
+            <t t-call="base_advanced_report_templates.report_saleorder_attractive_document"
+               t-lang="doc.partner_id.lang"/>
+        </t>
+        <t t-elif="doc.theme_id">
+            <t t-call="base_advanced_report_templates.report_saleorder_traditional_document"
+               t-lang="doc.partner_id.lang"/>
+        </t>
+        <t t-else="">
+            <t t-call="sale.report_saleorder_document"
+               t-lang="doc.partner_id.lang"/>
+        </t>
+    </template>
     <template id="report_saleorder_custom">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
-                <t t-set="theme_style" t-value="doc.theme_id.theme_style or ((doc.theme_id.name or '').lower())"/>
-                <t t-if="theme_style == 'traditional' or 'traditional' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_saleorder_traditional_document"
-                       t-lang="doc.partner_id.lang"/>
-                </t>
-                <t t-elif="theme_style == 'standard' or 'standard' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_saleorder_standard_document"
-                       t-lang="doc.partner_id.lang"/>
-                </t>
-                <t t-elif="theme_style == 'modern' or 'modern' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_saleorder_modern_document"
-                       t-lang="doc.partner_id.lang"/>
-                </t>
-                <t t-elif="theme_style == 'attractive' or 'attractive' in theme_style">
-                    <t t-call="base_advanced_report_templates.report_saleorder_attractive_document"
-                       t-lang="doc.partner_id.lang"/>
-                </t>
-                <t t-elif="doc.theme_id">
-                    <t t-call="base_advanced_report_templates.report_saleorder_traditional_document"
-                       t-lang="doc.partner_id.lang"/>
-                </t>
-                <t t-else="">
-                    <t t-call="sale.report_saleorder_document"
-                       t-lang="doc.partner_id.lang"/>
-                </t>
+                <t t-call="base_advanced_report_templates.report_saleorder_custom_document"/>
             </t>
         </t>
+    </template>
+    <template id="report_saleorder_raw_inherit" inherit_id="sale.report_saleorder_raw">
+        <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="attributes">
+            <attribute name="t-if" add="not doc.theme_id" separator="and"/>
+        </xpath>
+        <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="after">
+            <t t-elif="doc.theme_id"
+               t-call="base_advanced_report_templates.report_saleorder_custom_document"
+               t-lang="doc.partner_id.lang"/>
+        </xpath>
     </template>
 <!--    Sale order report traditional template-->
     <template id="report_saleorder_traditional_document">
