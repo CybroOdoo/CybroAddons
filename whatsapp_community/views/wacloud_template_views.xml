@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="wacloud_template_view_form" model="ir.ui.view">
+        <field name="name">wacloud.template.view.form</field>
+        <field name="model">wacloud.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit_to_meta" type="object" string="Submit to Meta"
+                            class="btn-primary" invisible="meta_status != 'draft'"/>
+                    <button name="action_sync_status" type="object" string="Sync status"
+                            invisible="meta_status == 'draft'"/>
+                    <field name="meta_status" widget="statusbar"
+                           statusbar_visible="draft,pending,approved,rejected"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="meta_status != 'rejected'">
+                        <field name="rejection_reason" readonly="1"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Order Ready"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="template_name"/>
+                            <field name="account_id"/>
+                            <field name="lang_code"/>
+                            <field name="category"/>
+                        </group>
+                        <group>
+                            <field name="model_id"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="report_id"
+                                   domain="[('model', '=', model_name)]" invisible="not model_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Content">
+                            <group>
+                                <field name="header_type"/>
+                                <field name="header_text" invisible="header_type != 'text'"/>
+                                <field name="header_sample_filename" invisible="1"/>
+                                <field name="header_sample" filename="header_sample_filename"
+                                       invisible="header_type not in ('image', 'document', 'video')"/>
+                                <field name="body_text" placeholder="Hi {{1}}, ..."/>
+                                <field name="footer_text"/>
+                            </group>
+                        </page>
+                        <page string="Buttons">
+                            <field name="button_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="button_type"/>
+                                    <field name="text"/>
+                                    <field name="url" invisible="button_type != 'url'"/>
+                                    <field name="phone_number" invisible="button_type != 'phone_number'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Variables">
+                            <field name="variable_ids">
+                                <list editable="bottom">
+                                    <field name="component"/>
+                                    <field name="index"/>
+                                    <field name="source"/>
+                                    <field name="field_path" invisible="source != 'field'"/>
+                                    <field name="static_value" invisible="source != 'static'"/>
+                                    <field name="demo_value"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="wacloud_template_view_list" model="ir.ui.view">
+        <field name="name">wacloud.template.view.list</field>
+        <field name="model">wacloud.template</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="meta_status == 'rejected'" decoration-success="meta_status == 'approved'">
+                <field name="name"/>
+                <field name="template_name"/>
+                <field name="account_id"/>
+                <field name="category"/>
+                <field name="lang_code"/>
+                <field name="model_name" optional="hide"/>
+                <field name="meta_status" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wacloud_template_view_search" model="ir.ui.view">
+        <field name="name">wacloud.template.view.search</field>
+        <field name="model">wacloud.template</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="template_name"/>
+                <field name="account_id"/>
+                <filter name="approved" string="Approved" domain="[('meta_status', '=', 'approved')]"/>
+                <filter name="pending" string="Pending" domain="[('meta_status', '=', 'pending')]"/>
+                <filter name="rejected" string="Rejected" domain="[('meta_status', '=', 'rejected')]"/>
+                <group>
+                    <filter name="g_status" string="Status" context="{'group_by': 'meta_status'}"/>
+                    <filter name="g_category" string="Category" context="{'group_by': 'category'}"/>
+                    <filter name="g_account" string="Account" context="{'group_by': 'account_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="wacloud_template_action" model="ir.actions.act_window">
+        <field name="name">WhatsApp Templates</field>
+        <field name="res_model">wacloud.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

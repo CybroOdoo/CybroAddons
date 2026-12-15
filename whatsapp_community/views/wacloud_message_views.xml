@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="wacloud_message_view_list" model="ir.ui.view">
+        <field name="name">wacloud.message.view.list</field>
+        <field name="model">wacloud.message</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'failed'" decoration-muted="direction == 'inbound'">
+                <field name="timestamp"/>
+                <field name="direction"/>
+                <field name="partner_id"/>
+                <field name="phone_number"/>
+                <field name="message_type"/>
+                <field name="body" string="Message"/>
+                <field name="state" widget="badge"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <button name="action_resend" type="object" string="Resend" icon="fa-refresh"
+                        invisible="direction != 'outbound' or state not in ('failed', 'queued')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wacloud_message_view_form" model="ir.ui.view">
+        <field name="name">wacloud.message.view.form</field>
+        <field name="model">wacloud.message</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_resend" type="object" string="Resend" class="btn-primary"
+                            invisible="direction != 'outbound' or state not in ('failed', 'queued')"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="direction"/>
+                            <field name="account_id"/>
+                            <field name="partner_id"/>
+                            <field name="phone_number"/>
+                            <field name="message_type"/>
+                        </group>
+                        <group>
+                            <field name="state"/>
+                            <field name="failure_type" invisible="state != 'failed'"/>
+                            <field name="failure_reason" invisible="state != 'failed'"/>
+                            <field name="timestamp"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="body"/>
+                        <field name="attachment_ids" widget="many2many_binary"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="wacloud_message_view_search" model="ir.ui.view">
+        <field name="name">wacloud.message.view.search</field>
+        <field name="model">wacloud.message</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="phone_number"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="inbound" string="Inbound" domain="[('direction', '=', 'inbound')]"/>
+                <filter name="outbound" string="Outbound" domain="[('direction', '=', 'outbound')]"/>
+                <group>
+                    <filter name="g_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="g_dir" string="Direction" context="{'group_by': 'direction'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="wacloud_message_action" model="ir.actions.act_window">
+        <field name="name">WhatsApp Messages</field>
+        <field name="res_model">wacloud.message</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

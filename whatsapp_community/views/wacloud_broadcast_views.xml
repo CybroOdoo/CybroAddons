@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         CONTACT LISTS
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <record id="wacloud_contact_list_view_list" model="ir.ui.view">
+        <field name="name">wacloud.contact.list.view.list</field>
+        <field name="model">wacloud.contact.list</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="count" string="Contacts"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wacloud_contact_list_view_form" model="ir.ui.view">
+        <field name="name">wacloud.contact.list.view.form</field>
+        <field name="model">wacloud.contact.list</field>
+        <field name="arch" type="xml">
+            <form string="WhatsApp Contact List">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" icon="fa-users" type="object"
+                                name="action_view_contacts">
+                            <field name="count" widget="statinfo" string="Contacts"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only" string="List Title"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. VIP Customers, Mega Sale August 2026…"/>
+                        </h1>
+                    </div>
+
+                    <div class="alert alert-info d-flex align-items-center gap-2 mb-3" role="status"
+                         invisible="count &gt; 0">
+                        <i class="fa fa-info-circle fa-lg"/>
+                        <div>
+                            <strong>No contacts added yet.</strong> Add partners below with a valid phone number to include them in this broadcast list.
+                        </div>
+                    </div>
+
+                    <group>
+                        <group string="List Summary">
+                            <field name="description" placeholder="Brief note about target audience or campaign purpose…"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Target Contacts" name="contacts" icon="fa-address-book">
+                            <field name="partner_ids" domain="[('phone', '!=', False)]" nolabel="1">
+                                <list string="Contacts">
+                                    <field name="name"/>
+                                    <field name="phone"/>
+                                    <field name="email" optional="show"/>
+                                    <field name="city" optional="show"/>
+                                    <field name="country_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="wacloud_contact_list_view_search" model="ir.ui.view">
+        <field name="name">wacloud.contact.list.view.search</field>
+        <field name="model">wacloud.contact.list</field>
+        <field name="arch" type="xml">
+            <search string="Search Contact Lists">
+                <field name="name" string="List Name"/>
+                <field name="description"/>
+                <field name="partner_ids"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="wacloud_contact_list_action" model="ir.actions.act_window">
+        <field name="name">Contact Lists</field>
+        <field name="res_model">wacloud.contact.list</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="wacloud_contact_list_view_search"/>
+    </record>
+
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         BROADCAST LOG
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <record id="wacloud_broadcast_log_view_list" model="ir.ui.view">
+        <field name="name">wacloud.broadcast.log.view.list</field>
+        <field name="model">wacloud.broadcast.log</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'sent'"
+                  decoration-danger="state == 'failed'"
+                  decoration-muted="state in ('cancelled', 'pending')">
+                <field name="partner_id"/>
+                <field name="phone_number"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'sent'"
+                       decoration-danger="state == 'failed'"
+                       decoration-warning="state == 'pending'"/>
+                <field name="failure_reason" optional="show"/>
+                <field name="message_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wacloud_broadcast_log_view_search" model="ir.ui.view">
+        <field name="name">wacloud.broadcast.log.view.search</field>
+        <field name="model">wacloud.broadcast.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="phone_number"/>
+                <filter name="sent"      string="Sent"      domain="[('state', '=', 'sent')]"/>
+                <filter name="failed"    string="Failed"    domain="[('state', '=', 'failed')]"/>
+                <filter name="pending"   string="Pending"   domain="[('state', '=', 'pending')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="wacloud_broadcast_log_action" model="ir.actions.act_window">
+        <field name="name">Broadcast Recipients</field>
+        <field name="res_model">wacloud.broadcast.log</field>
+        <field name="view_mode">list</field>
+    </record>
+
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         BROADCAST CAMPAIGNS
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <record id="wacloud_broadcast_view_list" model="ir.ui.view">
+        <field name="name">wacloud.broadcast.view.list</field>
+        <field name="model">wacloud.broadcast</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'done'"
+                  decoration-info="state == 'running'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="account_id"/>
+                <field name="mode"/>
+                <field name="total_count"  string="Total"/>
+                <field name="sent_count"   string="Sent"/>
+                <field name="failed_count" string="Failed"/>
+                <field name="progress"     string="%" widget="progressbar"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-info="state == 'running'"
+                       decoration-warning="state == 'draft'"/>
+                <field name="scheduled_at" optional="show"/>
+                <field name="finished_at"  optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wacloud_broadcast_view_form" model="ir.ui.view">
+        <field name="name">wacloud.broadcast.view.form</field>
+        <field name="model">wacloud.broadcast</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send" type="object"
+                            string="🚀  Send Broadcast" class="btn-primary"
+                            invisible="state not in ('draft', 'running')"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            confirm="Cancel this broadcast? Pending messages will not be sent."
+                            invisible="state not in ('draft', 'running')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,running,done"/>
+                </header>
+
+                <sheet>
+                    <!-- Smart buttons ─────────────────────────────────── -->
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_logs" icon="fa-users">
+                            <field name="total_count" widget="statinfo" string="Recipients"/>
+                        </button>
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_sent_logs" icon="fa-check-circle"
+                                invisible="sent_count == 0">
+                            <field name="sent_count" widget="statinfo" string="Sent"/>
+                        </button>
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_failed_logs" icon="fa-times-circle"
+                                invisible="failed_count == 0">
+                            <field name="failed_count" widget="statinfo" string="Failed"/>
+                        </button>
+                    </div>
+
+                    <!-- Progress alert while running ───────────────────── -->
+                    <div class="alert alert-info d-flex align-items-center gap-3" role="status"
+                         invisible="state != 'running'">
+                        <i class="fa fa-spinner fa-spin fa-lg"/>
+                        <div class="flex-grow-1">
+                            <strong>Sending in progress…</strong>
+                            <span class="ms-2 text-muted">
+                                <field name="sent_count" nolabel="1" readonly="1"/> sent ·
+                                <field name="failed_count" nolabel="1" readonly="1"/> failed ·
+                                <field name="pending_count" nolabel="1" readonly="1"/> pending
+                            </span>
+                            <div class="mt-2">
+                                <field name="progress" widget="progressbar"
+                                       options="{'editable': false}" nolabel="1"/>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Done summary ────────────────────────────────────── -->
+                    <div class="alert alert-success" role="status" invisible="state != 'done'">
+                        ✅  Broadcast complete —
+                        <field name="sent_count" nolabel="1" readonly="1"/> sent,
+                        <field name="failed_count" nolabel="1" readonly="1"/> failed
+                        out of <field name="total_count" nolabel="1" readonly="1"/> recipients.
+                    </div>
+
+                    <!-- Title ──────────────────────────────────────────── -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Campaign name… e.g. Mega Sale August 2026"/>
+                        </h1>
+                    </div>
+
+                    <!-- Main config ─────────────────────────────────────── -->
+                    <group>
+                        <group string="Account">
+                            <field name="account_id"/>
+                            <field name="scheduled_at" widget="datetime"
+                                   help="Leave blank to send immediately."/>
+                        </group>
+                        <group string="Delivery" invisible="state == 'draft'">
+                            <field name="started_at"  readonly="1"/>
+                            <field name="finished_at" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Notebook ────────────────────────────────────────── -->
+                    <notebook>
+                        <!-- Message tab -->
+                        <page string="Message" name="message">
+                            <group>
+                                <field name="mode" widget="radio"
+                                       options="{'horizontal': true}"/>
+                            </group>
+                            <div class="alert alert-warning mt-2" role="status"
+                                 invisible="mode != 'freeform'">
+                                <i class="fa fa-exclamation-triangle me-1"/>
+                                <strong>Note:</strong> Free-form messages are only delivered
+                                to contacts within their active 24-hour messaging window.
+                                For guaranteed delivery to all contacts, use an
+                                <strong>Approved Template</strong>.
+                            </div>
+                            <group invisible="mode != 'freeform'">
+                                <field name="body" nolabel="1"
+                                       placeholder="Type your broadcast message here…"
+                                       widget="text" style="min-height:120px;"/>
+                            </group>
+                            <group invisible="mode != 'template'">
+                                <field name="template_id"
+                                       domain="[('meta_status', '=', 'approved')]"/>
+                            </group>
+                            <group string="Media Attachment (optional)">
+                                <field name="attachment_ids" widget="many2many_binary" nolabel="1"/>
+                            </group>
+                        </page>
+
+                        <!-- Recipients tab -->
+                        <page string="Recipients" name="recipients">
+                            <group string="Contact Lists">
+                                <p class="text-muted" colspan="2">
+                                    Reusable groups of partners. Go to Configuration → Contact Lists to create or edit them.
+                                </p>
+                                <field name="contact_list_ids" widget="many2many_tags"
+                                       nolabel="1"
+                                       placeholder="Select contact lists…"/>
+                            </group>
+                            <group string="Additional Contacts">
+                                <p class="text-muted" colspan="2">
+                                    Add individual contacts that are not in any list above.
+                                </p>
+                                <field name="partner_ids" widget="many2many_tags"
+                                       domain="[('phone', '!=', False)]"
+                                       nolabel="1"
+                                       placeholder="Search and add individual contacts…"/>
+                            </group>
+                        </page>
+
+                        <!-- Delivery log tab -->
+                        <page string="Delivery Log" name="log" invisible="state == 'draft'">
+                            <field name="log_ids" nolabel="1" readonly="1">
+                                <list decoration-success="state == 'sent'"
+                                      decoration-danger="state == 'failed'"
+                                      decoration-muted="state in ('cancelled', 'pending')">
+                                    <field name="partner_id"/>
+                                    <field name="phone_number"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'sent'"
+                                           decoration-danger="state == 'failed'"
+                                           decoration-warning="state == 'pending'"/>
+                                    <field name="failure_reason"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="wacloud_broadcast_view_search" model="ir.ui.view">
+        <field name="name">wacloud.broadcast.view.search</field>
+        <field name="model">wacloud.broadcast</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="account_id"/>
+                <filter name="draft"   string="Draft"   domain="[('state', '=', 'draft')]"/>
+                <filter name="running" string="Sending" domain="[('state', '=', 'running')]"/>
+                <filter name="done"    string="Done"    domain="[('state', '=', 'done')]"/>
+                <filter name="failed"  string="Has Failures"
+                        domain="[('failed_count', '>', 0)]"/>
+                <group>
+                    <filter name="g_account" string="Account"
+                            context="{'group_by': 'account_id'}"/>
+                    <filter name="g_state"   string="Status"
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="wacloud_broadcast_action" model="ir.actions.act_window">
+        <field name="name">Broadcast Campaigns</field>
+        <field name="res_model">wacloud.broadcast</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first broadcast campaign!
+            </p>
+            <p>
+                Send a WhatsApp message to hundreds of contacts at once.
+                Build reusable <b>Contact Lists</b> and combine them with
+                free-form messages or approved templates.
+            </p>
+        </field>
+    </record>
+
+</odoo>

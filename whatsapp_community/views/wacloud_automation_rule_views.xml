@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         AUTOMATED TRIGGER RULES
+         ═══════════════════════════════════════════════════════════════════ -->
+
+    <record id="wacloud_automation_rule_view_list" model="ir.ui.view">
+        <field name="name">wacloud.automation.rule.view.list</field>
+        <field name="model">wacloud.automation.rule</field>
+        <field name="arch" type="xml">
+            <list string="Automated Triggers">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="trigger_type"/>
+                <field name="account_id"/>
+                <field name="mode"/>
+                <field name="attach_document" widget="boolean_toggle"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wacloud_automation_rule_view_form" model="ir.ui.view">
+        <field name="name">wacloud.automation.rule.view.form</field>
+        <field name="model">wacloud.automation.rule</field>
+        <field name="arch" type="xml">
+            <form string="Automated Trigger Rule">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="e.g. Sale Order Confirmation WhatsApp Notice"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Trigger Configuration">
+                            <field name="trigger_type" widget="radio"/>
+                            <field name="account_id"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Document Options">
+                            <field name="attach_document" widget="boolean_toggle"/>
+                            <div class="text-muted" invisible="not attach_document">
+                                <i class="fa fa-paperclip me-1"/>
+                                Automatically renders and attaches the standard PDF document
+                                (Quotation, Invoice, Delivery Slip, or Purchase Order) to the WhatsApp message.
+                            </div>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Message Content" name="message_content">
+                            <group>
+                                <field name="mode" widget="radio" options="{'horizontal': true}"/>
+                            </group>
+
+                            <div class="alert alert-info" role="status" invisible="mode != 'freeform'">
+                                <h5><i class="fa fa-info-circle me-1"/> Available Dynamic Placeholders</h5>
+                                <p class="mb-1"><strong>Free-form messages are only delivered within 24 hours of the customer's last message</strong> — otherwise the rule is skipped. Use an approved template to always reach the customer.</p>
+                                <p class="mb-1">You can use Jinja-style placeholders to dynamically insert record details:</p>
+                                <ul class="mb-0 ps-3">
+                                    <li><code>{{object.name}}</code> — Record reference (e.g. SO001, INV/2026/0001)</li>
+                                    <li><code>{{object.partner_id.name}}</code> — Customer / Vendor Name</li>
+                                    <li><code>{{object.amount_total}}</code> — Total Amount</li>
+                                    <li><code>{{object.currency_id.name}}</code> — Currency (e.g. USD, EUR)</li>
+                                    <li><code>{{object.invoice_date_due}}</code> — Invoice Due Date (for Invoices)</li>
+                                    <li><code>{{object.origin}}</code> — Source Document (for Deliveries)</li>
+                                </ul>
+                            </div>
+
+                            <group invisible="mode != 'freeform'">
+                                <field name="body" nolabel="1"
+                                       placeholder="Hello {{object.partner_id.name}}, your Sale Order {{object.name}} for {{object.amount_total}} {{object.currency_id.name}} has been confirmed!"
+                                       widget="text" style="min-height: 120px;"/>
+                            </group>
+
+                            <group invisible="mode != 'template'">
+                                <field name="template_id" domain="[('meta_status', '=', 'approved')]"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="wacloud_automation_rule_action" model="ir.actions.act_window">
+        <field name="name">Automated Triggers</field>
+        <field name="res_model">wacloud.automation.rule</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first WhatsApp Automated Trigger!
+            </p>
+            <p>
+                Automatically send WhatsApp messages when Sale Orders are confirmed,
+                Invoices are generated, Deliveries are validated, or Purchase Orders are confirmed.
+            </p>
+        </field>
+    </record>
+
+</odoo>

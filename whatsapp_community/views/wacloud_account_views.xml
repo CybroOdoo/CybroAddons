@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="wacloud_account_view_form" model="ir.ui.view">
+        <field name="name">wacloud.account.view.form</field>
+        <field name="model">wacloud.account</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_test_connection" type="object"
+                            string="Test Connection" class="btn-primary"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="not_tested,ok,error"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_leads" icon="fa-flag"
+                                invisible="not auto_create_lead">
+                            <field name="lead_count" widget="statinfo" string="Leads"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Sales Line"/></h1>
+                    </div>
+                    <group>
+                        <group string="Meta Identifiers">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="phone_number_id"/>
+                            <field name="waba_id"/>
+                            <field name="display_phone_number" readonly="1"/>
+                            <field name="graph_api_version"/>
+                            <field name="app_id"/>
+                        </group>
+                        <group string="Credentials">
+                            <field name="access_token" password="True"
+                                   placeholder="Paste permanent token (stored encrypted)"/>
+                            <field name="app_secret" password="True"
+                                   placeholder="Paste app secret (stored encrypted)"/>
+                            <field name="last_test_message" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Webhook (paste these into Meta)">
+                        <field name="webhook_url" widget="CopyClipboardChar" readonly="1"/>
+                        <field name="webhook_verify_token" widget="CopyClipboardChar" readonly="1"/>
+                    </group>
+                    <group string="Inbox &amp; Automation">
+                        <field name="channel_id" readonly="1"/>
+                        <field name="operator_ids" widget="many2many_tags"/>
+                        <field name="bot_id"/>
+                        <field name="auto_create_partner"/>
+                    </group>
+                    <group string="CRM Lead Auto-Creation">
+                        <field name="auto_create_lead" widget="boolean_toggle"/>
+                        <field name="lead_salesperson_id" invisible="not auto_create_lead"/>
+                        <field name="lead_team_id" invisible="not auto_create_lead"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="wacloud_account_view_list" model="ir.ui.view">
+        <field name="name">wacloud.account.view.list</field>
+        <field name="model">wacloud.account</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="display_phone_number"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'ok'" decoration-danger="state == 'error'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="wacloud_account_action" model="ir.actions.act_window">
+        <field name="name">WhatsApp Accounts</field>
+        <field name="res_model">wacloud.account</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Connect your first WhatsApp number
+            </p>
+            <p>
+                Add the Phone Number ID, WABA ID, access token and app secret from your
+                Meta WhatsApp Business Platform app.
+            </p>
+        </field>
+    </record>
+</odoo>
