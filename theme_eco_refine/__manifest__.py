@@ -21,7 +21,7 @@
 ###############################################################################
 {
     'name': 'Theme Eco Refine',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Theme/eCommerce',
     'summary': 'Theme Eco Refine helps you create an attractive and unique '
                'front-end theme',
