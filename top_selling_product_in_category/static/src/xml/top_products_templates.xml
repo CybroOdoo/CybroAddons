@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+    <t t-name="top_selling_product_in_category.product_card">
+        <div class="col-6 col-md-4 col-lg-3">
+            <a class="tsp_card card h-100 text-decoration-none"
+               t-attf-href="/shop/product/{{ product.id }}">
+                <div class="tsp_card_img ratio ratio-1x1">
+                    <img t-attf-src="/web/image/product.template/{{ product.id }}/image_512"
+                         class="p-3" loading="lazy" t-att-alt="product.name"/>
+                </div>
+                <div class="card-body text-center px-2 py-3">
+                    <div class="h6 card-title mb-0" t-out="product.name"/>
+                </div>
+            </a>
+        </div>
+    </t>
+
+    <t t-name="top_selling_product_in_category.products_category_wise">
+        <div class="tsp_groups d-flex flex-column gap-5">
+            <t t-foreach="groups" t-as="group" t-key="group.category.id">
+                <div class="product_list">
+                    <div class="tsp_group_header d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3">
+                        <div class="d-flex align-items-baseline gap-2">
+                            <h2 class="h4 mb-0" t-out="group.category.name"/>
+                            <span class="tsp_count text-muted"
+                                  t-out="group.count + (group.count === 1 ? ' product' : ' products')"/>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <t t-if="group.slides.length > 1">
+                                <button type="button" class="tsp_nav btn btn-light border rounded-circle"
+                                        t-att-data-bs-target="'#' + group.carouselId"
+                                        data-bs-slide="prev" aria-label="Previous" title="Previous">
+                                    <i class="oi" data-icon="chevron_backward" role="img"/>
+                                </button>
+                                <button type="button" class="tsp_nav btn btn-light border rounded-circle"
+                                        t-att-data-bs-target="'#' + group.carouselId"
+                                        data-bs-slide="next" aria-label="Next" title="Next">
+                                    <i class="oi" data-icon="chevron_forward" role="img"/>
+                                </button>
+                            </t>
+                            <a class="view-all-button btn btn-outline-primary btn-sm rounded-pill px-3"
+                               t-att-href="group.url" role="button">
+                                View All <i class="oi ms-1" data-icon="arrow_forward" role="img"/>
+                            </a>
+                        </div>
+                    </div>
+                    <t t-if="group.slides.length > 1">
+                        <div t-att-id="group.carouselId" class="carousel slide"
+                             data-bs-ride="carousel" data-bs-interval="6000">
+                            <div class="carousel-inner">
+                                <t t-foreach="group.slides" t-as="slide" t-key="slide_index">
+                                    <div t-att-class="'carousel-item' + (slide_first ? ' active' : '')">
+                                        <div class="row g-3">
+                                            <t t-foreach="slide" t-as="product" t-key="product.id">
+                                                <t t-call="top_selling_product_in_category.product_card"/>
+                                            </t>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="row g-3">
+                            <t t-foreach="group.slides[0]" t-as="product" t-key="product.id">
+                                <t t-call="top_selling_product_in_category.product_card"/>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>
