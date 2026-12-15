@@ -21,7 +21,7 @@
 #############################################################################
 {
     'name': 'Liquid Glass Backend Theme',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Themes/Backend',
     'summary': 'Modern glassmorphism backend theme for Odoo',
     'description': """
@@ -45,6 +45,7 @@
             'backend_theme_liquid_glass/static/src/scss/navbar.scss',
             'backend_theme_liquid_glass/static/src/scss/sidebar.scss',
             'backend_theme_liquid_glass/static/src/scss/glass_theme.scss',
+            'backend_theme_liquid_glass/static/src/scss/website.scss',
             'backend_theme_liquid_glass/static/src/xml/navbar.xml',
             'backend_theme_liquid_glass/static/src/js/navbar.js',
         ],

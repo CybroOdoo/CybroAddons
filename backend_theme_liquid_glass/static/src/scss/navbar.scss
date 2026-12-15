@@ -1,13 +1,66 @@
 .o_navbar {
-    @include glass-effect($glass-bg-light, $blur-heavy);
-    @include glass-border;
-    border-radius: $radius-pill;
+    position: relative;
+    z-index: 1000;
     margin: 14px;
     padding: 12px;
+    border-radius: $radius-pill;
+    @include glass-border;
+    background: transparent !important;
 
-    &:hover {
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        @include glass-effect($glass-bg-light, $blur-heavy);
+        z-index: -1;
+        pointer-events: none;
+    }
+
+    &:hover::before {
         background: $glass-bg-dark !important;
-        @include glass-border;
+    }
+}
+
+.o_navbar:has(#o_new_content_menu_choices) {
+    z-index: 1029 !important;
+
+    &::before {
+        display: none !important;
+    }
+}
+
+// Hide navbar during website editing / transition / fullscreen / print
+.o_website_navbar_transition_hide .o_navbar {
+    transform: translateY(-120%) !important;
+    opacity: 0 !important;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    pointer-events: none !important;
+    transition: transform 400ms ease, opacity 300ms ease, margin 400ms ease;
+}
+
+.o_website_navbar_hide .o_navbar,
+.o_website_fullscreen .o_navbar,
+body.editor_enable .o_navbar,
+body:has(#oe_snippets) .o_navbar,
+body:has(.o_website_preview.editor_enable) .o_navbar,
+.o_navbar:has(.o_main_navbar.d-none),
+.o_navbar:has(.o_main_navbar[style*="display: none"]) {
+    display: none !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+
+    &::before {
+        display: none !important;
+    }
+}
+
+@media print {
+    .o_navbar {
+        display: none !important;
     }
 }
 
