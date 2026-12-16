@@ -1,4 +1,5 @@
-import { Component, onMounted, proxy, signal } from "@odoo/owl";
+import { Component, onMounted, onWillStart, proxy, signal } from "@odoo/owl";
+import { loadBundle } from "@web/core/assets";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
@@ -70,7 +71,6 @@ function toDict(keys, values) {
 /** Dashboard of the Inventory app: tiles, graphs and tables. */
 class Dashboard extends Component {
     static template = "inventory_stock_dashboard_odoo.Dashboard";
-    static props = ["*"];
 
     setup() {
         this.orm = useService("orm");
@@ -100,6 +100,8 @@ class Dashboard extends Component {
             dead_stock_name: [],
             dead_stock_count: [],
         });
+        // Chart.js is not in the backend bundle: load Odoo's lazy bundle first.
+        onWillStart(() => loadBundle("web.chartjs_lib"));
         onMounted(() => this.render_graphs());
     }
 

@@ -21,11 +21,11 @@
 #############################################################################
 {
     'name': 'Inventory Stock Dashboard',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Warehouse',
     'summary': 'Detailed dashboard view for Inventory module.',
     'description': 'A longer description of what this module does.',
-    'author': 'Cybrosys Techno Solutions',  # pylint: disable=manifest-required-author
+    'author': 'Cybrosys Techno Solutions',
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': "https://www.cybrosys.com",
@@ -37,7 +37,6 @@
     ],
     'assets': {
         'web.assets_backend': [
-            'inventory_stock_dashboard_odoo/static/lib/chartjs/chart.umd.js',
             'inventory_stock_dashboard_odoo/static/src/css/dashboard.css',
             'inventory_stock_dashboard_odoo/static/src/js/dashboard.js',
             'inventory_stock_dashboard_odoo/static/src/xml/inventory_dashboard_template.xml',
