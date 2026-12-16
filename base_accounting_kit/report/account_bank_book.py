@@ -130,12 +130,11 @@ class ReportBankBook(models.AbstractModel):
             res['code'] = account.code
             res['name'] = account.name
             res['move_lines'] = move_lines[account.id]
-            # Debit / credit of the period only, as the General Ledger and the
-            # Trial Balance; the Initial Balance line (lid 0) is in the balance.
+            # The row adds up its lines, as the General Ledger: the Initial
+            # Balance line (lid 0, with initial balances) and the period's items.
             for line in res.get('move_lines'):
-                if line.get('lid'):
-                    res['debit'] += line['debit']
-                    res['credit'] += line['credit']
+                res['debit'] += line['debit']
+                res['credit'] += line['credit']
                 res['balance'] = line['balance']
             if display_account == 'all':
                 account_res.append(res)

@@ -20,7 +20,7 @@
 #
 #############################################################################
 """Asset history: rebuild the "Depreciation line posted" messages posted
-as escaped HTML by earlier versions (P1.15), so they show formatted."""
+as escaped HTML by earlier versions, so they show formatted."""
 import logging
 
 from odoo import api, SUPERUSER_ID

@@ -4,11 +4,30 @@
 
 Budget Management
 =================
-Budgets Management system for Odoo 19 Community edition.
+Budget management for Odoo 20 Community edition: plan budgets per period
+and budgetary position, follow the actual figures and get alerted before
+a budget runs over.
+
+Key Features
+------------
+* Budgetary positions of type Expense or Revenue, amounts entered as positive numbers
+* Budgets with Draft, Approved, Closed and Cancelled states
+* Budget lines per position, optionally per analytic account
+* Actuals from posted journal items, also without an analytic account
+* Planned to date, variance, used (%) and an over-budget warning per line
+* Phasing per line: spread evenly over the period or due at a date
+* Journal items behind each actual in one click
+* Spread by Period: cut draft budget lines into months or quarters
+* Plan Next Period: copy a budget to the next period with an optional % change
+* Alerts: an activity and a note when a line reaches its alert share or goes over budget
+* Vendor bills warn when they would take an approved budget line over its plan, with an optional block
+* Budget Analysis list and, with the Accounting Kit, the Budget Performance report (screen, PDF, Excel)
 
 Configuration
 =============
-No configuration
+Set the alert share on each budget (Alert at %, default 90; 0 turns it off).
+The vendor bill check is in Settings > Accounting > Budgets.
+Budgetary positions are managed by accounting managers.
 
 Company
 -------

@@ -68,7 +68,10 @@ class ResCompany(models.Model):
                     max_day = calendar.monthrange(year, int(month))[1]
                     if int(day) > max_day:
                         vals['fiscalyear_last_day'] = max_day
-        return super().create(vals_list)
+        companies = super().create(vals_list)
+        # a starter reminder plan for each new company
+        self.env['account.followup']._ensure_followup_plans(companies)
+        return companies
 
     def write(self, vals):
         """Auto-correct fiscal year day to a valid value when month or day is updated to prevent invalid calendar dates."""
@@ -91,7 +94,7 @@ class ResCompany(models.Model):
 
     def compute_fiscalyear_dates(self, current_date):
         """Fiscal year of a date: the kit Fiscal Year record covering it
-        (P2.3-b), else the company setting, trimmed so it does not overlap
+, else the company setting, trimmed so it does not overlap
         a record."""
         res = super().compute_fiscalyear_dates(current_date)
         current = fields.Date.to_date(current_date)

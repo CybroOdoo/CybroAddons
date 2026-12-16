@@ -41,8 +41,36 @@
                             </t>
                         </tbody>
                     </table>
+                    <t t-if="object.followup_credit_ids or object.followup_payment_line_ids">
+                        <p style="margin:12px 0 4px 0;"><strong>Open credits</strong></p>
+                        <table border="1" width="100%"
+                               style="border-collapse:collapse;margin:0 0 12px 0;">
+                            <tbody>
+                                <t t-foreach="object.followup_credit_ids" t-as="credit">
+                                    <tr>
+                                        <td style="padding:6px;"><t t-out="credit.name or ''"/></td>
+                                        <td style="padding:6px;"><t t-out="credit.invoice_date or ''"/></td>
+                                        <td style="padding:6px;text-align:right;">
+                                            <t t-out="-credit.amount_residual"
+                                               t-options="{'widget': 'monetary', 'display_currency': credit.currency_id}"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-foreach="object.followup_payment_line_ids" t-as="payment">
+                                    <tr>
+                                        <td style="padding:6px;"><t t-out="payment.move_id.name or ''"/></td>
+                                        <td style="padding:6px;"><t t-out="payment.date or ''"/></td>
+                                        <td style="padding:6px;text-align:right;">
+                                            <t t-out="-payment.amount_residual"
+                                               t-options="{'widget': 'monetary', 'display_currency': object.env.company.currency_id}"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </t>
                     <p>
-                        <strong>Total overdue:
+                        <strong><t t-if="object.followup_credit_ids or object.followup_payment_line_ids">Total overdue, after credits:</t><t t-else="">Total overdue:</t>
                             <t t-out="object.total_overdue"
                                t-options="{'widget': 'monetary', 'display_currency': object.env.company.currency_id}"/>
                         </strong>

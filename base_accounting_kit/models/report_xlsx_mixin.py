@@ -72,10 +72,35 @@ def write_xlsx_table(env, data, response):
     """
     output = io.BytesIO()
     workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+    workbook.set_properties({'title': data.get('title') or 'Report',
+                             'company': data.get('company_name') or ''})
+    add_xlsx_sheet(env, workbook, data)
+    workbook.close()
+    output.seek(0)
+    response.stream.write(output.read())
+    output.close()
+
+
+def sheet_name(workbook, title):
+    """A tab name Excel accepts (no [ ] : * ? / \\, at most 31
+    characters), unique in the workbook."""
+    base = re.sub(r'[\[\]:*?/\\]', ' ', title or '')[:31].strip() or 'Sheet'
+    # Excel compares tab names without case
+    used = {sheet.get_name().lower() for sheet in workbook.worksheets()}
+    name, index = base, 2
+    while name.lower() in used:
+        suffix = ' (%s)' % index
+        name, index = base[:31 - len(suffix)] + suffix, index + 1
+    return name
+
+
+def add_xlsx_sheet(env, workbook, data):
+    """Add one sheet with the table ``data`` (see ``write_xlsx_table``)
+    to ``workbook``; the Annual Statement Pack puts one per section
+    in the same workbook."""
     title = data.get('title') or 'Report'
-    # tab named after the report (characters Excel refuses removed)
-    sheet = workbook.add_worksheet(re.sub(r'[\[\]:*?/\\]', ' ', title)[:31].strip() or None)
-    workbook.set_properties({'title': title, 'company': data.get('company_name') or ''})
+    # tab named after the report
+    sheet = workbook.add_worksheet(sheet_name(workbook, data.get('sheet_name') or title))
     # the spreadsheet grid on screen, not on printed pages
     sheet.hide_gridlines(1)
     # a little more air between the lines than the default 15
@@ -191,8 +216,4 @@ def write_xlsx_table(env, data, response):
                             cell_format(False, bold, kind, style,
                                         indent if col_idx == 0 else 0))
         row += 1
-
-    workbook.close()
-    output.seek(0)
-    response.stream.write(output.read())
-    output.close()
+    return sheet

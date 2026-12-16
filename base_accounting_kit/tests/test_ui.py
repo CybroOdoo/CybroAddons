@@ -22,7 +22,7 @@
 """Browser tests of the report screens (headless Chrome). Tagged
 ``kit_ui`` so they can be skipped where no browser is available:
 ``--test-tags /base_accounting_kit,-kit_ui``."""
-from datetime import date
+from datetime import date, timedelta
 
 from odoo import Command, fields
 from odoo.tests import HttpCase, tagged
@@ -114,7 +114,7 @@ class TestReportScreens(HttpCase):
                 ('action_dynamic_day_book', 'Day Book'), ('action_dynamic_cash_book', 'Cash Book'),
                 ('action_dynamic_bank_book', 'Bank Book'), ('action_dynamic_tax', 'Tax Report'),
                 ('action_dynamic_journal_audit', 'Journals Audit'),
-                ('action_dynamic_bank_reconciliation', 'Bank Reconciliation')):
+                ('action_dynamic_bank_reconciliation', 'Reconciliation Report')):
             with self.subTest(action=action):
                 self.run_js(action, """
                     const title = q('.o_last_breadcrumb_item').textContent;
@@ -258,7 +258,7 @@ class TestReportScreens(HttpCase):
             const button = q('.o_kit_dr_export');
             if (!button.querySelector('[data-icon=download]')) throw new Error('icon');
             const look = getComputedStyle(button);
-            const fill = look.backgroundColor.match(/^rgba\(113, 99, 158, ([\d.]+)\)$/);
+            const fill = look.backgroundColor.match(/^rgba\\(113, 99, 158, ([\\d.]+)\\)$/);
             if (look.borderTopColor !== 'rgb(113, 99, 158)' || look.color !== 'rgb(113, 99, 158)'
                 || !fill || !(parseFloat(fill[1]) > 0 && parseFloat(fill[1]) <= 0.1)) throw new Error('outline ' + look.borderTopColor + ' ' + look.color + ' ' + look.backgroundColor);
             if (qa('.o_control_panel button').some((b) => ['PDF', 'XLSX'].includes(b.textContent.trim()))) throw new Error('old buttons');
@@ -299,7 +299,7 @@ class TestReportScreens(HttpCase):
             if (getComputedStyle(heading()).display === 'none') throw new Error('hidden by default');
             // main sections on a faint grey band (low opacity)
             const band = getComputedStyle(q('.o_kit_dr_main td')).backgroundColor;
-            const [r, g, b, a] = band.match(/[\d.]+/g).map(Number);
+            const [r, g, b, a] = band.match(/[\\d.]+/g).map(Number);
             if (!(Math.max(r, g, b) - Math.min(r, g, b) < 30 && a > 0 && a <= 0.1)) throw new Error('main band ' + band);
             q('.o_kit_dr_chip[title=Options]').click();
             const item = await waitFor(() => qa('.dropdown-item').find((i) => i.textContent.includes('Show heading')), 'option');
@@ -387,6 +387,56 @@ class TestReportScreens(HttpCase):
             with self.subTest(action=action):
                 self.browser_js('/odoo/action-base_accounting_kit.%s' % action, js % (selector, selector),
                                 ready="!!document.querySelector('.o_view_controller')", login='admin', timeout=60)
+
+    def test_review_overview(self):
+        """Review Overview shows its cards; a card opens its list; a
+        Review menu list (server action) opens."""
+        self.browser_js('/odoo/action-base_accounting_kit.action_review_overview', HELPERS + """
+            (async () => {
+                try {
+                    const card = await waitFor(() => q('.o_kit_review_card[data-key=no_partner]'), 'overview cards');
+                    if (qa('.o_kit_review_section').length !== 2) throw new Error('sections');
+                    card.click();
+                    await waitFor(() => q('.o_list_view'), 'list of the card');
+                    if (q('.o_error_dialog')) throw new Error('error dialog');
+                    if (!q('.o_last_breadcrumb_item').textContent.includes('Items Without a Partner')) throw new Error('title');
+                    console.log('test successful');
+                } catch (e) { console.error('UI test failed: ' + e.message); }
+            })();
+        """, ready="!!document.querySelector('.o_kit_review')", login='admin', timeout=120)
+        self.browser_js('/odoo/action-base_accounting_kit.action_collections_dashboard', HELPERS + """
+            (async () => {
+                try {
+                    const card = await waitFor(() => q('.o_kit_collect_card[data-key=overdue]'), 'dashboard cards');
+                    if (qa('.o_kit_collect_bucket').length !== 5) throw new Error('age bars');
+                    card.click();
+                    await waitFor(() => q('.o_list_view'), 'overdue list');
+                    if (q('.o_error_dialog')) throw new Error('error dialog');
+                    console.log('test successful');
+                } catch (e) { console.error('UI test failed: ' + e.message); }
+            })();
+        """, ready="!!document.querySelector('.o_kit_collect')", login='admin', timeout=120)
+        self.browser_js('/odoo/action-base_accounting_kit.action_collections_dashboard', HELPERS + """
+            (async () => {
+                try {
+                    const bar = await waitFor(() => q('.o_kit_collect_bucket[data-key=not_due]'), 'age bars');
+                    bar.click();
+                    await waitFor(() => q('.o_list_view'), 'list of the age');
+                    if (q('.o_error_dialog')) throw new Error('error dialog');
+                    if (!q('.o_last_breadcrumb_item').textContent.includes('Not Due')) throw new Error('title');
+                    console.log('test successful');
+                } catch (e) { console.error('UI test failed: ' + e.message); }
+            })();
+        """, ready="!!document.querySelector('.o_kit_collect')", login='admin', timeout=120)
+        self.browser_js('/odoo/action-base_accounting_kit.action_review_lines_without_tax', HELPERS + """
+            (async () => {
+                try {
+                    await waitFor(() => q('.o_list_view'), 'list');
+                    if (q('.o_error_dialog')) throw new Error('error dialog');
+                    console.log('test successful');
+                } catch (e) { console.error('UI test failed: ' + e.message); }
+            })();
+        """, ready="!!document.querySelector('.o_view_controller')", login='admin', timeout=120)
 
 
 REC_HELPERS = """
@@ -564,7 +614,7 @@ class TestOpenItemsScreen(HttpCase):
 
 @tagged('post_install', '-at_install', 'kit_ui')
 class TestStatementImportWizard(HttpCase):
-    """Import Statement in the browser (P2.2): upload a CSV with unknown
+    """Import Statement in the browser: upload a CSV with unknown
     columns, say which column holds what, import, format saved."""
 
     @classmethod
@@ -638,7 +688,7 @@ async function choose(field, text) {
 
 @tagged('post_install', '-at_install', 'kit_ui')
 class TestClosingScreens(HttpCase):
-    """P2.3-a in the browser: Lock Dates shows the five dates; a lock
+    """In the browser: Lock Dates shows the five dates; a lock
     exception is created from Accounting > Closing > Lock Exceptions."""
 
     @classmethod
@@ -731,6 +781,42 @@ const qa = (s) => [...document.querySelectorAll(s)];
         self.assertEqual(year.state, 'closed')
         self.assertEqual(self.env.company.fiscalyear_lock_date, year.date_to)
         self.assertEqual(year.closing_move_id.amount_total, 500)
+
+    def test_fx_revaluation_post(self):
+        """Currency Revaluation posted from the web client: the preview
+        rows reach the server with their amounts and the entry books the
+        gain (EUR 100 invoiced at 0.5, revalued at 0.4: +50)."""
+        company = self.env.company
+        eur = self.env.ref('base.EUR')
+        eur.active = True
+        today = date.today()
+        self.env['res.currency.rate'].create([
+            {'currency_id': eur.id, 'rate': 0.5, 'name': today - timedelta(days=60), 'company_id': company.id},
+            {'currency_id': eur.id, 'rate': 0.4, 'name': today - timedelta(days=1), 'company_id': company.id}])
+        Account = self.env['account.account']
+        company.write({
+            'fx_reval_journal_id': self.env['account.journal'].search(
+                [('company_id', '=', company.id), ('type', '=', 'general')], limit=1).id,
+            'fx_reval_gain_account_id': Account.search(
+                [('company_ids', 'in', company.id), ('account_type', '=', 'income_other')], limit=1).id,
+            'fx_reval_loss_account_id': Account.search(
+                [('company_ids', 'in', company.id), ('account_type', '=', 'expense')], limit=1).id})
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice', 'partner_id': self.env['res.partner'].create({'name': 'Kit UI FX'}).id,
+            'currency_id': eur.id, 'invoice_date': today - timedelta(days=30),
+            'invoice_line_ids': [Command.create({'name': 'x', 'quantity': 1, 'price_unit': 100,
+                                                 'tax_ids': [Command.clear()]})]})
+        invoice.action_post()
+        self.browser_js('/odoo/action-base_accounting_kit.action_account_fx_revaluation', self.JS % """
+            await waitFor(() => q('.modal div[name=line_ids] .o_data_row'), 'preview row');
+            q('.modal button[name=action_revaluate]').click();
+            await waitFor(() => !q('.modal') && q('.o_list_view .o_data_row'), 'revaluation entries');
+            // journal entries list: company-currency totals (not the invoice list with 0.00)
+            await waitFor(() => q('.o_list_view').textContent.includes('50.00'), 'entry totals');
+        """, ready="!!document.querySelector('.modal')", login='admin', timeout=120)
+        move = self.env['account.move'].search([('fx_revalued_as_of', '=', today), ('company_id', '=', company.id)])
+        self.assertEqual(move.state, 'posted')
+        self.assertEqual(sum(move.line_ids.mapped('debit')), 50)
 
     def test_month_end_closing(self):
         """Month-end Closing: Start Next Month copies the tasks; Done on the

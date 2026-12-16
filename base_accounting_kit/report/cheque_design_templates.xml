@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Cheque printing with a cheque design -->
+    <record id="action_report_cheque_design" model="ir.actions.report">
+        <field name="name">Cheque</field>
+        <field name="model">account.payment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">base_accounting_kit.report_cheque_design</field>
+        <field name="print_report_name">'Cheque %s' % (object.check_number or object.name)</field>
+    </record>
+
+    <template id="report_cheque_design">
+        <t t-call="web.html_container">
+            <div class="article o_cheque_article" style="margin: 0; padding: 0;">
+                <!-- positions are measured from the sheet's edge: no page padding -->
+                <style>
+                    html, body, main, .container, .article, .o_cheque_article {
+                        margin: 0 !important; padding: 0 !important; max-width: none !important; width: auto !important;
+                    }
+                </style>
+                <t t-out="sheets_html"/>
+            </div>
+        </t>
+    </template>
+
+    <!-- Sheets of cheques; also the live preview of the design form -->
+    <template id="cheque_design_sheets">
+        <t t-foreach="sheets" t-as="sheet">
+            <div t-attf-style="position: relative; width: {{ design.sheet_width }}mm; height: {{ design.cheque_height if single else design.sheet_height }}mm; overflow: hidden; background-color: #ffffff; font-family: Arial, Helvetica, sans-serif; color: #000000;{{ ' border: 1px solid #ced4da;' if single else ' page-break-after: always;' }}">
+                <t t-foreach="sheet" t-as="cheque">
+                    <t t-set="top" t-value="cheque_index * design.cheque_height"/>
+                    <div t-if="outline"
+                         t-attf-style="position: absolute; left: {{ design.shift_x }}mm; top: {{ design.shift_y + top }}mm; width: {{ design.sheet_width }}mm; height: {{ design.cheque_height }}mm; border: 1px dashed #adb5bd; box-sizing: border-box;"/>
+                    <t t-foreach="items" t-as="item">
+                        <div t-attf-style="position: absolute; left: {{ design.shift_x + item.x }}mm; top: {{ design.shift_y + top + item.y }}mm; width: {{ item.width }}mm; font-size: {{ item.font_size }}pt; font-weight: {{ 'bold' if item.bold else 'normal' }}; text-align: {{ item.align }}; line-height: 1.3; white-space: normal; -webkit-transform: rotate({{ item.rotation }}deg); transform: rotate({{ item.rotation }}deg); -webkit-transform-origin: left top; transform-origin: left top;{{ ' outline: 1px dotted #4c6ef5;' if outline else '' }}">
+                            <!-- boxed dates on the cheque; written out on the stubs below it -->
+                            <t t-if="item.kind == 'date' and design.date_style.startswith('boxes') and item.y &gt;= design.cheque_height">
+                                <t t-out="cheque['stub_date']"/>
+                            </t>
+                            <t t-elif="item.kind == 'date' and design.date_style.startswith('boxes')">
+                                <span t-foreach="cheque['date']" t-as="digit"
+                                      t-attf-style="display: inline-block; width: {{ design.box_spacing }}mm; text-align: center;"
+                                      t-out="digit"/>
+                            </t>
+                            <t t-elif="item.kind in ('amount_words', 'amount_words_extra')">
+                                <t t-set="rtl" t-value="item.kind == 'amount_words_extra' and cheque.get('wording_direction') == 'rtl'"/>
+                                <div t-att-dir="'rtl' if rtl else None" t-attf-style="overflow: hidden; height: {{ (item.lines or 1) * item.font_size * 1.3 }}pt;">
+                                    <t t-out="cheque.get(item.kind) or ''"/>
+                                    <!-- zero-width box: the filler runs to the end of the last line of words only -->
+                                    <span t-if="design.filler" style="display: inline-block; width: 0; white-space: nowrap;" t-out="'\u00a0' + design.filler * 300"/>
+                                </div>
+                            </t>
+                            <t t-elif="item.kind == 'crossing'">
+                                <div style="border-top: 1px solid #000000; border-bottom: 1px solid #000000; padding: 0.6mm 0;"
+                                     t-out="item.text"/>
+                            </t>
+                            <t t-elif="item.kind == 'signature'">
+                                <div style="border-top: 1px solid #000000; padding-top: 0.8mm;" t-out="item.text"/>
+                            </t>
+                            <t t-elif="item.kind == 'documents'">
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr t-foreach="cheque['documents']['rows']" t-as="document">
+                                        <td style="padding: 0.8mm 3mm 0.8mm 1mm;" t-out="document[0]"/>
+                                        <td style="padding: 0.8mm 3mm 0.8mm 0;" t-out="document[1]"/>
+                                        <td style="padding: 0.8mm 1mm 0.8mm 0; text-align: right;" t-out="document[2]"/>
+                                    </tr>
+                                    <tr t-if="cheque['documents']['total']">
+                                        <td colspan="2" style="padding: 0.8mm 3mm 0.8mm 1mm; border-top: 1px solid #000000; font-weight: bold;">Total</td>
+                                        <td style="padding: 0.8mm 1mm 0.8mm 0; border-top: 1px solid #000000; text-align: right; font-weight: bold;" t-out="cheque['documents']['total']"/>
+                                    </tr>
+                                </table>
+                            </t>
+                            <t t-elif="item.kind == 'text'"><t t-out="item.text"/></t>
+                            <t t-else=""><t t-out="cheque.get(item.kind) or ''"/></t>
+                        </div>
+                    </t>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>

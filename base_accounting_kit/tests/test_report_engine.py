@@ -32,8 +32,8 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestReportEngine(AccountingKitTestCommon):
-    """Shared engine of the dynamic reports: saved filters (SP.5), PDF page
-    (P3.8: header, landscape, filter block), XLSX layout, file names."""
+    """Shared engine of the dynamic reports: saved filters, PDF page
+    (header, landscape, filter block), XLSX layout, file names."""
 
     @classmethod
     def setUpClass(cls):
@@ -194,7 +194,7 @@ class TestReportEngine(AccountingKitTestCommon):
         self.assertIn('[Red]', cell.number_format)
 
     def test_csv_and_xlsx_outline(self):
-        """CSV (RI 3.15): header row, one row per line with its level as
+        """CSV: header row, one row per line with its level as
         leading spaces, exact amounts with a dot whatever the amount unit;
         XLSX rows grouped by level (Excel outline)."""
         self.kit_entry(self.ymd(1, 10), [(self.kit_account('asset_current'), 12345.6, 0),
@@ -226,7 +226,7 @@ class TestReportEngine(AccountingKitTestCommon):
         self.assertIn(1, levels)
 
     def test_csv_no_negative_zero(self):
-        """QA Q3: float leftovers (-1e-11) and -0.0 are written 0.00 in the
+        """Float leftovers (-1e-11) and -0.0 are written 0.00 in the
         CSV, not -0.00; other amounts unchanged."""
         report = self.dyn('trial_balance')
         table = {'columns': [{'label': ''}, {'label': 'Balance', 'num': True}],
@@ -246,7 +246,7 @@ class TestReportEngine(AccountingKitTestCommon):
         self.assertEqual([row[1] for row in rows[1:]], ['0.00', '0.00', '-12.34'])
 
     def test_statement_heading(self):
-        """Heading of the screen (RI 1.5): no company, the period in words, the
+        """Heading of the screen: no company, the period in words, the
         extra columns; shown by default, kept off when hidden."""
         report = self.dyn('trial_balance')
         data = report.get_report({'date_preset': 'custom', 'date_from': '%s-01-01' % self.year,

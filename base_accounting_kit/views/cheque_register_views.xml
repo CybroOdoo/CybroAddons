@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Cheques use the register's actions (Bounce / Stop / Void reverse the
+         entry with a reason): core's Void Check, Reject and Cancel are hidden
+         on posted cheques, and a closed cheque cannot be printed, unmarked or
+         reset to draft -->
+    <record id="view_account_payment_form_cheque_void" model="ir.ui.view">
+        <field name="name">account.payment.form.cheque.void</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account_check_printing.view_account_payment_form_inherited"/>
+        <field name="arch" type="xml">
+            <button name="action_void_check" position="attributes">
+                <attribute name="invisible">payment_method_code != 'check_printing' or state != 'paid' or not is_sent or is_cheque</attribute>
+            </button>
+            <button name="print_checks" position="attributes">
+                <attribute name="invisible">payment_method_code != 'check_printing' or is_sent or not check_layout_available or cheque_state in ('bounced', 'replaced', 'cancelled', 'stopped', 'void')</attribute>
+            </button>
+            <xpath expr="//button[@name='unmark_as_sent'][contains(@invisible, 'check_printing')]" position="attributes">
+                <attribute name="invisible">payment_method_code != 'check_printing' or not is_sent or cheque_state in ('bounced', 'replaced', 'cancelled', 'stopped', 'void')</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_draft']" position="attributes">
+                <attribute name="invisible">state == 'draft' or (cheque_state in ('bounced', 'replaced', 'cancelled', 'stopped', 'void') and (cheque_reversal_move_id or cheque_charge_move_id))</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_reject']" position="attributes">
+                <attribute name="invisible">state != 'paid' or not is_sent or is_cheque</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_cancel']" position="attributes">
+                <attribute name="invisible">not id or not (state == 'draft' or (state == 'paid' and is_sent)) or (is_cheque and state != 'draft')</attribute>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <field name="cheque_state" invisible="1"/>
+                <field name="cheque_reversal_move_id" invisible="1"/>
+                <field name="cheque_charge_move_id" invisible="1"/>
+                <field name="is_cheque" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Cheque register: status, dates and actions on the payment -->
+    <record id="view_account_payment_form_cheque_register" model="ir.ui.view">
+        <field name="name">account.payment.form.cheque.register</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="is_cheque" invisible="1"/>
+                <button name="action_cheque_deposit" type="object" string="Deposit"
+                        invisible="cheque_state != 'received'" class="btn-primary"/>
+                <button name="action_cheque_clear" type="object" string="Mark Cleared"
+                        invisible="cheque_state not in ('received', 'deposited', 'issued')"/>
+                <button name="action_cheque_bounce" type="object" string="Bounce"
+                        invisible="cheque_state not in ('received', 'deposited', 'cleared') or payment_type != 'inbound'"/>
+                <button name="action_cheque_stop" type="object" string="Stop Payment"
+                        invisible="cheque_state != 'issued'"/>
+                <button name="action_cheque_void" type="object" string="Void Cheque"
+                        invisible="cheque_state != 'issued'"/>
+                <button name="action_cheque_reprint" type="object" string="Reprint on New Number"
+                        invisible="cheque_state != 'issued' or not is_sent or payment_method_code != 'check_printing'"/>
+                <button name="action_cheque_replace" type="object" string="Replace Cheque"
+                        invisible="cheque_state != 'bounced'" class="btn-primary"/>
+                <button name="action_cheque_cancel" type="object" string="Close Without Replacement"
+                        invisible="cheque_state != 'bounced'"/>
+            </xpath>
+            <xpath expr="//field[@name='cheque_reference']" position="after">
+                <field name="cheque_state" widget="badge" invisible="not cheque_state" readonly="1"
+                       decoration-info="cheque_state in ('received', 'issued')"
+                       decoration-warning="cheque_state == 'deposited'"
+                       decoration-success="cheque_state == 'cleared'"
+                       decoration-danger="cheque_state in ('bounced', 'stopped', 'void')"/>
+                <field name="cheque_deposit_date" invisible="not cheque_deposit_date" readonly="1"/>
+                <field name="cheque_clearing_date" invisible="not cheque_clearing_date" readonly="1"/>
+                <field name="cheque_return_date" invisible="not cheque_return_date" readonly="1"/>
+                <field name="cheque_return_reason" invisible="not cheque_return_reason" readonly="1"/>
+                <field name="cheque_reversal_move_id" invisible="not cheque_reversal_move_id"/>
+                <field name="cheque_charge_move_id" invisible="not cheque_charge_move_id"/>
+                <field name="replacement_payment_id" invisible="not replacement_payment_id"/>
+                <field name="replaced_payment_id" invisible="not replaced_payment_id"/>
+                <field name="spoiled_cheque_numbers" invisible="not spoiled_cheque_numbers"/>
+                <field name="cheque_reminder_date" invisible="not cheque_reminder_date"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_cheque_register_list" model="ir.ui.view">
+        <field name="name">account.payment.list.cheque.register</field>
+        <field name="model">account.payment</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <list string="Cheques" create="false" default_order="effective_date, date, id">
+                <header>
+                    <button name="action_cheque_deposit" type="object" string="Deposit"/>
+                    <button name="action_cheque_clear" type="object" string="Mark Cleared"/>
+                </header>
+                <field name="date"/>
+                <field name="effective_date" string="Cheque Date" width="110px"/>
+                <field name="partner_id"/>
+                <field name="cheque_reference" string="Cheque No." optional="show"/>
+                <field name="check_number" optional="hide"/>
+                <field name="bank_reference" optional="hide"/>
+                <field name="journal_id" optional="show"/>
+                <field name="payment_method_line_id" optional="hide"/>
+                <field name="memo" optional="hide"/>
+                <field name="company_currency_id" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Total"/>
+                <field name="cheque_state" widget="badge"
+                       decoration-info="cheque_state in ('received', 'issued')"
+                       decoration-warning="cheque_state == 'deposited'"
+                       decoration-success="cheque_state == 'cleared'"
+                       decoration-danger="cheque_state in ('bounced', 'stopped', 'void')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cheque_register_search" model="ir.ui.view">
+        <field name="name">account.payment.search.cheque.register</field>
+        <field name="model">account.payment</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <search string="Cheques">
+                <field name="partner_id"/>
+                <field name="cheque_reference"/>
+                <field name="check_number"/>
+                <field name="journal_id"/>
+                <filter name="open" string="Not Cleared"
+                        domain="[('cheque_state', 'in', ('received', 'deposited', 'issued'))]"/>
+                <filter name="due" string="Cheque Date Reached"
+                        domain="[('effective_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="received" string="Received" domain="[('cheque_state', '=', 'received')]"/>
+                <filter name="deposited" string="Deposited" domain="[('cheque_state', '=', 'deposited')]"/>
+                <filter name="issued" string="Issued" domain="[('cheque_state', '=', 'issued')]"/>
+                <filter name="cleared" string="Cleared" domain="[('cheque_state', '=', 'cleared')]"/>
+                <filter name="returned" string="Bounced, Stopped or Voided"
+                        domain="[('cheque_state', 'in', ('bounced', 'stopped', 'void'))]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'cheque_state'}"/>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_cheque_date" string="Cheque Date" context="{'group_by': 'effective_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_cheques_in_hand" model="ir.actions.act_window">
+        <field name="name">Cheques in Hand</field>
+        <field name="res_model">account.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_cheque', '=', True), ('payment_type', '=', 'inbound'), ('cheque_state', '!=', False)]</field>
+        <field name="context">{'search_default_open': 1, 'default_payment_type': 'inbound', 'create': False}</field>
+        <field name="search_view_id" ref="view_cheque_register_search"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_cheque_register_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No cheques waiting</p>
+            <p>Customer payments with the PDC method appear here until the bank clears them.</p>
+        </field>
+    </record>
+
+    <record id="view_cheques_issued_list" model="ir.ui.view">
+        <field name="name">account.payment.list.cheques.issued</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="view_cheque_register_list"/>
+        <field name="mode">primary</field>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='check_number']" position="attributes">
+                <attribute name="optional">show</attribute>
+            </xpath>
+            <xpath expr="//field[@name='cheque_reference']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_cheque_deposit']" position="replace"/>
+        </field>
+    </record>
+
+    <record id="action_cheques_issued" model="ir.actions.act_window">
+        <field name="name">Cheques Issued</field>
+        <field name="res_model">account.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_cheque', '=', True), ('payment_type', '=', 'outbound'), ('cheque_state', '!=', False)]</field>
+        <field name="context">{'search_default_open': 1, 'default_payment_type': 'outbound', 'create': False}</field>
+        <field name="search_view_id" ref="view_cheque_register_search"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_cheques_issued_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No cheques outstanding</p>
+            <p>Vendor payments with the Check or PDC method appear here until the bank clears them.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_cheques_in_hand" name="Cheques in Hand" action="action_cheques_in_hand"
+              parent="account.menu_finance_receivables" sequence="16"/>
+    <menuitem id="menu_cheques_issued" name="Cheques Issued" action="action_cheques_issued"
+              parent="account.menu_finance_payables" sequence="21"/>
+
+    <!-- PDC accounting per bank journal -->
+    <record id="view_account_journal_form_pdc_accounting" model="ir.ui.view">
+        <field name="name">account.journal.form.pdc.accounting</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.view_account_journal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='page_incoming_payments']" position="inside">
+                <group string="Post-dated Cheques" invisible="type != 'bank'">
+                    <group>
+                        <field name="pdc_accounting" widget="radio"/>
+                        <field name="pdc_received_account_id" invisible="pdc_accounting != 'holding'"
+                               placeholder="Created on save"/>
+                        <field name="pdc_issued_account_id" invisible="pdc_accounting != 'holding'"
+                               placeholder="Created on save"/>
+                        <field name="cheque_reminder_days"/>
+                    </group>
+                    <group>
+                        <button name="action_create_pdc_accounts" type="object" string="Create Accounts"
+                                class="btn-secondary" icon="add"
+                                invisible="pdc_received_account_id and pdc_issued_account_id"
+                                help="Creates the post-dated cheques receivable and payable accounts and uses them."/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Bounce, stop or void -->
+    <record id="view_cheque_return_form" model="ir.ui.view">
+        <field name="name">cheque.return.form</field>
+        <field name="model">cheque.return</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">
+                    The payment's journal entry is reversed on this date: the invoices or bills are open again.
+                </p>
+                <group>
+                    <group>
+                        <field name="payment_ids" widget="many2many_tags" readonly="1"/>
+                        <field name="action" invisible="1"/>
+                        <field name="date"/>
+                        <field name="reason" placeholder="e.g. Insufficient funds"/>
+                    </group>
+                    <group invisible="action != 'bounce'">
+                        <field name="currency_id" invisible="1"/>
+                        <field name="charge_amount"/>
+                        <field name="recharge" invisible="not charge_amount"/>
+                        <field name="charge_account_id" invisible="not charge_amount or recharge"
+                               required="charge_amount and not recharge"/>
+                        <field name="create_task"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <!-- PDC Maturity report -->
+    <record id="action_dynamic_cheque_maturity" model="ir.actions.client">
+        <field name="name">PDC Maturity</field>
+        <field name="tag">kit_dynamic_report</field>
+        <field name="params" eval="{'model': 'account.dynamic.report.cheque_maturity'}"/>
+    </record>
+    <menuitem id="menu_cheque_maturity_report" name="PDC Maturity" action="action_dynamic_cheque_maturity"
+              parent="account.account_reports_partners_reports_menu" sequence="5"
+              groups="account.group_account_readonly"/>
+
+    <!-- Cheques not cleared on the bank journal's dashboard card -->
+    <record id="account_journal_dashboard_kanban_cheques" model="ir.ui.view">
+        <field name="name">account.journal.dashboard.kanban.cheques</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account.account_journal_dashboard_kanban_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@id='dashboard_bank_cash_right']/t[@t-call='JournalChecks']" position="after">
+                <div class="row" t-if="dashboard.cheques_in_hand_count">
+                    <div class="col overflow-hidden text-start">
+                        <a type="object" name="action_open_cheques" context="{'cheque_direction': 'inbound'}">
+                            <t t-out="dashboard.cheques_in_hand_count"/> Cheques in Hand
+                        </a>
+                    </div>
+                    <div class="col-auto text-end">
+                        <span dir="ltr"><t t-out="dashboard.cheques_in_hand_amount"/></span>
+                    </div>
+                </div>
+                <div class="row" t-if="dashboard.cheques_issued_count">
+                    <div class="col overflow-hidden text-start">
+                        <a type="object" name="action_open_cheques" context="{'cheque_direction': 'outbound'}">
+                            <t t-out="dashboard.cheques_issued_count"/> Cheques Issued
+                        </a>
+                    </div>
+                    <div class="col-auto text-end">
+                        <span dir="ltr"><t t-out="dashboard.cheques_issued_amount"/></span>
+                    </div>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

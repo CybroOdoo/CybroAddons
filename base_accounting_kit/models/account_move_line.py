@@ -77,6 +77,12 @@ class AccountInvoiceLine(models.Model):
         if self.asset_category_id:
             return self.asset_category_id
         tmpl = self.product_id.product_tmpl_id
+        if self.move_id.move_type == 'in_invoice' and not tmpl.asset_category_id:
+            # the asset model created from bill lines on its account
+            return self.env['account.asset.category'].search([
+                ('type', '=', 'purchase'), ('create_from_account', '=', True),
+                ('account_asset_id', '=', self.account_id.id),
+                ('company_id', '=', self.move_id.company_id.id)], limit=1)
         if self.move_id.move_type in ('in_invoice', 'in_refund'):
             return tmpl.asset_category_id
         if self.move_id.move_type in ('out_invoice', 'out_refund'):
@@ -86,28 +92,38 @@ class AccountInvoiceLine(models.Model):
     def asset_create(self):
         """Create the asset/deferred-revenue record for lines that resolve to
         an asset category (from the line or, as a fallback, the product)."""
-        for record in self:
+        for record in self.filtered(lambda l: l.display_type == 'product'):
             category = record._get_asset_category()
             if category:
-                vals = {
-                    'name': record.name,
-                    'code': record.move_id.name or False,
-                    'category_id': category.id,
-                    'value': record.price_subtotal,
-                    'partner_id': record.partner_id.id,
-                    'company_id': record.move_id.company_id.id,
-                    'currency_id': record.move_id.company_currency_id.id,
-                    'date': record.move_id.invoice_date,
-                    'invoice_id': record.move_id.id,
-                }
-                changed_vals = record.env[
-                    'account.asset.asset'].onchange_category_id_values(
-                    category.id)
-                vals.update(changed_vals['value'])
-                asset = record.env['account.asset.asset'].create(vals)
-                if category.open_asset:
-                    asset.validate()
+                # one asset per unit of a whole quantity
+                units = int(record.quantity) if category.split_per_unit and record.quantity > 1 \
+                    and float(record.quantity).is_integer() else 1
+                currency = record.move_id.company_currency_id
+                share = currency.round(record.price_subtotal / units)
+                for unit in range(units):
+                    value = share if unit < units - 1 else record.price_subtotal - share * (units - 1)
+                    record._create_one_asset(category, value, unit, units)
         return True
+
+    def _create_one_asset(self, category, value, unit, units):
+        """One asset of the bill line: ``unit`` of ``units``."""
+        self.ensure_one()
+        vals = {
+            'name': self.name if units == 1 else '%s (%s/%s)' % (self.name, unit + 1, units),
+            'code': self.move_id.name or False,
+            'category_id': category.id,
+            'value': value,
+            'partner_id': self.partner_id.id,
+            'company_id': self.move_id.company_id.id,
+            'currency_id': self.move_id.company_currency_id.id,
+            'date': self.move_id.invoice_date,
+            'invoice_id': self.move_id.id,
+        }
+        vals.update(self.env['account.asset.asset'].onchange_category_id_values(category.id)['value'])
+        asset = self.env['account.asset.asset'].create(vals)
+        if category.open_asset:
+            asset.validate()
+        return asset
 
     @api.onchange('asset_category_id')
     def onchange_asset_category_id(self):

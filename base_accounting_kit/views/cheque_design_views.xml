@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Cheque designs -->
+    <record id="cheque_design_view_list" model="ir.ui.view">
+        <field name="name">cheque.design.view.list</field>
+        <field name="model">cheque.design</field>
+        <field name="arch" type="xml">
+            <list string="Cheque Designs">
+                <field name="name"/>
+                <field name="sheet_width" string="Width (mm)"/>
+                <field name="sheet_height" string="Height (mm)"/>
+                <field name="cheques_per_page"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="cheque_design_view_form" model="ir.ui.view">
+        <field name="name">cheque.design.view.form</field>
+        <field name="model">cheque.design</field>
+        <field name="arch" type="xml">
+            <form string="Cheque Design">
+                <header>
+                    <button name="action_print_sample" type="object" string="Print Sample"
+                            class="btn-primary" icon="print"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Pinecrest Bank, business cheques"/></h1>
+                    </div>
+                    <group>
+                        <group string="Sheet">
+                            <label for="sheet_width"/>
+                            <div class="o_row"><field name="sheet_width"/> mm</div>
+                            <label for="sheet_height"/>
+                            <div class="o_row"><field name="sheet_height"/> mm</div>
+                            <label for="cheque_height"/>
+                            <div class="o_row"><field name="cheque_height"/> mm</div>
+                            <field name="cheques_per_page"/>
+                            <field name="company_id" groups="base.group_multi_company" placeholder="All companies"/>
+                        </group>
+                        <group string="Printing">
+                            <field name="date_style"/>
+                            <label for="box_spacing" invisible="date_style not in ('boxes', 'boxes_ymd', 'boxes_mdy')"/>
+                            <div class="o_row" invisible="date_style not in ('boxes', 'boxes_ymd', 'boxes_mdy')"><field name="box_spacing"/> mm</div>
+                            <field name="currency_symbol"/>
+                            <field name="filler"/>
+                            <label for="shift_x"/>
+                            <div class="o_row"><field name="shift_x"/> mm</div>
+                            <label for="shift_y"/>
+                            <div class="o_row"><field name="shift_y"/> mm</div>
+                        </group>
+                    </group>
+                    <group string="Amount in Words">
+                        <group>
+                            <field name="wording_lang" placeholder="User's language"/>
+                            <field name="cents_style"/>
+                            <field name="words_ending" placeholder="e.g. Only"/>
+                        </group>
+                        <group>
+                            <field name="extra_wording_lang"/>
+                            <field name="extra_words_ending" invisible="not extra_wording_lang"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Items" name="items">
+                            <field name="item_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="kind"/>
+                                    <field name="x" string="Left (mm)"/>
+                                    <field name="y" string="Top (mm)"/>
+                                    <field name="width" string="Width (mm)"/>
+                                    <field name="font_size" string="Size (pt)"/>
+                                    <field name="bold"/>
+                                    <field name="align"/>
+                                    <field name="rotation" optional="show"/>
+                                    <field name="lines" optional="show"/>
+                                    <field name="text" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <separator string="Preview (sample cheque, dashed: the cheque, dotted: each item)"/>
+                    <div style="overflow-x: auto;">
+                        <field name="design_preview" nolabel="1" readonly="1"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cheque_design" model="ir.actions.act_window">
+        <field name="name">Cheque Designs</field>
+        <field name="res_model">cheque.design</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Design your first cheque</p>
+            <p>Start from a regional starter or a blank sheet, measure your bank's cheque leaf
+                with a ruler, and set each item's left and top in mm. Then pick the design on the
+                bank journal or as the company default in Settings.</p>
+        </field>
+    </record>
+    <menuitem id="menu_cheque_design" name="Cheque Designs" action="action_cheque_design"
+              parent="account.account_invoicing_menu" sequence="40"
+              groups="account.group_account_manager"/>
+
+    <!-- Bank journal: the cheque design used by Print Checks -->
+    <record id="view_account_journal_form_cheque_design" model="ir.ui.view">
+        <field name="name">account.journal.form.cheque.design</field>
+        <field name="model">account.journal</field>
+        <field name="inherit_id" ref="account_check_printing.view_account_journal_form_inherited"/>
+        <field name="arch" type="xml">
+            <field name="bank_check_printing_layout" position="attributes">
+                <attribute name="invisible">not has_check_layouts</attribute>
+            </field>
+            <field name="bank_check_printing_layout" position="after">
+                <field name="has_check_layouts" invisible="1"/>
+                <field name="cheque_design_id" options="{'no_create': True}"
+                       placeholder="Company default"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Settings > Checks: the company's default cheque design. Core's
+         Check Layout (and its stub / margin options, which only those
+         layouts use) shows only when a module adds a layout. -->
+    <record id="res_config_settings_view_form_cheque_design" model="ir.ui.view">
+        <field name="name">res.config.settings.form.cheque.design</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account_check_printing.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='account_check_printing_layout']/.." position="before">
+                <field name="has_check_layouts" invisible="1"/>
+                <div class="row mt16">
+                    <label for="cheque_design_id" class="col-lg-4 o_light_label"/>
+                    <field name="cheque_design_id" options="{'no_create': True}"/>
+                </div>
+                <div class="mt8">
+                    <button name="%(base_accounting_kit.action_cheque_design)d" type="action"
+                            string="Cheque Designs" icon="oi-arrow-right" class="btn-link"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='account_check_printing_layout']/.." position="attributes">
+                <attribute name="invisible">not has_check_layouts</attribute>
+            </xpath>
+            <xpath expr="//field[@name='account_check_printing_multi_stub']/.." position="attributes">
+                <attribute name="invisible">not has_check_layouts</attribute>
+            </xpath>
+            <xpath expr="//field[@name='account_check_printing_margin_top']/.." position="attributes">
+                <attribute name="invisible">not has_check_layouts</attribute>
+            </xpath>
+            <xpath expr="//field[@name='account_check_printing_margin_left']/.." position="attributes">
+                <attribute name="invisible">not has_check_layouts</attribute>
+            </xpath>
+            <xpath expr="//field[@name='account_check_printing_margin_right']/.." position="attributes">
+                <attribute name="invisible">country_code != 'CA' or not has_check_layouts</attribute>
+            </xpath>
+            <xpath expr="//field[@name='account_check_printing_date_label']/.." position="attributes">
+                <attribute name="invisible">country_code != 'CA' or not has_check_layouts</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

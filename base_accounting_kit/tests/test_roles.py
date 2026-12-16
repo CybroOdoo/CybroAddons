@@ -35,12 +35,13 @@ ROLES = {
     'administrator': 'account.group_account_manager',
 }
 REPORT_MENUS = ['menu_Balance_report', 'menu_general_ledger', 'menu_print_journal', 'menu_bank_reconciliation_report',
+                'menu_budget_performance_report', 'menu_balance_statement',
                 'menu_partner_ledger', 'menu_aged_trial_balance', 'menu_aged_payable', 'menu_tax_report',
                 'account_financial_reports_profit_loss', '_account_financial_reports_balance_sheet',
                 'menu_account_cash_flow_report', 'account_day_book_menu', 'account_cash_book_menu',
                 'account_bank_book_menu']
 REPORTS = ['trial_balance', 'general_ledger', 'partner_ledger', 'aged', 'financial', 'cash_flow', 'day_book',
-           'cash_book', 'bank_book', 'tax', 'journal_audit', 'bank_reconciliation']
+           'cash_book', 'bank_book', 'tax', 'journal_audit', 'bank_reconciliation', 'budget', 'balance_statement']
 
 
 @tagged('post_install', '-at_install')

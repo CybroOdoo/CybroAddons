@@ -120,11 +120,17 @@ class DynamicPartnerLedger(models.AbstractModel):
         return lines
 
     def _child_lines(self, options, line_id):
-        if not line_id.startswith('partner_'):
-            return []
-        partner_id = int(line_id.split('_')[1])
-        _partners, partner_data, _total = self._ledger_data(
-            options, [partner_id])
+        return self._child_lines_many(options, [line_id]).get(line_id, [])
+
+    def _child_lines_many(self, options, line_ids):
+        """All the unfolded partners from one computation."""
+        ids = {line_id: int(line_id.split('_')[1]) for line_id in line_ids
+               if line_id.startswith('partner_') and line_id.split('_')[1].isdigit()}
+        partner_data = self._ledger_data(options, sorted(set(ids.values())))[1] if ids else {}
+        return {line_id: self._partner_rows(options, line_id, ids[line_id], partner_data)
+                if line_id in ids else [] for line_id in line_ids}
+
+    def _partner_rows(self, options, line_id, partner_id, partner_data):
         values = partner_data.get(partner_id)
         if not values:
             return []

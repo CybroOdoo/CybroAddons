@@ -5,11 +5,6 @@
 #### ADD
 - Initial commit for Odoo 20 Full Accounting Kit for Community.
 
-#### 13.10.2026
-#### Version 20.0.1.1.0
-#### FIX
-- Owl 3 compatibility, bank reconciliation errors and report date validation.
-
 #### 15.10.2026
 #### Version 20.0.2.1.0
 #### ADD
@@ -21,21 +16,6 @@
 #### REMOVE
 - Automatic currency rate updates removed; use manual rates or another module (FX revaluation not affected).
 - After upgrading from 20.0.2.1.0 or earlier, archive the old currency-rate scheduled action manually.
-#### FIX
-- XLSX export: CSRF protection, allowed models only, access rights checked.
-- Bank reconciliation "Match Existing" list: no HTML injection from journal item data.
-- Balance Sheet / Profit and Loss: correct structure, signs, Equity section and comparison.
-- Cash Flow report no longer crashes.
-- Tax Report: correct signs, sales / purchases sections with totals, 0% and archived taxes listed.
-- General Ledger, Trial Balance, Partner Ledger: opening balances per fiscal year and Result Brought Forward.
-- Day Book, Cash Book, Bank Book and Aged Partner Balance fixed.
-- Reports print the right company, currency and branches.
-- Assets: depreciation posted when due with its amount; disposal, grouped entries and Modify fixed.
-- Follow-up report: correct open invoices, totals in company currency, overdue rows in red.
-- Bank statement import: one statement per file, correct balances, duplicate check, QIF fixed.
-- FX revaluation: partner on receivable / payable lines, foreign-currency bank accounts revalued.
-- Reconciliation: taxes, analytic and all reconcile model lines applied.
-- Access rights: invoice copies printable by all users; Accountants can manage assets.
 #### CHANGE
 - Chief Accountant no longer implies Administrator (the upgrade log lists affected users).
 - Stylesheet limited to the kit's own screens.
@@ -70,14 +50,39 @@
 - "Odoo20 Dynamic Accounting Reports" (dynamic_accounts_report) is no longer needed: uninstall it.
 - Follow-up screens redesigned: reminder plan with editable steps; statuses Reminder due / Overdue, waiting / Up to date.
 - Translation files updated in all languages (new texts in English until translated).
-#### FIX
-- Balance Sheet balances after a Year-end Closing.
-- Bank Book and Cash Book show the period's debit and credit.
-- Tax Report: groups of taxes listed with their child taxes and bases.
-- Partner Ledger and Day Book show account names, not raw translation text.
-- Asset history messages formatted (old ones fixed on upgrade).
-- CSV export: no -0.00 amounts.
-- Button icons on Month-end Closing, Fiscal Years and Lock Exceptions.
 #### REMOVE
 - Report wizards and old report PDF templates (menus open the screens directly).
 - Old reconciliation kanban.
+
+#### 15.12.2026
+#### Version 20.0.4.0.0
+#### ADD
+- Follow-ups: several follow-up plans per company, credit controller, Will Pay By date, pause and disputed invoices.
+- Follow-ups: send dialog with editable email and overdue invoice PDFs; Send Due Follow-ups; daily sending.
+- Follow-up History, Payment Promises (kept / broken), Record Call and Payment Behaviour per customer.
+- Collections Dashboard: overdue, DSO, disputes, promises, top debtors and credit controller workload.
+- Follow-up Overview, Follow-up Aging and Receivables KPIs reports.
+- Customer / Vendor Balance Statement, sent from the contact with Email Statement.
+- Assets: Declining then Straight Line, annual rate, depreciation before import, value decrease, partial disposal.
+- Assets created from bill lines on the asset model's account, one asset per unit.
+- Depreciation Summary report: value and depreciation movements per asset model and asset.
+- Cheque designer with regional starter designs and amount in words in two languages.
+- Cheque register: Cheques in Hand and Cheques Issued with deposit, clear, bounce, stop, void and replace.
+- Post-dated cheques: holding accounts per bank journal; PDC Maturity report.
+- Budget Performance report: budgets against actuals, with comparison and drill-down.
+- Tax Periods: close a month, quarter or year of taxes with one entry.
+- Cash Forecast: weekly or monthly cash from open invoices, bills, recurring and planned movements.
+- Annual Statement Pack: one PDF per fiscal year with the chosen statements, prior year, key figures, notes and sign-off.
+- Recurring Templates create payments too, with run history, Run Next Now and Skip Next.
+- Review menu: Review Overview, Health Checks and Scheduled Entries.
+- Balance Sheet: Current Year Earnings and Earlier Years' Earnings lines.
+#### CHANGE
+- Cash Flow Statement rebuilt from the real bank and cash movements; closing cash matches the bank.
+- Currency Revaluation: preview of every row before posting; one revaluation per date.
+- Large reports: faster Unfold all; 100 rows at a time on screen with Show more.
+- Accounting menu: Reconciliation and Statements sections, Bank and Cash Transactions lists, Follow-up and Budgets in the bar.
+- General Ledger, Bank Book and Cash Book: account rows show opening balance plus the period.
+- Recurring invoices and entries keep the month end (31 Jan, 28 Feb, 31 Mar).
+- Translations regenerated (new texts in English until translated).
+#### REMOVE
+- Old contact statement buttons (Print / Send PDF and Excel): replaced by Open Statement and Email Statement.

@@ -30,7 +30,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestClosing(AccountingKitTestCommon):
-    """P2.3-a: Accounting > Closing, the five lock dates and lock
+    """Accounting > Closing, the five lock dates and lock
     exceptions (core account.lock_exception)."""
 
     @classmethod

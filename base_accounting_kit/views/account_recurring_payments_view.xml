@@ -7,21 +7,41 @@
         <field name="arch" type="xml">
             <form string="Recurring Template">
                 <header>
+                    <button name="action_run_next" type="object" string="Run Next Now" class="btn-primary"
+                            invisible="state != 'running'"
+                            confirm="Create the next document now, dated today?"/>
+                    <button name="action_skip_next" type="object" string="Skip Next"
+                            invisible="state != 'running'"/>
                     <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_documents" type="object" class="oe_stat_button"
+                                icon="receipt_long" invisible="not document_count">
+                            <field name="document_count" widget="statinfo" string="Documents"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-danger py-2" role="alert" invisible="not last_run_failed">
+                        The last run failed: see the History tab.
+                    </div>
                     <group>
                         <group>
                             <field name="name"/>
-                            <field name="pay_time"/>
+                            <field name="document_kind" widget="radio" options="{'horizontal': true}"/>
+                            <field name="payment_direction" invisible="document_kind != 'payment'"
+                                   required="document_kind == 'payment'" widget="radio" options="{'horizontal': true}"/>
+                            <field name="pay_time" invisible="document_kind != 'entry'"/>
                         </group>
                         <group>
                             <field name="recurring_period"/>
                             <field name="recurring_interval" class="o_address_zip"/>
                         </group>
                         <group>
-                            <field name="partner_id" invisible="pay_time != 'pay_later'"/>
+                            <field name="partner_id" invisible="document_kind == 'entry' and pay_time != 'pay_later'"
+                                   required="document_kind == 'payment'"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
                             <field name="company_id" invisible="1"/>
+                            <field name="last_run_failed" invisible="1"/>
                         </group>
                         <group>
                             <field name="date"/>
@@ -33,20 +53,35 @@
                     <notebook>
                         <page name="accounting_info" string="Accounting Info">
                             <group>
-                                <group>
-                                    <field name="credit_account"/>
-                                    <field name="debit_account"/>
+                                <group invisible="document_kind != 'entry'">
+                                    <field name="credit_account" required="document_kind == 'entry'"/>
+                                    <field name="debit_account" required="document_kind == 'entry'"/>
                                 </group>
                                 <group>
-                                    <field name="journal_id"/>
+                                    <field name="journal_id"
+                                           domain="[('type', 'in', ('bank', 'cash'))] if document_kind == 'payment' else []"/>
                                     <field name="journal_state"/>
                                 </group>
                             </group>
-                            <group>
+                            <group invisible="document_kind != 'entry'">
                                 <group>
                                     <field name="analytic_account_id"/>
                                 </group>
                             </group>
+                        </page>
+                        <page name="history" string="History">
+                            <field name="run_ids" readonly="1">
+                                <list decoration-danger="state == 'failed'" decoration-muted="state == 'skipped'">
+                                    <field name="date"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'"
+                                           decoration-danger="state == 'failed'"/>
+                                    <field name="move_id" optional="show"/>
+                                    <field name="payment_id" optional="show"/>
+                                    <field name="error"/>
+                                    <button name="action_open_document" type="object" string="Open"
+                                            icon="open_in_new" invisible="not move_id and not payment_id"/>
+                                </list>
+                            </field>
                         </page>
                         <page name="other_info" string="Other Info">
                             <group>
@@ -55,6 +90,7 @@
                         </page>
                     </notebook>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -63,16 +99,34 @@
         <field name="name">account.recurring.payments.view.tree</field>
         <field name="model">account.recurring.payments</field>
         <field name="arch" type="xml">
-            <list string="Recurring Templates">
+            <list string="Recurring Templates" decoration-danger="last_run_failed">
                 <field name="name"/>
+                <field name="document_kind"/>
+                <field name="last_run_failed" column_invisible="1"/>
                 <field name="partner_id"/>
                 <field name="debit_account"/>
                 <field name="credit_account"/>
                 <field name="journal_id"/>
                 <field name="date"/>
+                <field name="next_date" optional="show"/>
                 <field name="amount"/>
                 <field name="state"/>
             </list>
+        </field>
+    </record>
+    <record id="account_recurring_payments_view_search" model="ir.ui.view">
+        <field name="name">account.recurring.payments.view.search</field>
+        <field name="model">account.recurring.payments</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <filter name="running" string="Running" domain="[('state', '=', 'running')]"/>
+                <filter name="failed" string="Failed" domain="[('last_run_failed', '=', True)]"/>
+                <separator/>
+                <filter name="entries" string="Journal Entries" domain="[('document_kind', '=', 'entry')]"/>
+                <filter name="payments" string="Payments" domain="[('document_kind', '=', 'payment')]"/>
+            </search>
         </field>
     </record>
     <!--Action for Recurring Templates-->
@@ -82,9 +136,11 @@
         <field name="type">ir.actions.act_window</field>
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="account_recurring_payments_view_tree"/>
+        <field name="search_view_id" ref="account_recurring_payments_view_search"/>
         <field name="target">current</field>
         <field name="help" type="html">
-            <p class="oe_view_nocontent_create">Click to create new recurring payment template</p>
+            <p class="o_view_nocontent_smiling_face">Create a recurring template</p>
+            <p>A journal entry or a payment created on every date of its schedule (rent, a loan instalment, a subscription).</p>
         </field>
     </record>
     <!--Action for Recurring Templates MenuItem-->

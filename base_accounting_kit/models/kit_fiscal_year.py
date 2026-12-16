@@ -19,6 +19,7 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
+import re
 from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
@@ -28,7 +29,7 @@ from odoo.exceptions import UserError, ValidationError
 
 
 class KitFiscalYear(models.Model):
-    """Fiscal years of a company (P2.3-b). Dates covered by a record use it
+    """Fiscal years of a company. Dates covered by a record use it
     everywhere core asks for the fiscal year (``res.company.
     compute_fiscalyear_dates``: report periods, opening balances, sequence
     ranges); other dates follow the company's Fiscal Year Last Day.
@@ -61,15 +62,27 @@ class KitFiscalYear(models.Model):
     lock_date_before = fields.Date(
         string="Global Lock Date before Closing", readonly=True, copy=False,
         help="Restored when the year is reopened.")
+    statements_pack_ids = fields.One2many(
+        'account.statements.pack', 'fiscal_year_id', string="Statement Packs")
+    statements_pack_count = fields.Integer(compute='_compute_statements_pack_count')
 
     _date_order = models.Constraint(
         'CHECK (date_from <= date_to)',
         'The end date of a fiscal year must be after its start date.')
 
+    def _is_auto_name(self, name):
+        """The name is one given by _compute_name (not typed by the user)."""
+        single = re.escape(self.env._("FY %s")).replace('%s', r'\d{4}')
+        double = re.escape(self.env._("FY %(start)s-%(end)s")) \
+            .replace(re.escape('%(start)s'), r'\d{4}').replace(re.escape('%(end)s'), r'\d{2}')
+        return bool(re.fullmatch('%s|%s' % (single, double), name))
+
     @api.depends('date_from', 'date_to')
     def _compute_name(self):
+        """Follows the dates while the name is an automatic one."""
         for year in self:
-            if not year.name and year.date_from and year.date_to:
+            if year.date_from and year.date_to and \
+                    (not year.name or year._is_auto_name(year.name)):
                 year.name = _("FY %s", year.date_from.year) \
                     if year.date_from.year == year.date_to.year \
                     else _("FY %(start)s-%(end)s", start=year.date_from.year,
@@ -181,6 +194,32 @@ class KitFiscalYear(models.Model):
                                      "%s.", company.fiscalyear_lock_date
                                      or _("none")))
         return True
+
+    @api.depends('statements_pack_ids')
+    def _compute_statements_pack_count(self):
+        for year in self:
+            year.statements_pack_count = len(year.statements_pack_ids)
+
+    def action_open_statements_pack(self):
+        """Statement Pack button: the packs of the year; without
+        one, a new pack with the company's first layout, generated."""
+        self.ensure_one()
+        action = {'type': 'ir.actions.act_window', 'res_model': 'account.statements.pack',
+                  'name': _("Annual Statement Pack"), 'target': 'current',
+                  'context': {'default_fiscal_year_id': self.id}}
+        packs = self.statements_pack_ids
+        if not packs and self.env['account.statements.pack'].has_access('create'):
+            layout = self.env['account.statements.pack.layout']._default_layout(self.company_id)
+            if not layout:
+                raise UserError(_("Create a layout first: Configuration › Management › "
+                                  "Statement Pack Layouts."))
+            packs = self.env['account.statements.pack'].create(
+                {'fiscal_year_id': self.id, 'layout_id': layout.id})
+            packs.action_generate()
+        if len(packs) == 1:
+            return dict(action, res_id=packs.id, views=[(False, 'form')])
+        return dict(action, domain=[('fiscal_year_id', '=', self.id)],
+                    views=[(False, 'list'), (False, 'form')])
 
     def action_open_closing_move(self):
         self.ensure_one()

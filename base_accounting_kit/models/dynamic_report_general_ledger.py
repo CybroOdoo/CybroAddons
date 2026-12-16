@@ -39,7 +39,10 @@ class DynamicGeneralLedger(models.AbstractModel):
         return _("General Ledger")
 
     def _option_defs(self):
-        return super()._option_defs() + [
+        # one Balance column: the debit / credit balances are the Trial
+        # Balance's layout
+        return [definition for definition in super()._option_defs()
+                if definition['key'] != 'balance_side'] + [
             {'key': 'initial_balance', 'label': _("Include Initial Balances"),
              'type': 'bool', 'default': True},
             {'key': 'sortby', 'label': _("Sort by"), 'type': 'select',
@@ -55,23 +58,49 @@ class DynamicGeneralLedger(models.AbstractModel):
             {'name': label, 'type': 'monetary'}
             for _from, _to, label in periods]
 
+    def _display_account(self, options):
+        """Without the initial balances there is no opening column: "With
+        movements" then means movements of the period only."""
+        display = super()._display_account(options)
+        if display == 'movement' and not options['initial_balance']:
+            return 'period_movement'
+        return display
+
+    def _compared_amount_key(self, options):
+        """With the initial balances, Balance is the balance at the end of
+        the period: the earlier periods show theirs too, not their
+        movement."""
+        return 'end_balance' if options['initial_balance'] else 'balance'
+
     def _lines(self, options):
         n_periods = options['comparison']['periods']
         lines = super()._lines(options)
+        totals = [0.0, 0.0]
         for line in lines:
             col = line['columns']
+            debit, credit = col[1], col[2]
+            if options['initial_balance']:
+                # the row is the sum of its lines: opening line + items
+                opening = line.pop('init_sides', [0.0, 0.0])
+                debit, credit = debit + opening[0], credit + opening[1]
+                if line.get('class') == 'total':
+                    debit, credit = totals
+                else:
+                    totals = [totals[0] + debit, totals[1] + credit]
+            line.pop('init_sides', None)
             balance = col[3] if options['initial_balance'] \
                 else col[1] - col[2]
-            line['columns'] = [col[1], col[2], balance] + (
+            line['columns'] = [debit, credit, balance] + (
                 col[5:5 + n_periods] if n_periods else [])
         return lines
 
-    def _child_lines(self, options, line_id):
+    def _ledger_args(self, options):
+        return options['initial_balance'], options['sortby']
+
+    def _item_rows(self, options, line_id, items):
         blanks = [''] * options['comparison']['periods']
         return [{'id': item['id'], 'name': item['name'], 'level': 1,
                  'parent_id': line_id,
                  'columns': [item['debit'], item['credit'],
                              item['balance']] + blanks}
-                for item in self._ledger_items(
-                    options, line_id, options['initial_balance'],
-                    options['sortby'])]
+                for item in items]

@@ -24,14 +24,15 @@ from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 
 from odoo import Command
-from odoo.tests import tagged
+from odoo.exceptions import UserError
+from odoo.tests import Form, tagged
 
 from .common import AccountingKitTestCommon
 
 
 @tagged('post_install', '-at_install')
 class TestFxRightsReconcile(AccountingKitTestCommon):
-    """FX revaluation, access rights and the reconciliation widget (P1.11)."""
+    """FX revaluation, access rights and the reconciliation widget."""
 
     @classmethod
     def setUpClass(cls):
@@ -98,6 +99,99 @@ class TestFxRightsReconcile(AccountingKitTestCommon):
         self.assertAmount(moves[0].line_ids.filtered(lambda l: l.account_id == gain).balance, -100)
         self.assertEqual(moves[0].state, 'posted')
         self.assertEqual(moves[1].date, self.d2 + timedelta(days=1))
+
+    def fx_wizard(self, user=None, **vals):
+        gain = self.env['account.account'].search([('code', '=', 'KFXG2')]) or self.env['account.account'].create(
+            {'name': 'Kit FX gain 2', 'code': 'KFXG2', 'account_type': 'income_other'})
+        loss = self.env['account.account'].search([('code', '=', 'KFXL2')]) or self.env['account.account'].create(
+            {'name': 'Kit FX loss 2', 'code': 'KFXL2', 'account_type': 'expense'})
+        Wizard = self.env['account.fx.revaluation'].with_user(user) if user else self.env['account.fx.revaluation']
+        return Wizard.create(dict({
+            'date': self.d2, 'journal_id': self.kit_journal('general').id,
+            'gain_account_id': gain.id, 'loss_account_id': loss.id, 'auto_reverse': True}, **vals))
+
+    def receivable_row(self, wizard):
+        return wizard.line_ids.filtered(
+            lambda r: r.account_id.account_type == 'asset_receivable' and r.partner_id == self.customer)
+
+    def test_fx_preview_and_once_per_date(self):
+        """the preview shows the open amount, booked, closing rate,
+        revalued amount and adjustment, posted as shown; the same date
+        cannot be revalued twice until that entry is cancelled; a row left
+        out is not posted."""
+        self.eur_invoice(self.customer, 100, self.d1)
+        wizard = self.fx_wizard()
+        row = self.receivable_row(wizard)
+        self.assertAmount(row.amount_currency, 100)
+        self.assertAmount(row.booked_amount, 200)
+        self.assertAmount(row.revalued_amount, 250)
+        self.assertAlmostEqual(row.closing_rate, 2.5, places=4)
+        self.assertAmount(row.adjustment, 50)
+        self.assertAmount(wizard.gain_total, 50)
+        moves = self.env['account.move'].search(wizard.action_revaluate()['domain'], order='date')
+        reval, reversal = moves
+        self.assertEqual(reval.fx_revalued_as_of, self.d2)
+        self.assertFalse(reversal.fx_revalued_as_of)
+        self.assertAmount(reval.line_ids.filtered(lambda l: l.partner_id == self.customer).balance, 50)
+        again = self.fx_wizard()
+        self.assertEqual(again.existing_move_id, reval)
+        with self.assertRaises(UserError):
+            again.action_revaluate()
+        self.assertFalse(self.fx_wizard(date=self.d2 + timedelta(days=2)).existing_move_id)
+        (reval | reversal).button_draft()
+        (reval | reversal).button_cancel()
+        third = self.fx_wizard()
+        self.assertFalse(third.existing_move_id)
+        self.receivable_row(third).include = False
+        self.assertAmount(third.gain_total, 0)
+        with self.assertRaises(UserError):  # nothing left to post
+            third.action_revaluate()
+
+    def test_fx_open_amount_at_date(self):
+        """an invoice paid after the revaluation date is still
+        revalued; only payments matched up to the date reduce it."""
+        invoice = self.eur_invoice(self.customer, 100, self.d1)
+        for amount, day in ((40, self.d2 - timedelta(days=10)), (60, self.d2 + timedelta(days=5))):
+            self.env['account.payment.register'].with_context(
+                active_model='account.move', active_ids=invoice.ids).create({
+                    'amount': amount, 'currency_id': self.eur.id, 'payment_date': day})._create_payments()
+        self.assertEqual(invoice.payment_state, 'paid')
+        row = self.receivable_row(self.fx_wizard())
+        self.assertAmount(row.amount_currency, 60)
+        self.assertAmount(row.booked_amount, 120)
+        self.assertAmount(row.adjustment, 30)
+
+    def test_fx_preview_on_the_form(self):
+        """the preview fills on the unsaved form (onchange), as in
+        the web client."""
+        self.eur_invoice(self.customer, 100, self.d1)
+        with Form(self.env['account.fx.revaluation']) as form:
+            form.date = self.d2
+            self.assertTrue(form.line_ids)
+            self.assertAmount(form.gain_total, 50)
+            form.journal_id = self.kit_journal('general')
+            form.gain_account_id = self.kit_account('income_other')
+            form.loss_account_id = self.kit_account('expense')
+
+    def test_fx_locked_date(self):
+        """A revaluation dated in a locked period is refused (core would
+        book it after the lock and its reversal before it)."""
+        self.eur_invoice(self.customer, 100, self.d1)
+        self.company.fiscalyear_lock_date = self.d2
+        wizard = self.fx_wizard()
+        with self.assertRaisesRegex(UserError, 'locked'):
+            wizard.action_revaluate()
+        self.assertFalse(self.env['account.move'].search([('fx_revalued_as_of', '=', self.d2)]))
+
+    def test_fx_post_chief_only(self):
+        """an accountant sees the preview but cannot post."""
+        self.eur_invoice(self.customer, 100, self.d1)
+        accountant = self.make_user('kit_fx_acc', 'account.group_account_user')
+        wizard = self.fx_wizard(user=accountant)
+        self.assertFalse(wizard.can_post)
+        self.assertAmount(self.receivable_row(wizard).adjustment, 50)
+        with self.assertRaises(UserError):
+            wizard.action_revaluate()
 
     # ------------------------------------------------------------------ Rights
     def test_access_rights(self):

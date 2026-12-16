@@ -49,6 +49,21 @@ class DynamicAgedPartner(models.AbstractModel):
             self.env.context.get('aged_account_type'),
             _("Aged Partner Balance"))
 
+    def _report_notice(self, options):
+        if options['account_type'] == 'both':
+            return _("Receivables and payables are netted per partner: "
+                     "amounts you owe appear as negative figures.")
+        return False
+
+    @staticmethod
+    def _shown_amount(options, amount):
+        """The computation returns debit minus credit. On Aged Payable,
+        what the company owes is shown as a positive amount (vendor
+        advances become negative); the other views keep the raw balance."""
+        if options['account_type'] == 'payable' and amount:
+            return -amount
+        return amount
+
     def _option_defs(self):
         return [
             {'key': 'account_type', 'label': _("Accounts"), 'type': 'select',
@@ -95,8 +110,9 @@ class DynamicAgedPartner(models.AbstractModel):
         rows, _lines = self._aged_data(options)
         lines, totals = [], [0.0] * 7
         for row in rows:
-            columns = [row['direction']] + [row[key] for key in BUCKETS] \
-                + [row['total']]
+            columns = [self._shown_amount(options, amount) for amount in (
+                [row['direction']] + [row[key] for key in BUCKETS]
+                + [row['total']])]
             totals = [t + c for t, c in zip(totals, columns)]
             lines.append({'id': 'partner_%s' % (row['partner_id'] or 0),
                           'name': row['name'], 'level': 0,
@@ -106,18 +122,25 @@ class DynamicAgedPartner(models.AbstractModel):
         return lines
 
     def _child_lines(self, options, line_id):
-        if not line_id.startswith('partner_'):
-            return []
+        return self._child_lines_many(options, [line_id]).get(line_id, [])
+
+    def _child_lines_many(self, options, line_ids):
+        """All the unfolded partners from one aged computation."""
+        wanted = [line_id for line_id in line_ids if line_id.startswith('partner_')]
+        lines = self._aged_data(options)[1] if wanted else {}
+        return {line_id: self._partner_rows(options, line_id, lines) if line_id in wanted else []
+                for line_id in line_ids}
+
+    def _partner_rows(self, options, line_id, lines):
         partner_id = int(line_id.split('_')[1]) or False
-        _rows, lines = self._aged_data(options)
         children = []
         for item in lines.get(partner_id, []):
             columns = [''] * 7
             # period 6 = not due, period n = bucket key str(n - 1)
             index = 0 if item['period'] == 6 \
                 else 1 + BUCKETS.index(str(item['period'] - 1))
-            columns[index] = item['amount']
-            columns[6] = item['amount']
+            columns[index] = columns[6] = self._shown_amount(
+                options, item['amount'])
             line = item['line']
             children.append({
                 'id': 'aml_%s' % line.id,

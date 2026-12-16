@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vendor bill: budget lines the bill would take over their plan. -->
+    <record id="account_move_view_form_budget" model="ir.ui.view">
+        <field name="name">account.move.form.budget</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0 rounded-0" role="alert"
+                     invisible="not budget_overrun_note" groups="account.group_account_invoice">
+                    <strong>Over budget after this bill:</strong>
+                    <field name="budget_overrun_note" class="d-block" style="white-space: pre-line;"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Accounting settings: block over-budget bills. -->
+    <record id="res_config_settings_view_form_budget" model="ir.ui.view">
+        <field name="name">res.config.settings.form.budget</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='analytic']" position="after">
+                <block title="Budgets" id="budgets" groups="account.group_account_manager">
+                    <setting id="budget_block_bills" company_dependent="1"
+                             help="Only accounting managers can post a vendor bill that takes an approved budget line over its planned amount; others see the warning on the bill.">
+                        <field name="budget_block_bills"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -40,13 +40,13 @@ class DynamicBankReconciliation(models.AbstractModel):
     """
     _name = 'account.dynamic.report.bank_reconciliation'
     _inherit = 'account.dynamic.report'
-    _description = 'Bank Reconciliation'
+    _description = 'Reconciliation Report'
 
     _filters = ('date', 'journals')
     _date_mode = 'single'
 
     def _report_title(self):
-        return _("Bank Reconciliation")
+        return _("Reconciliation Report")
 
     def _columns(self, options):
         return [{'name': _("Amount"), 'type': 'monetary'}]

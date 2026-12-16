@@ -10,27 +10,20 @@
             <xpath expr="//page[@name='sales_purchases']" position="after">
                 <page name="customer_statement_page"
                       string="Customer Statement">
-                    <button name="action_print_pdf" type="object"
-                            class="btn-secondary">
-                        Print PDF
-                    </button>
-                    <button name="action_print_xlsx" type="object"
-                            class="btn-secondary">
-                        Print Excel
-                    </button>
-                    <button name="action_share_pdf" type="object"
-                            class="btn-secondary">
-                        Sent PDF By Email
-                    </button>
-                    <button name="action_share_xlsx" type="object"
-                            class="btn-secondary">
-                        Sent Excel By Email
-                    </button>
-                    <br/>
-                    <br/>
+                    <div class="mb-3">
+                        <button name="action_open_balance_statement" type="object" icon="description"
+                                string="Open Statement" class="btn-secondary"
+                                groups="account.group_account_readonly"
+                                context="{'statement_type': 'customer'}"/>
+                        <button name="action_email_statement" type="object" icon="mail"
+                                string="Email Statement" class="btn-secondary ms-2"
+                                groups="account.group_account_user"
+                                context="{'statement_type': 'customer'}"/>
+                    </div>
                     <field name="customer_report_ids">
                         <list create='false' delete="false">
                             <field name="currency_id" column_invisible="1"/>
+                            <field name="company_currency_id" column_invisible="1"/>
                             <field name="invoice_date"
                                    string="Invoice Date"/>
                             <field name="name" string="Invoice No."/>
@@ -38,51 +31,75 @@
                             <field name="amount_total_signed"
                                    sum="Total Amount" string="Total Amount"
                                    widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual_signed"
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="amount_residual_signed" sum="Amount Due"
                                    string="Amount Due" widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual" sum="Balance Due"
-                                   string="Balance" widget="monetary"
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="amount_residual"
+                                   string="Due in Invoice Currency" widget="monetary" optional="show"
                                    options="{'currency_field': 'currency_id'}"/>
                         </list>
                     </field>
                 </page>
+                <!-- the customer's follow-up at a glance -->
+                <page name="payment_followup" string="Payment Follow-up"
+                      invisible="parent_id and not is_company" groups="account.group_account_user">
+                    <div class="mb-3">
+                        <button name="action_open_followup" type="object" icon="open_in_new"
+                                string="Open Follow-up" class="btn-secondary"/>
+                        <button name="action_send_followup" type="object" icon="mail"
+                                string="Send Follow-up" class="btn-secondary ms-2"
+                                invisible="followup_status == 'no_action_needed'"/>
+                    </div>
+                    <group>
+                        <group string="Status">
+                            <field name="followup_status" readonly="1"/>
+                            <field name="followup_level_id" readonly="1"/>
+                            <field name="latest_followup_date" string="Last Sent On" readonly="1"/>
+                            <field name="next_reminder_date" string="Next Follow-up On" readonly="1"/>
+                        </group>
+                        <group string="Amounts">
+                            <field name="currency_id" invisible="1"/>
+                            <field name="total_due" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="total_overdue" widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   decoration-danger="total_overdue &gt; 0"/>
+                        </group>
+                        <group string="Collection">
+                            <field name="collector_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="payment_promise_date" readonly="1"/>
+                            <field name="followup_paused" readonly="1"/>
+                            <field name="followup_pause_reason" readonly="1" invisible="not followup_paused"/>
+                        </group>
+                    </group>
+                </page>
                 <page name="supplier_statement"
                       string="Supplier Statement">
-                    <button name="action_vendor_print_pdf" type="object"
-                            class="btn-secondary">
-                        Print PDF
-                    </button>
-                    <button name="action_vendor_print_xlsx" type="object"
-                            class="btn-secondary">
-                        Print Excel
-                    </button>
-                    <button name="action_vendor_share_pdf" type="object"
-                            class="btn-secondary">
-                        Sent PDF By Email
-                    </button>
-                    <button name="action_vendor_share_xlsx" type="object"
-                            class="btn-secondary">
-                        Sent Excel By Email
-                    </button>
-                    <br/>
-                    <br/>
+                    <div class="mb-3">
+                        <button name="action_open_balance_statement" type="object" icon="description"
+                                string="Open Statement" class="btn-secondary"
+                                groups="account.group_account_readonly"
+                                context="{'statement_type': 'vendor'}"/>
+                        <button name="action_email_statement" type="object" icon="mail"
+                                string="Email Statement" class="btn-secondary ms-2"
+                                groups="account.group_account_user"
+                                context="{'statement_type': 'vendor'}"/>
+                    </div>
                     <field name="vendor_statement_ids">
                         <list create="false" delete="false">
                             <field name="currency_id" column_invisible="1"/>
+                            <field name="company_currency_id" column_invisible="1"/>
                             <field name="invoice_date" string="Bill Date"/>
                             <field name="name" string="Bill No."/>
                             <field name="invoice_date_due"/>
                             <field name="amount_total_signed"
                                    sum="Total Amount" string="Total Amount"
                                    widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual_signed"
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="amount_residual_signed" sum="Amount Due"
                                    string="Amount Due" widget="monetary"
-                                   options="{'currency_field': 'currency_id'}"/>
-                            <field name="amount_residual" sum="Balance Due"
-                                   string="Balance" widget="monetary"
+                                   options="{'currency_field': 'company_currency_id'}"/>
+                            <field name="amount_residual"
+                                   string="Due in Invoice Currency" widget="monetary" optional="show"
                                    options="{'currency_field': 'currency_id'}"/>
                         </list>
                     </field>

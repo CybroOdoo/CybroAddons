@@ -27,7 +27,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestReportCompany(AccountingKitTestCommon):
-    """Reports print the report company (P1.7): its name, currency and
+    """Reports print the report company: its name, currency and
     account codes when another company is the current one; selected
     branches are included; a notice names companies not covered."""
 

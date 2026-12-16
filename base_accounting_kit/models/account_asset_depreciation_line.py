@@ -19,6 +19,8 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
+from datetime import timedelta
+
 from markupsafe import Markup
 
 from odoo import api, fields, models, _
@@ -39,10 +41,13 @@ class AccountAssetDepreciationLine(models.Model):
     amount = fields.Float(string='Current Depreciation',
                           required=True)
     remaining_value = fields.Float(string='Next Period Depreciation',
-                                   required=True)
+                                   required=True, aggregator=None)
     depreciated_value = fields.Float(string='Cumulative Depreciation',
-                                     required=True)
+                                     required=True, aggregator=None)
     depreciation_date = fields.Date('Depreciation Date', index=True)
+    category_id = fields.Many2one(related='asset_id.category_id', string='Asset Type')
+    company_id = fields.Many2one(related='asset_id.company_id')
+    currency_id = fields.Many2one(related='asset_id.currency_id')
     move_id = fields.Many2one('account.move', string='Depreciation Entry')
     move_check = fields.Boolean(compute='_get_move_check', string='Linked',
                                 store=True)
@@ -77,6 +82,16 @@ class AccountAssetDepreciationLine(models.Model):
         if record.account_analytic_id and record.type == side:
             return {str(record.account_analytic_id.id): 100}
         return False
+
+    @api.model
+    def _open_entry_date(self, company, journal, day):
+        """Date of a depreciation entry: its own, or the first day after the
+        lock date when that period is locked, so the scheduled
+        action does not fail on a closed month."""
+        lock = company._get_user_fiscal_lock_date(journal)
+        if day and lock and day <= lock:
+            return lock + timedelta(days=1)
+        return day
 
     def create_move(self, post_move=True):
         """Create and post the entries of depreciation lines that are due."""
@@ -124,7 +139,8 @@ class AccountAssetDepreciationLine(models.Model):
             # for a tax-less JE in v19 and breaks under translation).
             move = self.env['account.move'].create({
                 'ref': line.asset_id.code,
-                'date': depreciation_date or False,
+                'date': self._open_entry_date(asset_id.company_id, asset_id.journal_id,
+                                              depreciation_date) or False,
                 'journal_id': asset_id.journal_id.id,
                 'line_ids': [(0, 0, move_line_1), (0, 0, move_line_2)],
             })
@@ -174,7 +190,8 @@ class AccountAssetDepreciationLine(models.Model):
         }
         move_vals = {
             'ref': category_id.name,
-            'date': depreciation_date or False,
+            'date': self._open_entry_date(category_id.company_id, category_id.journal_id,
+                                          depreciation_date) or False,
             'journal_id': category_id.journal_id.id,
             'line_ids': [(0, 0, move_line_1), (0, 0, move_line_2)],
         }
@@ -205,7 +222,7 @@ class AccountAssetDepreciationLine(models.Model):
         """Format and post messages for asset depreciation lines that are posted."""
         def _format_message(message_description, tracked_values):
             # Markup so the tags render in the chatter; the values are
-            # escaped by the ``%`` operator (P1.15).
+            # escaped by the ``%`` operator.
             message = Markup()
             if message_description:
                 message = Markup('<span>%s</span>') % message_description

@@ -289,6 +289,39 @@ class AccountBankStatementLine(models.Model):
             'analytic_distribution': self.analytic_distribution,
         }]))
 
+    # ------------------------------------------------------------------
+    # Accounting > Bank & Cash > Bank / Cash Transactions
+    # ------------------------------------------------------------------
+    @api.model
+    def default_get(self, fields_list):
+        """From the Bank Transactions or Cash Transactions list (context
+        ``journal_types``), a new transaction goes to the first journal of
+        that kind."""
+        types = self.env.context.get('journal_types')
+        if types and 'journal_id' in fields_list and not self.env.context.get('default_journal_id'):
+            journal = self.env['account.journal'].search([
+                *self.env['account.journal']._check_company_domain(self.env.company),
+                ('type', 'in', types)], limit=1)
+            if journal:
+                # core then also copies the date of that journal's last line
+                self = self.with_context(default_journal_id=journal.id)
+        return super().default_get(fields_list)
+
+    def action_open_reconcile_screen(self):
+        """Reconcile button of the transaction lists: the reconciliation
+        screen on the journal of the selected transactions, or of the first
+        journal of the list's kind."""
+        journal = self.journal_id[:1]
+        if not journal and self.env.context.get('journal_types'):
+            journal = self.env['account.journal'].search([
+                *self.env['account.journal']._check_company_domain(self.env.companies),
+                ('type', 'in', self.env.context['journal_types'])], limit=1)
+        action = self.env['ir.actions.actions']._for_xml_id(
+            'base_accounting_kit.action_kit_bank_reconciliation')
+        if journal:
+            action['params'] = dict(action.get('params') or {}, journal_id=journal.id)
+        return action
+
     def action_apply_reconcile_model(self, model_id=None):
         """Apply a manual reconciliation model to this statement line."""
         self.ensure_one()
@@ -434,7 +467,7 @@ class AccountBankStatementLine(models.Model):
             return None
 
     # ------------------------------------------------------------------
-    # Matching engine (P2.1-b)
+    # Matching engine
     # ------------------------------------------------------------------
     def _detect_partner(self):
         """Partner of a transaction without one: the owner of its bank
@@ -782,7 +815,7 @@ class AccountBankStatementLine(models.Model):
         return done
 
     # ------------------------------------------------------------------
-    # Reconciliation screen (P2.1-c): client action kit_bank_reconciliation
+    # Reconciliation screen: client action kit_bank_reconciliation
     # ------------------------------------------------------------------
     _KIT_REC_LIMIT = 200
 

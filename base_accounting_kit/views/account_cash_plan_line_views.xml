@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Planned Cash Movements and the Cash Forecast -->
+    <record id="view_account_cash_plan_line_list" model="ir.ui.view">
+        <field name="name">account.cash.plan.line.list</field>
+        <field name="model">account.cash.plan.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="partner_id" optional="show"/>
+                <field name="account_id" optional="hide"/>
+                <field name="frequency"/>
+                <field name="occurrences" invisible="frequency == 'once'"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Total" decoration-danger="amount &lt; 0"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_cash_plan_line_form" model="ir.ui.view">
+        <field name="name">account.cash.plan.line.form</field>
+        <field name="model">account.cash.plan.line</field>
+        <field name="arch" type="xml">
+            <form string="Planned Cash Movement">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount"/>
+                        </group>
+                        <group>
+                            <field name="frequency"/>
+                            <field name="occurrences" invisible="frequency == 'once'"/>
+                            <field name="partner_id"/>
+                            <field name="account_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Notes"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_account_cash_plan_line_search" model="ir.ui.view">
+        <field name="name">account.cash.plan.line.search</field>
+        <field name="model">account.cash.plan.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <filter name="money_in" string="Money In" domain="[('amount', '&gt;', 0)]"/>
+                <filter name="money_out" string="Money Out" domain="[('amount', '&lt;', 0)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_account_cash_plan_line" model="ir.actions.act_window">
+        <field name="name">Planned Cash Movements</field>
+        <field name="res_model">account.cash.plan.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_account_cash_plan_line_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan a cash movement</p>
+            <p>Rent, salaries, a loan instalment, an expected grant: money that will come in (positive) or go out (negative) before any invoice exists. The Cash Forecast counts them.</p>
+        </field>
+    </record>
+    <menuitem id="menu_account_cash_plan_line" action="action_account_cash_plan_line"
+              parent="base_accounting_kit.management_menu" sequence="110"
+              groups="account.group_account_user"/>
+
+    <record id="action_dynamic_cash_forecast" model="ir.actions.client">
+        <field name="name">Cash Forecast</field>
+        <field name="tag">kit_dynamic_report</field>
+        <field name="params" eval="{'model': 'account.dynamic.report.cash_forecast'}"/>
+    </record>
+    <menuitem id="menu_cash_forecast" name="Cash Forecast" action="action_dynamic_cash_forecast"
+              parent="account.account_reports_management_menu" sequence="5"
+              groups="account.group_account_readonly"/>
+</odoo>

@@ -31,7 +31,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestPeriodClosing(AccountingKitTestCommon):
-    """P2.3-d: Month-end Closing: tasks from templates with activities,
+    """Month-end Closing: tasks from templates with activities,
     Done / Undo, the automatic checks, Close (lock) / Reopen, rights."""
 
     @classmethod
@@ -140,6 +140,8 @@ class TestPeriodClosing(AccountingKitTestCommon):
         self.assertEqual(self.company.fiscalyear_lock_date, self.month_end)
         with self.assertRaises(UserError):
             closing.task_ids[0].action_undo()
+        with self.assertRaises(UserError):
+            closing.task_ids[0].write({'name': 'Changed after closing'})
         april = self.env['kit.period.closing']._start_month(self.company, date(self.year - 1, 4, 1))
         april.task_ids.action_done()
         april.action_close()

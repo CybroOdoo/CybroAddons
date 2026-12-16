@@ -21,10 +21,13 @@
 #############################################################################
 from odoo import api, fields, models
 
+from .asset_depreciation_terms import DEPRECIATION_METHODS
+
 
 class AccountAssetCategory(models.Model):
     _name = 'account.asset.category'
     _description = 'Asset category'
+    _inherit = ['asset.depreciation.terms']
 
     active = fields.Boolean(default=True)
     name = fields.Char(required=True, index=True, string="Asset Type")
@@ -62,11 +65,12 @@ class AccountAssetCategory(models.Model):
     journal_id = fields.Many2one('account.journal', string='Journal',
                                  required=True)
     method = fields.Selection(
-        [('linear', 'Straight Line'), ('degressive', 'Declining')],
+        DEPRECIATION_METHODS,
         string='Computation Method', required=True, default='linear',
-        help="Choose the method to use to compute the amount of depreciation lines.\n"
-             "  * Linear: Calculated on basis of: Gross Value / Number of Depreciations\n"
-             "  * Degressive: Calculated on basis of: Residual Value * Degressive Factor")
+        help="Straight line: the value spread evenly over the entries. "
+             "Declining: residual value x declining factor. "
+             "Declining, then straight line: declining while it gives more "
+             "than spreading the residual evenly over the entries left.")
     method_number = fields.Integer(string='Number of Depreciations', default=5,
                                    help="The number of depreciations needed to depreciate your asset")
     method_period = fields.Integer(string='Period Length', default=1,
@@ -82,6 +86,15 @@ class AccountAssetCategory(models.Model):
     method_end = fields.Date('Ending date')
     prorata = fields.Boolean(string='Prorata Temporis',
                              help='Indicates that the first depreciation entry for this asset have to be done from the purchase date instead of the first of January')
+    # assets from vendor bills
+    create_from_account = fields.Boolean(
+        string="From Bill Lines on Its Account",
+        help="A posted vendor bill line on this model's asset account creates "
+             "an asset, also without a product or an asset model on the line.")
+    split_per_unit = fields.Boolean(
+        string="An Asset for Each Unit",
+        help="A bill line of 5 units creates 5 assets, each with a fifth of the "
+             "amount (whole quantities only).")
     open_asset = fields.Boolean(string='Auto-confirm Assets',
                                 help="Check this if you want to automatically confirm the assets of this category when created by invoices.")
     group_entries = fields.Boolean(string='Group Journal Entries',

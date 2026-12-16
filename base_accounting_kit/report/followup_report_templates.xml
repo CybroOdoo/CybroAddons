@@ -46,9 +46,33 @@
                                 </tr>
                             </tbody>
                         </table>
+                        <t t-if="doc.followup_credit_ids or doc.followup_payment_line_ids">
+                            <h6 class="mt-3">Open credits</h6>
+                            <table class="table table-sm o_main_table">
+                                <tbody>
+                                    <tr t-foreach="doc.followup_credit_ids" t-as="credit">
+                                        <td><span t-field="credit.name"/></td>
+                                        <td><span t-field="credit.invoice_date"/></td>
+                                        <td class="text-end">
+                                            <span t-out="-credit.amount_residual"
+                                                  t-options="{'widget': 'monetary', 'display_currency': credit.currency_id}"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-foreach="doc.followup_payment_line_ids" t-as="payment">
+                                        <td><span t-field="payment.move_id.name"/></td>
+                                        <td><span t-field="payment.date"/></td>
+                                        <td class="text-end">
+                                            <span t-out="-payment.amount_residual"
+                                                  t-options="{'widget': 'monetary', 'display_currency': doc.env.company.currency_id}"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
                         <div class="row justify-content-end">
-                            <div class="col-4">
-                                <strong>Total overdue: </strong>
+                            <div class="col-5">
+                                <strong t-if="doc.followup_credit_ids or doc.followup_payment_line_ids">Total overdue, after credits: </strong>
+                                <strong t-else="">Total overdue: </strong>
                                 <span t-field="doc.total_overdue"
                                       t-options="{'widget': 'monetary', 'display_currency': doc.env.company.currency_id}"/>
                             </div>

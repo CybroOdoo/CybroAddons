@@ -73,6 +73,9 @@ AMOUNT_UNITS = {
     'm': (1000000, 1, 'M', '#,##0.0,,"M"'),
 }
 
+# Rows shown under an unfolded line before "Show more" (screen only).
+PAGE_ROWS = 100
+
 class AccountDynamicReport(models.AbstractModel):
     _name = 'account.dynamic.report'
     _description = 'Dynamic Accounting Report'
@@ -85,7 +88,7 @@ class AccountDynamicReport(models.AbstractModel):
     _filters = ('date', 'target_move', 'journals')
     # Comparison periods are offered when True.
     _comparison = False
-    # Columns by period (month / quarter) instead of one period (RI 3.2)
+    # Columns by period (month / quarter) instead of one period
     _columns_by = False
     # 'range' (start and end date) or 'single' (as of a date).
     _date_mode = 'range'
@@ -127,6 +130,30 @@ class AccountDynamicReport(models.AbstractModel):
     def _child_lines(self, options, line_id):
         """Lines shown under ``line_id`` when it is unfolded."""
         return []
+
+    def _child_lines_many(self, options, line_ids):
+        """Children of several unfolded lines: ``{line_id: [lines]}``.
+        Reports computing them in one pass override it; by
+        default one ``_child_lines`` call per line."""
+        return {line_id: self._child_lines(options, line_id) for line_id in line_ids}
+
+    def _kit_page(self, options, parent_id, rows, offset=0):
+        """On the screen, the rows under a line by pages of PAGE_ROWS with a
+        "Show more" row; the exports (context ``kit_all_rows``) and a search
+        get every row."""
+        if self.env.context.get('kit_all_rows') or options.get('search'):
+            return rows
+        page = rows[offset:offset + PAGE_ROWS]
+        left = len(rows) - offset - len(page)
+        if left > 0:
+            page.append({
+                'id': 'more_%s_%s' % (offset + PAGE_ROWS, parent_id),
+                'name': _("Show %(count)s more (%(left)s left)",
+                          count=min(PAGE_ROWS, left), left=left),
+                'level': rows[0].get('level', 1), 'parent_id': parent_id,
+                'columns': [''] * len(rows[0].get('columns') or []),
+                'class': 'more'})
+        return page
 
     def _line_action(self, options, line_id):
         """Action opened when a line is clicked, or False."""
@@ -240,7 +267,7 @@ class AccountDynamicReport(models.AbstractModel):
         return periods
 
     def _kit_heading(self, options, company):
-        """Statement heading of the screen (RI 1.5), under the report name:
+        """Statement heading of the screen, under the report name:
         the period in words and what the extra columns compare."""
         long_date = lambda day: format_date(self.env, day, date_format='d MMMM yyyy')
         if options['date_from']:
@@ -429,7 +456,7 @@ class AccountDynamicReport(models.AbstractModel):
     # ------------------------------------------------------------------
     def _company_env(self, options):
         """Run under the report company: account codes and amounts are
-        company-dependent (P1.7)."""
+        company-dependent."""
         company = self.env['res.company'].browse(options['company_id'])
         return self.with_company(company)
 
@@ -447,13 +474,16 @@ class AccountDynamicReport(models.AbstractModel):
         report = self._company_env(options)
         company = report.env.company
         lines = report._lines(options)
+        # all the unfolded lines' children in one pass
+        targets = [line['id'] for line in lines if line.get('unfoldable') and (
+            options['unfold_all'] or line['id'] in options['unfolded'])]
+        children = report._child_lines_many(options, targets) if targets else {}
         expanded = []
         for line in lines:
             expanded.append(line)
-            if line.get('unfoldable') and (
-                    options['unfold_all'] or line['id'] in options['unfolded']):
+            if line['id'] in children:
                 line['unfolded'] = True
-                expanded += report._child_lines(options, line['id'])
+                expanded += report._kit_page(options, line['id'], children[line['id']])
         if options['search']:
             expanded = report._search_lines(expanded, options['search'])
         journals = report.env['account.journal'].search(
@@ -511,7 +541,13 @@ class AccountDynamicReport(models.AbstractModel):
         self.env['account.move.line'].check_access('read')
         self.env.flush_all()
         options = self._normalize_options(options)
-        return self._company_env(options)._child_lines(options, str(line_id))
+        report, line_id = self._company_env(options), str(line_id)
+        offset = 0
+        if line_id.startswith('more_'):
+            # next page of an unfolded line: more_<offset>_<parent id>
+            _more, offset, line_id = line_id.split('_', 2)
+            offset = int(offset)
+        return report._kit_page(options, line_id, report._child_lines(options, line_id), offset)
 
     @api.model
     def action_open_line(self, options, line_id):
@@ -585,7 +621,7 @@ class AccountDynamicReport(models.AbstractModel):
     def _export_table(self, options):
         """The report as a table for the PDF and the XLSX: recomputed on the
         server from the options only."""
-        data = self.get_report(options)
+        data = self.with_context(kit_all_rows=True).get_report(options)
         options = data['options']
         # Under the title: the company, the period and the currency.
         meta = [

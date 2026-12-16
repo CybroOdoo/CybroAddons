@@ -72,14 +72,26 @@ class DynamicDayBook(models.AbstractModel):
         if not line_id.startswith('day_'):
             return []
         day = fields.Date.to_date(line_id[4:])
+        return self._day_rows(line_id, self._days(options, day))
+
+    def _child_lines_many(self, options, line_ids):
+        """All the unfolded days from one computation."""
+        wanted = [line_id for line_id in line_ids if line_id.startswith('day_')]
+        if len(wanted) < 2:
+            return super()._child_lines_many(options, line_ids)
+        by_day = {'day_%s' % day['date']: day for day in self._days(options)}
+        return {line_id: self._day_rows(line_id, [by_day[line_id]] if line_id in by_day else [])
+                for line_id in line_ids}
+
+    @staticmethod
+    def _day_rows(line_id, days):
         return [{
             'id': 'aml_%s' % item['lid'],
             'name': _label(item['lcode'], item['move_name'], item['accname'],
                            item['partner_name'], item['lname']),
             'level': 1, 'parent_id': line_id,
             'columns': [item['debit'], item['credit'], item['balance']],
-        } for days in [self._days(options, day)] for d in days
-            for item in d['child_lines']]
+        } for d in days for item in d['child_lines']]
 
 
 class DynamicCashBook(models.AbstractModel):
@@ -158,21 +170,32 @@ class DynamicCashBook(models.AbstractModel):
         return self._missing_accounts_notice()
 
     def _child_lines(self, options, line_id):
-        if not line_id.startswith('account_'):
+        return self._child_lines_many(options, [line_id]).get(line_id, [])
+
+    def _child_lines_many(self, options, line_ids):
+        """The unfolded accounts' items from one computation."""
+        ids = {line_id: int(line_id.split('_')[1]) for line_id in line_ids
+               if line_id.startswith('account_') and line_id.split('_')[1].isdigit()}
+        accounts = self.env['account.account'].browse(sorted(set(ids.values()))).exists()
+        rows = self._entries(dict(options, display_account='all'), accounts) if accounts else []
+        by_account = {row['id']: row for row in rows if row.get('id')}
+        return {line_id: self._item_rows(line_id, by_account.get(ids.get(line_id)))
+                for line_id in line_ids}
+
+    @staticmethod
+    def _item_rows(line_id, row):
+        if not row:
             return []
-        account = self.env['account.account'].browse(
-            int(line_id.split('_')[1])).exists()
-        rows = self._entries(dict(options, display_account='all'), account) \
-            if account else []
+        account_id = row['id']
         return [{
             'id': 'aml_%s' % item['lid'] if item.get('lid')
-            else 'init_%s' % account.id,
+            else 'init_%s' % account_id,
             'name': _label(item.get('ldate'), item.get('lcode'),
                            item.get('move_name'), item.get('partner_name'),
                            item.get('lname')) or _("Initial Balance"),
             'level': 1, 'parent_id': line_id,
             'columns': [item['debit'], item['credit'], item['balance']],
-        } for row in rows for item in row['move_lines']]
+        } for item in row['move_lines']]
 
 
 class DynamicBankBook(models.AbstractModel):
@@ -193,7 +216,7 @@ class DynamicBankBook(models.AbstractModel):
 
 class DynamicTaxReport(models.AbstractModel):
     """Tax Report: Sales and Purchases (and Withholding) sections from
-    ``report_tax.get_lines`` (P1.5 signs and totals, taxes based on payment
+    ``report_tax.get_lines`` (signs and totals, taxes based on payment
     counted when paid); comparison of the tax amounts."""
     _name = 'account.dynamic.report.tax'
     _inherit = 'account.dynamic.report'
@@ -269,7 +292,7 @@ class DynamicTaxReport(models.AbstractModel):
             base, tax_lines = tax.ids, tax.ids
         domain = [
             '|', ('tax_ids', 'in', base), ('tax_line_id', 'in', tax_lines),
-            # as the figures: taxes based on payment when paid (P2.4-a)
+            # as the figures: taxes based on payment when paid
             *self.env['account.move.line']._get_tax_exigible_domain(),
             ('date', '>=', fields.Date.to_string(options['date_from'])),
             ('date', '<=', fields.Date.to_string(options['date_to'])),

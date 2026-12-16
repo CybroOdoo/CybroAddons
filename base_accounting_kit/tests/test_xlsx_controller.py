@@ -27,7 +27,7 @@ from odoo.tools import mute_logger
 
 @tagged('post_install', '-at_install')
 class TestXlsxController(HttpCase):
-    """/xlsx_report (P1.1): CSRF protected, only report models that allow
+    """/xlsx_report: CSRF protected, only report models that allow
     it, right errors for unknown models and formats, user's own rights."""
 
     MODEL = 'account.dynamic.report.trial_balance'
@@ -63,15 +63,36 @@ class TestXlsxController(HttpCase):
         self.assertEqual(self.post(model='res.users').status_code, 403)
         self.assertEqual(self.post(model='no.such.model').status_code, 404)
         self.assertEqual(self.post(output_format='pdf').status_code, 400)
-        # CSV (RI 3.15): dynamic reports only
+        # CSV: dynamic reports only
         response = self.post(output_format='csv')
         self.assertEqual(response.status_code, 200)
         self.assertIn('text/csv', response.headers.get('content-type', ''))
         self.assertIn('test.csv', response.headers.get('content-disposition', ''))
         self.assertTrue(response.content.startswith('\ufeff'.encode()))
-        self.assertEqual(self.post(model='res.partner', output_format='csv').status_code, 400)
+        # contacts no longer export (the old statement Excel is gone)
+        self.assertEqual(self.post(model='res.partner', output_format='csv').status_code, 403)
         response = self.post(options='{bad json')
         self.assertIn('Odoo Server Error', response.text)
         self.assertNotIn('spreadsheetml', response.headers.get('content-type', ''))
         self.authenticate('kit_noacc_http', 'kit_noacc_http')
         self.assertEqual(self.post().status_code, 403)
+
+    @mute_logger('odoo.http')
+    def test_every_report_exports(self):
+        """Every dynamic report downloads as Excel and CSV through
+        /xlsx_report for a plain accountant (not admin). A report added
+        without its access row in ir.access.csv fails here."""
+        new_test_user(self.env, login='kit_acc_http', password='kit_acc_http',
+                      groups='account.group_account_user')
+        models = sorted(
+            name for name in self.env.registry
+            if name.startswith('account.dynamic.report.')
+            and getattr(self.env[name], '_xlsx_report_allowed', False))
+        self.assertGreaterEqual(len(models), 17)
+        self.authenticate('kit_acc_http', 'kit_acc_http')
+        for model in models:
+            for output_format in ('xlsx', 'csv'):
+                with self.subTest(model=model, output_format=output_format):
+                    response = self.post(model=model, output_format=output_format)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertTrue(response.content)

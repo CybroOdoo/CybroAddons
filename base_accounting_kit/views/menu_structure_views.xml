@@ -31,34 +31,70 @@
     <menuitem id="menu_review_draft_entries" action="action_review_draft_entries"
               parent="menu_review_to_review" sequence="2"/>
     <menuitem id="menu_review_bank_transactions" action="action_kit_bank_reconciliation"
-              parent="menu_review_to_review" sequence="3"
-              groups="account.group_account_user"/>
-    <menuitem id="menu_review_open_items" action="action_kit_open_items"
               parent="menu_review_to_review" sequence="4"
               groups="account.group_account_user"/>
+    <menuitem id="menu_review_open_items" action="action_kit_open_items"
+              parent="menu_review_to_review" sequence="5"
+              groups="account.group_account_user"/>
 
-    <!-- Accounting > Bank & Cash: statement import (P2.2), core's bank
-         statements list and the reconciliation screen. -->
+    <!-- Review > Scheduled Entries: core's draft entries set to post
+         automatically, with Post Now and Cancel Schedule. -->
+    <record id="view_move_scheduled_list" model="ir.ui.view">
+        <field name="name">account.move.scheduled.list</field>
+        <field name="model">account.move</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="ref" optional="show"/>
+                <field name="partner_id" optional="show"/>
+                <field name="journal_id"/>
+                <field name="auto_post" string="Repeat"/>
+                <field name="auto_post_until" optional="show"/>
+                <field name="company_currency_id" column_invisible="1"/>
+                <field name="amount_total_signed" string="Amount" sum="Total"/>
+                <!-- core posts a scheduled entry by hand only once its date has come -->
+                <button name="action_post" type="object" string="Post Now" icon="check"
+                        class="btn-link text-success" groups="account.group_account_invoice"
+                        invisible="date &gt; context_today().strftime('%Y-%m-%d')"/>
+                <button name="action_cancel_schedule" type="object" string="Cancel Schedule" icon="block"
+                        class="btn-link" groups="account.group_account_invoice"
+                        confirm="Stop posting this entry automatically? It stays a draft."/>
+            </list>
+        </field>
+    </record>
+    <record id="action_scheduled_entries" model="ir.actions.act_window">
+        <field name="name">Scheduled Entries</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_move_scheduled_list"/>
+        <field name="search_view_id" ref="account.view_account_move_filter"/>
+        <field name="domain">[('state', '=', 'draft'), ('auto_post', '!=', 'no')]</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No entry waits to be posted automatically</p>
+            <p>Draft entries, invoices and bills with "Auto-post" set are listed here until they are posted.</p>
+        </field>
+    </record>
+    <menuitem id="menu_review_scheduled_entries" action="action_scheduled_entries"
+              parent="menu_review_to_review" sequence="9"
+              groups="account.group_account_readonly"/>
+
+    <!-- Accounting > Bank & Cash: bank / cash transactions and payments
+         (accounting_lists_views.xml). Accounting > Reconciliation and
+         Statements: see accounting_menu.xml. -->
     <menuitem id="menu_bank_cash" name="Bank &amp; Cash" sequence="10"
               parent="account.menu_finance_entries"
               groups="account.group_account_readonly,account.group_account_invoice"/>
     <menuitem id="menu_bank_cash_import" action="import_bank_statement_view_action"
-              parent="menu_bank_cash" sequence="1"
+              parent="menu_reconciliation_statements" sequence="1"
               groups="account.group_account_basic"/>
     <menuitem id="menu_bank_cash_statements" action="account.action_bank_statement_tree"
-              parent="menu_bank_cash" sequence="2"/>
+              parent="menu_reconciliation_statements" sequence="2"/>
     <menuitem id="menu_bank_cash_transactions" action="action_kit_bank_reconciliation"
-              parent="menu_bank_cash" sequence="3"
-              groups="account.group_account_user"/>
+              parent="menu_reconciliation_reconcile" sequence="1"/>
+    <menuitem id="menu_reconciliation_open_items" action="action_kit_open_items"
+              parent="menu_reconciliation_reconcile" sequence="2"/>
 
-    <!-- Budget menus (base_account_budget) placed with the kit's menus:
-         Accounting > Management and Configuration > Management. -->
-    <record id="base_account_budget.menu_act_budget_view" model="ir.ui.menu">
-        <field name="parent_id" ref="management_menu"/>
-        <field name="sequence">102</field>
-    </record>
-    <record id="base_account_budget.menu_budget_post_form" model="ir.ui.menu">
-        <field name="parent_id" ref="menu_finance_config_assets"/>
-        <field name="sequence">2</field>
-    </record>
 </odoo>

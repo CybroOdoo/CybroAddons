@@ -29,61 +29,64 @@ Enterprise licence or per-user fees.
 Key Features
 ------------
 
-**Interactive Financial Reports (screen, PDF & Excel)**
+**Financial Reports (screen, PDF, Excel & CSV)**
 
-* Profit & Loss and Balance Sheet (configurable structure)
-* General Ledger and Trial Balance
-* Partner Ledger, Aged Receivable and Aged Payable
-* Tax Report and Cash Flow Statement
-* Bank Book, Cash Book and Day Book
-* Journals Audit
-* Each report opens as a screen: date presets, comparison with several
-  periods and variance, journal / partner / analytic / account filters,
-  unfold lines, search, drill-down to the journal entry
-* Saved filters per user, optionally opened by default
-* PDF and Excel (XLSX) exports match the screen
-
-**Asset Management**
-
-* Asset categories with linear / degressive depreciation
-* Auto-create assets directly from vendor bills
-* Automated depreciation board with scheduled posting
-* Pause & resume depreciation
-* Asset revaluation (increase gross value mid-life)
-* Asset disposal (sale / scrap) with automatic gain/loss
-
-**Payment Follow-ups & Statements**
-
-* Multi-level, automated payment follow-ups
-* Follow-up emails and printable reminder letters
-* Customer and vendor statements (print / Excel / email)
-* Customer credit limit with warning and blocking stages
-
-**Payments**
-
-* Post-Dated Cheques (PDC) posted on their effective date
-* Check printing with sequential numbering
-* Bulk / batch payments
-* Recurring customer invoices and vendor bills
-* Recurring journal entries
+* Profit & Loss and Balance Sheet, with Current Year and Earlier Years' Earnings
+* General Ledger, Trial Balance and Partner Ledger
+* Aged Receivable and Aged Payable
+* Tax Report with cash basis taxes, tax groups and withholding
+* Cash Flow Statement from the real bank and cash movements
+* Bank Book, Cash Book, Day Book and Journals Audit
+* Budget Performance, Cash Forecast and Depreciation Summary
+* Receivables KPIs, Follow-up Overview, Balance Statement and PDC Maturity
+* Annual Statement Pack: the year's statements, notes and sign-off in one PDF
+* Comparison with variance, filters, unfold, search, drill-down and saved filters
 
 **Bank & Reconciliation**
 
-* Bank statement import: CAMT.052 / .053 / .054, MT940, OFX, QIF, CSV and XLSX with saved column formats per journal
-* Bank reconciliation screen: grouped by confidence, suggestions, partial matching, entry preview, early payment discount
-* Automatic bank matching (partner + amount, rule-based write-offs)
-* Open items matching: invoices against payments and credit notes, with write-offs
-* Foreign-currency (FX) revaluation of open balances
+* Reconciliation screen grouped by Sure match, Please confirm and Needs you
+* Open items matching of invoices, payments and credit notes
+* Statement import: CAMT.052 / .053 / .054, MT940, OFX, QIF, CSV and XLSX
+* Bank and cash transaction lists, reconciliation models and auto-reconcile
+
+**Assets**
+
+* Straight line, declining, or declining then straight line, with an annual rate
+* Assets from vendor bills, one per unit if needed
+* Pause, resume, value increase or decrease
+* Full or partial disposal, sale through a customer invoice
+
+**Payments & Cheques**
+
+* Post-dated cheques on the effective date or on holding accounts
+* Cheque designer with US, Canada, UK, Gulf, India CTS and A4 starters
+* Cheque lifecycle: deposit, clear, bounce, stop, void and replace
+* Bulk payments
+* Recurring invoices, bills, journal entries and payments with run history
+
+**Follow-ups**
+
+* Follow-up levels by email, letter or task, one follow-up per customer if needed
+* Follow-up Reports dashboard: overdue, DSO, promises and top debtors
+* Follow-up history, payment promises (kept or broken) and recorded calls
+* Credit controller per customer, disputed invoices and paused follow-ups
+* Customer and vendor statements, opened or emailed from the contact
+* Customer credit limit with warning and blocking stages
+
+**Closing & Review**
+
+* Lock dates and lock date exceptions
+* Fiscal years of any length, year-end closing to retained earnings
+* Month-end closing with checks, tasks and an optional month lock
+* Tax periods: close a month, quarter or year of taxes with one entry
+* Foreign-currency revaluation with a preview of every row
+* Review menu: overview, health checks and scheduled entries
 
 **Other Tools**
 
+* Print journal entry on the company letterhead
 * Multiple-invoice printing with custom layouts
-* Closing menu: all five lock dates and lock date exceptions (reason, user, end, revoke)
-* Fiscal years (e.g. a 15-month first year) followed by reports and numbering; close / reopen a year
-* Year-end closing: checks, result moved to Retained Earnings, lock; reopen reverses it
-* Month-end closing: automatic checks and closing tasks with responsible people, close and lock the month
-* Account groups
-* Multi-language translations
+* 57 translations
 
 Installation
 ------------
@@ -99,7 +102,7 @@ Configuration
 -------------
 No additional configuration is required. After installation, restart the Odoo
 service and refresh the browser — the **Accounting** menu then appears in the
-top navigation bar. Configure follow-up levels, asset categories and the
+top navigation bar. Configure follow-up levels, asset models, cheque designs and the
 foreign-currency revaluation accounts from the Accounting settings.
 
 

@@ -180,12 +180,16 @@ class ReportGeneralLedger(models.AbstractModel):
         params = (tuple(accounts.ids),) + tuple(where_params)
         cr.execute(sql, params)
 
+        # running balance per account (opening lines first), in one pass
+        running = {}
         for row in cr.dictfetchall():
-            balance = 0
-            for line in move_lines.get(row['account_id']):
-                balance += line['debit'] - line['credit']
-            row['balance'] += balance
-            move_lines[row.pop('account_id')].append(row)
+            account_id = row.pop('account_id')
+            if account_id not in running:
+                running[account_id] = sum(line['debit'] - line['credit']
+                                          for line in move_lines[account_id])
+            running[account_id] += row['balance']
+            row['balance'] = running[account_id]
+            move_lines[account_id].append(row)
 
         # Calculate the debit, credit and balance for Accounts
         account_res = []

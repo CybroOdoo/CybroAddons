@@ -30,7 +30,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestFiscalYear(AccountingKitTestCommon):
-    """P2.3-b: Fiscal Year records, the dates core and the reports use,
+    """Fiscal Year records, the dates core and the reports use,
     closing / reopening with the Global Lock Date, rights."""
 
     @classmethod
@@ -88,6 +88,16 @@ class TestFiscalYear(AccountingKitTestCommon):
             self.make(date(self.year - 1, 6, 1), date(self.year, 5, 31))
         with self.assertRaises(ValidationError):
             self.make(date(self.year, 1, 1), date(self.year + 2, 6, 30))
+
+    def test_name_follows_dates(self):
+        """The automatic name follows changed dates; a typed name stays."""
+        year = self.make(date(self.year + 1, 1, 1), date(self.year + 1, 12, 31))
+        self.assertEqual(year.name, 'FY %s' % (self.year + 1))
+        year.write({'date_from': date(self.year + 1, 7, 1), 'date_to': date(self.year + 2, 6, 30)})
+        self.assertEqual(year.name, 'FY %s-%s' % (self.year + 1, str(self.year + 2)[2:]))
+        year.name = 'Budget year'
+        year.date_to = date(self.year + 2, 5, 31)
+        self.assertEqual(year.name, 'Budget year')
 
     def test_close_and_reopen(self):
         """Close in order sets the Global Lock Date; a closed year cannot
@@ -151,7 +161,7 @@ class TestFiscalYear(AccountingKitTestCommon):
 
 @tagged('post_install', '-at_install')
 class TestYearClosing(AccountingKitTestCommon):
-    """P2.3-c: Year-end Closing: checks, the entry moving the result from
+    """Year-end Closing: checks, the entry moving the result from
     Current Year Earnings to Retained Earnings (P&L unchanged, equity
     unchanged), Reopen reversing it."""
 
@@ -218,7 +228,7 @@ class TestYearClosing(AccountingKitTestCommon):
         self.assertAmount(balance, 0)
 
     def test_balance_sheet_after_closing(self):
-        """P1.14: after closing last year, the Balance Sheet of this year
+        """after closing last year, the Balance Sheet of this year
         balances (the closing entry on Current Year Earnings nets the
         closed result, "Profit (Loss) to report" is not counted twice), and
         so does a comparison period inside the closed year."""
@@ -236,6 +246,27 @@ class TestYearClosing(AccountingKitTestCommon):
         equity = lines['total_%s' % self.equity_sum.id]['columns']
         self.assertAmount(equity[0], 850)
         self.assertAmount(equity[1], 600)
+        # earnings: this year's 250 (closed last year moved to retained earnings)
+        current = self.env.ref('base_accounting_kit.account_financial_report_current_year_earnings0')
+        earlier = self.env.ref('base_accounting_kit.account_financial_report_profitloss_toreport0')
+        self.assertAmount(lines['report_%s' % current.id]['columns'][0], 250)
+        self.assertAmount(lines['report_%s' % earlier.id]['columns'][0], 0)
+        self.assertAmount(lines['report_%s' % current.id]['columns'][1], 0)
+
+    def test_balance_sheet_earnings_unclosed(self):
+        """Last year not closed: its result is under Earlier Years'
+        Earnings, this year's under Current Year Earnings; equity total
+        unchanged."""
+        self.book(1000, 400)
+        self.kit_entry(date(self.year, 3, 1), [(self.receivable, 250, 0), (self.income, 0, 250)])
+        lines = self.by_id(self.dyn('financial').get_report({
+            'account_report_id': self.bs.id, 'date_preset': 'custom',
+            'date_from': '%s-01-01' % self.year, 'date_to': '%s-12-31' % self.year}))
+        current = self.env.ref('base_accounting_kit.account_financial_report_current_year_earnings0')
+        earlier = self.env.ref('base_accounting_kit.account_financial_report_profitloss_toreport0')
+        self.assertAmount(lines['report_%s' % current.id]['columns'][0], 250)
+        self.assertAmount(lines['report_%s' % earlier.id]['columns'][0], 600)
+        self.assertAmount(lines['total_%s' % self.equity_sum.id]['columns'][0], 850)
 
     def test_loss_and_zero(self):
         """A loss is moved the other way; a zero result posts nothing."""

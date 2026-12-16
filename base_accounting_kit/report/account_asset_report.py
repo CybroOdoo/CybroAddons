@@ -24,7 +24,7 @@ from odoo import fields, models, tools
 
 class AssetAssetReport(models.Model):
     _name = "asset.asset.report"
-    _description = "Assets Analysis"
+    _description = "Asset Overview"
     _auto = False
 
     name = fields.Char(string='Year', required=False, readonly=True)

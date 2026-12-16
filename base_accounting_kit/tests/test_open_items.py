@@ -30,7 +30,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestOpenItems(AccountingKitTestCommon):
-    """P2.1-d Open Items: partners with debits and credits, suggestions,
+    """Open Items: partners with debits and credits, suggestions,
     matching with core reconcile (partial, write-off with tax or model,
     early payment discount), lock dates, the journal items Reconcile action,
     access rights."""

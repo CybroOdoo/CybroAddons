@@ -165,12 +165,11 @@ class ReportCashBook(models.AbstractModel):
             res['name'] = account.name
             res['move_lines'] = move_lines.get(account.id, [])  # safe lookup
 
-            # Debit / credit of the period only, as the General Ledger and the
-            # Trial Balance; the Initial Balance line (lid 0) is in the balance.
+            # The row adds up its lines, as the General Ledger: the Initial
+            # Balance line (lid 0, with initial balances) and the period's items.
             for line in res['move_lines']:
-                if line.get('lid'):
-                    res['debit'] += line['debit']
-                    res['credit'] += line['credit']
+                res['debit'] += line['debit']
+                res['credit'] += line['credit']
                 res['balance'] = line['balance']
 
             if display_account == 'all':

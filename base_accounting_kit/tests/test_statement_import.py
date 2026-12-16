@@ -34,7 +34,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestStatementImport(AccountingKitTestCommon):
-    """Bank statement import (P1.10, P2.2): one statement per file, amounts
+    """Bank statement import: one statement per file, amounts
     and balances, duplicate check, CSV / XLSX / OFX / QIF / CAMT / MT940,
     saved column formats, account and currency checks, several files, clear
     errors, entry points on bank, cash and credit card journals."""
@@ -223,7 +223,7 @@ class TestStatementImport(AccountingKitTestCommon):
         self.assertEqual(len(self.statements(credit)), 1)
 
     # ------------------------------------------------------------------
-    # P2.2: bank formats, saved formats, journal checks, several files
+    # bank formats, saved formats, journal checks, several files
     # ------------------------------------------------------------------
     IBAN = 'BE68539007547034'
     CUSTOMER_IBAN = 'DE89370400440532013000'

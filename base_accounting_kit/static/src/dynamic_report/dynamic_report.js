@@ -166,7 +166,7 @@ export class DynamicReport extends Component {
     }
 
     setColumnsBy(columnsBy) {
-        // one column per month / quarter (RI 3.2); replaces the comparison
+        // one column per month / quarter; replaces the comparison
         return this.reload({ columns_by: columnsBy, comparison: { ...this.options.comparison, periods: 0 } });
     }
 
@@ -212,6 +212,14 @@ export class DynamicReport extends Component {
         this.options.unfolded = [...this.options.unfolded, line.id];
     }
 
+    async loadMore(line) {
+        // next page of rows under an unfolded line, in place of "Show more"
+        const rows = await this.orm.call(this.model, "get_lines", [this.options, line.id]);
+        const lines = this.report.lines;
+        const index = lines.indexOf(line);
+        this.report.lines = [...lines.slice(0, index), ...rows, ...lines.slice(index + 1)];
+    }
+
     unfoldAll(unfold) {
         return this.reload({ unfold_all: unfold, unfolded: [] });
     }
@@ -252,7 +260,7 @@ export class DynamicReport extends Component {
             line.class && `o_kit_dr_${line.class}`,
             line.style && `o_kit_dr_style_${line.style}`,
             line.parent_id && "o_kit_dr_child",
-            (line.unfoldable || this.isClickable(line)) && "o_kit_dr_clickable",
+            (line.unfoldable || line.class === "more" || this.isClickable(line)) && "o_kit_dr_clickable",
         ].filter(Boolean).join(" ");
     }
 
@@ -268,6 +276,9 @@ export class DynamicReport extends Component {
         if (column?.date_from && this.isClickable(line)) {
             return this.openLine(line, column);
         }
+        if (line.class === "more") {
+            return this.loadMore(line);
+        }
         if (line.unfoldable) {
             return this.toggleLine(line);
         }
@@ -278,11 +289,11 @@ export class DynamicReport extends Component {
 
     isClickable(line) {
         // lines that open something: accounts, journal items, partners, taxes
-        return ["account_", "aml_", "partner_", "tax_", "payment_"].some((prefix) => line.id.startsWith(prefix));
+        return ["account_", "aml_", "partner_", "tax_", "payment_", "rec_", "plan_"].some((prefix) => line.id.startsWith(prefix));
     }
 
     async openLine(line, column) {
-        // an amount of a period column opens that period only (RI 3.2)
+        // an amount of a period column opens that period only
         const options = column?.date_from
             ? { ...this.options, date_preset: "custom", date_from: column.date_from,
                 date_to: column.date_to, columns_by: "" }
@@ -295,9 +306,25 @@ export class DynamicReport extends Component {
         }
     }
 
+    shownAmount(value) {
+        // the amount as it is displayed: a float leftover that rounds to
+        // zero in the amount unit (0.00, 0, 0.0K) is a zero, not a negative
+        const unit = this.amountUnits[this.options.amount_unit] || this.amountUnits.full;
+        let step = unit.divisor / 10;
+        if (!unit.divisor) {
+            const digits = unit.digits || getCurrency(this.report.currency_id)?.digits || [69, 2];
+            step = 10 ** -digits[1];
+        }
+        return Math.round(value / step) === 0 ? 0 : value;
+    }
+
+    isNegative(value, column) {
+        return column?.type === "monetary" && typeof value === "number" && this.shownAmount(value) < 0;
+    }
+
     formatValue(value, column) {
         if (column?.type === "monetary" && typeof value === "number") {
-            return this.formatAmount(value);
+            return this.formatAmount(this.shownAmount(value));
         }
         return value ?? "";
     }

@@ -32,7 +32,10 @@ class ReportTrialBalance(models.AbstractModel):
         """ compute the balance, debit and credit for the provided accounts
             :Arguments:
                 `accounts`: list of accounts record,
-                `display_account`: it's used to display either all accounts or those accounts which balance is > 0
+                `display_account`: ``all``; ``not_zero`` (end balance not
+                    zero); ``movement`` (debit or credit in the period, or an
+                    opening balance, so that the columns still add up);
+                    ``period_movement`` (debit or credit in the period only)
             :Returns a list of dictionary of Accounts with following key and value
                 `name`: Account name,
                 `code`: Account code,
@@ -70,10 +73,14 @@ class ReportTrialBalance(models.AbstractModel):
         initial, rbf = self.env[
             'report.base_accounting_kit.report_general_ledger'].with_context(
             self.env.context)._get_initial_balances(accounts)
+        sides = {key: [vals['debit'], vals['credit']] for key, vals in initial.items()}
         initial = {key: vals['balance'] for key, vals in initial.items()}
         if rbf and rbf['account_id'] in accounts.ids:
             initial[rbf['account_id']] = initial.get(
                 rbf['account_id'], 0.0) + rbf['balance']
+            side = sides.setdefault(rbf['account_id'], [0.0, 0.0])
+            side[0] += rbf['debit']
+            side[1] += rbf['credit']
 
         account_res = []
         account_company = get_report_company(self.env)
@@ -89,15 +96,21 @@ class ReportTrialBalance(models.AbstractModel):
                 res['credit'] = account_result[account.id].get('credit')
                 res['balance'] = account_result[account.id].get('balance')
             res['init_balance'] = initial.get(account.id, 0.0)
+            res['init_debit'], res['init_credit'] = sides.get(account.id, [0.0, 0.0])
             res['end_balance'] = res['init_balance'] + res['balance']
             if display_account == 'all':
                 account_res.append(res)
             if display_account == 'not_zero' and not currency.is_zero(
                     res['end_balance']):
                 account_res.append(res)
+            moved = not currency.is_zero(res['debit']) or \
+                not currency.is_zero(res['credit'])
+            if display_account == 'period_movement' and moved:
+                account_res.append(res)
+            # an account with only an opening balance stays: leaving it out
+            # would make the opening and end balance totals not add up
             if display_account == 'movement' and (
-                    not currency.is_zero(res['debit']) or not currency.is_zero(
-                    res['credit'])):
+                    moved or not currency.is_zero(res['init_balance'])):
                 account_res.append(res)
         if rbf and rbf['account_id'] not in accounts.ids:
             # No current year earnings account: show it on its own row.

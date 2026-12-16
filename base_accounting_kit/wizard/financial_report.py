@@ -21,7 +21,9 @@
 #############################################################################
 import re
 
-from odoo import models
+from datetime import timedelta
+
+from odoo import fields, models
 
 
 class ReportFinancial(models.AbstractModel):
@@ -55,7 +57,7 @@ class ReportFinancial(models.AbstractModel):
         # balance sheet account in core (no initial balance), but it holds
         # the year-end closing entries: on the balance sheet it cumulates
         # up to the end date, as "Profit (Loss) to report" does, so the
-        # result of closed years is not counted twice (P1.14).
+        # result of closed years is not counted twice.
         unaffected = accounts.filtered(
             lambda a: a.account_type == 'equity_unaffected')
         if unaffected and self.env.context.get('date_from') \
@@ -121,6 +123,9 @@ class ReportFinancial(models.AbstractModel):
                 for value in res[report.id]['account'].values():
                     for field in fields:
                         res[report.id][field] += value.get(field)
+            elif report.type == 'account_report' and report.account_report_id \
+                    and report.earnings_period:
+                res[report.id].update(self._earnings_balance(report))
             elif report.type == 'account_report' and report.account_report_id:
                 # it's the amount of the linked report, cumulated from the
                 # beginning up to the end date (e.g. the profit to report on
@@ -138,6 +143,36 @@ class ReportFinancial(models.AbstractModel):
                     for field in fields:
                         res[report.id][field] += value[field]
         return res
+
+    def _earnings_balance(self, report):
+        """Result of the fiscal year of the report date (``current``) or of
+        the years before it (``earlier``): the linked report (Profit and
+        Loss) over those dates, plus the Current Year Earnings account
+        (year-end closing entries) over the same dates, so a closed year
+        is not counted twice."""
+        context = self.env.context
+        date_to = fields.Date.to_date(context.get('date_to')) or fields.Date.context_today(self)
+        company = self.env['res.company'].browse(context.get('company_id')).exists() \
+            or self.env.company
+        start = company.compute_fiscalyear_dates(date_to)['date_from']
+        if report.earnings_period == 'current':
+            dates = {'date_from': start, 'date_to': date_to, 'strict_range': True}
+        else:
+            dates = {'date_from': False, 'date_to': start - timedelta(days=1),
+                     'strict_range': True}
+        result = dict.fromkeys(('credit', 'debit', 'balance'), 0.0)
+        for value in self.with_context(**dates)._compute_report_balance(
+                report.account_report_id).values():
+            for field in result:
+                result[field] += value[field]
+        unaffected = self.env['account.account'].search(
+            [('account_type', '=', 'equity_unaffected')])
+        if unaffected:
+            for value in self.with_context(**dates)._compute_account_balance(
+                    unaffected).values():
+                for field in result:
+                    result[field] += value.get(field) or 0.0
+        return {field: company.currency_id.round(amount) for field, amount in result.items()}
 
     def get_account_lines(self, data):
         lines = []

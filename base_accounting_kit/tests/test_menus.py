@@ -29,7 +29,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestMenus(AccountingKitTestCommon):
-    """Menus (SP, P2.12): every report menu opens its dynamic screen, the
+    """Menus: every report menu opens its dynamic screen, the
     Reporting folders follow core's, no duplicate menus, the Review area
     and the Management folders; the old report wizards are gone."""
 
@@ -55,12 +55,19 @@ class TestMenus(AccountingKitTestCommon):
         """Reporting: core's folders plus Audit and Daily Reports, each
         report once, nothing loose; old kit folders removed."""
         self.assertEqual(self.children('account.account_reports_legal_statements_menu'),
-                         ['Profit and Loss', 'Balance Sheet', 'Cash Flow Statement'])
+                         ['Profit and Loss', 'Balance Sheet', 'Cash Flow Statement', 'Annual Statement Pack'])
         self.assertEqual(self.children('account_reports_audit'),
-                         ['General Ledger', 'Trial Balance', 'Journals Audit', 'Bank Reconciliation'])
+                         ['General Ledger', 'Trial Balance', 'Journals Audit',
+                          'Reconciliation Report'])
         self.assertEqual(self.children('account.account_reports_partners_reports_menu'),
-                         ['Partner Ledger', 'Aged Receivable', 'Aged Payable'])
-        self.assertEqual(self.children('account.account_reports_taxes_and_fiscal_menu'), ['Tax Report'])
+                         ['Partner Ledger', 'Aged Receivable', 'Aged Payable', 'Balance Statement',
+                          'PDC Maturity', 'Receivables KPIs'])
+        self.assertEqual(self.children('account.account_reports_taxes_and_fiscal_menu'), ['Tax Report', 'Tax Periods'])
+        self.assertEqual(self.children('account.menu_finance_reports')[:6],
+                         ['Statement Reports', 'Audit Reports', 'Daily Reports', 'Partner Reports',
+                          'Taxes & Fiscal', 'Management'])
+        self.assertIn('Asset Overview', self.children('account.account_reports_management_menu'))
+        self.assertFalse(self.env.ref('base_accounting_kit.action_items_by_account', raise_if_not_found=False))
         self.assertEqual(self.children('account_reports_daily_reports'), ['Day Book', 'Cash Book', 'Bank Book'])
         loose = self.env['ir.ui.menu'].search([('parent_id', '=', self.ref('account.menu_finance_reports').id),
                                                ('action', '!=', False)])
@@ -84,12 +91,14 @@ class TestMenus(AccountingKitTestCommon):
         Currency Revaluation in Actions for accountants, Lock Dates for
         Chief Accountants."""
         self.assertEqual(self.children('menu_review_to_review'),
-                         ['Entries to Review', 'Draft Entries', 'Bank Transactions', 'Open Items'])
-        self.assertEqual(self.children('management_menu'), ['Assets', 'Budgets'])
-        self.assertEqual(self.children('menu_bank_cash'), ['Import Statement', 'Bank Statements', 'Bank Transactions'])
+                         ['Entries to Review', 'Draft Entries', 'Back in Draft', 'Bank Reconciliation', 'Open Items',
+                          'Payments Not Matched', 'Bank Suspense Items', 'Items Without a Partner', 'Scheduled Entries'])
+        self.assertEqual(self.children('management_menu'), ['Assets', 'Depreciation Calendar', 'Planned Cash Movements'])
+        self.assertEqual(self.children('menu_bank_cash'), ['Bank Transactions', 'Cash Transactions', 'All Payments',
+                                                           'Internal Transfers'])
         self.assertEqual(self.ref('menu_bank_cash').parent_id, self.ref('account.menu_finance_entries'))
         self.assertEqual(self.children('menu_finance_config_assets'),
-                         ['Asset Types', 'Budgetary Positions', 'Recurring Templates'])
+                         ['Asset Types', 'Recurring Templates', 'Statement Pack Layouts'])
         draft = self.kit_entry(self.today, [(self.kit_account('expense'), 10, 0), (self.kit_account('asset_current'), 0, 10)],
                                post=False)
         posted = self.kit_entry(self.today, [(self.kit_account('expense'), 20, 0), (self.kit_account('asset_current'), 0, 20)])
@@ -104,7 +113,7 @@ class TestMenus(AccountingKitTestCommon):
         self.assertEqual(self.ref('menu_lock_dates').group_ids, self.ref('group_account_chief'))
 
     def test_button_icons(self):
-        """QA Q5: view buttons use Odoo 20 icon names (Material Symbols); a
+        """View buttons use Odoo 20 icon names (Material Symbols); a
         Font Awesome name (icon="fa-...") shows a stray "-" before the icon."""
         ids = self.env['ir.model.data'].search([('module', '=', 'base_accounting_kit'),
                                                 ('model', '=', 'ir.ui.view')]).mapped('res_id')
@@ -124,5 +133,13 @@ class TestMenus(AccountingKitTestCommon):
                       'action_report_journal', 'action_report_account_tax', 'action_report_bank_book',
                       'action_report_cash_book', 'day_book_pdf_report'):
             self.assertFalse(self.env.ref('base_accounting_kit.' + xmlid, raise_if_not_found=False), xmlid)
-        # Leftover journal items list of the old reconciliation widget (removed with its JS in P2.1-c).
+        # Leftover journal items list of the old reconciliation widget (removed with its JS).
         self.assertFalse(self.env.ref('base_accounting_kit.account_move_line_view_tree', raise_if_not_found=False))
+
+    def test_budget_performance_under_budgets(self):
+        """The Budget Performance report sits in the Budgets menu, with the
+        budget module's entries; Accounting > Management keeps the assets."""
+        menu = self.env.ref('base_accounting_kit.menu_budget_performance_report')
+        self.assertEqual(menu.parent_id, self.env.ref('base_account_budget.menu_budget_root'))
+        management = self.env.ref('base_accounting_kit.management_menu')
+        self.assertNotIn(self.env.ref('base_account_budget.menu_act_budget_view'), management.child_id)

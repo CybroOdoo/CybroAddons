@@ -30,7 +30,7 @@ from .common import AccountingKitTestCommon
 @tagged('post_install', '-at_install')
 class TestLedgers(AccountingKitTestCommon):
     """Trial Balance, General Ledger, Partner Ledger and Aged Receivable /
-    Payable (P1.6, SP.1, SP.2): opening balances per fiscal year, Result
+    Payable: opening balances per fiscal year, Result
     Brought Forward, filters, comparison, unfold and drill-down."""
 
     @classmethod
@@ -58,7 +58,8 @@ class TestLedgers(AccountingKitTestCommon):
     # ------------------------------------------------------------------ TB
     def test_trial_balance_figures(self):
         """Trial Balance: initial / debit / credit / end per account, the
-        total row and the Result Brought Forward of earlier years."""
+        total row and the Result Brought Forward of earlier years; the
+        default view keeps accounts with only an opening balance."""
         report = self.dyn('trial_balance').get_report(dict(self.base, display_account='all'))
         self.assertEqual(self.line(report, 'account', self.rec.id)['columns'], [1500, 0, 400, 1100])
         bank = self.line(report, 'account', self.bank.id)['columns']
@@ -69,9 +70,38 @@ class TestLedgers(AccountingKitTestCommon):
         self.assertEqual([round(x, 2) for x in total['columns']], [0, 400, 400, 0])
         self.assertTrue(any(line['name'].startswith(self.cye.code) and abs(line['columns'][0] + 700) < 0.005
                             for line in report['lines']))
+        # "With movements" (default) keeps the accounts with only an opening
+        # balance (payable, income, current year earnings), so it adds up
         movements = self.dyn('trial_balance').get_report(self.base)
         self.assertEqual({line['id'] for line in movements['lines']},
-                         {'account_%s' % self.rec.id, 'account_%s' % self.bank.id, 'total'})
+                         {'account_%s' % a.id for a in (self.rec, self.bank, self.pay, self.inc, self.cye)} | {'total'})
+        self.assertEqual([round(x, 2) for x in movements['lines'][-1]['columns']], [0, 400, 400, 0])
+        self.assertNotIn('account_%s' % self.exp.id, {line['id'] for line in movements['lines']})
+
+    def test_trial_balance_debit_credit_balances(self):
+        """Balances as Debit / Credit: initial and end balances in a debit
+        and a credit column by their sign, never negative, each pair adding
+        up; the items' running balance on its side; comparison columns
+        unchanged; not offered on the General Ledger."""
+        options = dict(self.base, balance_side=True)
+        report = self.dyn('trial_balance').get_report(dict(options, unfold_all=True))
+        self.assertEqual([col['name'] for col in report['columns']], [
+            'Initial Debit', 'Initial Credit', 'Debit', 'Credit', 'End Debit', 'End Credit'])
+        self.assertEqual(self.line(report, 'account', self.rec.id)['columns'], [1500, 0, 0, 400, 1100, 0])
+        self.assertEqual(self.line(report, 'account', self.pay.id)['columns'], [0, 300, 0, 0, 0, 300])
+        top = [line for line in report['lines'] if line['level'] == 0]
+        self.assertTrue(all(c >= 0 for line in top for c in line['columns']))
+        total = [round(x, 2) for x in report['lines'][-1]['columns']]
+        self.assertEqual((total[0], total[2], total[4]), (total[1], total[3], total[5]))
+        items = [line for line in report['lines'] if line.get('parent_id') == 'account_%s' % self.rec.id]
+        self.assertEqual(items[-1]['columns'][4:], [1100, 0])
+        compared = self.dyn('trial_balance').get_report(dict(options, comparison={'periods': 1}))
+        self.assertEqual(self.line(compared, 'account', self.rec.id)['columns'][6:], [-400, 1500, -1900])
+        by_month = self.dyn('trial_balance').get_report(dict(options, columns_by='month'))
+        self.assertEqual(by_month['columns'][0]['name'], 'Initial Balance')
+        ledger = self.dyn('general_ledger').get_report(options)
+        self.assertNotIn('balance_side', [d['key'] for d in ledger['option_defs']])
+        self.assertEqual([col['name'] for col in ledger['columns']], ['Debit', 'Credit', 'Balance'])
 
     def test_options_rebuilt_on_server(self):
         """Options sent by the browser are checked: unknown company, preset,
@@ -102,6 +132,10 @@ class TestLedgers(AccountingKitTestCommon):
         self.assertEqual([col['name'] for col in report['columns']][4:], [
             'Balance', '%s - %s' % (prev_start, prev_end), 'Variance'])
         self.assertEqual(self.line(report, 'account', self.rec.id)['columns'][4:], [-400, 1500, -1900])
+        # the expense moved only in the earlier period: listed, so the earlier
+        # column adds up too
+        self.assertEqual(self.line(report, 'account', self.exp.id)['columns'][4:], [0, 300, -300])
+        self.assertEqual([round(x, 2) for x in report['lines'][-1]['columns'][4:]], [0, 0, 0])
         last_year = self.dyn('trial_balance').get_report(dict(self.base, comparison={'periods': 1, 'type': 'last_year'}))
         self.assertEqual(self.line(last_year, 'account', self.rec.id)['columns'][5], 1000)
         fiscal = self.dyn('trial_balance').get_report({'date_preset': 'this_year', 'comparison': {'periods': 2}})
@@ -110,7 +144,7 @@ class TestLedgers(AccountingKitTestCommon):
                          ['%s-01-01 - %s-12-31' % (y1, y1), '%s-01-01 - %s-12-31' % (y2, y2)])
 
     def test_trial_balance_by_period(self):
-        """Trial Balance by month (RI 3.2): Initial Balance, then the balance
+        """Trial Balance by month: Initial Balance, then the balance
         at the end of each month (with all accounts listed, each column
         totals 0); journal items show
         their running balance under their month; an amount opens the General
@@ -191,24 +225,48 @@ class TestLedgers(AccountingKitTestCommon):
             'company_ids': [(6, 0, self.company.ids)],
             'group_ids': [(6, 0, [self.env.ref('account.group_account_user').id])]})
         report = self.dyn('trial_balance').with_user(accountant).get_report(self.base)
-        self.assertEqual(len(report['lines']), 3)
+        self.assertEqual([line['id'] for line in report['lines']],
+                         [line['id'] for line in self.dyn('trial_balance').get_report(self.base)['lines']])
+        self.assertEqual(len(report['lines']), 6)
 
     # ------------------------------------------------------------------ GL
     def test_general_ledger(self):
         """General Ledger: opening balance included, P&L accounts from the
-        fiscal year start, Result Brought Forward, comparison, partner and
-        analytic filters, forged ids dropped."""
+        fiscal year start, Result Brought Forward, comparison (balance at
+        the end of the earlier period with the initial balances, movement
+        without), partner and analytic filters, forged ids dropped."""
         report = self.dyn('general_ledger')
         result = report.get_report(dict(self.base, display_account='all'))
         self.assertEqual([col['name'] for col in result['columns']], ['Debit', 'Credit', 'Balance'])
-        self.assertEqual(self.line(result, 'account', self.rec.id)['columns'], [0, 400, 1100])
+        # the account row adds up its lines: opening 1500 + the period's items
+        self.assertEqual(self.line(result, 'account', self.rec.id)['columns'], [1500, 400, 1100])
+        opening, *items = report.get_lines(dict(self.base, display_account='all'), 'account_%s' % self.rec.id)
+        self.assertEqual([sum(line['columns'][i] for line in [opening] + items) for i in (0, 1)], [1500, 400])
+        total = result['lines'][-1]['columns']
+        self.assertEqual([round(total[0], 2), round(total[1], 2)],
+                         [round(sum(line['columns'][i] for line in result['lines'][:-1]), 2) for i in (0, 1)])
         self.assertAmount(self.line(result, 'account', self.inc.id)['columns'][2], -500)
         self.assertTrue(any(line['name'].startswith(self.cye.code) and abs(line['columns'][2] + 700) < 0.005
                             for line in result['lines']))
         no_initial = report.get_report(dict(self.base, display_account='all', initial_balance=False))
         self.assertEqual(self.line(no_initial, 'account', self.rec.id)['columns'][2], -400)
+        # without the opening balances, "With movements" lists the period's
+        # movements only; with them, the opening-only payable is listed too
+        moved = report.get_report(dict(self.base, initial_balance=False))
+        self.assertIsNone(self.line(moved, 'account', self.pay.id))
+        self.assertIsNotNone(self.line(report.get_report(self.base), 'account', self.pay.id))
         compared = report.get_report(dict(self.base, comparison={'periods': 1, 'type': 'last_year'}))
         self.assertEqual(self.line(compared, 'account', self.rec.id)['columns'][3], 1000)
+        # the earlier period shows the same figure as Balance: its balance at
+        # the end with the initial balances, its movement without them
+        march = {'date_preset': 'custom', 'date_from': str(self.ymd(3, 1)),
+                 'date_to': str(self.ymd(3, 31)), 'comparison': {'periods': 1}}
+        self.assertEqual(self.line(report.get_report(march), 'account', self.rec.id)['columns'],
+                         [1500, 400, 1100, 1500])
+        self.assertEqual(self.line(report.get_report(dict(march, initial_balance=False)),
+                                   'account', self.rec.id)['columns'], [0, 400, -400, 500])
+        self.assertEqual(self.line(self.dyn('trial_balance').get_report(march),
+                                   'account', self.rec.id)['columns'][4:], [-400, 500, -900])
         vendor = report.get_report(dict(self.base, date_from=str(self.ymd(1, 1, 1)), partner_ids=[self.vendor.id]))
         self.assertEqual({line['name'].split(' ')[0] for line in vendor['lines'] if line['id'] != 'total'},
                          {self.pay.code, self.exp.code})
@@ -240,6 +298,18 @@ class TestLedgers(AccountingKitTestCommon):
         self.assertEqual([line['id'] for line in only_vendor['lines']], ['partner_%s' % self.vendor.id, 'total'])
         currency = report.get_report(dict(self.base, amount_currency=True))
         self.assertEqual(currency['columns'][-1]['name'], 'Amount Currency')
+
+    def test_account_without_code(self):
+        """An account without a code (e.g. most of the Indian chart) is
+        shown by its name, not as "False <name>"."""
+        account = self.env['account.account'].create({'name': 'Kit No Code', 'account_type': 'expense'})
+        self.assertFalse(account.code)
+        self.kit_entry(self.ymd(4, 1), [(account, 60, 0), (self.bank, 0, 60)])
+        for kind in ('trial_balance', 'general_ledger'):
+            line = self.line(self.dyn(kind).get_report(self.base), 'account', account.id)
+            self.assertEqual(line['name'], 'Kit No Code', kind)
+        action = self.dyn('trial_balance').action_open_line(self.base, 'account_%s' % account.id)
+        self.assertEqual(action['name'], 'Kit No Code')
 
     def test_drill_down_account_name(self):
         """Partner Ledger and Day Book drill-down lines show the account
@@ -276,7 +346,18 @@ class TestLedgers(AccountingKitTestCommon):
         self.assertAmount(sum(item['columns'][6] for item in items), 1100)
         payable = report.get_report(dict(options, account_type='payable'))
         self.assertEqual(payable['title'], 'Aged Payable')
-        self.assertAmount(self.line(payable, 'partner', self.vendor.id)['columns'][6], -300)
+        # what the company owes shows as a positive amount, also unfolded
+        self.assertAmount(self.line(payable, 'partner', self.vendor.id)['columns'][6], 300)
+        total = next(line for line in payable['lines'] if line['id'] == 'total')
+        self.assertAmount(total['columns'][6], 300)
+        self.assertFalse(payable['notice'])
+        bills = report.get_lines(dict(options, account_type='payable'), 'partner_%s' % self.vendor.id)
+        self.assertTrue(bills)
+        self.assertAmount(sum(item['columns'][6] for item in bills), 300)
+        # both together keep debit minus credit and say so
+        both = report.get_report(dict(options, account_type='both'))
+        self.assertAmount(self.line(both, 'partner', self.vendor.id)['columns'][6], -300)
+        self.assertIn('negative', both['notice'])
         fifteen = report.get_report(dict(options, period_length=15))
         self.assertEqual([col['name'] for col in fifteen['columns']][1:6], ['1-15', '16-30', '31-45', '46-60', '+60'])
         self.assertEqual(report.get_report({})['options']['date_preset'], 'today')

@@ -28,7 +28,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestBankMatching(AccountingKitTestCommon):
-    """P2.1-b matching engine: partner detection, ranked suggestions,
+    """Matching engine: partner detection, ranked suggestions,
     several items adding up, core matching rules with tolerance, "From
     label" amounts, model activity and origin, partial matching, one search
     per partner in a batch."""

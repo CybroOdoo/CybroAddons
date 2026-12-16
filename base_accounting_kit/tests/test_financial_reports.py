@@ -27,8 +27,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestFinancialReports(AccountingKitTestCommon):
-    """Profit and Loss, Balance Sheet and Cash Flow Statement (P1.3, P1.4,
-    SP.3): figures and signs, statement layout, comparison, drill-down,
+    """Profit and Loss, Balance Sheet and Cash Flow Statement: figures and signs, statement layout, comparison, drill-down,
     configurable structure, exports."""
 
     @classmethod
@@ -68,7 +67,7 @@ class TestFinancialReports(AccountingKitTestCommon):
 
     # ------------------------------------------------------------------
     def test_profit_and_loss_figures(self):
-        """P&L lines carry the P1.3 figures and signs (net profit 350)."""
+        """P&L lines carry the expected figures and signs (net profit 350)."""
         figures = self.figures(self.financial(self.pl))
         expected = {
             'account_financial_report_profitandloss0': 350,
@@ -94,7 +93,8 @@ class TestFinancialReports(AccountingKitTestCommon):
             'account_financial_report_liabilitysum0': 200,
             'account_financial_report_equitysum0': 10350,
             'account_financial_report_equity0': 10000,
-            'account_financial_report_profitloss_toreport0': 350,
+            'account_financial_report_current_year_earnings0': 350,
+            'account_financial_report_profitloss_toreport0': 0,
         }
         for options in ({}, {'date_preset': 'custom', 'date_from': str(self.today),
                              'date_to': str(self.today)}):
@@ -196,7 +196,7 @@ class TestFinancialReports(AccountingKitTestCommon):
         self.assertFalse(report.action_open_line(options, line_id))
 
     def test_columns_by_period(self):
-        """Columns by period (RI 3.2): the year by quarter / month with a
+        """Columns by period: the year by quarter / month with a
         Total; P&L columns add up to the Total; Balance Sheet columns are
         the balances at each period end; no comparison meanwhile; more than
         24 periods refused; a period amount opens the General Ledger of that
@@ -222,7 +222,7 @@ class TestFinancialReports(AccountingKitTestCommon):
         with self.assertRaises(UserError):
             self.financial(self.pl, columns_by='month', date_preset='custom',
                            date_from='%s-01-01' % (self.year - 2), date_to='%s-12-31' % self.year)
-        self.assertFalse(self.dyn('cash_flow').get_report({'columns_by': 'month'})['options']['columns_by'])
+        self.assertEqual(self.dyn('cash_flow').get_report({'columns_by': 'month'})['options']['columns_by'], 'month')
         report = self.dyn('financial')
         options = dict(year, account_report_id=self.pl.id, columns_by='quarter')
         income_line = report.get_lines(options, 'report_%s' % self.ref('account_financial_report_operating_income0').id)[0]
@@ -270,17 +270,16 @@ class TestFinancialReports(AccountingKitTestCommon):
         self.assertTrue(cell.font.i)
 
     def test_cash_flow(self):
-        """Cash Flow Statement: its own tree (a forged report is ignored),
-        tagged accounts listed, debit/credit and comparison columns."""
-        self.ref('account_financial_report_operation0').account_ids = [(4, self.bank.id)]
+        """Cash Flow Statement (figures in test_cash_flow): its own
+        title and layout, not the financial report tree (a forged report
+        is ignored); comparison columns."""
         report = self.dyn('cash_flow')
-        cash_flow = report.get_report({'debit_credit': True, 'unfold_all': True})
+        cash_flow = report.get_report({'unfold_all': True})
         self.assertEqual(cash_flow['title'], 'Cash Flow Statement')
-        self.assertEqual([col['name'] for col in cash_flow['columns']], ['Debit', 'Credit', 'Balance'])
-        self.assertTrue(any(line['name'].startswith(self.bank.code) for line in cash_flow['lines']))
-        self.assertEqual(cash_flow['lines'][-1]['name'], 'Net Cash Flow')
-        forged = report.get_report({'account_report_id': self.pl.id})['options']['account_report_id']
-        self.assertEqual(forged, self.ref('account_financial_report_cash_flow0').id)
+        self.assertEqual([col['name'] for col in cash_flow['columns']], ['Balance'])
+        self.assertEqual(cash_flow['lines'][0]['id'], 'opening')
+        self.assertEqual(cash_flow['lines'][-1]['name'], 'Closing Cash Balance')
+        self.assertNotIn('account_report_id', report.get_report({'account_report_id': self.pl.id})['options'])
         compared = report.get_report({'comparison': {'periods': 1}})
         self.assertEqual(compared['columns'][-1]['name'], 'Variance')
 

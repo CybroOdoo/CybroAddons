@@ -30,7 +30,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestBankRecScreen(AccountingKitTestCommon):
-    """P2.1-c reconciliation screen, server side: groups, drawer data,
+    """Reconciliation screen, server side: groups, drawer data,
     validation (full, part, difference kept open or booked with a model),
     accept all sure, to check / undo, access rights."""
 

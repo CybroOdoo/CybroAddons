@@ -19,7 +19,7 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-"""Open Items mode of the reconciliation screen (P2.1-d): match invoices,
+"""Open Items mode of the reconciliation screen: match invoices,
 bills, payments and credit notes of a partner without a bank line. The
 booking is core's ``account.move.line.reconcile()``; a difference can be
 written off in a miscellaneous entry."""

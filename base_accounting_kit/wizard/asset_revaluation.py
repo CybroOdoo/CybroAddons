@@ -23,24 +23,28 @@ from odoo import fields, models
 
 
 class AssetRevaluation(models.TransientModel):
-    """Wizard to increase an asset's gross value (improvement / revaluation)
-    and re-spread the remaining depreciation."""
+    """Wizard to increase an asset's gross value (improvement, revaluation)
+    or decrease it (impairment) and re-spread the remaining
+    depreciation."""
     _name = 'asset.revaluation'
     _description = 'Asset Revaluation'
 
     asset_id = fields.Many2one('account.asset.asset', string='Asset',
                                required=True)
     currency_id = fields.Many2one(related='asset_id.currency_id')
-    value_increase = fields.Monetary(string='Value Increase', required=True,
-                                     help="Amount added to the asset's gross value.")
+    direction = fields.Selection([('increase', "Increase"), ('decrease', "Decrease")],
+                                 string="Change", required=True, default='increase')
+    value_increase = fields.Monetary(string='Amount', required=True,
+                                     help="Amount added to or taken from the asset's gross value.")
     date = fields.Date(string='Date', required=True,
                        default=fields.Date.context_today)
     account_id = fields.Many2one(
         'account.account', string='Counterpart Account', required=True,
-        help="Credited by the revaluation entry (the asset account is debited).")
+        help="Increase: credited (the asset account is debited). Decrease: "
+             "debited, e.g. an impairment expense (the asset account is credited).")
 
     def action_revaluate(self):
         self.ensure_one()
-        self.asset_id._revaluate(self.value_increase, self.date,
-                                 self.account_id)
+        amount = self.value_increase if self.direction == 'increase' else -self.value_increase
+        self.asset_id._revaluate(amount, self.date, self.account_id)
         return {'type': 'ir.actions.act_window_close'}

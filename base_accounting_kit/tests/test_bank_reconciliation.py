@@ -31,9 +31,9 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestBankReconciliation(AccountingKitTestCommon):
-    """P2.1-a: matched reconcile model on statement lines, auto-reconcile
+    """matched reconcile model on statement lines, auto-reconcile
     (automatic models only, by reference, one savepoint per line, after
-    import behind a setting) and the Bank Reconciliation report."""
+    import behind a setting) and the Reconciliation Report."""
 
     @classmethod
     def setUpClass(cls):
@@ -169,6 +169,6 @@ class TestBankReconciliation(AccountingKitTestCommon):
         self.assertEqual(result['date_mode'], 'single')
         journals = self.env['account.journal'].browse([j['id'] for j in result['journals']])
         self.assertEqual(set(journals.mapped('type')), {'bank', 'cash'})
-        self.assertIn('Bank Reconciliation', self.pdf_html('bank_reconciliation', {'journal_ids': self.bank.ids}))
+        self.assertIn('Reconciliation Report', self.pdf_html('bank_reconciliation', {'journal_ids': self.bank.ids}))
         menu = self.env.ref('base_accounting_kit.menu_bank_reconciliation_report')
         self.assertEqual(menu.parent_id, self.env.ref('base_accounting_kit.account_reports_audit'))

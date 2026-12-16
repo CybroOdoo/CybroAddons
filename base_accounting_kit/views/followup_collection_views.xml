@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Follow-up History, Payment Promises, Record Call, payment
+         behaviour on the customer follow-up and the contact. -->
+
+    <!-- ============ Follow-up History ============ -->
+    <record id="account_followup_history_view_list" model="ir.ui.view">
+        <field name="name">account.followup.history.list</field>
+        <field name="model">account.followup.history</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-muted="settled">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="date"/>
+                <field name="partner_id"/>
+                <field name="level_id"/>
+                <field name="channel"/>
+                <field name="overdue_amount" sum="Total"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="settled" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="account_followup_history_view_search" model="ir.ui.view">
+        <field name="name">account.followup.history.search</field>
+        <field name="model">account.followup.history</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="level_id"/>
+                <field name="user_id"/>
+                <filter name="settled" string="Paid Since" domain="[('settled', '=', True)]"/>
+                <filter name="not_settled" string="Still Open" domain="[('settled', '=', False)]"/>
+                <separator/>
+                <filter name="by_email" string="Email" domain="[('channel', '=', 'email')]"/>
+                <filter name="by_letter" string="Letter" domain="[('channel', '=', 'letter')]"/>
+                <separator/>
+                <filter name="date" string="Sent On" date="date"/>
+                <group>
+                    <filter name="group_level" string="Level" context="{'group_by': 'level_id'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_followup_history" model="ir.actions.act_window">
+        <field name="name">Follow-up History</field>
+        <field name="res_model">account.followup.history</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No follow-up sent yet</p>
+            <p>Every reminder sent is listed here: level, how it was sent, the overdue amount then, and
+                whether the invoices were paid since. Group by level to see which levels get customers to pay.</p>
+        </field>
+    </record>
+
+    <!-- ============ Payment Promises ============ -->
+    <record id="account_payment_promise_view_list" model="ir.ui.view">
+        <field name="name">account.payment.promise.list</field>
+        <field name="model">account.payment.promise</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'broken'" decoration-success="state == 'kept'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="currency_id" column_invisible="True"/>
+                <field name="partner_id"/>
+                <field name="promised_on" optional="show"/>
+                <field name="date_promised"/>
+                <field name="amount" sum="Total"/>
+                <field name="received_amount" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state == 'open'"
+                       decoration-success="state == 'kept'" decoration-danger="state == 'broken'"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="account_payment_promise_view_form" model="ir.ui.view">
+        <field name="name">account.payment.promise.form</field>
+        <field name="model">account.payment.promise</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_check_now" type="object" string="Check Payments" invisible="state != 'open'"/>
+                    <button name="action_cancel" type="object" string="Cancel Promise" invisible="state != 'open'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,kept,broken"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'open'"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="amount" readonly="state != 'open'"/>
+                            <field name="date_promised" readonly="state != 'open'"/>
+                        </group>
+                        <group>
+                            <field name="promised_on" readonly="state != 'open'"/>
+                            <field name="received_amount"/>
+                            <field name="closed_on" invisible="not closed_on"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="What the customer said..."/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="account_payment_promise_view_search" model="ir.ui.view">
+        <field name="name">account.payment.promise.search</field>
+        <field name="model">account.payment.promise</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="kept" string="Kept" domain="[('state', '=', 'kept')]"/>
+                <filter name="broken" string="Broken" domain="[('state', '=', 'broken')]"/>
+                <separator/>
+                <filter name="due_week" string="Due This Week"
+                        domain="[('state', '=', 'open'), ('date_promised', '&lt;=', (context_today() + datetime.timedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter name="date_promised" string="Will Pay By" date="date_promised"/>
+                <group>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_payment_promises" model="ir.actions.act_window">
+        <field name="name">Payment Promises</field>
+        <field name="res_model">account.payment.promise</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No payment promise</p>
+            <p>Record a promise from a call (Record Call on the customer follow-up) or here. Every day the
+                payments received are checked: Kept when they reach the amount, Broken when the date passes
+                (a task goes to the credit controller).</p>
+        </field>
+    </record>
+
+    <!-- Collections Dashboard (first in Follow-up) and the
+         Receivables KPIs report (Reporting > Partner Reports). -->
+    <record id="action_collections_dashboard" model="ir.actions.client">
+        <field name="name">Collections Dashboard</field>
+        <field name="tag">kit_collections_dashboard</field>
+        <field name="path">collections-dashboard</field>
+    </record>
+    <menuitem id="menu_collections_dashboard" action="action_collections_dashboard"
+              parent="menu_collections" sequence="15"/>
+
+    <record id="action_dynamic_receivables_kpi" model="ir.actions.client">
+        <field name="name">Receivables KPIs</field>
+        <field name="tag">kit_dynamic_report</field>
+        <field name="params" eval="{'model': 'account.dynamic.report.receivables_kpi'}"/>
+    </record>
+    <menuitem id="menu_receivables_kpi" name="Receivables KPIs" action="action_dynamic_receivables_kpi"
+              parent="account.account_reports_partners_reports_menu" sequence="35"
+              groups="account.group_account_readonly"/>
+
+    <menuitem id="menu_followup_history" action="action_followup_history" parent="menu_collections" sequence="32"/>
+    <menuitem id="menu_payment_promises" action="action_payment_promises" parent="menu_collections" sequence="34"/>
+
+    <!-- ============ Call Outcome dialog ============ -->
+    <record id="followup_call_outcome_view_form" model="ir.ui.view">
+        <field name="name">followup.call.outcome.form</field>
+        <field name="model">followup.call.outcome</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="partner_id"/>
+                    <field name="outcome" widget="radio"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="open_move_ids" invisible="1"/>
+                    <field name="promise_amount" invisible="outcome != 'promise'" required="outcome == 'promise'"/>
+                    <field name="promise_date" invisible="outcome != 'promise'" required="outcome == 'promise'"/>
+                    <field name="dispute_move_ids" widget="many2many_tags" invisible="outcome != 'dispute'"
+                           required="outcome == 'dispute'" options="{'no_create': True}"/>
+                    <field name="dispute_reason" invisible="outcome != 'dispute'"/>
+                    <field name="call_back_date" invisible="outcome in ('promise', 'dispute')"
+                           required="outcome == 'call_back'"/>
+                    <field name="note"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Save" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============ Customer follow-up form ============ -->
+    <record id="res_partner_followup_view_form_collection" model="ir.ui.view">
+        <field name="name">res.partner.followup.form.collection</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base_accounting_kit.res_partner_followup_view_form"/>
+        <field name="arch" type="xml">
+            <button name="action_print_followup_letter" position="after">
+                <button name="action_record_call" type="object" string="Record Call"/>
+            </button>
+            <field name="payment_promise_date" position="after">
+                <field name="promise_kept_rate" invisible="not promise_kept_rate"/>
+            </field>
+            <xpath expr="//group[field[@name='total_overdue']]" position="after">
+                <group string="Payment Behaviour">
+                    <field name="paid_avg_days_late" string="Average Days Late"/>
+                    <field name="paid_on_time_rate"/>
+                    <field name="last_payment_date"/>
+                    <field name="pays_late" invisible="not pays_late"/>
+                </group>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <separator string="Payment Promises" invisible="not payment_promise_ids"/>
+                <field name="payment_promise_ids" nolabel="1" invisible="not payment_promise_ids" readonly="1"
+                       context="{'list_view_ref': 'base_accounting_kit.account_payment_promise_view_list'}"/>
+                <separator string="Follow-up History" invisible="not followup_history_ids"/>
+                <field name="followup_history_ids" nolabel="1" invisible="not followup_history_ids" readonly="1"
+                       context="{'list_view_ref': 'base_accounting_kit.account_followup_history_view_list'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Contact form, Payment Follow-up tab: payment behaviour. -->
+    <record id="res_partner_view_form_payment_behaviour" model="ir.ui.view">
+        <field name="name">res.partner.form.payment.behaviour</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base_accounting_kit.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='payment_followup']/group" position="inside">
+                <group string="Payment Behaviour">
+                    <field name="paid_avg_days_late" string="Average Days Late"/>
+                    <field name="paid_on_time_rate"/>
+                    <field name="last_payment_date"/>
+                    <field name="promise_kept_rate" invisible="not promise_kept_rate"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_pays_late" model="ir.ui.view">
+        <field name="name">res.partner.search.pays.late</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base_accounting_kit.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <filter name="filter_in_need_of_action" position="after">
+                <filter string="Usually Pays Late" name="pays_late" groups="account.group_account_user"
+                        domain="[('pays_late', '=', True)]"/>
+            </filter>
+        </field>
+    </record>
+</odoo>

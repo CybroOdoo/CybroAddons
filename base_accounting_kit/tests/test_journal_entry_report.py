@@ -29,7 +29,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestJournalEntryReport(AccountingKitTestCommon):
-    """Journal Entry PDF (P3.7): letterhead, status, columns only when
+    """Journal Entry PDF: letterhead, status, columns only when
     used, tax summary, notes, signature block; journal entries only."""
 
     @classmethod

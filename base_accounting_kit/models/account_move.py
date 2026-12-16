@@ -33,6 +33,21 @@ class AccountMove(models.Model):
     due_amount = fields.Float(string="Due Amount",
                               related='partner_id.due_amount')
     recurring_ref = fields.Char(string='Recurring Ref')
+    fx_revalued_as_of = fields.Date(
+        string="Revalued As Of", readonly=True, copy=False, index='btree_not_null',
+        help="Currency revaluation entry of this date (one per date and company).")
+    reminder_step_id = fields.Many2one(
+        'followup.line', string="Last Follow-up Level", copy=False, readonly=True,
+        index='btree_not_null',
+        help="Last follow-up level sent for this invoice; the next follow-up "
+             "takes the following level.")
+    reminder_step_date = fields.Date(string="Followed Up On", copy=False, readonly=True)
+    in_dispute = fields.Boolean(
+        string="In Dispute", copy=False, tracking=True,
+        help="The customer contests this invoice: it stays in the amount due "
+             "but is left out of the overdue total and of the reminders until "
+             "the dispute is settled.")
+    dispute_note = fields.Char(string="Disputed Because", copy=False)
     recurring_invoice_id = fields.Many2one(
         'account.recurring.invoice', string='Recurring Invoice',
         copy=False, index='btree_not_null',
@@ -40,6 +55,9 @@ class AccountMove(models.Model):
     asset_depreciation_ids = fields.One2many('account.asset.depreciation.line',
                                              'move_id',
                                              string='Assets Depreciation Lines')
+    source_asset_id = fields.Many2one(
+        'account.asset.asset', string="Asset", index='btree_not_null', copy=False,
+        readonly=True, help="Asset whose revaluation or disposal this entry is.")
     to_check = fields.Boolean(string='To Check', tracking=True,
                               help="If this checkbox is ticked, it means that the user was not sure of all the related "
                                    "information at the time of the creation of the move and that the move needs to be "
@@ -81,21 +99,21 @@ class AccountMove(models.Model):
         assets.unlink()
         return res
 
-    def _invoice_paid_hook(self):
-        """When an invoice is paid, clear the customer's follow-up level if
-        nothing is left open, so the next overdue invoice starts again at the
-        first level."""
-        res = super()._invoice_paid_hook()
-        self.filtered(lambda m: m.move_type == 'out_invoice') \
-            .commercial_partner_id._reset_followup_level()
-        return res
-
     def button_cancel(self):
         """A cancelled depreciation entry frees its board line, so the entry
         is created again when it is due."""
         res = super().button_cancel()
         self.asset_depreciation_ids.write({'move_id': False})
         return res
+
+    def action_cancel_schedule(self):
+        """Scheduled Entries: no automatic posting (and no repeat)
+        for these draft entries; they stay drafts."""
+        drafts = self.filtered(lambda m: m.state == 'draft' and m.auto_post != 'no')
+        drafts.write({'auto_post': 'no'})
+        for move in drafts:
+            move.message_post(body=_("Automatic posting cancelled."))
+        return True
 
     def action_post(self):
         """To check the selected customers due amount is exceed than blocking stage"""

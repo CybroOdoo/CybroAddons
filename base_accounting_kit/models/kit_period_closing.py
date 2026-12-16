@@ -29,7 +29,7 @@ from odoo.tools import date_utils
 
 
 class KitClosingTaskTemplate(models.Model):
-    """Tasks copied into every new month-end closing (P2.3-d)."""
+    """Tasks copied into every new month-end closing."""
     _name = 'kit.closing.task.template'
     _description = 'Closing Task Template'
     _order = 'sequence, id'
@@ -54,7 +54,7 @@ class KitClosingTaskTemplate(models.Model):
 
 
 class KitPeriodClosing(models.Model):
-    """Month-end closing of a company (P2.3-d): automatic checks computed
+    """Month-end closing of a company: automatic checks computed
     from core data, the month's tasks with responsible people, then Close
     (optionally setting the Global Lock Date to the month end)."""
     _name = 'kit.period.closing'
@@ -328,6 +328,11 @@ class KitPeriodClosingTask(models.Model):
         tasks._check_open()
         tasks._schedule_activity()
         return tasks
+
+    def write(self, vals):
+        # the form is read-only once closed; the model refuses it too
+        self._check_open()
+        return super().write(vals)
 
     def action_done(self):
         self._check_open()

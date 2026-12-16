@@ -29,8 +29,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestBooksAndTax(AccountingKitTestCommon):
-    """Tax Report (P1.5), Day / Cash / Bank Book and Journals Audit (P1.6,
-    SP.4): figures and signs, target moves, journals, accounts filter,
+    """Tax Report, Day / Cash / Bank Book and Journals Audit: figures and signs, target moves, journals, accounts filter,
     comparison, unfold, exports."""
 
     @classmethod
@@ -230,9 +229,10 @@ class TestBooksAndTax(AccountingKitTestCommon):
         self.assertIn(350, self.sheet_values(self.xlsx_sheet('bank_book', {})))
 
     def test_book_debit_credit_of_the_period(self):
-        """QA Q1: Bank and Cash Book show the period's debit and credit (as
-        the General Ledger), the earlier years only in the balance; the
-        Total adds the balances."""
+        """Bank and Cash Book rows add up their lines, as the General Ledger:
+        the Initial Balance line's debit / credit plus the
+        period's; the Total adds the rows. Without initial balances, the
+        period's only."""
         bank = self.kit_journal('bank').default_account_id
         cash = self.kit_journal('cash').default_account_id
         income = self.kit_account('income')
@@ -242,7 +242,7 @@ class TestBooksAndTax(AccountingKitTestCommon):
         self.kit_entry(self.ymd(6, 1, 1), [(cash, 90, 0), (income, 0, 90)])
         self.kit_entry(self.ymd(2, 2), [(income, 15, 0), (cash, 0, 15)])
         year = {'date_preset': 'custom', 'date_from': str(self.ymd(1, 1)), 'date_to': str(self.ymd(12, 31))}
-        for name, account, expected in (('bank_book', bank, [70, 0, 670]), ('cash_book', cash, [0, 15, 75])):
+        for name, account, expected in (('bank_book', bank, [1070, 400, 670]), ('cash_book', cash, [90, 15, 75])):
             lines = self.by_id(self.dyn(name).get_report(year))
             for value, amount in zip(lines['account_%s' % account.id]['columns'], expected):
                 self.assertAmount(value, amount, name)
@@ -251,6 +251,10 @@ class TestBooksAndTax(AccountingKitTestCommon):
             gl = self.by_id(self.dyn('general_ledger').get_report(dict(year, account_ids=account.ids)))
             self.assertEqual([round(x, 2) for x in gl['account_%s' % account.id]['columns']],
                              [round(x, 2) for x in lines['account_%s' % account.id]['columns']])
+            items = self.dyn(name).get_lines(year, 'account_%s' % account.id)
+            self.assertEqual([round(sum(line['columns'][i] for line in items), 2) for i in (0, 1)], expected[:2])
+        bank_only = self.by_id(self.dyn('bank_book').get_report(dict(year, initial_balance=False)))
+        self.assertEqual([round(x, 2) for x in bank_only['account_%s' % bank.id]['columns']], [70, 0, 70])
 
     def test_book_without_journal(self):
         """A company without cash journal: the Cash Book opens empty and

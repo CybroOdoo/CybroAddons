@@ -102,10 +102,31 @@ class AccountRecurringInvoice(models.Model):
                     'account.recurring.invoice') or _('New')
         return super().create(vals_list)
 
+    def _occurrence(self, index):
+        """Invoice date number ``index`` (0 = the start date), counted from
+        the start date so month ends do not drift (31 January, 28 February,
+        31 March...)."""
+        return self.date_start + relativedelta(**{self.interval_type: (self.interval_number or 1) * index})
+
     def _next_date(self, date):
-        """Return ``date`` advanced by one recurrence interval."""
+        """First date of the schedule after ``date``."""
         self.ensure_one()
-        return date + relativedelta(**{self.interval_type: self.interval_number})
+        index = 1
+        while self._occurrence(index) <= date:
+            index += 1
+        return self._occurrence(index)
+
+    @api.model
+    def _align_next_dates(self):
+        """Upgrade: a next invoice date that drifted (the previous date plus
+        an interval, stuck on the 28th after February) moves to the date of
+        the schedule counted from the start in the same period. Idempotent."""
+        for rec in self.search([('date_next', '!=', False), ('date_start', '!=', False)]):
+            index = 0
+            while rec._occurrence(index) < rec.date_next:
+                index += 1
+            if rec._occurrence(index) != rec.date_next:
+                rec.date_next = rec._occurrence(index)
 
     def action_start(self):
         """Activate the template so the cron starts generating invoices."""

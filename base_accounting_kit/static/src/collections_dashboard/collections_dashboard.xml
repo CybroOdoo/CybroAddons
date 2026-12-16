@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+    <t t-name="base_accounting_kit.CollectionsDashboard">
+        <div class="o_action o_kit_collect">
+            <ControlPanel>
+                <t t-set-slot="control-panel-buttons">
+                    <button type="button" class="btn btn-secondary" t-on-click="this.load"
+                            t-att-disabled="this.state.loading">
+                        <i class="oi me-1" data-icon="refresh" t-att-class="{'oi-spin': this.state.loading}"/>Refresh
+                    </button>
+                </t>
+            </ControlPanel>
+            <div class="o_content o_kit_collect_body" t-if="this.state.data">
+                <t t-foreach="this.groups" t-as="group" t-key="group.key">
+                    <h6 class="o_kit_collect_heading" t-out="group.title"/>
+                    <div class="o_kit_collect_cards">
+                        <button t-foreach="this.cardsOf(group)" t-as="card" t-key="card.key" type="button"
+                                t-att-class="'o_kit_collect_card o_kit_tone_' + this.tone(card) + (this.isEmpty(card) ? ' o_kit_collect_card_empty' : '')"
+                                t-att-data-key="card.key" t-on-click="() => this.open(card.key)">
+                            <span class="o_kit_collect_card_top">
+                                <span class="o_kit_collect_icon"><i class="oi" t-att-data-icon="this.icon(card)"/></span>
+                                <span class="o_kit_collect_label" t-out="card.label"/>
+                                <i class="oi o_kit_collect_go" data-icon="chevron_right"/>
+                            </span>
+                            <span class="o_kit_collect_value">
+                                <t t-out="this.figure(card)"/>
+                                <small t-if="card.kind === 'days' and card.value !== null" class="o_kit_collect_unit">days</small>
+                            </span>
+                            <span class="o_kit_collect_hint">
+                                <t t-if="card.count"><b><t t-out="card.count"/> invoices</b> · </t>
+                                <t t-out="card.hint"/>
+                            </span>
+                        </button>
+                    </div>
+                </t>
+
+                <div class="o_kit_collect_panels">
+                    <div class="o_kit_collect_column">
+                        <section class="o_kit_collect_panel">
+                            <header class="o_kit_collect_panel_head">
+                                <h5><i class="oi me-2" data-icon="hourglass_bottom"/>Overdue by Age</h5>
+                                <span class="o_kit_collect_panel_total"><small class="text-muted fw-normal me-1">Open</small><t t-out="this.money(this.agingTotal())"/></span>
+                            </header>
+                            <div class="o_kit_collect_stack">
+                                <span t-foreach="this.state.data.aging" t-as="bucket" t-key="bucket.key"
+                                      t-if="bucket.amount > 0"
+                                      t-att-class="'o_kit_collect_stack_part o_kit_age_' + bucket.key"
+                                      t-att-style="'width: ' + this.agingShare(bucket) + '%'"
+                                      t-att-title="bucket.label + ': ' + this.money(bucket.amount)"/>
+                            </div>
+                            <div t-foreach="this.state.data.aging" t-as="bucket" t-key="bucket.key"
+                                 class="o_kit_collect_bucket" t-att-data-key="bucket.key"
+                                 t-on-click="() => this.open('aging', bucket.key)">
+                                <span class="o_kit_collect_bucket_label">
+                                    <span t-att-class="'o_kit_collect_dot o_kit_age_' + bucket.key"/>
+                                    <span>
+                                        <t t-out="bucket.label"/>
+                                        <small class="d-block text-muted"><t t-out="bucket.count"/> invoices</small>
+                                    </span>
+                                </span>
+                                <span class="o_kit_collect_bar">
+                                    <span t-att-class="'o_kit_collect_bar_fill o_kit_age_' + bucket.key"
+                                          t-att-style="'width: ' + this.agingWidth(bucket)"/>
+                                </span>
+                                <span class="o_kit_collect_bucket_amount">
+                                    <t t-out="this.money(bucket.amount)"/>
+                                    <small class="d-block text-muted"><t t-out="this.agingShare(bucket)"/> %</small>
+                                </span>
+                            </div>
+                        </section>
+
+                        <section class="o_kit_collect_panel">
+                            <header class="o_kit_collect_panel_head">
+                                <h5><i class="oi me-2" data-icon="group"/>Controller Workload</h5>
+                            </header>
+                            <table class="table table-hover align-middle o_kit_collect_table">
+                                <thead><tr><th>Credit Controller</th><th class="text-end">Customers</th><th class="text-end">Overdue</th><th class="text-end">Open Promises</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.workload" t-as="row" t-key="row.collector_id"
+                                        t-on-click="() => this.open('collector', row.collector_id)">
+                                        <td>
+                                            <span t-att-class="'o_kit_collect_avatar' + (row.collector_id ? '' : ' o_kit_collect_avatar_none')"
+                                                  t-out="this.initials(row.collector_id ? row.name : '?')"/>
+                                            <t t-out="row.name"/>
+                                        </td>
+                                        <td class="text-end" t-out="row.customers"/>
+                                        <td class="text-end fw-bold" t-out="this.money(row.amount)"/>
+                                        <td class="text-end">
+                                            <span t-att-class="'badge rounded-pill ' + (row.promises ? 'text-bg-info' : 'text-bg-light')"
+                                                  t-out="row.promises"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="!this.state.data.workload.length"><td colspan="4" class="text-muted text-center py-4">Nothing overdue.</td></tr>
+                                </tbody>
+                            </table>
+                        </section>
+                    </div>
+
+                    <section class="o_kit_collect_panel o_kit_collect_debtors">
+                        <header class="o_kit_collect_panel_head">
+                            <h5><i class="oi me-2" data-icon="trophy"/>Top 10 Debtors</h5>
+                        </header>
+                        <table class="table table-hover align-middle o_kit_collect_table">
+                            <thead><tr><th>Customer</th><th class="text-end">Overdue</th><th class="text-end">Oldest</th><th>Credit Controller</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="this.state.data.debtors" t-as="debtor" t-key="debtor.partner_id"
+                                    t-on-click="() => this.open('debtor', debtor.partner_id)">
+                                    <td>
+                                        <div class="o_kit_collect_debtor">
+                                            <span class="o_kit_collect_rank" t-out="debtor_index + 1"/>
+                                            <span class="o_kit_collect_debtor_name">
+                                                <span class="text-truncate" t-out="debtor.name"/>
+                                                <span class="o_kit_collect_share">
+                                                    <span t-att-style="'width: ' + this.debtorWidth(debtor)"/>
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold" t-out="this.money(debtor.amount)"/>
+                                    <td class="text-end">
+                                        <span t-att-class="'badge rounded-pill ' + this.daysClass(debtor.days)">
+                                            <t t-out="debtor.days"/> days
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span t-if="debtor.collector" t-out="debtor.collector"/>
+                                        <span t-else="" class="text-muted">—</span>
+                                    </td>
+                                </tr>
+                                <tr t-if="!this.state.data.debtors.length"><td colspan="4" class="text-muted text-center py-4">Nothing overdue.</td></tr>
+                            </tbody>
+                        </table>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

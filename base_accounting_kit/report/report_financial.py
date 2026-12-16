@@ -137,3 +137,32 @@ class AccountFinancialReport(models.Model):
              " automatic formatting, it will be computed"
              " based on the financial reports hierarchy "
              "(auto-computed field 'level').")
+    earnings_period = fields.Selection(
+        [('current', 'Current fiscal year'), ('earlier', 'Earlier fiscal years')],
+        string="Period",
+        help="Report Value lines: only the result of this part of the time "
+             "(the fiscal year of the report date, or the years before it), "
+             "with the entries of the Current Year Earnings account of the "
+             "same dates, e.g. the year-end closing.")
+
+    @api.model
+    def _split_balance_sheet_earnings(self):
+        """Upgrade: the Balance Sheet's earnings in two lines, this fiscal
+        year's and the earlier years' (the line records are no-update);
+        only when they are still as shipped."""
+        current = self.env.ref('base_accounting_kit.account_financial_report_current_year_earnings0',
+                               raise_if_not_found=False)
+        earlier = self.env.ref('base_accounting_kit.account_financial_report_profitloss_toreport0',
+                               raise_if_not_found=False)
+        pl = self.env.ref('base_accounting_kit.account_financial_report_profitandloss0',
+                          raise_if_not_found=False)
+        if not (current and earlier and pl):
+            return
+        if current.type == 'account_type' and current.account_type_ids == 'equity_unaffected':
+            current.write({'type': 'account_report', 'account_report_id': pl.id,
+                           'account_type_ids': False, 'earnings_period': 'current',
+                           'display_detail': 'no_detail'})
+        if earlier.type == 'account_report' and not earlier.earnings_period:
+            earlier.with_context(lang='en_US').write({'earnings_period': 'earlier'})
+            if earlier.with_context(lang='en_US').name == 'Profit (Loss) to report':
+                earlier.update_field_translations('name', {'en_US': "Earlier Years' Earnings"})

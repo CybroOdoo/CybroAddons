@@ -25,7 +25,7 @@ from odoo import _, models
 class DynamicFinancialReport(models.AbstractModel):
     """Profit and Loss, Balance Sheet and the other root reports of the
     configurable ``account.financial.report`` tree. Figures from
-    ``report_financial.get_account_lines`` (P1.3); comparison periods by
+    ``report_financial.get_account_lines``; comparison periods by
     calling it once per period."""
     _name = 'account.dynamic.report.financial'
     _inherit = 'account.dynamic.report'
@@ -116,7 +116,7 @@ class DynamicFinancialReport(models.AbstractModel):
 
     def _kit_extra_periods(self, options):
         """The periods computed besides the report period: the columns by
-        period (RI 3.2), else the comparison periods."""
+        period, else the comparison periods."""
         return self._kit_period_columns(self.env.company, options) or \
             self._comparison_periods(self.env.company, options)
 
@@ -252,10 +252,19 @@ class DynamicFinancialReport(models.AbstractModel):
         return lines
 
     def _child_lines(self, options, line_id):
-        if not line_id.startswith('report_'):
-            return []
+        return self._child_lines_many(options, [line_id]).get(line_id, [])
+
+    def _child_lines_many(self, options, line_ids):
+        """All the unfolded report lines from one computation of the
+        periods."""
+        wanted = [line_id for line_id in line_ids if line_id.startswith('report_')]
+        periods = self._periods(options) if wanted else None
+        return {line_id: self._account_rows(options, line_id, periods) if line_id in wanted else []
+                for line_id in line_ids}
+
+    def _account_rows(self, options, line_id, periods):
         report_id = int(line_id.split('_')[1])
-        (reports, accounts), previous = self._periods(options)
+        (reports, accounts), previous = periods
         level = self._levels(reports).get(report_id, 0) + 1
         return [{
             'id': 'account_%s_%s' % (report_id, line['account']),
@@ -285,36 +294,3 @@ class DynamicFinancialReport(models.AbstractModel):
         accounts (their figure is the period's)."""
         return account.include_initial_balance
 
-
-class DynamicCashFlow(models.AbstractModel):
-    """Cash Flow Statement: the Cash Flow tree, figures from
-    ``report_cash_flow.get_account_lines`` (P1.4)."""
-    _name = 'account.dynamic.report.cash_flow'
-    _inherit = 'account.dynamic.report.financial'
-    _description = 'Cash Flow Statement'
-
-    _computation = 'report.base_accounting_kit.report_cash_flow'
-    _columns_by = False
-
-    def _option_defs(self):
-        return [{'key': 'debit_credit',
-                 'label': _("Display Debit/Credit Columns"),
-                 'type': 'bool', 'default': False}]
-
-    def _normalize_report_options(self, options):
-        res = super()._normalize_report_options(options)
-        res['account_report_id'] = self.env.ref(
-            'base_accounting_kit.account_financial_report_cash_flow0').id
-        return res
-
-    def _report_title(self):
-        return _("Cash Flow Statement")
-
-    def _report_context(self, options, date_from=None, date_to=None):
-        # As the cash flow wizard: the period only (strict range).
-        return super(DynamicFinancialReport, self)._report_context(
-            options, date_from, date_to)
-
-    def _ledger_initial_balance(self, account):
-        # Cash flows are the period's movements only.
-        return False

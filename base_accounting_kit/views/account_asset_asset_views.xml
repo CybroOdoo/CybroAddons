@@ -32,7 +32,21 @@
                         <button class="oe_stat_button" name="open_entries" type="object" icon="book">
                             <field string="Items" name="entry_count" widget="statinfo"/>
                         </button>
+                        <button class="oe_stat_button" name="action_open_bill" type="object" icon="receipt_long"
+                                string="Bill" invisible="not invoice_id"/>
+                        <button class="oe_stat_button" name="action_open_value_entries" type="object"
+                                icon="edit_square" invisible="not value_entry_count">
+                            <field string="Value Entries" name="value_entry_count" widget="statinfo"/>
+                        </button>
+                        <button class="oe_stat_button" name="action_open_sale_invoice" type="object"
+                                icon="attach_money" string="Sale Invoice" invisible="not sale_invoice_id"/>
                     </div>
+                    <widget name="web_ribbon" title="Paused" bg_color="text-bg-warning"
+                            invisible="state != 'paused'"/>
+                    <widget name="web_ribbon" title="Disposed" bg_color="text-bg-secondary"
+                            invisible="state != 'close'"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger"
+                            invisible="state != 'cancelled'"/>
                     <div class="oe_title">
                         <label for="name" class="oe_edit_only"/>
                         <h1>
@@ -62,6 +76,14 @@
                                    readonly="state != 'draft'"
                                    invisible="type == 'sale'"/>
                             <field name="value_residual" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="imported_depreciation" widget="monetary" readonly="state != 'draft'"
+                                   invisible="state != 'draft' and not imported_depreciation"
+                                   options="{'currency_field': 'currency_id'}"/>
+                            <field name="imported_periods" readonly="state != 'draft'"
+                                   invisible="not imported_depreciation"/>
+                            <field name="depreciation_removed" widget="monetary"
+                                   invisible="not depreciation_removed" options="{'currency_field': 'currency_id'}"/>
+                            <field name="sale_invoice_id" invisible="not sale_invoice_id"/>
                             <field name="partner_id" string="Vendor" readonly="state != 'draft'"
                                    domain="[('supplier_rank', '>', 0)]"/>
                             <field name="invoice_id" string="Invoice"
@@ -120,11 +142,11 @@
                                 </group>
                                 <group invisible="type == 'sale'" string="Depreciation Method">
                                     <field name="method" readonly="state != 'draft'"/>
+                                    <field name="annual_rate" readonly="state != 'draft'"/>
                                     <field name="method_progress_factor"
                                            invisible="method == 'linear'"
-                                           required="method == 'degressive'" widget="percentage" readonly="state != 'draft'"/>
-                                    <field name="prorata"
-                                           invisible="method == 'end'" readonly="state != 'draft'"/>
+                                           required="method != 'linear'" widget="percentage" readonly="state != 'draft'"/>
+                                    <field name="start_policy" widget="radio" readonly="state != 'draft'"/>
                                 </group>
                             </group>
                         </page>
@@ -137,7 +159,7 @@
                                     <field name="depreciation_date" readonly="1"/>
                                     <field name="depreciated_value" readonly="1"/>
                                     <field name="amount" widget="monetary" string="Depreciation" readonly="1"/>
-                                    <field name="remaining_value" readonly="1" widget="monetary" string="Residual"/>
+                                    <field name="remaining_value" readonly="1" widget="monetary" string="Book Value"/>
                                     <field name="move_check" readonly="1" optional="hide"/>
                                     <field name="move_posted_check" readonly="1" string="Posted"/>
                                     <field name="parent_state" invisible="1"/>

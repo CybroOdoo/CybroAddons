@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Annual Statement Pack -->
+    <record id="statements_pack_layout_view_list" model="ir.ui.view">
+        <field name="name">account.statements.pack.layout.list</field>
+        <field name="model">account.statements.pack.layout</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="with_prior_year"/>
+                <field name="year_at_a_glance"/>
+                <field name="sign_off"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="statements_pack_layout_view_form" model="ir.ui.view">
+        <field name="name">account.statements.pack.layout.form</field>
+        <field name="model">account.statements.pack.layout</field>
+        <field name="arch" type="xml">
+            <form string="Statement Pack Layout">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Annual General Meeting"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="cover_note" placeholder="e.g. For the annual general meeting"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="with_prior_year"/>
+                            <field name="year_at_a_glance"/>
+                            <field name="automatic_notes"/>
+                            <field name="sign_off"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Reports" name="reports">
+                            <field name="section_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="section"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Each report is printed with the dates of the fiscal year, as on its own screen.
+                                With Prior Year adds the prior year to the Balance Sheet, Profit and Loss and Cash Flow Statement.
+                            </p>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note_ids">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="title"/>
+                                </list>
+                                <form string="Note">
+                                    <group><field name="title"/></group>
+                                    <field name="body" placeholder="e.g. These statements are prepared on the accrual basis..."/>
+                                </form>
+                            </field>
+                            <p class="text-muted">
+                                Your own notes come first; with Automatic Notes the pack adds a note on the fixed assets
+                                of the year and one on the year-end closing.
+                            </p>
+                        </page>
+                        <page string="Sign-Off" name="sign_off" invisible="not sign_off">
+                            <field name="signatory_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="role"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_statements_pack_layout" model="ir.actions.act_window">
+        <field name="name">Statement Pack Layouts</field>
+        <field name="res_model">account.statements.pack.layout</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a layout for your Annual Statement Pack</p>
+            <p>Choose the reports, the notes and who signs the pack off; print it for any fiscal year.</p>
+        </field>
+    </record>
+
+    <record id="statements_pack_view_list" model="ir.ui.view">
+        <field name="name">account.statements.pack.list</field>
+        <field name="model">account.statements.pack</field>
+        <field name="arch" type="xml">
+            <list create="1">
+                <field name="fiscal_year_id"/>
+                <field name="layout_id"/>
+                <field name="date_from" optional="hide"/>
+                <field name="date_to" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="generated_on"/>
+                <field name="generated_by" widget="many2one_avatar_user" optional="show"/>
+                <field name="status" widget="badge" decoration-warning="status == 'draft'"
+                       decoration-success="status == 'final'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="statements_pack_view_form" model="ir.ui.view">
+        <field name="name">account.statements.pack.form</field>
+        <field name="model">account.statements.pack</field>
+        <field name="arch" type="xml">
+            <form string="Annual Statement Pack">
+                <header>
+                    <button name="action_generate" type="object" string="Generate" class="btn-primary"
+                            invisible="pdf_file" groups="account.group_account_user"/>
+                    <button name="action_generate" type="object" string="Generate Again"
+                            invisible="not pdf_file" groups="account.group_account_user"/>
+                    <button name="action_download_pdf" type="object" string="Download PDF" invisible="not pdf_file"/>
+                    <button name="action_export_xlsx" type="object" string="Excel" invisible="not id"/>
+                    <field name="status" widget="statusbar" invisible="not status"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1" placeholder="Fiscal year · layout"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="fiscal_year_id" readonly="id" options="{'no_create': True}"/>
+                            <field name="layout_id" readonly="id" options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="year_state" widget="badge" decoration-success="year_state == 'closed'"/>
+                            <field name="generated_on" invisible="not generated_on"/>
+                            <field name="generated_by" invisible="not generated_by"/>
+                            <field name="pdf_file" filename="pdf_name" invisible="not pdf_file"/>
+                            <field name="pdf_name" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="status" invisible="status != 'draft' or year_state != 'closed'">
+                        The year was closed after this pack was printed: Generate Again for the Final pack.
+                    </div>
+                    <div class="alert alert-warning" role="status" invisible="status != 'final' or year_state != 'open'">
+                        The year was reopened after this pack was printed: its figures may have changed.
+                    </div>
+                    <p class="text-muted">
+                        One PDF with a cover, In This Pack, Year at a Glance, the reports of the layout with the dates of
+                        the fiscal year, Notes to the Statements and Sign-Off. Draft while the year is open, Final once it
+                        is closed. Excel gives the same content, a sheet per part.
+                    </p>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="statements_pack_view_search" model="ir.ui.view">
+        <field name="name">account.statements.pack.search</field>
+        <field name="model">account.statements.pack</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="fiscal_year_id"/>
+                <field name="layout_id"/>
+                <filter name="draft" string="Draft" domain="[('status', '=', 'draft')]"/>
+                <filter name="final" string="Final" domain="[('status', '=', 'final')]"/>
+                <group>
+                    <filter name="group_year" string="Fiscal Year" context="{'group_by': 'fiscal_year_id'}"/>
+                    <filter name="group_layout" string="Layout" context="{'group_by': 'layout_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_statements_pack" model="ir.actions.act_window">
+        <field name="name">Annual Statement Pack</field>
+        <field name="res_model">account.statements.pack</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="statements_pack_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Print the statements of a fiscal year in one pack</p>
+            <p>Choose a fiscal year and a layout, then Generate: cover, Year at a Glance, the statements,
+                notes and sign-off in one PDF, and the same in Excel.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_statements_pack" action="action_statements_pack"
+              parent="account.account_reports_legal_statements_menu" sequence="10"
+              groups="account.group_account_readonly"/>
+    <menuitem id="menu_statements_pack_layout" action="action_statements_pack_layout"
+              parent="menu_finance_config_assets" sequence="40"
+              groups="account.group_account_manager"/>
+
+    <!-- Fiscal year: Statement Pack button -->
+    <record id="view_kit_fiscal_year_form_statements_pack" model="ir.ui.view">
+        <field name="name">kit.fiscal.year.form.statements.pack</field>
+        <field name="model">kit.fiscal.year</field>
+        <field name="inherit_id" ref="view_kit_fiscal_year_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_statements_pack" type="object" class="oe_stat_button"
+                        icon="picture_as_pdf" invisible="not id" groups="account.group_account_readonly">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="statements_pack_count"/></span>
+                        <span class="o_stat_text">Statement Pack</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

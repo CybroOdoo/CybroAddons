@@ -32,7 +32,7 @@ from .common import AccountingKitTestCommon
 
 @tagged('post_install', '-at_install')
 class TestAssets(AccountingKitTestCommon):
-    """Asset depreciation board (P1.8): entries posted when due with their
+    """Asset depreciation board: entries posted when due with their
     amount, modify, revaluation, pause / resume, disposal, grouped entries,
     foreign currency, assets created from vendor bills."""
 
@@ -97,7 +97,7 @@ class TestAssets(AccountingKitTestCommon):
         self.assertEqual(len(self.posted(asset)), len(due) + 1)
 
     def test_posted_message_html(self):
-        """P1.15: "Depreciation line posted" renders as HTML in the asset's
+        """"Depreciation line posted" renders as HTML in the asset's
         chatter (no escaped tags); the values stay escaped."""
         partner = self.env['res.partner'].create({'name': 'Kit <i>Vendor</i>'})
         asset = self.make_asset(self.category, 1200, self.months_back(1), partner_id=partner.id)
@@ -113,7 +113,7 @@ class TestAssets(AccountingKitTestCommon):
             self.assertNotIn('&lt;div&gt;', body)
 
     def test_old_posted_messages_rebuilt(self):
-        """QA Q4: messages posted as escaped HTML before P1.15 are rebuilt
+        """Messages posted as escaped HTML by earlier versions are rebuilt
         by the 20.0.3.0.0 migration helper; values stay escaped; other
         messages are not touched."""
         asset = self.make_asset(self.category, 1200, self.months_back(1))

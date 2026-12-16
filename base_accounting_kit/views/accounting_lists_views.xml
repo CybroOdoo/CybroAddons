@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Accounting > Transactions: core's journal items list in a few
+         ready groupings (posted items; core's journal type filters stay
+         in the search panel). -->
+    <menuitem id="menu_transactions_journal_items" action="account.action_account_moves_all"
+              parent="account.account_transactions_menu" sequence="2"
+              groups="account.group_account_readonly"/>
+
+    <record id="action_items_by_journal" model="ir.actions.act_window">
+        <field name="name">Items by Journal</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="view_id" ref="account.view_move_line_tree"/>
+        <field name="search_view_id" ref="account.view_account_move_line_filter"/>
+        <field name="domain">[('display_type', 'not in', ('line_section', 'line_subsection', 'line_note'))]</field>
+        <field name="context">{'search_default_posted': 1, 'search_default_journal': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No journal items</p>
+            <p>Posted journal items journal by journal. Use Sales, Purchases, Bank, Cash or
+                Miscellaneous in the filters to look at one kind of journal.</p>
+        </field>
+    </record>
+    <menuitem id="menu_transactions_items_by_journal" action="action_items_by_journal"
+              parent="account.account_transactions_menu" sequence="3"
+              groups="account.group_account_readonly"/>
+
+    <record id="action_ledger_by_account" model="ir.actions.act_window">
+        <field name="name">Ledger by Account</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="view_id" ref="account.view_move_line_tree"/>
+        <field name="search_view_id" ref="account.view_account_move_line_filter"/>
+        <field name="domain">[('display_type', 'not in', ('line_section', 'line_subsection', 'line_note'))]</field>
+        <field name="context">{'search_default_posted': 1, 'search_default_group_by_account': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No journal items</p>
+            <p>Posted journal items account by account, with the total of each account.</p>
+        </field>
+    </record>
+    <menuitem id="menu_transactions_ledger_by_account" action="action_ledger_by_account"
+              parent="account.account_transactions_menu" sequence="4"
+              groups="account.group_account_readonly"/>
+
+    <record id="action_ledger_by_partner" model="ir.actions.act_window">
+        <field name="name">Ledger by Partner</field>
+        <field name="res_model">account.move.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="view_id" ref="account.view_move_line_tree"/>
+        <field name="search_view_id" ref="account.view_account_move_line_filter"/>
+        <field name="domain">[('display_type', 'not in', ('line_section', 'line_subsection', 'line_note')),
+            ('account_id.account_type', 'in', ('asset_receivable', 'liability_payable'))]</field>
+        <field name="context">{'search_default_posted': 1, 'search_default_group_by_partner': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No journal items</p>
+            <p>Posted receivable and payable items partner by partner, with the balance of each partner.</p>
+        </field>
+    </record>
+    <menuitem id="menu_transactions_ledger_by_partner" action="action_ledger_by_partner"
+              parent="account.account_transactions_menu" sequence="5"
+              groups="account.group_account_readonly"/>
+
+    <menuitem id="menu_transactions_amounts_to_settle" action="account.action_amounts_to_settle"
+              parent="account.account_transactions_menu" sequence="6"
+              groups="account.group_account_readonly"/>
+
+    <!-- Accounting > Statements: credit card statements (shown when a
+         credit card journal exists, see ir_ui_menu.py). Accounting > Bank &
+         Cash: all payments in one list, transfers between own accounts. -->
+    <menuitem id="menu_bank_cash_credit_statements" name="Credit Card Statements"
+              action="account.action_credit_statement_tree"
+              parent="base_accounting_kit.menu_reconciliation_statements" sequence="3"/>
+    <!-- Accounting > Bank & Cash > Bank Transactions / Cash Transactions:
+         the transactions of the bank journals and of the cash journals in
+         two lists; New adds one to that kind of journal, Reconcile opens
+         the reconciliation screen. -->
+    <record id="statement_line_view_list_by_kind" model="ir.ui.view">
+        <field name="name">account.bank.statement.line.list.by.kind</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <list decoration-bf="not is_reconciled" default_order="date desc, id desc">
+                <header>
+                    <button name="action_open_reconcile_screen" type="object" string="Reconcile"
+                            display="always" class="btn-secondary"/>
+                </header>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="date"/>
+                <field name="journal_id" optional="show"/>
+                <field name="payment_ref" string="Description"/>
+                <field name="partner_id" optional="show"/>
+                <field name="amount" string="Amount" sum="Total" decoration-danger="amount &lt; 0"/>
+                <field name="running_balance" string="Balance" optional="show"/>
+                <field name="statement_id" optional="hide"/>
+                <field name="is_reconciled" string="Reconciled" widget="boolean" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="statement_line_view_search_by_kind" model="ir.ui.view">
+        <field name="name">account.bank.statement.line.search.by.kind</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="payment_ref" string="Description"/>
+                <field name="partner_id"/>
+                <field name="amount"/>
+                <field name="journal_id"/>
+                <field name="statement_id"/>
+                <filter name="to_reconcile" string="To Reconcile" domain="[('is_reconciled', '=', False)]"/>
+                <filter name="reconciled" string="Reconciled" domain="[('is_reconciled', '=', True)]"/>
+                <separator/>
+                <filter name="money_in" string="Money In" domain="[('amount', '&gt;', 0)]"/>
+                <filter name="money_out" string="Money Out" domain="[('amount', '&lt;', 0)]"/>
+                <separator/>
+                <filter name="flagged" string="Flagged to Review"
+                        domain="[('move_id.review_state', 'in', ('todo', 'anomaly'))]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_journal" string="Journal" context="{'group_by': 'journal_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                    <filter name="group_partner" string="Partner" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_bank_transactions" model="ir.actions.act_window">
+        <field name="name">Bank Transactions</field>
+        <field name="res_model">account.bank.statement.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('statement_line_view_list_by_kind')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('account_bank_statement_line_view_form')})]"/>
+        <field name="search_view_id" ref="statement_line_view_search_by_kind"/>
+        <field name="domain">[('journal_id.type', '=', 'bank')]</field>
+        <field name="context">{'journal_types': ['bank']}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No bank transactions yet</p>
+            <p>Import a bank statement or add a transaction; it shows here until and after it is reconciled.</p>
+        </field>
+    </record>
+    <menuitem id="menu_bank_cash_bank_transactions" action="action_bank_transactions"
+              parent="base_accounting_kit.menu_bank_cash" sequence="1"
+              groups="account.group_account_readonly,account.group_account_invoice"/>
+
+    <record id="action_cash_transactions" model="ir.actions.act_window">
+        <field name="name">Cash Transactions</field>
+        <field name="res_model">account.bank.statement.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('statement_line_view_list_by_kind')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('account_bank_statement_line_view_form')})]"/>
+        <field name="search_view_id" ref="statement_line_view_search_by_kind"/>
+        <field name="domain">[('journal_id.type', '=', 'cash')]</field>
+        <field name="context">{'journal_types': ['cash']}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No cash transactions yet</p>
+            <p>Money paid or received in cash, recorded in a cash journal.</p>
+        </field>
+    </record>
+    <menuitem id="menu_bank_cash_cash_transactions" action="action_cash_transactions"
+              parent="base_accounting_kit.menu_bank_cash" sequence="2"
+              groups="account.group_account_readonly,account.group_account_invoice"/>
+
+    <menuitem id="menu_bank_cash_all_payments" name="All Payments"
+              action="account.action_account_all_payments"
+              parent="base_accounting_kit.menu_bank_cash" sequence="5"
+              groups="account.group_account_readonly,account.group_account_invoice"/>
+    <!-- Core's Internal Transfers action still filters on a search filter
+         removed in Odoo 20 and lists every payment: own list of the
+         payments to or from the company's own partner (how a transfer
+         between own accounts is registered). -->
+    <record id="action_internal_transfers" model="ir.actions.act_window">
+        <field name="name">Internal Transfers</field>
+        <field name="res_model">account.payment</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="account.view_account_supplier_payment_tree"/>
+        <field name="domain">[('partner_id.ref_company_ids', '!=', False)]</field>
+        <field name="context">{'default_payment_type': 'outbound'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No internal transfers</p>
+            <p>Money moved between your own bank and cash accounts: a payment with your company as the partner.</p>
+        </field>
+    </record>
+    <menuitem id="menu_bank_cash_internal_transfers" action="action_internal_transfers"
+              parent="base_accounting_kit.menu_bank_cash" sequence="6"
+              groups="account.group_account_readonly,account.group_account_invoice"/>
+
+    <!-- Accounting > Reconciliation (managers): core's reconciliation
+         models and matching rules (used by the reconciliation screen),
+         reachable before only from a bank card of the dashboard. -->
+    <menuitem id="menu_config_reconcile_models" action="account.action_account_reconcile_model"
+              parent="base_accounting_kit.menu_reconciliation_reconcile" sequence="10"
+              groups="account.group_account_manager"/>
+    <menuitem id="menu_config_matching_rules" action="account.action_account_matching_rules"
+              parent="base_accounting_kit.menu_reconciliation_reconcile" sequence="11"
+              groups="account.group_account_manager"/>
+
+    <!-- Accounting > Management > Depreciation Calendar: every depreciation
+         line of the assets, month by month; lines due without an entry in
+         red, posted ones muted. Read only: entries are made from the asset
+         or by the daily job. -->
+    <record id="account_asset_depreciation_line_view_calendar_list" model="ir.ui.view">
+        <field name="name">account.asset.depreciation.line.list.calendar</field>
+        <field name="model">account.asset.depreciation.line</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0"
+                  decoration-danger="not move_check and depreciation_date &lt;= current_date"
+                  decoration-muted="move_posted_check">
+                <field name="depreciation_date"/>
+                <field name="asset_id"/>
+                <field name="category_id" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="amount" string="Depreciation" widget="monetary" sum="Total"/>
+                <field name="depreciated_value" string="Depreciated to Date" widget="monetary" optional="show"/>
+                <field name="remaining_value" string="Book Value" widget="monetary" optional="show"/>
+                <field name="move_id" optional="show"/>
+                <field name="move_check" column_invisible="True"/>
+                <field name="move_posted_check" string="Posted" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="account_asset_depreciation_line_view_calendar_search" model="ir.ui.view">
+        <field name="name">account.asset.depreciation.line.search.calendar</field>
+        <field name="model">account.asset.depreciation.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="asset_id"/>
+                <field name="category_id"/>
+                <filter name="due_no_entry" string="Due, No Entry"
+                        domain="[('move_check', '=', False), ('depreciation_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="coming" string="Coming"
+                        domain="[('move_check', '=', False), ('depreciation_date', '&gt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="posted" string="Posted" domain="[('move_posted_check', '=', True)]"/>
+                <separator/>
+                <filter name="running" string="Running Assets" domain="[('parent_state', '=', 'open')]"/>
+                <separator/>
+                <filter name="depreciation_date" string="Date" date="depreciation_date"/>
+                <group>
+                    <filter name="group_month" string="Month" context="{'group_by': 'depreciation_date:month'}"/>
+                    <filter name="group_asset" string="Asset" context="{'group_by': 'asset_id'}"/>
+                    <filter name="group_category" string="Asset Type" context="{'group_by': 'category_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_depreciation_calendar" model="ir.actions.act_window">
+        <field name="name">Depreciation Calendar</field>
+        <field name="res_model">account.asset.depreciation.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="view_id" ref="account_asset_depreciation_line_view_calendar_list"/>
+        <field name="search_view_id" ref="account_asset_depreciation_line_view_calendar_search"/>
+        <field name="domain">[('asset_id.company_id', 'in', allowed_company_ids), ('parent_state', '!=', 'draft')]</field>
+        <field name="context">{'search_default_running': 1, 'search_default_group_month': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No depreciation lines</p>
+            <p>The depreciation of the confirmed assets, month by month. Lines in red are due and have no entry yet.</p>
+        </field>
+    </record>
+    <menuitem id="menu_depreciation_calendar" action="action_depreciation_calendar"
+              parent="base_accounting_kit.management_menu" sequence="105"
+              groups="account.group_account_user"/>
+</odoo>

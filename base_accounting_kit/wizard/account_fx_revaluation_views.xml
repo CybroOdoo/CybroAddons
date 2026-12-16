@@ -5,6 +5,12 @@
         <field name="model">account.fx.revaluation</field>
         <field name="arch" type="xml">
             <form string="Foreign Currency Revaluation">
+                <field name="company_currency_id" invisible="1"/>
+                <field name="can_post" invisible="1"/>
+                <div class="alert alert-warning py-2" role="alert" invisible="not existing_move_id">
+                    This date is already revalued by <field name="existing_move_id" class="oe_inline" readonly="1"/>.
+                    Reset it to draft and cancel it (with its reversal) to revalue the date again.
+                </div>
                 <group>
                     <group>
                         <field name="date"/>
@@ -16,16 +22,42 @@
                         <field name="loss_account_id"/>
                     </group>
                 </group>
-                <field name="account_ids">
-                    <list>
-                        <field name="code"/>
-                        <field name="name"/>
-                        <field name="account_type"/>
-                    </list>
-                </field>
+                <notebook>
+                    <page string="Preview" name="preview">
+                        <field name="line_ids" nolabel="1">
+                            <list editable="bottom" create="0" delete="0" decoration-muted="not include">
+                                <field name="include" widget="boolean_toggle" width="60px"/>
+                                <field name="account_id" force_save="1"/>
+                                <field name="partner_id" optional="show" force_save="1"/>
+                                <field name="currency_id" optional="show" width="70px" force_save="1"/>
+                                <field name="company_currency_id" column_invisible="1"/>
+                                <field name="amount_currency" force_save="1"/>
+                                <field name="booked_amount" force_save="1"/>
+                                <field name="closing_rate" optional="show"/>
+                                <field name="revalued_amount" force_save="1"/>
+                                <field name="adjustment" decoration-danger="adjustment &lt; 0"/>
+                            </list>
+                        </field>
+                        <group class="oe_subtotal_footer">
+                            <field name="gain_total"/>
+                            <field name="loss_total"/>
+                        </group>
+                    </page>
+                    <page string="Accounts" name="accounts">
+                        <field name="account_ids" nolabel="1">
+                            <list>
+                                <field name="code"/>
+                                <field name="name"/>
+                                <field name="account_type"/>
+                            </list>
+                        </field>
+                    </page>
+                </notebook>
                 <footer>
                     <button name="action_revaluate" type="object"
-                            string="Revaluate" class="btn-primary"/>
+                            string="Post Revaluation" class="btn-primary"
+                            invisible="not can_post or existing_move_id"/>
+                    <span class="text-muted ms-2" invisible="can_post">Only Chief Accountants can post the revaluation.</span>
                     <button string="Cancel" class="btn-secondary"
                             special="cancel"/>
                 </footer>

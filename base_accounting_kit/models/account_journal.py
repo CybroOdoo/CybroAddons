@@ -27,6 +27,43 @@ class AccountJournal(models.Model):
     journal"""
     _inherit = "account.journal"
 
+    def _fill_bank_cash_dashboard_data(self, dashboard_data):
+        """Bank / cash cards: the last statement's ending balance and
+        date, and the entries of the journal flagged to review."""
+        super()._fill_bank_cash_dashboard_data(dashboard_data)
+        journals = self.filtered(lambda j: j.type in ('bank', 'cash'))
+        if not journals:
+            return
+        to_review = dict(self.env['account.move']._read_group(
+            [('journal_id', 'in', journals.ids), ('review_state', 'in', ('todo', 'anomaly'))],
+            ['journal_id'], ['__count']))
+        for journal in journals:
+            statement = journal.last_statement_id
+            currency = journal.currency_id or journal.company_id.currency_id
+            dashboard_data[journal.id].update({
+                'last_statement_balance': currency.format(statement.balance_end_real) if statement else False,
+                'last_statement_date': statement and fields.Date.to_string(statement.date),
+                'entries_to_review_count': to_review.get(journal, 0),
+            })
+
+    def action_open_last_statement(self):
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window', 'res_model': 'account.bank.statement',
+                'res_id': self.last_statement_id.id, 'views': [(False, 'form')]}
+
+    def action_open_entries_to_review(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('base_accounting_kit.action_review_entries')
+        action['domain'] = [('journal_id', '=', self.id), ('review_state', 'in', ('todo', 'anomaly'))]
+        return action
+
+    def action_new_transaction(self):
+        """A new bank / cash transaction of this journal (card menu)."""
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window', 'res_model': 'account.bank.statement.line',
+                'name': _("New Transaction"), 'views': [(False, 'form')], 'target': 'new',
+                'context': {'default_journal_id': self.id}}
+
     @api.model_create_multi
     def create(self, vals_list):
         """Make the PDC payment method available on newly created bank
@@ -34,6 +71,8 @@ class AccountJournal(models.Model):
         installed are linked automatically by the core
         ``_auto_link_payment_methods`` when the PDC method record is created.)"""
         journals = super().create(vals_list)
+        if 'credit' in journals.mapped('type'):
+            journals._refresh_credit_menu()
         bank_journals = journals.filtered(lambda j: j.type == 'bank')
         if bank_journals:
             methods = self.env['account.payment.method'].search(
@@ -50,6 +89,25 @@ class AccountJournal(models.Model):
                             'journal_id': journal.id,
                         })
         return journals
+
+    def write(self, vals):
+        credit = 'type' in vals and ('credit' in self.mapped('type') or vals['type'] == 'credit')
+        res = super().write(vals)
+        if credit or ('active' in vals and 'credit' in self.mapped('type')):
+            self._refresh_credit_menu()
+        return res
+
+    def unlink(self):
+        credit = 'credit' in self.mapped('type')
+        res = super().unlink()
+        if credit:
+            self._refresh_credit_menu()
+        return res
+
+    def _refresh_credit_menu(self):
+        """The menus are cached per user: a credit card journal added or
+        removed shows or hides Credit Card Statements on the next load."""
+        self.env.transaction.invalidate_ormcache('default')
 
     multiple_invoice_ids = fields.One2many('multiple.invoice',
                                            'journal_id',

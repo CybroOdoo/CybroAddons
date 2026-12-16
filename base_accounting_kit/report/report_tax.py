@@ -54,7 +54,7 @@ class ReportTax(models.AbstractModel):
         # ``_query_get``)
         sql = self._sql_from_amls_one()
         # Taxes based on payment count when paid (core cash basis entries),
-        # not on the invoice: core's exigible domain (P2.4-a).
+        # not on the invoice: core's exigible domain.
         Line = self.env['account.move.line']
         tables, where_clause, where_params = Line._query_get(
             list(Line._get_tax_exigible_domain()))

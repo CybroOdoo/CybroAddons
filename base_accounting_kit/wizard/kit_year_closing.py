@@ -24,7 +24,7 @@ from odoo.exceptions import UserError
 
 
 class KitYearClosing(models.TransientModel):
-    """Year-end Closing (P2.3-c), opened by Close Year on a fiscal year:
+    """Year-end Closing, opened by Close Year on a fiscal year:
     the kit's checks, then an entry moving the year's result from Current
     Year Earnings (core unaffected earnings account) to Retained Earnings,
     then the Global Lock Date (``kit.fiscal.year._close``).

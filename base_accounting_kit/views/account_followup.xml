@@ -1,23 +1,31 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <!-- Reminder plan of a company: the follow-up steps edited in place. -->
+    <!-- Follow-up of a company: its levels edited in place. -->
     <record id="account_followup_view_form" model="ir.ui.view">
         <field name="name">account.followup.view.form</field>
         <field name="model">account.followup</field>
         <field name="arch" type="xml">
-            <form string="Reminder Plan">
+            <form string="Follow-up">
                 <sheet>
                     <div class="oe_title">
-                        <h1><field name="name"/></h1>
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Standard reminders"/></h1>
                     </div>
                     <group>
-                        <field name="company_id" options="{'no_create': True}"
-                               groups="base.group_multi_company"/>
+                        <group>
+                            <field name="is_default_plan"/>
+                            <field name="daily_sending"/>
+                        </group>
+                        <group>
+                            <field name="company_id" options="{'no_create': True}"
+                                   groups="base.group_multi_company"/>
+                        </group>
                     </group>
                     <div class="text-muted mb-3">
-                        Each step fires once an invoice is the given number of days past its due date.
-                        A customer gets the step of their oldest unpaid invoice; the step decides
-                        whether a reminder email is sent and whether a letter can be printed.
+                        Each invoice goes through the levels one by one, a level once the invoice is that many
+                        days past its due date. A follow-up sends the most advanced level due for the customer;
+                        the level decides on the email, the letter and a task for the person in charge.
+                        With Daily Sending, the scheduled action sends the due levels every day.
                     </div>
                     <field name="followup_line_ids">
                         <list editable="bottom">
@@ -26,7 +34,12 @@
                             <field name="send_email"/>
                             <field name="email_template_id" optional="show"
                                    readonly="not send_email"/>
+                            <field name="include_invoice_pdfs" optional="show"
+                                   readonly="not send_email"/>
+                            <field name="include_letter" optional="hide" readonly="not send_email"/>
                             <field name="print_letter"/>
+                            <field name="creates_task"/>
+                            <field name="task_note" optional="show" readonly="not creates_task"/>
                         </list>
                     </field>
                 </sheet>
@@ -38,9 +51,12 @@
         <field name="name">account.followup.view.tree</field>
         <field name="model">account.followup</field>
         <field name="arch" type="xml">
-            <list string="Reminder Plans">
-                <field name="company_id"/>
-                <field name="followup_line_ids" string="Steps" widget="many2many_tags"/>
+            <list string="Follow-up Levels">
+                <field name="name"/>
+                <field name="is_default_plan" widget="boolean_toggle"/>
+                <field name="daily_sending" widget="boolean_toggle"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="followup_line_ids" string="Levels" widget="many2many_tags"/>
             </list>
         </field>
     </record>
@@ -49,7 +65,7 @@
         <field name="name">account.followup.view.search</field>
         <field name="model">account.followup</field>
         <field name="arch" type="xml">
-            <search string="Reminder Plans">
+            <search string="Follow-up Levels">
                 <field name="company_id" groups="base.group_multi_company"/>
             </search>
         </field>
@@ -62,16 +78,12 @@
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                Set up your reminder plan
+                Set up your follow-up levels
             </p>
             <p>
-                Add steps such as "7 days late: friendly email" or "30 days late: letter",
-                then send them from Customers › Follow-up Reports.
+                Add levels such as "7 days late: friendly email" or "30 days late: letter",
+                then send them from Follow-up › Follow-up Reports.
             </p>
         </field>
     </record>
-
-    <menuitem action="action_account_followup_definition_form" id="account_followup_menu"
-              parent="account.account_account_menu" name="Follow-up Levels"
-              groups="base_accounting_kit.group_account_chief" sequence="2"/>
 </odoo>

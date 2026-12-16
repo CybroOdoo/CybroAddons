@@ -1,0 +1,366 @@
+// Collections Dashboard (all rules scoped): two groups of figure cards,
+// then the age panel and workload on the left, the top debtors on the right.
+$o-kit-collect-tones: (
+    "primary": $primary,
+    "info": $info,
+    "success": $success,
+    "warning": $warning,
+    "danger": $danger,
+);
+$o-kit-collect-ages: (
+    "not_due": $success,
+    "days_1_30": $warning,
+    "days_31_60": mix($warning, $danger, 45%),
+    "days_61_90": $danger,
+    "days_over_90": shade-color($danger, 35%),
+);
+
+.o_kit_collect {
+    .o_kit_collect_body {
+        padding: map-get($spacers, 4);
+        background-color: $o-gray-100;
+        overflow: auto;
+    }
+
+    .o_kit_collect_heading {
+        margin: 0 0 map-get($spacers, 2);
+        color: $o-gray-600;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-bold;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+    }
+
+    // Figure cards
+    .o_kit_collect_cards {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: map-get($spacers, 3);
+        margin-bottom: map-get($spacers, 4);
+
+        @include media-breakpoint-down(xl) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        @include media-breakpoint-down(sm) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .o_kit_collect_card {
+        --kit-tone: #{$primary};
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: map-get($spacers, 2);
+        padding: map-get($spacers, 3) map-get($spacers, 3) map-get($spacers, 3) calc(#{map-get($spacers, 3)} + 4px);
+        overflow: hidden;
+        text-align: left;
+        background-color: $o-view-background-color;
+        border: $border-width solid $border-color;
+        border-radius: $border-radius-lg;
+        box-shadow: $box-shadow-sm;
+        transition: box-shadow .15s ease, transform .15s ease;
+
+        &::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 4px;
+            background-color: var(--kit-tone);
+        }
+
+        &:hover {
+            box-shadow: $box-shadow;
+            transform: translateY(-2px);
+
+            .o_kit_collect_go {
+                opacity: 1;
+            }
+        }
+    }
+
+    @each $name, $color in $o-kit-collect-tones {
+        .o_kit_tone_#{$name} {
+            --kit-tone: #{$color};
+            --kit-tone-soft: #{rgba($color, .12)};
+        }
+    }
+
+    .o_kit_collect_card_empty {
+        &::before {
+            background-color: $o-gray-300;
+        }
+
+        .o_kit_collect_value {
+            color: $o-gray-500;
+        }
+    }
+
+    .o_kit_collect_card_top {
+        display: flex;
+        align-items: center;
+        gap: map-get($spacers, 2);
+    }
+
+    .o_kit_collect_icon {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        color: var(--kit-tone);
+        background-color: var(--kit-tone-soft);
+        border-radius: 50%;
+        font-size: 1rem;
+    }
+
+    .o_kit_collect_label {
+        flex: 1 1 auto;
+        color: $o-gray-700;
+        font-weight: $font-weight-bold;
+    }
+
+    .o_kit_collect_go {
+        color: $o-gray-500;
+        opacity: 0;
+        transition: opacity .15s ease;
+    }
+
+    .o_kit_collect_value {
+        color: $o-gray-900;
+        font-size: 1.85rem;
+        font-weight: $font-weight-bold;
+        line-height: 1.15;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .o_kit_collect_unit {
+        margin-left: map-get($spacers, 1);
+        color: $o-gray-600;
+        font-size: $font-size-base;
+        font-weight: normal;
+    }
+
+    .o_kit_collect_hint {
+        color: $o-gray-600;
+        font-size: $font-size-sm;
+    }
+
+    // Panels
+    .o_kit_collect_panels {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: map-get($spacers, 3);
+        align-items: start;
+
+        @include media-breakpoint-down(xl) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .o_kit_collect_column {
+        display: grid;
+        gap: map-get($spacers, 3);
+    }
+
+    .o_kit_collect_panel {
+        padding: map-get($spacers, 3) map-get($spacers, 4);
+        background-color: $o-view-background-color;
+        border: $border-width solid $border-color;
+        border-radius: $border-radius-lg;
+        box-shadow: $box-shadow-sm;
+    }
+
+    .o_kit_collect_panel_head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: map-get($spacers, 3);
+
+        h5 {
+            margin: 0;
+            color: $o-gray-800;
+
+            .oi {
+                color: $o-gray-500;
+            }
+        }
+    }
+
+    .o_kit_collect_panel_total {
+        font-size: 1.15rem;
+        font-weight: $font-weight-bold;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Age colours, shared by the stacked bar, the dots and the bars
+    @each $name, $color in $o-kit-collect-ages {
+        .o_kit_age_#{$name} {
+            background-color: $color;
+        }
+    }
+
+    .o_kit_collect_stack {
+        display: flex;
+        height: 14px;
+        margin-bottom: map-get($spacers, 3);
+        overflow: hidden;
+        background-color: $o-gray-200;
+        border-radius: $border-radius-pill;
+    }
+
+    .o_kit_collect_stack_part + .o_kit_collect_stack_part {
+        border-left: 2px solid $o-view-background-color;
+    }
+
+    .o_kit_collect_bucket {
+        display: grid;
+        grid-template-columns: 9.5rem minmax(0, 1fr) 8.5rem;
+        align-items: center;
+        gap: map-get($spacers, 3);
+        margin: 0 (-map-get($spacers, 2));
+        padding: map-get($spacers, 2);
+        border-radius: $border-radius;
+        cursor: pointer;
+
+        &:hover {
+            background-color: $o-gray-100;
+        }
+
+        & + & {
+            border-top: $border-width solid $o-gray-100;
+        }
+    }
+
+    .o_kit_collect_bucket_label {
+        display: flex;
+        align-items: center;
+        gap: map-get($spacers, 2);
+        font-weight: $font-weight-bold;
+    }
+
+    .o_kit_collect_dot {
+        flex: 0 0 auto;
+        width: .7rem;
+        height: .7rem;
+        border-radius: 50%;
+    }
+
+    .o_kit_collect_bar {
+        display: block;
+        height: 8px;
+        background-color: $o-gray-200;
+        border-radius: $border-radius-pill;
+    }
+
+    .o_kit_collect_bar_fill {
+        display: block;
+        height: 100%;
+        border-radius: $border-radius-pill;
+    }
+
+    .o_kit_collect_bucket_amount {
+        text-align: right;
+        font-weight: $font-weight-bold;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // Tables
+    .o_kit_collect_table {
+        margin-bottom: 0;
+        font-variant-numeric: tabular-nums;
+
+        thead th {
+            color: $o-gray-600;
+            font-size: $font-size-sm;
+            font-weight: $font-weight-bold;
+            border-bottom-width: $border-width;
+        }
+
+        tbody tr {
+            cursor: pointer;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: 0;
+        }
+    }
+
+    .o_kit_collect_avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.9rem;
+        height: 1.9rem;
+        margin-right: map-get($spacers, 2);
+        color: $primary;
+        background-color: rgba($primary, .12);
+        border-radius: 50%;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-bold;
+    }
+
+    .o_kit_collect_avatar_none {
+        color: $o-gray-600;
+        background-color: $o-gray-200;
+    }
+
+    .o_kit_collect_debtor {
+        display: flex;
+        align-items: center;
+        gap: map-get($spacers, 3);
+    }
+
+    .o_kit_collect_rank {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        color: $o-gray-700;
+        background-color: $o-gray-200;
+        border-radius: 50%;
+        font-size: $font-size-sm;
+        font-weight: $font-weight-bold;
+    }
+
+    tr:nth-child(-n + 3) .o_kit_collect_rank {
+        color: $danger;
+        background-color: rgba($danger, .12);
+    }
+
+    .o_kit_collect_debtor_name {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: map-get($spacers, 1);
+        min-width: 0;
+        font-weight: $font-weight-bold;
+    }
+
+    .o_kit_collect_share {
+        display: block;
+        height: 4px;
+        max-width: 14rem;
+        background-color: $o-gray-200;
+        border-radius: $border-radius-pill;
+
+        > span {
+            display: block;
+            height: 100%;
+            background-color: $danger;
+            border-radius: $border-radius-pill;
+            opacity: .7;
+        }
+    }
+
+    .o_kit_collect_badge_late {
+        color: $white;
+        background-color: mix($warning, $danger, 45%);
+    }
+}

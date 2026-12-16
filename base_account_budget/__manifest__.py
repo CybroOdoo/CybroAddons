@@ -21,28 +21,28 @@
 #############################################################################
 {
     'name': 'Odoo20 Budget Management',
-    'version': '20.0.1.0.0',
+    'version': '20.0.2.0.0',
     'category': 'Accounting',
-    'summary': """ Budget Management for Odoo 20 Community Edition. """,
-    'description': """ This module allows accountants to manage analytic and 
-    budgets. Once the Budgets are defined (in Accounting/Accounting/Budgets),
-    the Project Managers can set the planned amount on each Analytic Account.
-    The accountant has the possibility to see the total of amount planned for
-    each Budget in order to ensure the total planned is not greater/lower 
-    than what he planned for this Budget. Each list of record can also be 
-    switched to a graphical view of it, odoo17, accounting, odoo17 accounting, odoo17 budget, odoo17""",
+    'summary': """Budgets for Odoo 20 Community: plan per budgetary position and
+    analytic account, compare with the posted actuals.""",
+    'description': """Budgetary positions group accounts as expense or
+    revenue. A budget gives each position (and, optionally, analytic account)
+    a planned amount over a period, spread evenly or due at a date; the lines
+    show the posted actuals, the amount planned to date, the variance, the
+    share used and an over-budget warning.""",
     'author': 'Cybrosys Techno Solutions',
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': 'https://www.cybrosys.com',
-    'depends': ['base', 'account'],
+    'depends': ['base', 'account', 'mail'],
     'data': [
-        'security/account_budget_security.xml',
         'security/ir.access.csv',
+        'data/budget_cron.xml',
         'views/account_analytic_account_views.xml',
+        'wizard/budget_wizard_views.xml',
         'views/account_budget_views.xml',
+        'views/account_move_views.xml',
     ],
-    'post_init_hook': 'enable_analytic_accounting',
     'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
     'installable': True,

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Tax Periods -->
+    <record id="view_account_tax_period_list" model="ir.ui.view">
+        <field name="name">account.tax.period.list</field>
+        <field name="model">account.tax.period</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'closed'" create="0">
+                <header>
+                    <button name="action_create_next_period" type="object" string="Start Next Period"
+                            class="btn-primary" display="always" groups="base_accounting_kit.group_account_chief"/>
+                </header>
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="net_amount" sum="Net Tax"/>
+                <field name="move_id" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'open'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_tax_period_form" model="ir.ui.view">
+        <field name="name">account.tax.period.form</field>
+        <field name="model">account.tax.period</field>
+        <field name="arch" type="xml">
+            <form string="Tax Period" create="0">
+                <field name="currency_id" invisible="1"/>
+                <header>
+                    <button name="action_close" type="object" string="Close Period" class="btn-primary"
+                            invisible="state != 'open'" groups="base_accounting_kit.group_account_chief"
+                            confirm="Post the closing entry of this tax period?"/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            invisible="state != 'closed'" groups="base_accounting_kit.group_account_chief"
+                            confirm="Reopen this tax period? Its closing entry is reversed and the previous Tax Return Lock Date comes back."/>
+                    <button name="action_open_tax_report" type="object" string="Tax Report"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_move" type="object" class="oe_stat_button" icon="receipt_long"
+                                invisible="not move_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Closing Entry</span>
+                                <field name="move_id" readonly="1" class="o_stat_value"/>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="state != 'open'"/></h1>
+                    </div>
+                    <group>
+                        <group string="Period">
+                            <field name="period_length" readonly="state != 'open'"/>
+                            <field name="date_from" readonly="state != 'open'"/>
+                            <field name="date_to" readonly="state != 'open'"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'open'"/>
+                        </group>
+                        <group string="Closing Entry">
+                            <field name="journal_id" readonly="state != 'open'"/>
+                            <field name="payable_account_id" readonly="state != 'open'"/>
+                            <field name="receivable_account_id" readonly="state != 'open'"/>
+                            <field name="lock_tax_entries" readonly="state != 'open'"/>
+                        </group>
+                    </group>
+                    <group invisible="state != 'open'">
+                        <group>
+                            <field name="collected_amount"/>
+                            <field name="deductible_amount"/>
+                        </group>
+                        <group>
+                            <field name="net_amount" class="fw-bold"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning py-2" role="alert" invisible="state != 'open' or not draft_count">
+                        Draft entries with taxes up to the end of the period: <field name="draft_count" class="oe_inline"/>.
+                        Post or delete them before closing.
+                        <button name="action_open_check" type="object" string="Open" class="btn-link p-0 ms-2"
+                                context="{'check': 'draft'}"/>
+                    </div>
+                    <div class="alert alert-info py-2" role="status" invisible="state != 'open' or not late_count">
+                        Tax items posted in an earlier period after it was closed: <field name="late_count" class="oe_inline"/>.
+                        They are cleared with this period.
+                    </div>
+                    <notebook>
+                        <page string="Tax Accounts" name="summary">
+                            <field name="summary_html" nolabel="1"/>
+                            <button name="action_open_check" type="object" string="Tax items to clear"
+                                    class="btn-link p-0" icon="format_list_bulleted" invisible="state != 'open'"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_account_tax_period_search" model="ir.ui.view">
+        <field name="name">account.tax.period.search</field>
+        <field name="model">account.tax.period</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_account_tax_period" model="ir.actions.act_window">
+        <field name="name">Tax Periods</field>
+        <field name="res_model">account.tax.period</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_account_tax_period_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Start your first tax period</p>
+            <p>Closing a period moves the tax collected and the tax you can deduct off the tax accounts, into one amount to pay or to get back.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_account_tax_period" action="action_account_tax_period"
+              parent="account.account_closing_menu" sequence="9" groups="account.group_account_readonly"/>
+    <menuitem id="menu_reporting_tax_period" action="action_account_tax_period"
+              parent="account.account_reports_taxes_and_fiscal_menu" sequence="5" groups="account.group_account_readonly"/>
+</odoo>

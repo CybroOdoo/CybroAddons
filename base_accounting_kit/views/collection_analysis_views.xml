@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Follow-up Aging: open customer invoices by age, level and credit controller -->
+    <record id="collection_analysis_view_pivot" model="ir.ui.view">
+        <field name="name">collection.analysis.view.pivot</field>
+        <field name="model">collection.analysis</field>
+        <field name="arch" type="xml">
+            <pivot string="Follow-up Aging" sample="1">
+                <field name="partner_id" type="row"/>
+                <field name="aging" type="col"/>
+                <field name="amount_residual" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="collection_analysis_view_graph" model="ir.ui.view">
+        <field name="name">collection.analysis.view.graph</field>
+        <field name="model">collection.analysis</field>
+        <field name="arch" type="xml">
+            <graph string="Follow-up Aging" type="bar" sample="1">
+                <field name="reminder_step_id"/>
+                <field name="amount_residual" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="collection_analysis_view_list" model="ir.ui.view">
+        <field name="name">collection.analysis.view.list</field>
+        <field name="model">collection.analysis</field>
+        <field name="arch" type="xml">
+            <list string="Follow-up Aging" create="false" edit="false" delete="false"
+                  decoration-danger="days_overdue &gt; 90" decoration-muted="aging == 'not_due'">
+                <field name="currency_id" column_invisible="1"/>
+                <field name="move_id"/>
+                <field name="partner_id"/>
+                <field name="invoice_date_due"/>
+                <field name="days_overdue"/>
+                <field name="aging" optional="show"/>
+                <field name="reminder_step_id" optional="show"/>
+                <field name="collector_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="in_dispute" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="amount_residual" sum="Total"/>
+                <button name="action_open_invoice" type="object" string="Open Invoice" icon="open_in_new"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="collection_analysis_view_search" model="ir.ui.view">
+        <field name="name">collection.analysis.view.search</field>
+        <field name="model">collection.analysis</field>
+        <field name="arch" type="xml">
+            <search string="Follow-up Aging">
+                <field name="partner_id"/>
+                <field name="move_id"/>
+                <field name="collector_id"/>
+                <filter string="Overdue" name="overdue" domain="[('aging', '!=', 'not_due')]"/>
+                <filter string="Disputed" name="disputed" domain="[('in_dispute', '=', True)]"/>
+                <filter string="My Customers" name="my_customers" domain="[('collector_id', '=', uid)]"/>
+                <group>
+                    <filter string="Customer" name="by_partner" context="{'group_by': 'partner_id'}"/>
+                    <filter string="Aging" name="by_aging" context="{'group_by': 'aging'}"/>
+                    <filter string="Last Follow-up Level" name="by_step" context="{'group_by': 'reminder_step_id'}"/>
+                    <filter string="Credit Controller" name="by_collector" context="{'group_by': 'collector_id'}"/>
+                    <filter string="Company" name="by_company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_collection_analysis" model="ir.actions.act_window">
+        <field name="name">Follow-up Aging</field>
+        <field name="res_model">collection.analysis</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="collection_analysis_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to collect</p>
+            <p>Open customer invoices show here by age, last follow-up level and credit controller.</p>
+        </field>
+    </record>
+
+    <!-- Follow-up Overview: customers to follow up, dynamic report -->
+    <record id="action_dynamic_followup_overview" model="ir.actions.client">
+        <field name="name">Follow-up Overview</field>
+        <field name="tag">kit_dynamic_report</field>
+        <field name="params" eval="{'model': 'account.dynamic.report.followup'}"/>
+    </record>
+
+    <!-- Customers with a follow-up level due -->
+    <record id="action_followup_to_remind" model="ir.actions.act_window">
+        <field name="name">Follow-up Reports</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('res_partner_statements_view_tree')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('res_partner_followup_view_form')})]"/>
+        <field name="context">{'search_default_filter_in_need_of_action': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Every customer is up to date</p>
+            <p>Customers appear here once one of their invoices reaches a follow-up level.</p>
+        </field>
+    </record>
+
+    <!-- Follow-up menu in the Accounting app -->
+    <menuitem id="menu_collections" name="Follow-up" parent="account.menu_finance"
+              sequence="4" groups="account.group_account_user"/>
+    <menuitem id="menu_followup_to_remind" name="Follow-up Reports" parent="menu_collections"
+              action="action_followup_to_remind" sequence="10"/>
+    <menuitem id="customer_statements_menu" name="All Customers" parent="menu_collections"
+              action="action_view_list_customer_statements" sequence="20"/>
+    <menuitem id="menu_followup_overview" name="Follow-up Overview" parent="menu_collections"
+              action="action_dynamic_followup_overview" sequence="25"/>
+    <menuitem id="menu_collection_analysis" name="Follow-up Aging" parent="menu_collections"
+              action="action_collection_analysis" sequence="30"/>
+    <menuitem id="account_followup_menu" name="Follow-up Levels" parent="menu_collections"
+              action="action_account_followup_definition_form" sequence="90"
+              groups="base_accounting_kit.group_account_chief"/>
+</odoo>

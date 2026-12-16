@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Annual Statement Pack: cover, In This Pack, Year at a
+         Glance, the reports (the shared statement table of the report
+         PDF), Notes to the Statements and Sign-Off, in one PDF. -->
+    <record id="action_report_statements_pack" model="ir.actions.report">
+        <field name="name">Annual Statement Pack</field>
+        <field name="model">account.statements.pack</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">base_accounting_kit.statements_pack_pdf</field>
+        <field name="paperformat_id" ref="paperformat_accounting_report"/>
+        <field name="print_report_name">object._file_name('pdf')</field>
+    </record>
+
+    <template id="statements_pack_part_title">
+        <div style="border-bottom: 2px solid #1f2937; padding-bottom: 6px; margin: 10px 0 14px 0;">
+            <span style="color: #9ca3af; font-size: 22px; font-weight: 600; margin-right: 10px;" t-out="part['number']"/>
+            <span style="color: #1f2937; font-size: 22px; font-weight: 600;" t-out="part['title']"/>
+            <div t-if="part.get('line')" style="color: #6c757d; margin-top: 2px;" t-out="part['line']"/>
+        </div>
+    </template>
+
+    <template id="statements_pack_pdf">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="pack">
+                <t t-set="v" t-value="pack_values[pack.id]"/>
+                <t t-set="company" t-value="pack.company_id"/>
+                <t t-set="company_address" t-value="v['company_address']"/>
+                <t t-set="report_currency" t-value="company.currency_id"/>
+                <t t-set="draft" t-value="pack.status != 'final'"/>
+                <t t-call="base_accounting_kit.report_page_layout">
+                    <div class="page o_kit_pack">
+                        <!-- Cover -->
+                        <div class="o_kit_pack_cover" style="padding-top: 110px; min-height: 900px;">
+                            <div style="color: #6c757d; letter-spacing: 2px; text-transform: uppercase; font-size: 13px;"
+                                 t-out="company.name"/>
+                            <div style="font-size: 44px; font-weight: 700; color: #1f2937; line-height: 1.15; margin-top: 10px;">
+                                Annual Statement
+                            </div>
+                            <div style="font-size: 24px; color: #374151; margin-top: 6px;" t-out="pack.fiscal_year_id.name"/>
+                            <div style="color: #6c757d; margin-top: 4px;" t-out="v['period']"/>
+                            <div t-if="pack.layout_id.cover_note" style="margin-top: 18px; font-style: italic; color: #374151;"
+                                 t-out="pack.layout_id.cover_note"/>
+                            <div style="margin-top: 36px;">
+                                <span t-if="draft" class="o_kit_pack_status"
+                                      style="display: inline-block; padding: 6px 14px; border-radius: 4px; background-color: #fff3cd; color: #8a6d00; font-weight: 700; letter-spacing: 1px;">DRAFT</span>
+                                <span t-else="" class="o_kit_pack_status"
+                                      style="display: inline-block; padding: 6px 14px; border-radius: 4px; background-color: #d1e7dd; color: #0f5132; font-weight: 700; letter-spacing: 1px;">FINAL</span>
+                                <span style="color: #6c757d; margin-left: 10px;">
+                                    <t t-if="draft">The year is open: the figures may still change.</t>
+                                    <t t-else="">The year is closed: entries up to the year end are locked.</t>
+                                </span>
+                            </div>
+                            <div style="margin-top: 140px; border-top: 1px solid #e5e7eb; padding-top: 8px; color: #868e96; font-size: 85%;">
+                                <t t-out="pack.layout_id.name"/> · Printed <t t-out="kit_print_stamp"/>
+                            </div>
+                        </div>
+
+                        <!-- In This Pack -->
+                        <div style="page-break-before: always;">
+                            <div style="font-size: 22px; font-weight: 600; color: #1f2937; border-bottom: 2px solid #1f2937; padding-bottom: 6px; margin: 10px 0 10px 0;">In This Pack</div>
+                            <table class="table-borderless o_kit_pack_contents" style="width: 100%;">
+                                <tr t-foreach="v['parts']" t-as="part">
+                                    <td style="width: 40px; padding: 8px 0; color: #9ca3af; font-weight: 600; font-size: 18px; vertical-align: top; border-bottom: 1px solid #eceff1;"
+                                        t-out="part['number']"/>
+                                    <td style="padding: 8px 0; border-bottom: 1px solid #eceff1;">
+                                        <div style="font-weight: 600; color: #1f2937;" t-out="part['title']"/>
+                                        <div t-if="part['line']" style="color: #6c757d; font-size: 90%;" t-out="part['line']"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <t t-foreach="v['parts']" t-as="part">
+                            <div style="page-break-before: always;">
+                                <!-- Year at a Glance -->
+                                <t t-if="part['kind'] == 'glance'">
+                                    <t t-call="base_accounting_kit.statements_pack_part_title"/>
+                                    <table class="table table-sm o_kit_pack_glance"
+                                           style="border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;">
+                                        <thead>
+                                            <tr>
+                                                <th style="border: none; border-bottom: 2px solid #adb5bd;"/>
+                                                <th class="text-end" style="border: none; border-bottom: 2px solid #adb5bd; white-space: nowrap;" t-out="pack.fiscal_year_id.name"/>
+                                                <th class="text-end" style="border: none; border-bottom: 2px solid #adb5bd; white-space: nowrap;">Prior Year</th>
+                                                <th class="text-end" style="border: none; border-bottom: 2px solid #adb5bd; white-space: nowrap;">Change</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="v['glance']" t-as="row">
+                                                <td style="border: none; border-bottom: 1px solid #eceff1; padding: 9px 4px;">
+                                                    <div style="font-weight: 600;" t-out="row['label']"/>
+                                                    <div style="color: #868e96; font-size: 85%;" t-out="row['help']"/>
+                                                </td>
+                                                <td class="text-end" style="border: none; border-bottom: 1px solid #eceff1; padding: 9px 4px; font-weight: 600; white-space: nowrap; font-size: 110%;"
+                                                    t-out="row['current_text']"/>
+                                                <td class="text-end" style="border: none; border-bottom: 1px solid #eceff1; padding: 9px 4px; color: #6c757d; white-space: nowrap;"
+                                                    t-out="row['prior_text']"/>
+                                                <td class="text-end" t-attf-style="border: none; border-bottom: 1px solid #eceff1; padding: 9px 4px; white-space: nowrap; color: {{ '#198754' if row['good'] is True else '#dc3545' if row['good'] is False else '#495057' }};">
+                                                    <t t-if="row['change']"><t t-out="'▲' if row['up'] else '▼'"/> <t t-out="row['change']"/></t>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                    <p style="color: #868e96; font-size: 85%; margin-top: 10px;">
+                                        Posted entries of the company and its branches. Green: better than the prior year; red: worse.
+                                    </p>
+                                </t>
+                                <!-- A report -->
+                                <t t-elif="part['kind'] == 'section'">
+                                    <t t-set="section" t-value="[s for s in v['sections'] if s['number'] == part['number']][0]"/>
+                                    <t t-set="table" t-value="section['table']"/>
+                                    <t t-set="heading_line" t-value="section['heading_line']"/>
+                                    <t t-set="filters_line" t-value="section['filters_line']"/>
+                                    <t t-set="format_amount" t-value="section['format_amount']"/>
+                                    <t t-set="section_number" t-value="section['number']"/>
+                                    <div t-att-style="'font-size: 82%;' if section['compact'] else None">
+                                        <t t-call="base_accounting_kit.dynamic_report_body"/>
+                                    </div>
+                                </t>
+                                <!-- Notes to the Statements -->
+                                <t t-elif="part['kind'] == 'notes'">
+                                    <t t-call="base_accounting_kit.statements_pack_part_title"/>
+                                    <div t-foreach="v['notes']" t-as="note" class="o_kit_pack_note" style="margin-bottom: 16px;">
+                                        <div style="font-weight: 600; color: #1f2937;">
+                                            <span style="color: #9ca3af; margin-right: 6px;">Note <t t-out="note_index + 1"/></span>
+                                            <t t-out="note['title']"/>
+                                        </div>
+                                        <div t-if="note.get('body')" t-out="note['body']"/>
+                                        <div t-else="" t-out="note.get('text')"/>
+                                    </div>
+                                </t>
+                                <!-- Sign-Off -->
+                                <t t-elif="part['kind'] == 'sign_off'">
+                                    <t t-call="base_accounting_kit.statements_pack_part_title"/>
+                                    <p>
+                                        The financial statements in this pack, for <t t-out="pack.fiscal_year_id.name"/>
+                                        (<t t-out="v['period']"/>), were approved and signed by:
+                                    </p>
+                                    <t t-set="signers" t-value="v['signatories'] or [False, False]"/>
+                                    <table class="table-borderless o_kit_pack_signatures" style="width: 100%; margin-top: 30px;">
+                                        <t t-foreach="range(0, len(signers), 2)" t-as="start">
+                                            <tr>
+                                                <td t-foreach="signers[start:start + 2]" t-as="signer"
+                                                    style="width: 50%; padding: 0 24px 48px 0; vertical-align: top;">
+                                                    <div style="height: 60px; border-bottom: 1px solid #212529;"/>
+                                                    <div style="font-weight: 600; margin-top: 6px;" t-out="signer.name if signer else ''"/>
+                                                    <div style="color: #6c757d;" t-out="signer.role if signer else ''"/>
+                                                    <div style="color: #6c757d; margin-top: 10px;">Date: ______________________</div>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </table>
+                                    <p style="color: #6c757d; margin-top: 10px;">
+                                        <t t-if="draft">Draft: the year was still open when this pack was printed.</t>
+                                        <t t-else="">Final: printed after the year was closed.</t>
+                                    </p>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
