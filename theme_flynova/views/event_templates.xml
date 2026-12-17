@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Flynova Packages List -->
+    <template id="website_event_index_inherit_theme_flynova" inherit_id="website_event.index" name="Flynova Packages List">
+        <!-- Force non-transparent header -->
+        <xpath expr="//t[@t-call='website.layout']" position="before">
+            <t t-set="header_class" t-value="'bg-white shadow-sm'"/>
+            <t t-set="no_header_overlay" t-value="True"/>
+        </xpath>
+        
+        <xpath expr="//t[@t-call='website_event.index_topbar']" position="replace"/>
+        
+        <xpath expr="//div[hasclass('o_wevent_events_list')]" position="replace">
+            <t t-set="active_filters" t-value="active_filters or {}"/>
+            <t t-set="destinations" t-value="destinations or []"/>
+            <t t-set="available_durations" t-value="available_durations or []"/>
+            <t t-set="tags" t-value="tags or []"/>
+            <div class="o_wevent_events_list">
+                <!-- Banner Section -->
+                <div class="position-relative w-100 flynova-listing-banner">
+                    <div class="position-absolute w-100 h-100 top-0 start-0 flynova-listing-banner-overlay"></div>
+                    <div class="position-absolute w-100 h-100 top-0 start-0 d-flex align-items-center justify-content-center">
+                        <h1 class="text-white fw-bold flynova-listing-banner-title">Our Packages</h1>
+                    </div>
+                    <div class="position-absolute d-flex gap-3 flynova-listing-view-toggle">
+                        <i class="oi" data-icon="grid_view"/>
+                        <i class="oi ms-3 flynova-view-list-icon" data-icon="view_list"/>
+                    </div>
+                </div>
+
+                <div class="container-fluid cmpad py-5">
+                    <div class="row">
+                        <!-- Filter Sidebar -->
+                        <div class="col-lg-3">
+                            <form action="/packages" method="get" class="bg-white p-4 rounded shadow-sm border mb-4 flynova-listing-filter" id="flynova_filter_form">
+                                <h6 class="fw-bold mb-3">Select your destination :</h6>
+                                <select name="destination" class="form-select mb-4 bg-light border-0 flynova-filter-input">
+                                    <option value="All Destinations">All Destinations</option>
+                                    <t t-foreach="destinations" t-as="dest">
+                                        <option t-att-value="dest" t-att-selected="dest == active_filters.get('destination')" t-out="dest"/>
+                                    </t>
+                                </select>
+
+                                <h6 class="fw-bold mb-3">Select your date :</h6>
+                                <input type="date" name="date" class="form-control mb-4 bg-light border-0 flynova-filter-input" t-att-value="active_filters.get('date', '')"/>
+
+                                <h6 class="fw-bold mb-3">Typologies :</h6>
+                                <div class="row mb-4">
+                                    <t t-foreach="tags" t-as="tag">
+                                        <div class="col-6 mb-2">
+                                            <div class="form-check">
+                                                <input type="checkbox" name="type" class="form-check-input" t-attf-id="tag_#{tag.id}" t-att-value="tag.name" t-att-checked="tag.name in active_filters.get('type', [])"/>
+                                                <label class="form-check-label small text-muted" t-attf-for="tag_#{tag.id}" t-out="tag.name"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <h6 class="fw-bold mb-3 d-flex justify-content-between">
+                                    Max Price : <span class="text-dark">$ <span class="flynova-price-display"><t t-out="active_filters.get('max_price', 5000)"/></span></span>
+                                </h6>
+                                <input type="range" name="max_price" class="form-range mb-4" min="0" max="5000" t-att-value="active_filters.get('max_price', 5000)"/>
+
+                                <div class="form-check mb-4">
+                                    <input type="checkbox" name="promo" value="1" class="form-check-input" id="promo" t-att-checked="active_filters.get('promo')"/>
+                                    <label class="form-check-label small text-muted" for="promo">See only promotions</label>
+                                </div>
+
+                                <h6 class="fw-bold mb-3">Durations :</h6>
+                                <div class="row mb-2">
+                                    <t t-foreach="available_durations" t-as="dur">
+                                        <div class="col-6 mb-2">
+                                            <div class="form-check">
+                                                <input type="checkbox" name="duration" class="form-check-input" t-attf-id="dur_#{dur_index}" t-att-value="dur" t-att-checked="dur in active_filters.get('duration', [])"/>
+                                                <label class="form-check-label small text-muted" t-attf-for="dur_#{dur_index}" t-out="dur"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                                
+                            </form>
+                        </div>
+                        
+                        <!-- Packages Grid -->
+                        <div class="col-lg-9">
+                            <div class="row">
+                                <t t-if="events">
+                                    <t t-foreach="events" t-as="event">
+                                        <div class="col-md-6 mb-4">
+                                            <div class="card border-0 rounded-3 shadow-sm h-100 overflow-hidden package-card transition-card flynova-package-card">
+                                                <div class="card-body p-4 d-flex flex-column">
+                                                    <!-- Top Row: Duration and Icons -->
+                                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                                        <div t-if="event.duration" class="d-flex align-items-center fw-bold flynova-purple-text">
+                                                            <i class="oi me-2 flynova-card-icon" data-icon="schedule"/>
+                                                            <span t-out="event.duration"/>
+                                                        </div>
+                                                        <div class="d-flex gap-3">
+                                                            <i class="oi flynova-card-icon-action" data-icon="mail"/>
+                                                            <i class="oi ms-3 flynova-card-icon-action" data-icon="swap_horiz"/>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Title and Location -->
+                                                    <h3 class="fw-bold mb-2 flynova-card-title" t-field="event.name"/>
+                                                    <div class="text-muted mb-3 d-flex align-items-center">
+                                                        <i class="oi text-primary me-2 flynova-card-icon" data-icon="location_on"/> 
+                                                        <span t-out="event.location_name or 'Global Destination'"/>
+                                                    </div>
+                                                    
+                                                    <!-- Description -->
+                                                    <div class="text-muted small mb-4 overflow-hidden flynova-card-desc">
+                                                        <t t-out="event.description" t-options="{'widget': 'html'}"/>
+                                                    </div>
+                                                    
+                                                    <!-- Footer: Button and Price -->
+                                                    <div class="d-flex justify-content-between align-items-end mt-auto pt-3 border-top">
+                                                        <a t-attf-href="/package/{{ slug(event) }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm details-btn flynova-card-details-btn">Details</a>
+                                                        <div class="text-end">
+                                                            <div class="small text-muted flynova-price-from-label">From</div>
+                                                            <div class="h2 fw-bold mb-0 flynova-price-value">
+                                                                <t t-set="min_price" t-value="min(event.event_ticket_ids.mapped('price')) if event.event_ticket_ids else 0"/>
+                                                                $ <t t-out="'%.0f' % min_price"/>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                                <t t-else="">
+                                    <div class="col-12 text-center py-5">
+                                        <h4 class="text-muted">No packages match your search.</h4>
+                                        <a href="/packages" class="btn btn-link mt-2">Clear all filters</a>
+                                    </div>
+                                </t>
+                            </div>
+                            
+                            <!-- Real Pagination -->
+                            <div class="d-flex justify-content-center mt-5">
+                                <t t-call="website.pager"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Additional Bottom Sections from Screenshot -->
+                
+
+                <!-- Discover Paradise Section -->
+                <div class="container-fluid cmpad py-5">
+                    <div class="position-relative rounded-xl overflow-hidden shadow-lg flynova-promo-banner">
+                        <div class="position-absolute w-100 h-100 top-0 start-0 flynova-listing-banner-overlay"></div>
+                        <div class="row h-100 align-items-center px-5">
+                            <div class="col-md-6 text-white">
+                                <h2 class="fw-bold flynova-promo-title">Discover paradise</h2>
+                                <h4 class="fw-bold mb-4">GET 30% OFF</h4>
+                                <a href="/contactus" class="btn btn-light btn-lg rounded-pill px-5 py-3 fw-bold text-dark">Register Now</a>
+                            </div>
+                            <div class="col-md-6 text-white text-end">
+                                <p class="mb-4 flynova-promo-text">Join our newsletter to stay updated with our latest offers and travel inspiration across the globe.</p>
+                                <form action="/flynova/newsletter/subscribe" method="post"
+                                      class="flynova-discover-subscribe bg-white rounded-pill p-1">
+                                    <input type="hidden" name="csrf_token"
+                                           t-att-value="request.csrf_token() if request else ''"/>
+                                    <input type="email" name="email"
+                                           class="form-control border-0 rounded-pill px-4"
+                                           placeholder="Enter your email" required="required"/>
+                                    <button type="submit" class="btn btn-primary rounded-pill px-4 py-2">Subscribe</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Flynova Package Detail -->
+    <template id="website_event_event_details_inherit_theme_flynova" inherit_id="website_event.event_details" name="Flynova Package Detail">
+        <xpath expr="//div[@name='event']" position="replace">
+            <div class="o_wevent_event">
+                <t t-set="available_tickets" t-value="event.event_ticket_ids.filtered(lambda t: not t.is_expired)"/>
+                <t t-set="hotel_tickets" t-value="available_tickets.filtered(lambda t: t.product_id and t.product_id.flynova_listing_type == 'hotel')"/>
+                <t t-set="tour_tickets" t-value="available_tickets - hotel_tickets"/>
+                <!-- Hero Section -->
+                <div class="position-relative w-100 flynova-event-hero">
+                    <img t-if="event.image_1920" t-attf-src="/web/image/event.event/#{event.id}/image_1920" class="w-100 h-100 object-fit-cover" alt="Cover"/>
+                    <img t-if="not event.image_1920" src="/theme_flynova/static/src/img/images/img1.png" class="w-100 h-100 object-fit-cover" alt="Cover"/>
+                    <div class="position-absolute w-100 h-100 top-0 start-0 flynova-event-hero-overlay"></div>
+                    <div class="position-absolute w-100 h-100 top-0 start-0 d-flex align-items-center justify-content-center">
+                        <div class="text-center">
+                            <h1 class="text-white fw-bold flynova-event-hero-title" t-field="event.name"/>
+                            <div class="text-white h4 mt-3" t-if="event.location_name">
+                                <i class="oi me-2" data-icon="location_on"/> <t t-out="event.location_name"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="container-fluid cmpad py-5">
+                    <div class="row">
+                        <!-- Left Column: Itinerary and Details -->
+                        <div class="col-lg-8 flynova-event-itinerary-col">
+                            <div class="d-flex align-items-center mb-4">
+                                <h2 class="section-title mb-0 me-4 fw-bold">Itinerary &amp; Details</h2>
+                                <span class="badge rounded-pill px-3 py-2 flynova-purple-bg" t-if="event.duration">
+                                    <i class="oi me-1" data-icon="schedule"/> <t t-out="event.duration"/>
+                                </span>
+                            </div>
+                            <div class="section-text lead" t-field="event.description"/>
+                            
+                            <t t-if="event.tag_ids">
+                                <h4 class="mt-5 mb-3 fw-bold">Tags / Features</h4>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <t t-foreach="event.tag_ids" t-as="tag">
+                                        <span class="badge bg-light border px-3 py-2 me-2 mb-2 text-dark fw-normal flynova-tag-badge" t-out="tag.name"/>
+                                    </t>
+                                </div>
+                            </t>
+                        </div>
+                        
+                        <!-- Right Column: Booking Panel -->
+                        <div class="col-lg-4">
+                            <div class="booking-panel p-4 rounded shadow border bg-white flynova-booking-panel">
+                                <h3 class="fw-bold mb-4">Book Your Experience</h3>
+                                
+                                <form t-attf-action="/flynova/event/#{slug(event)}/registration/new" method="post" id="registration_form">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    
+                                    <!-- Tour Tickets -->
+                                    <t t-if="tour_tickets">
+                                        <h6 class="fw-bold text-muted text-uppercase small mb-3 letter-spacing-1">Select Tour</h6>
+                                        <div class="mb-4">
+                                            <t t-foreach="tour_tickets" t-as="ticket">
+                                                <div class="card mb-2 border shadow-sm flynova-ticket-card">
+                                                    <div class="card-body p-3 d-flex justify-content-between align-items-center">
+                                                        <div>
+                                                            <h6 class="mb-1 fw-bold" t-out="ticket.name"/>
+                                                            <span class="text-primary fw-bold flynova-purple-text">$<t t-out="'%.2f' % ticket.price"/></span>
+                                                        </div>
+                                                        <div class="input-group flynova-ticket-qty">
+                                                            <select t-attf-name="nb_register-#{ticket.id}" class="form-select border-0 bg-light rounded fw-bold">
+                                                                <option value="0">0</option>
+                                                                <t t-foreach="range(1, (ticket.seats_available or 10) + 1)" t-as="qty">
+                                                                    <option t-att-value="qty" t-out="qty"/>
+                                                                </t>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                    
+                                    <!-- Hotel Tickets -->
+                                    <t t-if="hotel_tickets">
+                                        <h6 class="fw-bold text-muted text-uppercase small mb-3 letter-spacing-1">Select Hotel/Room</h6>
+                                        <div class="mb-4">
+                                            <t t-foreach="hotel_tickets" t-as="ticket">
+                                                <div class="card mb-2 border shadow-sm flynova-ticket-card">
+                                                    <div class="card-body p-3 d-flex justify-content-between align-items-center">
+                                                        <div>
+                                                            <h6 class="mb-1 fw-bold" t-out="ticket.name"/>
+                                                            <span class="text-primary fw-bold flynova-purple-text">$<t t-out="'%.2f' % ticket.price"/></span>
+                                                        </div>
+                                                        <div class="input-group flynova-ticket-qty">
+                                                            <select t-attf-name="nb_register-#{ticket.id}" class="form-select border-0 bg-light rounded fw-bold">
+                                                                <option value="0">0</option>
+                                                                <t t-foreach="range(1, (ticket.seats_available or 5) + 1)" t-as="qty">
+                                                                    <option t-att-value="qty" t-out="qty"/>
+                                                                </t>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+                                    
+                                    <button type="submit" class="btn btn-primary btn-lg w-100 py-3 mt-2 shadow-lg flynova-book-submit-btn">
+                                        Book Now
+                                    </button>
+                                    <p class="text-center text-muted small mt-4 mb-0">No booking fees • Secure transaction</p>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+</odoo>

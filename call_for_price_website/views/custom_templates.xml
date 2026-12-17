@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="cta_wrapper_inherit" inherit_id="website_sale.cta_wrapper"
+              name="CTA Wrapper">
+        <!--                hiding the add to cart section based on price call-->
+        <xpath expr="//div[@id='add_to_cart_wrap']" position="attributes">
+            <attribute name="t-attf-class">{{'d-none' if combination_info['price_call'] or combination_info['prevent_sale'] or combination_info.get('is_sold_out') else 'd-inline-flex'}} flex-grow-1 flex-lg-grow-0 flex-wrap align-items-center gap-2 {{'' if is_50_pc else ' w-100'}}</attribute>
+        </xpath>
+        <xpath expr="//div[@id='add_to_cart_wrap']" position="after">
+            <div id="call_for_price_wrap"
+                 t-if="combination_info['price_call']"
+                 t-attf-class="d-flex flex-grow-1 flex-lg-grow-0 flex-wrap align-items-center gap-2 {{'' if is_50_pc else ' w-100'}}">
+                <a role="button" id="call_for_price_button_sale"
+                   data-bs-toggle="modal"
+                   t-attf-data-bs-target="#cfp_pop_up_{{product.id if product else wish.product_id.id}}"
+                   class="btn btn-primary btn_cta">
+                    Call for Price
+                </a>
+            </div>
+        </xpath>
+        <xpath expr="//div[@id='contact_us_wrapper']" position="attributes">
+            <attribute name="t-attf-class">{{'d-flex' if combination_info['prevent_sale'] and not combination_info['price_call'] else 'd-none'}} flex-grow-1 flex-lg-grow-0 flex-wrap align-items-center gap-2 {{'' if is_50_pc else 'w-100'}}</attribute>
+        </xpath>
+    </template>
+    <template id="product_price_div"
+              inherit_id="website_sale.product_price"
+              name="Product Price Div">
+        <xpath expr="//div[@name='product_price']" position="attributes">
+            <attribute name="t-if">not combination_info['price_call']</attribute>
+        </xpath>
+        <xpath expr="//div[@name='product_price']" position="after">
+            <div t-if="combination_info['price_call']" name="product_price" class="product_price d-inline-block">
+                <div class="d-flex align-items-baseline justify-content-end h5 mb-0">
+                    <span>Not Available For Sale</span>
+                </div>
+            </div>
+        </xpath>
+    </template>
+    <!--    website product form page-->
+    <template id="product_inherit_call_for_price_website" inherit_id="website_sale.product"
+              name="Call For Price">
+        <!--        adding the modal pop up-->
+        <xpath expr="//section[@id='product_detail']"
+               position="after">
+            <t t-call="call_for_price_website.call_for_price_modal"/>
+        </xpath>
+    </template>
+    <!--  Common template for pop up modal-->
+    <template id="call_for_price_modal">
+        <t t-set="cfp_modal_id" t-value="product.id if product else wish.product_id.id"/>
+        <div t-attf-id="cfp_pop_up_{{cfp_modal_id}}" class="modal fade"
+             aria-hidden="true"
+             tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-lg pt-5">
+                <div class="modal-content">
+                    <form method="POST" action="/call_for_price/submit">
+                        <input type="hidden" name="csrf_token"
+                               t-att-value="request.csrf_token()"/>
+                        <!-- Header -->
+                        <div class="modal-header">
+                            <h5 class="modal-title">Call For Price</h5>
+                            <button type="button" class="btn-close"
+                                    data-bs-dismiss="modal"></button>
+                        </div>
+
+                        <!-- Body -->
+                        <div class="modal-body">
+                            <t t-if="product">
+                                <input type="hidden" name="product_id"
+                                       t-att-value="product.product_tmpl_id.id if product._name == 'product.product' else product.id"/>
+                            </t>
+                            <t t-else="">
+                                <input type="hidden" name="product_id"
+                                       t-att-value="wish.product_id.product_tmpl_id.id"/>
+                            </t>
+
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td>First Name *</td>
+                                    <td>
+                                        <input required="required"
+                                               class="form-control"
+                                               name="first_name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Last Name</td>
+                                    <td>
+                                        <input class="form-control"
+                                               name="last_name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Email *</td>
+                                    <td>
+                                        <input required="required" type="email"
+                                               class="form-control"
+                                               name="email"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Contact No *</td>
+                                    <td>
+                                        <input class="form-control"
+                                               name="phone"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Quantity</td>
+                                    <td>
+                                        <input type="number"
+                                               class="form-control"
+                                               name="quantity" value="1"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Message</td>
+                                    <td>
+                                        <input class="form-control"
+                                               name="message"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-primary">Send
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    data-bs-dismiss="modal">
+                                Close
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!--    inheriting the products items to hide price if call for price is enabled-->
+    <template id="products_call_for_price"
+              inherit_id="website_sale.products_item"
+              name="Product Call for price">
+        <xpath expr="//*[hasclass('product_price')]" position="attributes">
+            <attribute name="t-if">not product.price_call</attribute>
+        </xpath>
+        <xpath expr="//*[hasclass('product_price')]" position="after">
+            <div t-if="product.price_call" class="product_price" itemprop="offers" itemscope="itemscope"
+                 itemtype="http://schema.org/Offer">
+                <span class="h6 mb-0">Not Available For Sale</span>
+            </div>
+        </xpath>
+    </template>
+
+    <!--    product comparison page-->
+    <template id="product_compare_call_for_price"
+              inherit_id="website_sale.product_compare"
+              name="Product Call for price">
+        <!--        here we call the call for price pop up outside the overflow container-->
+        <xpath expr="//div[hasclass('overflow-x-auto')]" position="after">
+            <t t-foreach="products" t-as="product">
+                <t t-if="product.product_tmpl_id.price_call">
+                    <t t-call="call_for_price_website.call_for_price_modal"/>
+                </t>
+            </t>
+        </xpath>
+        <!--        hide price tag from comparison page-->
+        <xpath expr="//*[@id='o_comparelist_product_name']/span[@t-if=&quot;not combination_info['hide_price']&quot;]"
+               position="attributes">
+            <attribute name="t-if">not combination_info['hide_price'] and not combination_info['price_call']</attribute>
+        </xpath>
+        <xpath expr="//*[@id='o_comparelist_product_name']/span[@t-if=&quot;not combination_info['hide_price'] and not combination_info['price_call']&quot;]"
+               position="after">
+            <span t-if="combination_info['price_call']" class="o_comparison_price">
+                <strong>Not Available For Sale</strong>
+            </span>
+        </xpath>
+        <!--    now adding the call for price button in the comparison page based on the existing conditions-->
+        <xpath expr="//div[hasclass('mt-auto')]" position="attributes">
+            <attribute name="t-if">not combination_info['price_call']</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('mt-auto')]" position="after">
+            <div t-if="combination_info['price_call']" class="mt-auto pt-3">
+                <a role="button"
+                   id="call_for_price_button" data-bs-toggle="modal"
+                   t-attf-data-bs-target="#cfp_pop_up_{{product.id if product else wish.product_id.id}}"
+                   href="#" class="btn btn-primary">
+                    Call for Price
+                </a>
+            </div>
+        </xpath>
+    </template>
+    <!--    product comparison page-->
+
+    <!--    product wishlist page-->
+    <template id="product_wishlist_call_for_price"
+              inherit_id="website_sale.product_wishlist"
+              name="Product Call for price Wishlist">
+        <!--        add Call for Price button in wishlist actions-->
+        <xpath expr="//t[@t-set='product_actions']//div[hasclass('o_wsale_product_action_row')]/a[@t-if=&quot;combination_info['prevent_sale']&quot;]"
+               position="attributes">
+            <attribute name="t-if"/>
+            <attribute name="t-elif">combination_info['prevent_sale']</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='product_actions']//div[hasclass('o_wsale_product_action_row')]/a[@t-elif=&quot;combination_info['prevent_sale']&quot;]"
+               position="before">
+            <a t-if="combination_info['price_call']"
+               role="button"
+               id="call_for_price_button" data-bs-toggle="modal"
+               t-attf-data-bs-target="#cfp_pop_up_{{product.id if product else wish.product_id.id}}"
+               href="#"
+               class="o_wsale_product_btn_primary btn btn-primary">
+                Call for Price
+            </a>
+        </xpath>
+
+        <!--        hide price tag from wishlist page-->
+        <xpath expr="//t[@t-set='product_price']"
+               position="replace">
+            <t t-set="product_price">
+                <t t-if="combination_info['price_call']">
+                    <span class="align-middle o_wish_price">
+                        <strong aria-label="Not Available For Sale">
+                            Not Available For Sale
+                        </strong>
+                    </span>
+                </t>
+                <t t-else="">
+                    <br t-if="combination_info['hide_price']"/>
+                    <div t-else="" class="align-middle o_wish_price">
+                        <span aria-label="Sale price">
+                            <t t-out="combination_info['price']"
+                               t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"
+                            />
+                        </span>
+                        <small
+                                t-if="combination_info['has_discounted_price']"
+                                class="cart_product_base_unit_price text-muted"
+                        >
+                            <del
+                                    aria-label="Original price"
+                                    t-out="combination_info['list_price']"
+                                    class="text-nowrap"
+                                    t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"
+                                    name="product_list_price"
+                            />
+                        </small>
+                    </div>
+                </t>
+            </t>
+        </xpath>
+        <!--        render modals outside the wishlist container-->
+        <xpath expr="//div[hasclass('oe_website_sale')]" position="after">
+            <t t-foreach="wishes" t-as="wish">
+                <t t-set="product" t-value="wish.product_id.product_tmpl_id"/>
+                <t t-if="product.price_call">
+                    <t t-call="call_for_price_website.call_for_price_modal"/>
+                </t>
+            </t>
+        </xpath>
+    </template>
+</odoo>
