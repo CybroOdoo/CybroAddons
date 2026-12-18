@@ -19,6 +19,7 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
+import json
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
@@ -131,6 +132,18 @@ class TestFormPolish(AccountingKitTestCommon):
         self.assertEqual(self.env['account.move'].search(action['domain']), line.move_id)
         self.assertEqual(bank.action_open_last_statement()['res_id'], bank.last_statement_id.id)
         self.assertEqual(bank.action_new_transaction()['context']['default_journal_id'], bank.id)
+
+    def test_bank_card_without_statement(self):
+        """A new bank journal with no statement yet: the card shows no
+        last statement and the whole dashboard can be sent to the browser
+        (it failed on a fresh database before)."""
+        bank = self.env['account.journal'].create({
+            'name': 'Kit empty bank', 'code': 'KEBK', 'type': 'bank'})
+        self.assertFalse(bank.last_statement_id)
+        data = bank._get_journal_dashboard_data_batched()[bank.id]
+        self.assertIs(data['last_statement_date'], False)
+        self.assertIs(data['last_statement_balance'], False)
+        self.assertTrue(json.loads(bank.kanban_dashboard))
 
     def test_partner_followup_tab(self):
         """The contact form has a Payment Follow-up tab; its button opens

@@ -42,7 +42,7 @@ class AccountJournal(models.Model):
             currency = journal.currency_id or journal.company_id.currency_id
             dashboard_data[journal.id].update({
                 'last_statement_balance': currency.format(statement.balance_end_real) if statement else False,
-                'last_statement_date': statement and fields.Date.to_string(statement.date),
+                'last_statement_date': fields.Date.to_string(statement.date) if statement else False,
                 'entries_to_review_count': to_review.get(journal, 0),
             })
 
