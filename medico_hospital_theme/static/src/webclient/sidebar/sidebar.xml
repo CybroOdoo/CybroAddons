@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+  <!--
+    t-call sub-templates share the calling component's instance ("this"),
+    so `menuService` below is WebClient's own `this.menuService` (set in
+    webclient.js's setup()) - no dedicated Owl component/registration needed.
+    Plain Bootstrap markup (data-bs-toggle) is used for the app switcher
+    instead of the Dropdown/DropdownItem components, for the same reason:
+    those aren't declared in WebClient's (or WebClientEnterprise's) static
+    `components` map.
+  -->
+  <t t-name="medico_hospital_theme.Sidebar">
+    <aside class="o_hospital_sidebar d-none d-md-flex flex-column d-print-none"
+           t-att-class="{ o_hospital_sidebar_collapsed: this.hospitalSidebar.collapsed }"
+           t-if="this.menuService.getCurrentApp()">
+      <t t-set="currentApp" t-value="this.menuService.getCurrentApp()" />
+      <!-- Brand band: continues the green top bar over the sidebar column and
+           holds the app switcher (current app; opens the app board). -->
+      <div class="o_hospital_sidebar_brand">
+        <div class="dropdown o_hospital_app_switcher">
+          <button class="o_hospital_app_switcher_btn d-flex align-items-center w-100"
+                  data-bs-toggle="dropdown"
+                  t-att-data-tooltip="this.hospitalSidebar.collapsed ? currentApp.name : undefined"
+                  data-tooltip-position="right"
+                  t-on-click="(ev) => this.resetAppBoard(ev)">
+            <img
+              t-if="currentApp.webIconData"
+              t-att-src="currentApp.webIconData"
+              class="o_hospital_app_icon"
+            />
+            <i t-else="" class="oi o_hospital_app_icon_fallback" data-icon="apps" />
+            <span class="o_hospital_app_name text-truncate" t-out="currentApp.name" />
+            <i class="oi o_hospital_switcher_caret ms-auto" data-icon="expand_more" />
+          </button>
+          <div class="dropdown-menu o_hospital_app_board p-2">
+            <div class="o_hospital_app_board_search_wrap">
+              <i class="oi o_hospital_app_board_search_icon" data-icon="search" />
+              <input
+                type="text"
+                class="o_hospital_app_board_search"
+                placeholder="Search apps..."
+                aria-label="Search apps"
+                t-on-input="(ev) => this.filterAppBoard(ev)"
+              />
+            </div>
+            <div class="o_hospital_app_grid">
+              <t t-foreach="this.menuService.getApps()" t-as="app" t-key="app.id">
+                <a href="#"
+                   class="dropdown-item o_hospital_app_tile"
+                   t-att-class="{ o_hospital_active: currentApp.id === app.id }"
+                   t-on-click.prevent="() => this.menuService.selectMenu(app)">
+                  <!-- White hairline square around the icon, as on Quick Access. -->
+                  <span class="o_hospital_app_tile_box">
+                    <img
+                      t-if="app.webIconData"
+                      t-att-src="app.webIconData"
+                      class="o_hospital_app_tile_icon"
+                    />
+                    <i t-else="" class="oi o_hospital_app_tile_icon_fallback" data-icon="apps" />
+                  </span>
+                  <span class="o_hospital_app_tile_name" t-out="app.name" />
+                </a>
+              </t>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="o_hospital_sidebar_header">
+        <!--
+          Collapse/expand toggle. State lives on WebClient (hospitalSidebar,
+          set up in webclient_patch.js) - the rendering differences between
+          the two modes are pure CSS keyed off ".o_hospital_sidebar_collapsed"
+          on the <aside>, so the nav items' imperatively-set active class
+          survives the toggle untouched.
+        -->
+        <!-- Text-node t-set bodies are exported for translation; string
+             literals inside a t-att-* expression are not. -->
+        <t t-set="expandSidebarLabel">Expand sidebar</t>
+        <t t-set="collapseSidebarLabel">Collapse sidebar</t>
+        <button type="button"
+                class="o_hospital_sidebar_toggle"
+                t-att-data-tooltip="this.hospitalSidebar.collapsed ? expandSidebarLabel : collapseSidebarLabel"
+                data-tooltip-position="right"
+                t-att-aria-expanded="this.hospitalSidebar.collapsed ? 'false' : 'true'"
+                aria-controls="o_hospital_sidebar_nav"
+                aria-label="Toggle sidebar"
+                t-on-click="() => this.toggleHospitalSidebar()">
+          <i class="oi" t-att-data-icon="this.hospitalSidebar.collapsed ? 'left_panel_open' : 'left_panel_close'" />
+        </button>
+      </div>
+      <nav id="o_hospital_sidebar_nav" class="o_hospital_sidebar_nav flex-grow-1 overflow-auto">
+        <div class="o_hospital_menu_search_wrap">
+          <i class="oi o_hospital_menu_search_icon" data-icon="search" aria-hidden="true" />
+          <input
+            type="search"
+            class="o_hospital_menu_search"
+            placeholder="Search menus..."
+            aria-label="Search menus"
+            t-att-value="this.hospitalSidebar.searchQuery"
+            t-on-input="(ev) => this.hospitalSidebar.searchQuery = ev.target.value"
+          />
+        </div>
+        <t t-if="this.hospitalSidebar.searchQuery.trim()">
+          <t t-set="menuResults" t-value="this.hospitalMenuSearchResults()" />
+          <div t-if="menuResults.length" class="o_hospital_menu_search_results" role="list">
+            <a t-foreach="menuResults" t-as="result" t-key="result.menu.id"
+               href="#" class="o_hospital_nav_item o_hospital_menu_search_result"
+               role="listitem"
+               t-on-click.prevent="() => this.selectHospitalMenuSearchResult(result.menu)">
+              <i t-if="this.hospitalMenuIcon(result.menu)" class="oi oi-fw o_hospital_nav_icon"
+                 t-att-data-icon="this.hospitalMenuIcon(result.menu)" aria-hidden="true" />
+              <i t-else="" class="oi oi-fw o_hospital_nav_icon o_hospital_nav_icon_generic"
+                 data-icon="circle" aria-hidden="true" />
+              <span class="o_hospital_menu_search_result_text">
+                <span class="o_hospital_nav_label" t-out="result.menu.name" />
+                <small class="o_hospital_menu_search_result_context" t-out="result.app.name" />
+              </span>
+            </a>
+          </div>
+          <div t-else="" class="o_hospital_menu_search_empty">No matching menus</div>
+        </t>
+        <t t-else="">
+        <!-- Usually currentApp's own children; see WebClient.hospitalSidebarTree
+             for the registry hook that lets a childless launcher app borrow
+             another app's tree. -->
+        <t t-foreach="this.hospitalSidebarTree(currentApp)" t-as="section" t-key="section.id">
+          <t t-call="medico_hospital_theme.Sidebar.MenuGroup" section="section"/>
+        </t>
+        </t>
+      </nav>
+    </aside>
+  </t>
+
+  <t t-name="medico_hospital_theme.Sidebar.MenuGroup">
+    <t t-if="section.childrenTree.length">
+      <div class="o_hospital_section_label" t-out="section.name" />
+      <t t-foreach="section.childrenTree" t-as="child" t-key="child.id">
+        <t t-call="medico_hospital_theme.Sidebar.MenuGroup" section="child"/>
+      </t>
+    </t>
+    <t t-else="">
+      <a
+        href="#"
+        class="o_hospital_nav_item"
+        t-att-data-menu-xmlid="section.xmlid"
+        t-att-data-tooltip="this.hospitalSidebar.collapsed ? section.name : undefined"
+        data-tooltip-position="right"
+        t-on-click.prevent="(ev) => {
+          this.menuService.selectMenu(section);
+          ev.currentTarget.closest('.o_hospital_sidebar_nav').querySelectorAll('.o_hospital_active').forEach((el) => el.classList.remove('o_hospital_active'));
+          ev.currentTarget.classList.add('o_hospital_active');
+        }"
+      >
+        <!--
+          Submenus carry no web_icon, so the icon comes from the theme's own
+          xmlid/keyword map (sidebar/menu_icons.js). When nothing matches, a
+          generic dot keeps the expanded list aligned and the collapsed rail
+          falls back to the menu's initial letter (sidebar.scss picks which
+          of the two placeholders is visible). Full name via data-tooltip.
+        -->
+        <t t-set="navIcon" t-value="this.hospitalMenuIcon(section)" />
+        <i t-if="navIcon" class="oi oi-fw o_hospital_nav_icon" t-att-data-icon="navIcon" role="img" t-att-aria-label="section.name" />
+        <t t-else="">
+          <i class="oi oi-fw o_hospital_nav_icon o_hospital_nav_icon_generic" data-icon="circle" aria-hidden="true" />
+          <span class="o_hospital_nav_initial" t-out="section.name.trim().charAt(0).toUpperCase()" />
+        </t>
+        <span class="o_hospital_nav_label" t-out="section.name" />
+      </a>
+    </t>
+  </t>
+
+</templates>

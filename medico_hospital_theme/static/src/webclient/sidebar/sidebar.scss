@@ -1,0 +1,496 @@
+.o_hospital_sidebar {
+    // Tracks the grid column defined in backend_theme.scss (which also
+    // flips the variable when ".o_hospital_sidebar_collapsed" is present).
+    width: var(--o-hospital-sidebar-width, #{$o-hospital-sidebar-width});
+    flex: 0 0 auto;
+    background-color: $o-hospital-sidebar-bg;
+    border-right: 1px solid $o-hospital-hairline;
+    height: 100%;
+    overflow: hidden;
+    transition: width $o-hospital-sidebar-transition;
+}
+
+// Band continuing the top bar over the sidebar column. It holds the
+// app switcher: the current app in green, opening the app board.
+.o_hospital_sidebar_brand {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    height: $o-navbar-height;
+    padding: 0 10px;
+    background-color: $o-hospital-bar-bg;
+    border-bottom: 1px solid $o-hospital-hairline;
+}
+
+.o_hospital_sidebar_header {
+    display: flex;
+    align-items: center;
+    padding: 14px 14px 6px;
+}
+
+.o_hospital_sidebar_toggle {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: $o-border-radius;
+    background: transparent;
+    color: $o-hospital-text;
+    font-size: 1.35rem;
+    padding: 0;
+
+    &:hover {
+        background-color: $o-hospital-sidebar-band;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $o-brand-primary;
+        outline-offset: 1px;
+    }
+}
+
+.o_hospital_app_switcher {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.o_hospital_app_switcher_btn {
+    // Stays clickable above page content so it can close the full-screen
+    // app board again (the board itself starts below the top bar).
+    position: relative;
+    z-index: 1041;
+    background: transparent;
+    border: none;
+    border-radius: $o-border-radius;
+    padding: 8px 10px;
+    font-weight: 500;
+    font-size: 1.05rem;
+    color: $o-hospital-bar-fg;
+
+    &:hover, &.show {
+        background-color: $o-hospital-sidebar-band;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $o-brand-primary;
+        outline-offset: 1px;
+    }
+}
+
+.o_hospital_app_icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 4px;
+    margin-right: 10px;
+    object-fit: cover;
+}
+
+.o_hospital_app_icon_fallback {
+    font-size: 1.35rem;
+    margin-right: 10px;
+}
+
+.o_hospital_switcher_caret {
+    font-size: 1.2rem;
+    color: rgba($o-hospital-bar-fg, .8);
+}
+
+// App board: a full-screen launcher covering everything below the top bar
+// (the sidebar's brand band, holding the switcher that toggles it, stays
+// visible), laid out like Quick Access - centred search above a centred grid
+// of fixed-width tiles on the page cream.
+.o_hospital_app_board {
+    // Popper (Bootstrap's positioning engine) sets position/top/left/
+    // transform as inline styles on this element; only "!important" here
+    // can win over those without disabling Popper entirely.
+    padding: 40px 24px 56px !important;
+    background-color: $o-hospital-page-bg;
+    border: none;
+    border-top: 1px solid $o-hospital-hairline;
+    border-radius: 0;
+    box-shadow: none;
+
+    &.show {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 36px;
+        position: fixed !important;
+        inset: $o-navbar-height 0 0 0 !important;
+        width: auto;
+        max-width: none;
+        max-height: none;
+        margin: 0 !important;
+        transform: none !important;
+        overflow-y: auto;
+        z-index: 1050;
+    }
+}
+
+.o_hospital_app_board_search_wrap {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 480px;
+}
+
+.o_hospital_app_board_search_icon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    color: $o-hospital-muted;
+    font-size: 1.1rem;
+    pointer-events: none;
+}
+
+.o_hospital_app_board_search {
+    width: 100%;
+    border: 1px solid $o-hospital-hairline;
+    background-color: $o-view-background-color;
+    border-radius: $o-border-radius;
+    padding: 10px 14px 10px 40px;
+    font-size: 1.05rem;
+    color: $o-hospital-text;
+
+    &:focus {
+        outline: none;
+        border-color: $o-action;
+    }
+}
+
+.o_hospital_app_grid {
+    // Fixed-width columns centred as a block, exactly like Quick Access:
+    // auto-fit drops unused tracks and justify-content centres the rest, so
+    // the grid stays centred at any width and a partial last row starts at
+    // its left edge.
+    display: grid;
+    grid-template-columns: repeat(auto-fit, 150px);
+    justify-content: center;
+    gap: 32px 24px;
+    width: 100%;
+    max-width: 1044px;   // 6 columns: 6 x 150 + 5 x 24
+}
+
+// Tiles follow Quick Access: the icon sits in a white hairline square with
+// the label below; hover, keyboard focus and the current app turn the
+// square's border and the label action green on the tint.
+.o_hospital_app_tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 150px;
+    padding: 0;
+    border-radius: $o-border-radius;
+    text-align: center;
+    color: $o-hospital-text;
+
+    // Neutralize Bootstrap's .dropdown-item hover/focus fill: the square
+    // carries the state instead.
+    &:hover, &:focus, &:focus-visible, &:active {
+        background-color: transparent;
+        color: $o-hospital-text;
+    }
+
+    &:focus-visible {
+        outline: none;
+
+        .o_hospital_app_tile_box {
+            box-shadow: 0 0 0 2px $o-brand-primary;
+        }
+    }
+
+    &:hover, &:focus-visible, &.o_hospital_active {
+        .o_hospital_app_tile_box {
+            background-color: $o-hospital-active-bg;
+            border-color: $o-action;
+        }
+        .o_hospital_app_tile_name {
+            color: $o-hospital-active-color;
+        }
+    }
+}
+
+.o_hospital_app_tile_box {
+    width: 82px;
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $o-border-radius-lg;
+    border: 1px solid $o-hospital-hairline;
+    background-color: $o-view-background-color;
+    transition: background-color .12s ease, border-color .12s ease;
+}
+
+.o_hospital_app_tile_icon {
+    width: 52px;
+    height: 52px;
+    border-radius: $o-border-radius;
+    object-fit: cover;
+}
+
+.o_hospital_app_tile_icon_fallback {
+    font-size: 2rem;
+    color: $o-hospital-text;
+}
+
+.o_hospital_app_tile_name {
+    font-size: 1.05rem;
+    font-weight: 400;
+    line-height: 1.25;
+    color: $o-hospital-text;
+    transition: color .12s ease;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_hospital_app_tile_box,
+    .o_hospital_app_tile_name {
+        transition: none;
+    }
+}
+
+.o_hospital_sidebar_nav {
+    padding: 0 0 16px;
+    // Scrollable (overflow-auto is set in the template) but with the
+    // scrollbar itself hidden - it broke the sidebar's clean edge.
+    scrollbar-width: none;           // Firefox
+    -ms-overflow-style: none;        // legacy Edge/IE
+
+    &::-webkit-scrollbar {           // Chrome / Safari / new Edge
+        display: none;
+        width: 0;
+        height: 0;
+    }
+}
+
+.o_hospital_menu_search_wrap {
+    position: relative;
+    margin: 12px 14px 4px;
+}
+
+.o_hospital_menu_search_icon {
+    position: absolute;
+    top: 50%;
+    left: 11px;
+    transform: translateY(-50%);
+    color: $o-hospital-muted;
+    pointer-events: none;
+}
+
+.o_hospital_menu_search {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid $o-hospital-hairline;
+    border-radius: $o-border-radius;
+    padding: 8px 10px 8px 34px;
+    background: $o-view-background-color;
+    color: $o-hospital-text;
+    font-size: .95rem;
+
+    &:focus {
+        outline: none;
+        border-color: $o-action;
+    }
+}
+
+.o_hospital_menu_search_result {
+    min-height: 52px;
+}
+
+.o_hospital_menu_search_result_text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.o_hospital_menu_search_result_context {
+    overflow: hidden;
+    color: $o-hospital-muted;
+    font-size: .75rem;
+    text-overflow: ellipsis;
+}
+
+.o_hospital_menu_search_empty {
+    padding: 12px 20px;
+    color: $o-hospital-muted;
+    font-size: .9rem;
+}
+
+// Group heading ("Management", "Monitoring"...): sentence case, regular
+// weight, muted - a label, not a shout.
+.o_hospital_section_label {
+    font-size: 1rem;
+    font-weight: 400;
+    color: $o-hospital-muted;
+    text-transform: none;
+    padding: 18px 20px 8px;
+
+    &:first-child {
+        padding-top: 10px;
+    }
+}
+
+// Rows run edge to edge; the active one is a full-width band with the
+// label and icon in the accent color.
+.o_hospital_nav_item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    padding: 0 20px;
+    color: $o-hospital-text;
+    font-size: 1.05rem;
+    font-weight: 400;
+    text-decoration: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:hover {
+        background-color: rgba($o-hospital-sidebar-band, .6);
+        color: $o-hospital-text;
+        text-decoration: none;
+    }
+
+    &.o_hospital_active {
+        background-color: $o-hospital-sidebar-band;
+        color: $o-hospital-active-color;
+    }
+}
+
+// Icon slot: fixed width so labels line up whether or not the item has a
+// real icon (sidebar/menu_icons.js); same color as the label.
+.o_hospital_nav_icon {
+    flex: 0 0 auto;
+    width: 22px;
+    font-size: 1.35rem;
+    text-align: center;
+    color: inherit;
+}
+
+// Generic placeholder for items with no matching icon: a faint dot in the
+// expanded list (keeps alignment); hidden in the collapsed rail where the
+// initial letter is more informative.
+.o_hospital_nav_icon_generic {
+    font-size: 0.55rem;
+    opacity: 0.6;
+}
+
+.o_hospital_nav_label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+// Initial letter: only shown in the collapsed rail, and only for items
+// without a real icon (see sidebar.xml). Full name via data-tooltip.
+.o_hospital_nav_initial {
+    display: none;
+}
+
+// ---------------------------------------------------------------------
+// Collapsed ("rail") state - class toggled on the <aside> by the header
+// button (WebClient.toggleHospitalSidebar in webclient_patch.js).
+// ---------------------------------------------------------------------
+.o_hospital_sidebar_collapsed {
+    .o_hospital_menu_search_wrap,
+    .o_hospital_menu_search_empty {
+        display: none;
+    }
+
+    .o_hospital_menu_search_result_context {
+        display: none;
+    }
+
+    .o_hospital_sidebar_brand {
+        justify-content: center;
+        padding: 0 8px;
+    }
+
+    .o_hospital_sidebar_header {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .o_hospital_app_switcher_btn {
+        justify-content: center;
+        padding: 8px 0;
+    }
+
+    .o_hospital_app_icon,
+    .o_hospital_app_icon_fallback {
+        margin-right: 0;
+    }
+
+    .o_hospital_app_icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+    }
+
+    .o_hospital_app_name,
+    .o_hospital_switcher_caret {
+        display: none;
+    }
+
+    // Section headings would just be clipped text at this width; keep a
+    // thin rule between groups so the grouping is still legible.
+    .o_hospital_section_label {
+        font-size: 0;
+        padding: 8px 14px;
+
+        &::after {
+            content: "";
+            display: block;
+            height: 1px;
+            background-color: $o-hospital-hairline;
+        }
+
+        &:first-child {
+            padding-top: 0;
+
+            &::after {
+                display: none;
+            }
+        }
+    }
+
+    .o_hospital_nav_item {
+        justify-content: center;
+        min-height: 48px;
+        padding: 0;
+    }
+
+    .o_hospital_nav_icon {
+        width: auto;
+    }
+
+    .o_hospital_nav_icon_generic {
+        display: none;
+    }
+
+    .o_hospital_nav_initial {
+        display: inline;
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1;
+    }
+
+    .o_hospital_nav_label {
+        display: none;
+    }
+}

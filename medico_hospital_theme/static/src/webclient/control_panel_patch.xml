@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+  <!--
+    Page heading in the navbar.
+
+    This theme hides the native app brand / section menus from the navbar
+    (the sidebar owns navigation), which would leave the navbar's left half
+    empty - so on desktop the ControlPanel's breadcrumbs are portalled into
+    the navbar's ".o_navbar_breadcrumbs" slot and act as the page heading
+    (styled in backend_theme.scss).
+
+    Only the desktop ("t-else") branch is replaced. Odoo's own small-screen
+    branch already portals into the navbar and is left untouched, as is the
+    "noBreadcrumbs" branch.
+
+    Unlike Odoo's small-screen branch, the whole desktop heading is portalled
+    together: the breadcrumb path, the current record name, the cog
+    (additional actions) menu and the form's save/discard status indicator.
+    Leaving the last two behind in the control panel detached them from the
+    record they act on.
+
+    - Inside a dialog the breadcrumbs stay in place: the navbar belongs to
+      the action underneath, not to the dialog.
+    - ".o_fallback_breadcrumbs" is the portal target when there is no navbar
+      at all (e.g. a fullscreen action). querySelector returns the first
+      match in document order, and the navbar always comes before the action
+      manager, so the navbar wins whenever it exists.
+  -->
+  <t t-name="web.ControlPanel" t-inherit="web.ControlPanel" t-inherit-mode="extension">
+    <xpath expr="//t[@t-elif='this.uiService.isSmall']/following-sibling::t[@t-else]" position="replace">
+      <t t-elif="this.env.inDialog">
+        <Breadcrumbs breadcrumbs="this.breadcrumbs">
+          <t t-set-slot="breadcrumb-status-indicator">
+            <t t-call-slot="control-panel-status-indicator"/>
+          </t>
+          <t t-set-slot="breadcrumb-additional-actions">
+            <t t-call-slot="control-panel-additional-actions"/>
+          </t>
+        </Breadcrumbs>
+      </t>
+      <t t-else="">
+        <div class="o_fallback_breadcrumbs d-contents"/>
+        <t t-custom-portal="'.o_navbar_breadcrumbs, .o_fallback_breadcrumbs'">
+          <div class="o_hospital_page_heading d-flex align-items-center gap-2 min-w-0">
+            <Breadcrumbs breadcrumbs="this.breadcrumbs">
+              <t t-set-slot="breadcrumb-status-indicator">
+                <t t-call-slot="control-panel-status-indicator"/>
+              </t>
+              <t t-set-slot="breadcrumb-additional-actions">
+                <t t-call-slot="control-panel-additional-actions"/>
+              </t>
+            </Breadcrumbs>
+          </div>
+        </t>
+      </t>
+    </xpath>
+  </t>
+
+</templates>

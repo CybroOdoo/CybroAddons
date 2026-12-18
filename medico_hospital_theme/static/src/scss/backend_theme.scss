@@ -1,0 +1,415 @@
+// ---------------------------------------------------------------------
+// Roboto, from core's own copy (no external font request). Light 300 for
+// large figures, Regular 400 for most text, Medium 500 for emphasis.
+// ---------------------------------------------------------------------
+@each $-weight, $-file in (300: "Light", 400: "Regular", 500: "Medium", 700: "Bold") {
+    @font-face {
+        font-family: "Roboto";
+        font-style: normal;
+        font-weight: $-weight;
+        font-display: swap;
+        src: url("/web/static/fonts/google/Roboto/Roboto-#{$-file}.ttf") format("truetype");
+    }
+}
+
+// Top bar: the sidebar's cream, so bar and sidebar read as one frame. Its
+// text and icons take the deep action shade of the accent (see
+// primary_variables.scss), so a custom accent (Settings > Hospital Theme)
+// recolors them too.
+$o-hospital-bar-bg: $o-hospital-sidebar-bg;
+$o-hospital-bar-fg: $o-action;
+
+// ---------------------------------------------------------------------
+// Shared palette as CSS custom properties, so medico_hospital_management's own
+// screens (which keep their own --hu-/--hd- tokens) follow the theme and
+// its accent color instead of hard-coding them.
+// ---------------------------------------------------------------------
+.o_web_client {
+    --ht-font: #{inspect($o-system-fonts)};
+    --ht-brand: #{$o-brand-primary};
+    --ht-action: #{$o-action};
+    --ht-action-fill: #{$o-hospital-btn-bg};
+    --ht-brand-bar: #{$o-hospital-bar-bg};
+    --ht-brand-tint: #{$o-hospital-active-bg};
+    --ht-page: #{$o-hospital-page-bg};
+    --ht-card: #{$o-view-background-color};
+    --ht-sidebar: #{$o-hospital-sidebar-bg};
+    --ht-band: #{$o-hospital-sidebar-band};
+    --ht-hairline: #{$o-hospital-hairline};
+    --ht-segment: #{$o-hospital-segment};
+    --ht-text: #{$o-hospital-text};
+    --ht-muted: #{$o-hospital-muted};
+    --ht-link: #{$o-hospital-link};
+}
+
+// ---------------------------------------------------------------------
+// Layout: the sidebar is inserted as a sibling of NavBar/ActionContainer
+// (see webclient_patch.xml), so ".o_web_client" is switched from a plain
+// vertical flex column (web/webclient_layout.scss) to a 2-column grid:
+// the sidebar spans both rows, NavBar/ActionContainer stack in the
+// second column.
+//
+// This only takes over at "md"+: the sidebar itself is "d-none d-md-flex"
+// (medico_hospital_theme.Sidebar's <aside>, in sidebar.xml) - below "md" it isn't
+// rendered at all, so reserving it a grid column/hiding the native mobile
+// menu toggle there too would leave small screens with no navigation.
+// Below "md", ".o_web_client" and ".o_main_navbar" keep Odoo's own
+// (already responsive) mobile layout untouched.
+// ---------------------------------------------------------------------
+@include media-breakpoint-up(md) {
+    .o_web_client:has(> .o_hospital_sidebar) {
+        // The sidebar's width is a CSS custom property so both this grid
+        // track and the <aside>'s own width (sidebar.scss) shrink together
+        // when the user collapses it. The collapsed state is a class on the
+        // <aside> itself (a direct child of .o_web_client - web.WebClient's
+        // template has no wrapper element of its own), hence :has().
+        // Scoped to :has(> .o_hospital_sidebar) so Enterprise's Home Menu
+        // (rendered when no app is active) keeps its full-width layout.
+        --o-hospital-sidebar-width: #{$o-hospital-sidebar-width};
+        display: grid !important;
+        grid-template-columns: var(--o-hospital-sidebar-width) 1fr;
+        grid-template-rows: auto 1fr;
+        transition: grid-template-columns $o-hospital-sidebar-transition;
+
+        &:has(.o_hospital_sidebar_collapsed) {
+            --o-hospital-sidebar-width: #{$o-hospital-sidebar-collapsed-width};
+        }
+
+        // The sidebar now owns app switching and navigation, so the native
+        // apps menu / brand / section dropdowns are no longer shown - but
+        // only here, once the sidebar actually exists to replace them.
+        .o_main_navbar {
+            .o_navbar_apps_menu,
+            .o_menu_toggle,
+            .o_menu_brand,
+            .o_menu_sections {
+                display: none !important;
+            }
+        }
+    }
+
+    .o_hospital_sidebar {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+    }
+
+    // NavBar's root element is <header class="o_navbar">; ".o_main_navbar"
+    // is an inner <nav> one level deeper, so the grid item to place is
+    // ".o_navbar".
+    .o_navbar {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .o_action_manager {
+        grid-column: 2;
+        grid-row: 2;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    // Dialogs/notifications manage their own fixed/absolute positioning;
+    // let them span the whole grid without taking up a dedicated track.
+    .o-main-components-container {
+        grid-column: 1 / -1;
+        grid-row: 1 / -1;
+        pointer-events: none;
+
+        > * {
+            pointer-events: auto;
+        }
+    }
+}
+
+.o_web_client {
+    background-color: $o-hospital-page-bg;
+}
+
+.o_main_navbar {
+    // Horizontal padding only: every systray/breadcrumb entry sizes its own
+    // height from the $o-navbar-height variable (see primary_variables.scss)
+    // via "calc(var(--o-navbar-height) - ...)", ignoring any padding added
+    // here directly - adding *vertical* padding on top of that fixed height
+    // used to squeeze the navbar's content box smaller than its children,
+    // making icons/badges overflow above/below it (the misalignment bug).
+    background-color: $o-hospital-bar-bg;
+    // Bar and page are close in tone: a hairline separates them.
+    border-bottom: 1px solid $o-hospital-hairline;
+    box-shadow: none;
+    padding-left: 16px;
+    padding-right: 16px;
+
+    // Systray entries (core navbar.scss) read their colors from these.
+    --NavBar-entry-color: #{$o-hospital-bar-fg};
+    --NavBar-entry-color--hover: #{$o-hospital-bar-fg};
+    --NavBar-entry-backgroundColor--hover: #{$o-hospital-sidebar-band};
+    --NavBar-entry-backgroundColor--focus: #{$o-hospital-sidebar-band};
+    --NavBar-entry-backgroundColor--active: #{$o-hospital-sidebar-band};
+
+    // Light/dark switch (color_scheme_toggle): a bare icon like the other
+    // systray entries.
+    .o_hospital_color_scheme_toggle {
+        border: 0;
+        background: transparent;
+        font-size: 1.3rem;
+    }
+
+    // User menu avatar: core navbar rules apply a large line-height
+    // (calc(var(--o-navbar-height) - 20px) = 44px) to all navbar entries.
+    // In DiscussAvatar (SVG foreignObject), inline <img> inherits this
+    // line-height and is shifted down by the text baseline, causing the
+    // bottom of the avatar and online status icon to be clipped by foreignObject.
+    // Resetting line-height and setting display: block on the avatar img
+    // ensures the avatar renders fully with all rounded corners and status dot intact.
+    .o_user_menu {
+        line-height: normal;
+
+        .o_user_avatar {
+            height: 28px;
+            width: 28px;
+            object-fit: cover;
+        }
+
+        .o-mail-DiscussAvatar {
+            overflow: visible;
+
+            foreignObject img {
+                display: block;
+            }
+        }
+    }
+
+    // Page heading. On desktop the ControlPanel portals its whole breadcrumb
+    // block here (control_panel_patch.xml): the parent path, the current
+    // screen/record title, the cog menu and the form's save/discard
+    // indicator. The navbar's left half - emptied by hiding the native
+    // brand/sections above - thus carries the page title.
+    .o_navbar_breadcrumbs {
+        display: flex !important;
+        align-items: center;
+        min-width: 0;
+        flex: 1 1 auto;
+        align-self: stretch;
+        padding-left: 12px;
+        color: $o-hospital-bar-fg;
+
+        // When the full-screen app board / launcher is open, hide the background
+        // view's breadcrumbs in the top bar so the old page title (e.g.
+        // "Personal Dashboard") does not linger on the app home screen.
+        .o_web_client:has(.o_hospital_app_board.show) &,
+        .o_web_client:has(.o_hospital_app_switcher_btn.show) &,
+        .o_web_client:has(.o_hospital_app_switcher_btn[aria-expanded="true"]) & {
+            visibility: hidden !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+    }
+
+    .o_navbar_breadcrumbs .o_hospital_page_heading {
+        min-width: 0;
+        max-width: 100%;
+        // Never taller than the bar itself: a 2-line heading (path + title)
+        // fits comfortably within $o-navbar-height.
+        max-height: 100%;
+
+        // Core navbar rules (".o_main_navbar .dropdown-toggle", ".o_nav_entry")
+        // size every dropdown toggle as a full-height navbar entry. The
+        // heading's own toggles (collapsed-crumbs "...", cog menu) and the
+        // save/discard buttons are inline controls - reset them, otherwise
+        // the "..." alone is a bar-tall button that pushes the title out of
+        // the navbar.
+        .btn,
+        .dropdown-toggle:not(.o-dropdown-toggle-custo) {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: auto;
+            min-height: 0;
+            margin: 0;
+            padding: 2px 4px;
+            border: 0;
+            border-radius: $o-border-radius-sm;
+            background: transparent;
+            box-shadow: none;
+            font-size: inherit;
+            line-height: 1;
+            color: rgba($o-hospital-bar-fg, .8);
+
+            &:hover, &:focus-visible, &.show {
+                background: $o-hospital-sidebar-band;
+                color: $o-hospital-bar-fg;
+            }
+        }
+
+        // Circle buttons (the cog/actions menu) paint their light background
+        // on a ::before (core btn_circle.scss): a tinted disc on the cream bar.
+        .o_btn_circle {
+            &::before {
+                background: transparent;
+                border-color: transparent;
+            }
+            &:hover::before, &:focus-visible::before, &.show::before {
+                background: $o-hospital-sidebar-band;
+                border-color: transparent;
+            }
+        }
+
+        // Path + title stacked; Bootstrap utilities on this element
+        // (align-self-stretch, justify-content-between, flex-row) are
+        // !important, so the overrides must be too.
+        .o_breadcrumb {
+            display: flex;
+            flex-direction: column !important;
+            justify-content: center !important;
+            align-self: center !important;
+            align-items: flex-start !important;
+            gap: 2px;
+            min-width: 0;
+            height: auto !important;
+        }
+
+        // Parent crumbs: small, muted path above the current title.
+        ol.breadcrumb {
+            display: flex;
+            align-items: center;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            font-size: 0.8rem;
+            font-weight: 400;
+            line-height: 1.2;
+            color: rgba($o-hospital-bar-fg, .72);
+            // Core gives breadcrumbs a light background of their own.
+            background: transparent;
+
+            .breadcrumb-item {
+                align-items: center;
+                min-width: 0;
+            }
+            .breadcrumb-item + .breadcrumb-item {
+                padding-left: 6px;
+                &::before { padding-right: 6px; color: rgba($o-hospital-bar-fg, .5); }
+            }
+            a {
+                color: rgba($o-hospital-bar-fg, .78);
+                font-weight: 400 !important;
+                &:hover { color: $o-hospital-bar-fg; text-decoration: none; }
+            }
+            .btn {
+                padding: 0 4px;
+                font-size: 0.78rem;
+                background: $o-hospital-sidebar-band;
+            }
+        }
+
+        // No parent path (a list/kanban/calendar root): the title and its
+        // cog menu are direct children - keep them on one row instead of
+        // stacking the cog under the title.
+        .o_breadcrumb:not(:has(> ol.breadcrumb)) {
+            flex-direction: row !important;
+            align-items: center !important;
+        }
+
+        // Title row: title + cog menu, centred on each other.
+        .o_breadcrumb > .d-flex {
+            align-items: center;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        // Current screen / record: the heading itself (overrides Bootstrap's fs-4).
+        .o_last_breadcrumb_item {
+            font-size: 1.35rem !important;
+            font-weight: 400;
+            line-height: 1.15;
+            color: $o-hospital-bar-fg;
+
+            // Unnamed-record fallback should not shout in orange italics.
+            em.text-warning {
+                font-style: normal;
+                color: rgba($o-hospital-bar-fg, .7) !important;
+            }
+        }
+
+        .o_control_panel_breadcrumbs_actions {
+            align-items: center;
+            margin-left: 2px;
+        }
+
+        // Save / discard: on the title's baseline row, next to the cog.
+        // With a path above, the heading is two lines tall, so pin the
+        // indicator to the bottom (the title row) rather than the middle.
+        .o_form_status_indicator {
+            align-self: center !important;
+            margin: 0 !important;
+        }
+        .o_breadcrumb:has(.breadcrumb) + .o_form_status_indicator {
+            align-self: flex-end !important;
+            margin-bottom: 1px !important;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------
+// Buttons: solid accent primary (core's $o-action follows $o-brand-primary)
+// and outline secondaries with an accent border, both with small radii.
+// ---------------------------------------------------------------------
+.btn-primary {
+    // Text on a solid fill: the deep action green, never the bright accent
+    // (core derives .btn-primary from $o-brand-primary) - the Two Greens Rule.
+    // White is spelled out: in the dark scheme $o-white is the darkest gray.
+    --btn-bg: #{$o-hospital-btn-bg};
+    --btn-border-color: #{$o-hospital-btn-bg};
+    --btn-color: #ffffff;
+    --btn-hover-bg: #{shade-color($o-hospital-btn-bg, 15%)};
+    --btn-hover-border-color: #{shade-color($o-hospital-btn-bg, 15%)};
+    --btn-hover-color: #ffffff;
+    --btn-active-bg: #{shade-color($o-hospital-btn-bg, 25%)};
+    --btn-active-border-color: #{shade-color($o-hospital-btn-bg, 25%)};
+    --btn-active-color: #ffffff;
+    --btn-disabled-bg: #{$o-hospital-btn-bg};
+    --btn-disabled-border-color: #{$o-hospital-btn-bg};
+    --btn-disabled-color: #ffffff;
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+.btn-secondary {
+    background-color: $o-view-background-color;
+    border-color: $o-action;
+    color: $o-action;
+
+    &:hover, &:focus-visible {
+        background-color: $o-hospital-active-bg;
+        border-color: $o-action;
+        color: $o-action;
+    }
+}
+
+// ---------------------------------------------------------------------
+// Badges / status pills: soft tinted background instead of solid bootstrap
+// contextual colors.
+// ---------------------------------------------------------------------
+.badge {
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.3em 0.7em;
+
+    &.text-bg-success, &.bg-success {
+        background-color: #e5f6ea !important;
+        color: #1e8a4c !important;
+    }
+    &.text-bg-warning, &.bg-warning {
+        background-color: #fdf1df !important;
+        color: #b26a00 !important;
+    }
+    &.text-bg-danger, &.bg-danger {
+        background-color: #fde8df !important;
+        color: #c1502b !important;
+    }
+    &.text-bg-info, &.bg-info {
+        background-color: #eaf0fe !important;
+        color: #2851c7 !important;
+    }
+}
