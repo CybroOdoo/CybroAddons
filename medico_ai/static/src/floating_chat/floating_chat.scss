@@ -1,0 +1,113 @@
+// Floating chat: a round button in the bottom right corner of every screen, and
+// the compact chat panel in a window above it. Above the screen and the chat
+// windows of Discuss, below dialogs (a record opened from an answer).
+
+$o-ai-floating-launcher-size: 56px !default;
+$o-ai-floating-gap: 20px !default;
+$o-ai-floating-bottom: 75px !default;
+
+.o_ai_floating_chat_launcher {
+    position: fixed;
+    right: $o-ai-floating-gap;
+    bottom: $o-ai-floating-bottom;
+    z-index: $zindex-fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $o-ai-floating-launcher-size;
+    height: $o-ai-floating-launcher-size;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.6rem;
+    box-shadow: 0 6px 20px rgba($o-shadow-color, .28);
+    transition: transform .15s ease, box-shadow .15s ease;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+
+    &:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 24px rgba($o-shadow-color, .34);
+    }
+
+    &:active,
+    &.o_ai_floating_chat_dragging {
+        cursor: grabbing !important;
+        transition: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $o-brand-primary;
+        outline-offset: 3px;
+    }
+}
+
+.o_ai_floating_chat_icon {
+    width: 28px;
+    height: 28px;
+}
+
+.o_ai_floating_chat_window {
+    position: fixed;
+    right: $o-ai-floating-gap;
+    bottom: $o-ai-floating-bottom + $o-ai-floating-launcher-size + 12px;
+    z-index: $zindex-fixed;
+    display: flex;
+    width: 400px;
+    max-width: calc(100vw - #{2 * $o-ai-floating-gap});
+    // CSS min(), not Sass's: Sass would try to compare 640px with the calc()
+    height: unquote("min(640px, calc(100vh - #{$o-ai-floating-bottom + $o-ai-floating-gap + $o-ai-floating-launcher-size + 12px + 80px}))");
+    overflow: hidden;
+    border: 1px solid $o-border-color;
+    border-radius: $o-border-radius-lg * 2;
+    background-color: $o-view-background-color;
+    box-shadow: 0 16px 48px rgba($o-shadow-color, .24);
+    animation: o_ai_floating_chat_in .18s ease-out;
+
+    .o_ai_chat_header {
+        cursor: grab;
+        user-select: none;
+    }
+
+    > .o_ai_chat_panel {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+@keyframes o_ai_floating_chat_in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+// On a phone the window takes the whole screen, closed by its own header.
+@include media-breakpoint-down(md) {
+    .o_ai_floating_chat_window {
+        inset: 0;
+        z-index: $zindex-modal;
+        width: auto;
+        max-width: none;
+        height: auto;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .o_ai_floating_chat_launcher.o_ai_floating_chat_open {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .o_ai_floating_chat_launcher,
+    .o_ai_floating_chat_window {
+        transition: none;
+        animation: none;
+    }
+}
+
+// The bubbles of the Discuss chats sit in the same corner: they go above the button.
+.o_web_client:has(.o_ai_floating_chat_launcher) .o-mail-ChatHub:not(.o-dragged) .o-mail-ChatHub-bubbles {
+    --mail-ChatHub-bubbles-bottomLift: #{$o-ai-floating-launcher-size + $o-ai-floating-gap};
+}
