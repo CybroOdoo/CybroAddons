@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- REFERRAL LIST VIEW -->
+    <record id="view_hospital_patient_referral_list" model="ir.ui.view">
+        <field name="name">hospital.patient.referral.list</field>
+        <field name="model">hospital.patient.referral</field>
+        <field name="arch" type="xml">
+            <list string="Patient Referrals" decoration-info="state == 'pending'" decoration-primary="state == 'booked'" decoration-success="state == 'completed'" decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="referral_date"/>
+                <field name="patient_id"/>
+                <field name="referring_doctor_id" options="{'no_open': True}"/>
+                <field name="specialization_id"/>
+                <field name="department_id" optional="hide" options="{'no_open': True}"/>
+                <field name="doctor_id" optional="show" options="{'no_open': True}"/>
+                <field name="priority" widget="priority"/>
+                <field name="state" widget="badge" decoration-info="state == 'pending'" decoration-primary="state == 'booked'" decoration-success="state == 'completed'" decoration-muted="state == 'cancelled'"/>
+                <field name="appointment_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- REFERRAL FORM VIEW -->
+    <record id="view_hospital_patient_referral_form" model="ir.ui.view">
+        <field name="name">hospital.patient.referral.form</field>
+        <field name="model">hospital.patient.referral</field>
+        <field name="arch" type="xml">
+            <form string="Patient Referral">
+                <header>
+                    <button name="action_cancel" string="Cancel Referral" type="object"
+                            invisible="state in ('completed', 'cancelled')"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_set_pending" string="Reset to Pending" type="object"
+                            invisible="state != 'cancelled'"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="pending,booked,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Source &amp; Patient">
+                            <field name="patient_id" readonly="state != 'pending'"/>
+                            <field name="referring_doctor_id" readonly="id or state != 'pending'"
+                                   context="{'tree_view_ref': 'medico_hospital_management.view_hospital_doctor_list'}"
+                                   options="{'no_open': True, 'no_create': True, 'no_create_edit': True}"/>
+                            <field name="source_opd_id" readonly="1" invisible="not source_opd_id"/>
+                            <field name="referral_date" readonly="state != 'pending'"/>
+                        </group>
+                        <group string="Target Specialty &amp; Priority">
+                            <field name="specialization_id" readonly="state != 'pending'"/>
+                            <field name="department_id" readonly="1" options="{'no_open': True}"/>
+                            <field name="doctor_id" readonly="state != 'pending'"
+                                   placeholder="Optional specific doctor..."
+                                   context="{'tree_view_ref': 'medico_hospital_management.view_hospital_doctor_list'}"
+                                   domain="[('hospital_role', '=', 'doctor'), ('specialization_ids', 'in', specialization_id)] if specialization_id else [('hospital_role', '=', 'doctor')]"
+                                   options="{'no_open': True, 'no_create': True, 'no_create_edit': True}"/>
+                            <field name="priority" widget="priority" readonly="state != 'pending'"/>
+                        </group>
+                    </group>
+                    <group string="Fulfillment" invisible="not appointment_id">
+                        <field name="appointment_id" readonly="1"/>
+                    </group>
+                    <group string="Clinical Indication">
+                        <field name="reason" placeholder="Detailed reason for inter-department referral, findings, and requested evaluation..." readonly="state != 'pending'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- REFERRAL SEARCH VIEW -->
+    <record id="view_hospital_patient_referral_search" model="ir.ui.view">
+        <field name="name">hospital.patient.referral.search</field>
+        <field name="model">hospital.patient.referral</field>
+        <field name="arch" type="xml">
+            <search string="Search Referrals">
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="referring_doctor_id"/>
+                <field name="specialization_id"/>
+                <field name="department_id"/>
+                <field name="doctor_id"/>
+                <filter name="pending" string="Pending Booking" domain="[('state', '=', 'pending')]"/>
+                <filter name="booked" string="Booked" domain="[('state', '=', 'booked')]"/>
+                <filter name="completed" string="Completed" domain="[('state', '=', 'completed')]"/>
+                <separator/>
+                <filter name="group_by_specialization" string="Specialization" context="{'group_by': 'specialization_id'}"/>
+                <filter name="group_by_department" string="Department" context="{'group_by': 'department_id'}"/>
+                <filter name="group_by_state" string="Status" context="{'group_by': 'state'}"/>
+                <filter name="group_by_priority" string="Priority" context="{'group_by': 'priority'}"/>
+                <filter name="group_by_referral_date" string="Referral Date" context="{'group_by': 'referral_date'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- REFERRAL ACTION -->
+    <record id="action_hospital_patient_referral" model="ir.actions.act_window">
+        <field name="name">Patient Referrals</field>
+        <field name="res_model">hospital.patient.referral</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_hospital_patient_referral_search"/>
+        <field name="context">{'search_default_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No patient referrals recorded yet!
+            </p>
+            <p>
+                Track inter-department patient transfers and consultations referred between hospital specialists.
+            </p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  IPD Admissions - the shared list page (DESIGN.md, scss/list_board.scss):
+  status tab bar + ward filter, search and the list/kanban switch, then one
+  card holding the stays.
+    List   - only the rows scroll, under a sticky column-header row: patient,
+             ward & bed, attending doctor, length of stay, diet, status and
+             the stay's next step.
+    Kanban - one lane per status (they replace the status tabs), each
+             scrolling on its own.
+  A row or card opens the detail drawer (admission facts, clinical notes,
+  linked prescriptions / lab requests / invoices, and the discharge form -
+  the model refuses a discharge without a summary, so the drawer collects it).
+-->
+<t t-name="medico_hospital_management.IpdBoard">
+    <div class="hms-ui hms-ab-board o_hms_ipd_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-body hms-ab-page">
+            <div class="hms-ab-toolbar">
+                <div t-if="!this.isKanban" class="hms-filter-chips" role="tablist" aria-label="Filter by status">
+                    <t t-foreach="this.statusOptions" t-as="opt" t-key="opt.value">
+                        <button role="tab"
+                                t-att-aria-selected="this.state.statusFilter === opt.value ? 'true' : 'false'"
+                                t-attf-class="hms-filter-chip {{ this.state.statusFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                                t-on-click="() => this.setStatusFilter(opt.value)"
+                                t-out="opt.label"/>
+                    </t>
+                </div>
+                <div class="hms-ab-tools">
+                    <div class="hms-select-wrap hms-ipd-ward-filter">
+                        <i class="oi oi-filled" data-icon="filter_alt"/>
+                        <select class="hms-select" aria-label="Filter by ward" t-on-change="this.onWardChange">
+                            <option value="all">All wards</option>
+                            <t t-foreach="this.state.wards" t-as="ward" t-key="ward.id">
+                                <option t-att-value="ward.id"
+                                        t-att-selected="this.state.wardFilter === ward.id"
+                                        t-out="ward.name"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="hms-search-wrap hms-ab-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search patient, doctor, bed or reference…"
+                               aria-label="Search admissions"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-ab-card">
+                <header class="hms-ab-card-head">
+                    <div class="hms-ab-heading">
+                        <h2 class="hms-ab-title" t-out="this.wardHeading"/>
+                        <span t-if="!this.state.loading" class="hms-ab-count" t-out="this.totalLabel"/>
+                    </div>
+                    <div class="hms-ab-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedView">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canAdmit" class="hms-btn-primary" t-on-click="this.openNewForm">
+                            <i class="oi" data-icon="add"/> New Admission
+                        </button>
+                    </div>
+                </header>
+
+                <!-- ── Kanban: one lane per status ─────────────────────────── -->
+                <t t-if="this.isKanban">
+                    <div t-if="this.state.loading" class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading admissions…
+                    </div>
+                    <div t-else="" class="hms-kb-board">
+                        <t t-foreach="this.state.columns" t-as="col" t-key="col.state">
+                            <section t-attf-class="hms-kb-lane hms-kb-tone-{{ col.tone }}" t-att-aria-label="col.label">
+                                <header class="hms-kb-lane-head">
+                                    <span class="hms-kb-lane-dot" aria-hidden="true"/>
+                                    <h3 class="hms-kb-lane-title" t-out="col.label"/>
+                                    <span class="hms-kb-lane-count" t-out="col.count"/>
+                                </header>
+                                <div class="hms-kb-lane-body">
+                                    <p t-if="!col.rows.length" class="hms-kb-lane-empty">No admissions</p>
+                                    <t t-foreach="col.rows" t-as="a" t-key="a.id">
+                                        <article class="hms-kb-card" tabindex="0"
+                                                 t-on-click="() => this.selectAdmission(a.id)"
+                                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.selectAdmission(a.id)">
+                                            <div class="hms-kb-card-head">
+                                                <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(a.patient_id and a.patient_id[1])"/>
+                                                <div class="hms-ab-patient-text">
+                                                    <span class="hms-ab-name">
+                                                        <t t-out="a.patient_id and a.patient_id[1]"/>
+                                                        <i t-if="this.isOverdue(a)" class="oi hms-urgent-flag" data-icon="schedule"
+                                                           t-att-title="this.overdueTitle(a)"/>
+                                                    </span>
+                                                    <span class="hms-ab-ref" t-out="a.name"/>
+                                                </div>
+                                                <span class="hms-kb-card-when">
+                                                    <strong t-out="this.stayValue(a)"/>
+                                                </span>
+                                            </div>
+                                            <p class="hms-ipd-location">
+                                                <i class="oi" data-icon="bed" aria-hidden="true"/>
+                                                <t t-out="this.wardLabel(a)"/>
+                                                <span class="hms-ipd-bed" t-out="this.bedLabel(a)"/>
+                                                <span t-if="a.diet_type" class="hms-badge hms-badge-violet" t-out="this.dietLabel(a.diet_type)"/>
+                                            </p>
+                                            <p t-if="this.summaryOf(a)" class="hms-kb-card-text" t-out="this.summaryOf(a)"/>
+                                            <div class="hms-kb-card-foot">
+                                                <span class="hms-kb-card-meta">
+                                                    <i class="oi" data-icon="stethoscope" aria-hidden="true"/>
+                                                    <t t-out="a.doctor_id and a.doctor_id[1]"/>
+                                                </span>
+                                                <span class="hms-kb-card-meta hms-ipd-when" t-out="this.stayNote(a)"/>
+                                            </div>
+                                            <div t-if="this.isOpen(a) and (this.state.canAdmit or (a.state === 'admitted' and this.state.canDischarge))" class="hms-kb-card-actions" t-on-click.stop="() => null">
+                                                <button t-if="a.state === 'draft' and this.state.canAdmit" class="hms-btn-primary hms-btn-sm"
+                                                        t-on-click="() => this.runTransition(a.id, 'action_admit')">Admit</button>
+                                                <button t-elif="a.state === 'admitted' and this.state.canDischarge" class="hms-btn-primary hms-btn-sm"
+                                                        t-on-click="() => this.selectAdmission(a.id)">Discharge</button>
+                                                <button t-if="this.state.canAdmit" class="hms-icon-btn-sm" title="Cancel admission" aria-label="Cancel admission"
+                                                        t-on-click="() => this.runTransition(a.id, 'action_cancel')">
+                                                    <i class="oi" data-icon="close"/>
+                                                </button>
+                                            </div>
+                                        </article>
+                                    </t>
+                                    <p t-if="col.count > col.rows.length" class="hms-kb-lane-more" t-out="this.columnMoreLabel(col)"/>
+                                </div>
+                            </section>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ── List: only this region scrolls, under the sticky column-header row ── -->
+                <div t-else="" class="hms-ab-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading admissions…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.admissions.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="bed"/>
+                            <p t-if="this.state.statusFilter === 'admitted'">No patients are admitted right now.</p>
+                            <p t-else="">No admissions match these filters.</p>
+                        </div>
+                    </t>
+                    <div t-else="" class="hms-ab-list hms-ipd-list" role="table" aria-label="IPD admissions">
+                        <div class="hms-ab-row hms-ab-row-head" role="row">
+                            <span role="columnheader">Patient</span>
+                            <span role="columnheader" class="hms-ipd-col-location">Ward &amp; bed</span>
+                            <span role="columnheader" class="hms-ipd-col-doctor">Doctor</span>
+                            <span role="columnheader">Stay</span>
+                            <span role="columnheader" class="hms-ipd-col-diet">Diet</span>
+                            <span role="columnheader">Status</span>
+                            <span role="columnheader" class="hms-ab-col-actions"><span class="visually-hidden">Actions</span></span>
+                        </div>
+                        <t t-foreach="this.state.admissions" t-as="a" t-key="a.id">
+                            <div t-attf-class="hms-ab-row {{ a.state === 'cancelled' ? 'hms-ab-row-cancelled' : '' }}" role="row"
+                                 tabindex="0" t-on-click="() => this.selectAdmission(a.id)"
+                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.selectAdmission(a.id)">
+                                <span role="cell" class="hms-ab-patient">
+                                    <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(a.patient_id and a.patient_id[1])"/>
+                                    <span class="hms-ab-patient-text">
+                                        <span class="hms-ab-name">
+                                            <t t-out="a.patient_id and a.patient_id[1]"/>
+                                            <i t-if="this.isOverdue(a)" class="oi hms-urgent-flag" data-icon="schedule"
+                                               t-att-title="this.overdueTitle(a)"/>
+                                        </span>
+                                        <span class="hms-ab-ref" t-out="a.name"/>
+                                    </span>
+                                </span>
+                                <span role="cell" class="hms-ipd-col-location hms-ipd-location">
+                                    <i class="oi" data-icon="bed" aria-hidden="true"/>
+                                    <t t-out="this.wardLabel(a)"/>
+                                    <span class="hms-ipd-bed" t-out="this.bedLabel(a)"/>
+                                </span>
+                                <span role="cell" class="hms-ipd-col-doctor hms-ab-doctor" t-out="a.doctor_id and a.doctor_id[1]"/>
+                                <span role="cell" class="hms-ipd-stay">
+                                    <span class="hms-ipd-stay-value" t-out="this.stayValue(a)"/>
+                                    <span class="hms-ab-note" t-out="this.stayNote(a)"/>
+                                </span>
+                                <span role="cell" class="hms-ipd-col-diet">
+                                    <span t-if="a.diet_type" class="hms-badge hms-badge-violet" t-out="this.dietLabel(a.diet_type)"/>
+                                    <span t-else="" class="hms-ipd-none">—</span>
+                                </span>
+                                <span role="cell"><span t-attf-class="hms-badge {{ this.stateBadgeClass(a.state) }}" t-out="this.stateLabel(a.state)"/></span>
+                                <span role="cell" class="hms-ab-col-actions hms-ab-actions-cell" t-on-click.stop="() => null">
+                                    <button t-if="a.state === 'draft' and this.state.canAdmit" class="hms-btn-primary hms-btn-sm"
+                                            t-on-click="() => this.runTransition(a.id, 'action_admit')">Admit</button>
+                                    <button t-elif="a.state === 'admitted' and this.state.canDischarge" class="hms-btn-primary hms-btn-sm"
+                                            title="Write the discharge summary and discharge"
+                                            t-on-click="() => this.selectAdmission(a.id)">Discharge</button>
+                                    <button t-if="this.isOpen(a) and this.state.canAdmit" class="hms-icon-btn-sm"
+                                            title="Cancel admission" aria-label="Cancel admission"
+                                            t-on-click="() => this.runTransition(a.id, 'action_cancel')">
+                                        <i class="oi" data-icon="close"/>
+                                    </button>
+                                    <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"
+                                       t-on-click="() => this.selectAdmission(a.id)"/>
+                                </span>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+                <t t-call="medico_hospital_management.BoardPager"/>
+            </section>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer" role="dialog" aria-label="Admission details">
+                <t t-if="this.state.selectedLoading">
+                    <div class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading…
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="hms-drawer-header">
+                        <img t-if="this.state.selectedHasPhoto" class="hms-drawer-avatar hms-ipd-drawer-avatar"
+                             t-att-src="this.patientAvatarUrl(this.state.selected)" alt=""/>
+                        <span t-else="" class="hms-drawer-avatar hms-ipd-drawer-avatar hms-ipd-initials" aria-hidden="true"
+                              t-out="this.initials(this.state.selected.patient_id[1])"/>
+                        <div class="hms-ipd-drawer-title">
+                            <div class="hms-drawer-name" t-out="this.state.selected.patient_id[1]"/>
+                            <div class="hms-drawer-ref">
+                                <span class="hms-ab-ref" t-out="this.state.selected.name"/>
+                                <span t-attf-class="hms-badge {{ this.stateBadgeClass(this.state.selected.state) }}"
+                                      t-out="this.stateLabel(this.state.selected.state)"/>
+                            </div>
+                        </div>
+                        <button class="hms-drawer-close" title="Close" aria-label="Close" t-on-click="this.closeDrawer">
+                            <i class="oi" data-icon="close"/>
+                        </button>
+                    </div>
+
+                    <!-- Where the patient is, and how long they have been there. -->
+                    <div class="hms-ipd-strip">
+                        <div class="hms-ipd-strip-item">
+                            <div class="hms-ipd-strip-value" t-out="this.wardLabel(this.state.selected)"/>
+                            <div class="hms-ipd-strip-label">Ward</div>
+                        </div>
+                        <div class="hms-ipd-strip-item">
+                            <div class="hms-ipd-strip-value" t-out="this.bedLabel(this.state.selected)"/>
+                            <div class="hms-ipd-strip-label">Bed</div>
+                        </div>
+                        <div class="hms-ipd-strip-item">
+                            <div class="hms-ipd-strip-value" t-out="this.stayValue(this.state.selected)"/>
+                            <div class="hms-ipd-strip-label">Stay</div>
+                        </div>
+                    </div>
+
+                    <div t-if="this.isOverdue(this.state.selected)" class="hms-alert hms-alert-warning">
+                        <i class="oi" data-icon="schedule"/>
+                        <div>
+                            <strong>Past expected discharge</strong>
+                            This stay was expected to end on <t t-out="this.formatDate(this.state.selected.expected_discharge)"/>.
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-stats">
+                        <button class="hms-drawer-stat" t-on-click="this.viewPrescriptions">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.prescription_ids.length"/>
+                            <div class="hms-drawer-stat-label">Prescriptions</div>
+                        </button>
+                        <button class="hms-drawer-stat" t-on-click="this.viewLabRequests">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.lab_request_ids.length"/>
+                            <div class="hms-drawer-stat-label">Lab requests</div>
+                        </button>
+                        <button class="hms-drawer-stat" t-att-disabled="!this.state.canViewInvoices"
+                                t-on-click="() => this.viewLinked('action_view_invoices')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.invoice_count"/>
+                            <div class="hms-drawer-stat-label">Invoices</div>
+                        </button>
+                    </div>
+
+                    <div class="hms-drawer-section">
+                        <div class="hms-drawer-section-title">Admission</div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Attending doctor</span>
+                            <span class="hms-info-value" t-out="this.state.selected.doctor_id and this.state.selected.doctor_id[1]"/>
+                        </div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Admitted on</span>
+                            <span class="hms-info-value" t-out="this.formatDateTime(this.state.selected.admission_date)"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.expected_discharge">
+                            <span class="hms-info-label">Expected discharge</span>
+                            <span class="hms-info-value" t-out="this.formatDate(this.state.selected.expected_discharge)"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.diet_type">
+                            <span class="hms-info-label">Diet</span>
+                            <span class="hms-info-value" t-out="this.dietLabel(this.state.selected.diet_type)"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section"
+                         t-if="this.state.selected.admission_reason or this.state.selected.diagnosis or this.state.selected.secondary_diagnosis or this.state.selected.treatment_notes">
+                        <div class="hms-drawer-section-title">Clinical notes</div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.admission_reason">
+                            <strong>Reason for admission</strong>
+                            <div t-out="this.state.selected.admission_reason"/>
+                        </div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.diagnosis">
+                            <strong>Primary diagnosis</strong>
+                            <div t-out="this.state.selected.diagnosis"/>
+                        </div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.secondary_diagnosis">
+                            <strong>Secondary diagnosis</strong>
+                            <div t-out="this.state.selected.secondary_diagnosis"/>
+                        </div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.treatment_notes">
+                            <strong>Treatment notes</strong>
+                            <div t-out="this.state.selected.treatment_notes"/>
+                        </div>
+                    </div>
+
+                    <!-- Discharge flow: only offered while still admitted. The
+                         model refuses a discharge without a summary, so it is
+                         written here before the transition runs. -->
+                    <div class="hms-drawer-section" t-if="this.state.selected.state === 'admitted' and this.state.canDischarge">
+                        <div class="hms-drawer-section-title">Discharge</div>
+                        <label class="hms-ipd-field-label" for="hms_ipd_discharge_summary">Discharge summary</label>
+                        <textarea id="hms_ipd_discharge_summary"
+                                  t-attf-class="hms-discharge-textarea {{ this.state.dischargeError ? 'is-invalid' : '' }}"
+                                  placeholder="Condition on discharge, medication, follow-up…"
+                                  t-att-value="this.state.dischargeDraft" t-on-input="this.onDischargeDraftInput"/>
+                        <p t-if="this.state.dischargeError" class="hms-discharge-error" t-out="this.state.dischargeError"/>
+                        <button class="hms-btn-primary hms-discharge-btn" t-att-disabled="this.state.discharging"
+                                t-on-click="this.dischargePatient">
+                            <t t-if="this.state.discharging">Discharging…</t>
+                            <t t-else="">Discharge patient</t>
+                        </button>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.state === 'discharged'">
+                        <div class="hms-drawer-section-title">Discharge summary</div>
+                        <div class="hms-clinical-block">
+                            <div t-out="this.state.selected.discharge_summary"/>
+                        </div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Discharged on</span>
+                            <span class="hms-info-value" t-out="this.formatDateTime(this.state.selected.discharge_date)"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                        <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open full record</button>
+                        <button t-if="this.state.selected.state === 'draft' and this.state.canAdmit" class="hms-btn-primary"
+                                t-on-click="() => this.runTransition(this.state.selected.id, 'action_admit')">Admit patient</button>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

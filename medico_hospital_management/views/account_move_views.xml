@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- HOSPITAL INVOICE: FORM -->
+    <record id="view_move_form_hospital" model="ir.ui.view">
+        <field name="name">account.move.form.hospital</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@id='other_tab']" position="before">
+                <page id="hospital_tab" name="hospital" string="Hospital"
+                      invisible="not hospital_billing_type">
+                    <group>
+                        <group string="Patient &amp; Services" name="hospital_source_group">
+                            <field name="hospital_patient_id"
+                                   required="hospital_billing_type"
+                                   readonly="state != 'draft'"/>
+                            <field name="hospital_billing_type" readonly="state != 'draft'"/>
+                            <field name="hospital_appointment_id"
+                                   readonly="state != 'draft'"
+                                   invisible="hospital_billing_type != 'opd'"/>
+                            <field name="hospital_opd_id"
+                                   readonly="state != 'draft'"
+                                   invisible="hospital_billing_type not in ('opd', 'lab', 'pharmacy')"/>
+                            <field name="hospital_ipd_id"
+                                   readonly="state != 'draft'"
+                                   invisible="hospital_billing_type not in ('ipd', 'lab', 'pharmacy')"/>
+                            <field name="hospital_prescription_id"
+                                   readonly="state != 'draft'"
+                                   invisible="hospital_billing_type != 'pharmacy'"/>
+                            <field name="hospital_lab_request_id"
+                                   readonly="state != 'draft'"
+                                   invisible="hospital_billing_type != 'lab'"/>
+                        </group>
+                        <group string="Insurance" name="hospital_insurance_group"
+                               groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager">
+                            <field name="hospital_insurance_company_id"
+                                   readonly="state != 'draft' or hospital_invoice_role != 'patient'"/>
+                            <field name="hospital_insurance_policy_no"
+                                   readonly="state != 'draft' or hospital_invoice_role != 'patient'"/>
+                            <field name="hospital_insurance_coverage_pct"
+                                   readonly="state != 'draft' or hospital_invoice_role != 'patient'"/>
+                            <field name="hospital_invoice_role" readonly="1"/>
+                            <field name="hospital_split_move_id" invisible="not hospital_split_move_id"/>
+                            <field name="hospital_insurance_amount" invisible="not hospital_split_move_id"/>
+                        </group>
+                    </group>
+                    <div class="text-muted"
+                         groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager"
+                         invisible="state != 'draft' or hospital_invoice_role != 'patient' or not hospital_insurance_company_id or not hospital_insurance_coverage_pct">
+                        On confirmation, the insured share of every line is moved to a
+                        separate invoice addressed to the insurance company.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- HOSPITAL INVOICE: LIST (optional columns on customer invoices) -->
+    <record id="view_out_invoice_tree_hospital" model="ir.ui.view">
+        <field name="name">account.out.invoice.list.hospital</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_out_invoice_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="(//field[@name='partner_id'])[2]" position="after">
+                <field name="hospital_patient_id" optional="hide"/>
+                <field name="hospital_billing_type" optional="hide"/>
+                <field name="hospital_invoice_role" optional="hide"/>
+                <field name="hospital_insurance_company_id" optional="hide"
+                       groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- HOSPITAL INVOICE: SEARCH -->
+    <record id="view_account_invoice_filter_hospital" model="ir.ui.view">
+        <field name="name">account.invoice.select.hospital</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="hospital_patient_id"/>
+                <field name="hospital_insurance_company_id"
+                       groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager"/>
+            </field>
+            <filter name="myinvoices" position="before">
+                <filter name="hospital_invoices" string="Hospital Invoices"
+                        domain="[('hospital_billing_type', '!=', False)]"/>
+                <separator/>
+                <filter name="hospital_opd" string="OPD"
+                        domain="[('hospital_billing_type', '=', 'opd')]"/>
+                <filter name="hospital_ipd" string="IPD"
+                        domain="[('hospital_billing_type', '=', 'ipd')]"/>
+                <filter name="hospital_lab" string="Laboratory"
+                        domain="[('hospital_billing_type', '=', 'lab')]"/>
+                <filter name="hospital_pharmacy" string="Pharmacy"
+                        domain="[('hospital_billing_type', '=', 'pharmacy')]"/>
+                <separator/>
+                <filter name="hospital_patient_share" string="Patient Share"
+                        domain="[('hospital_invoice_role', '=', 'patient')]"/>
+                <filter name="hospital_insurer_share" string="Insurer Share"
+                        domain="[('hospital_invoice_role', '=', 'insurer')]"/>
+                <separator/>
+            </filter>
+            <filter name="status" position="after">
+                <filter name="group_hospital_billing_type" string="Hospital Billing Type"
+                        context="{'group_by': 'hospital_billing_type'}"/>
+                <filter name="group_hospital_insurance_company" string="Insurance Company"
+                        context="{'group_by': 'hospital_insurance_company_id'}"
+                        groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager"/>
+            </filter>
+        </field>
+    </record>
+
+    <!-- HOSPITAL INVOICE ACTIONS (one per billing type) -->
+    <record id="action_hospital_opd_billing" model="ir.actions.act_window">
+        <field name="name">OPD Invoices</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="search_view_id" ref="account.view_account_invoice_filter"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('hospital_billing_type', '=', 'opd')]</field>
+        <field name="context">{'default_move_type': 'out_invoice', 'default_hospital_billing_type': 'opd'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first OPD invoice</p>
+        </field>
+    </record>
+
+    <record id="action_hospital_ipd_billing" model="ir.actions.act_window">
+        <field name="name">IPD Invoices</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="search_view_id" ref="account.view_account_invoice_filter"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('hospital_billing_type', '=', 'ipd')]</field>
+        <field name="context">{'default_move_type': 'out_invoice', 'default_hospital_billing_type': 'ipd'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first IPD invoice</p>
+        </field>
+    </record>
+
+    <record id="action_hospital_lab_billing" model="ir.actions.act_window">
+        <field name="name">Lab Invoices</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="search_view_id" ref="account.view_account_invoice_filter"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('hospital_billing_type', '=', 'lab')]</field>
+        <field name="context">{'default_move_type': 'out_invoice', 'default_hospital_billing_type': 'lab'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first lab invoice</p>
+        </field>
+    </record>
+
+    <record id="action_hospital_pharmacy_billing" model="ir.actions.act_window">
+        <field name="name">Pharmacy Invoices</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="search_view_id" ref="account.view_account_invoice_filter"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('hospital_billing_type', '=', 'pharmacy')]</field>
+        <field name="context">{'default_move_type': 'out_invoice', 'default_hospital_billing_type': 'pharmacy'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first pharmacy invoice</p>
+        </field>
+    </record>
+</odoo>

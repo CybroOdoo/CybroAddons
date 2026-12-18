@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  Specializations - the shared list page (DESIGN.md, scss/list_board.scss)
+  for records without a workflow: search and an Archived toggle, then one
+  card holding the specializations as a list or, through the switch, as a
+  card grid (.hms-kb-grid).
+
+  The model is two fields wide (name + code), so the card's header carries an
+  inline quick-add instead of sending managers to a form for every entry; the
+  rows show which doctors currently hold each specialization.
+-->
+<t t-name="medico_hospital_management.SpecializationBoard">
+    <div class="hms-ui hms-ab-board o_hms_specialization_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-body hms-ab-page">
+            <div class="hms-ab-toolbar">
+                <div class="hms-filter-chips">
+                    <button t-attf-class="hms-filter-chip {{ this.state.showArchived ? 'hms-filter-chip-active' : '' }}"
+                            t-att-aria-pressed="this.state.showArchived ? 'true' : 'false'"
+                            title="Show archived specializations"
+                            t-on-click="this.toggleArchived">
+                        <i class="oi" data-icon="archive"/> Archived
+                    </button>
+                </div>
+                <div class="hms-ab-tools">
+                    <div class="hms-search-wrap hms-ab-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search name or code…"
+                               aria-label="Search specializations"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-ab-card">
+                <header class="hms-ab-card-head">
+                    <div class="hms-ab-heading">
+                        <h2 class="hms-ab-title">Specializations</h2>
+                        <span t-if="!this.state.loading" class="hms-ab-count" t-out="this.subtitle"/>
+                    </div>
+                    <div class="hms-ab-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedList">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canCreate" class="hms-btn-primary" t-on-click="this.openNewForm">
+                            <i class="oi" data-icon="add"/> New Specialization
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Inline quick-add: name + code only, which is the whole
+                     model - a form would be three clicks for two fields. -->
+                <div class="hms-spec-quick-add" t-if="this.state.canCreate">
+                    <input type="text" class="hms-spec-quick-name" placeholder="New specialization name"
+                           aria-label="New specialization name"
+                           t-att-value="this.state.newName" t-on-input="this.onNewNameInput" t-on-keydown="this.onQuickAddKeydown"/>
+                    <input type="text" class="hms-spec-quick-code" placeholder="Code"
+                           aria-label="New specialization code"
+                           t-att-value="this.state.newCode" t-on-input="this.onNewCodeInput" t-on-keydown="this.onQuickAddKeydown"/>
+                    <button class="hms-btn-primary hms-btn-sm" t-att-disabled="!this.state.newName.trim() or this.state.saving"
+                            t-on-click="this.quickAdd">
+                        <i t-attf-class="oi {{ this.state.saving ? 'oi-spin' : '' }}" t-attf-data-icon="{{ this.state.saving ? 'autorenew' : 'add' }}"/> Add
+                    </button>
+                </div>
+
+                <div class="hms-ab-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading specializations…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.specializations.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="account_tree"/>
+                            <p t-if="this.state.showArchived">No archived specializations.</p>
+                            <p t-else="">No specializations match this search.</p>
+                        </div>
+                    </t>
+
+                    <!-- ── Card grid ───────────────────────────────────────── -->
+                    <div t-elif="this.isKanban" class="hms-kb-grid" aria-label="Specializations">
+                        <t t-foreach="this.state.specializations" t-as="s" t-key="s.id">
+                            <article class="hms-kb-card" tabindex="0"
+                                     t-on-click="() => this.select(s)"
+                                     t-on-keydown="(ev) => ev.key === 'Enter' and this.select(s)">
+                                <div class="hms-kb-card-head">
+                                    <div class="hms-ab-patient-text">
+                                        <span class="hms-ab-name" t-out="s.name"/>
+                                        <span t-if="s.code" class="hms-ab-ref" t-out="s.code"/>
+                                    </div>
+                                    <span class="hms-kb-card-when">
+                                        <strong t-out="this.doctorsFor(s.id).length"/>
+                                    </span>
+                                </div>
+                                <div class="hms-kb-card-foot">
+                                    <span class="hms-spec-doctors">
+                                        <t t-foreach="this.previewDoctors(s.id)" t-as="doc" t-key="doc.id">
+                                            <span class="hms-spec-doctor-chip" t-out="this.initials(doc.name)"
+                                                  t-att-title="doc.name"/>
+                                        </t>
+                                        <span t-if="this.extraDoctorCount(s.id)" class="hms-spec-doctor-more">
+                                            +<t t-out="this.extraDoctorCount(s.id)"/>
+                                        </span>
+                                        <span t-if="!this.doctorsFor(s.id).length" class="hms-spec-none">No doctors yet</span>
+                                    </span>
+                                    <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                </div>
+                            </article>
+                        </t>
+                    </div>
+
+                    <!-- ── List ────────────────────────────────────────────── -->
+                    <div t-else="" class="hms-ab-list hms-spec-list" role="table" aria-label="Specializations">
+                        <div class="hms-ab-row hms-ab-row-head" role="row">
+                            <span role="columnheader">Specialization</span>
+                            <span role="columnheader" class="hms-spec-col-code">Code</span>
+                            <span role="columnheader" class="hms-spec-col-doctors">Doctors</span>
+                            <span role="columnheader">Status</span>
+                            <span role="columnheader" class="hms-ab-col-actions"><span class="visually-hidden">Actions</span></span>
+                        </div>
+                        <t t-foreach="this.state.specializations" t-as="s" t-key="s.id">
+                            <div t-attf-class="hms-ab-row {{ s.active ? '' : 'hms-ab-row-cancelled' }}" role="row" tabindex="0"
+                                 t-on-click="() => this.select(s)"
+                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.select(s)">
+                                <span role="cell" class="hms-ab-name" t-out="s.name"/>
+                                <span role="cell" class="hms-spec-col-code">
+                                    <span t-if="s.code" class="hms-ref-chip" t-out="s.code"/>
+                                    <span t-else="" class="hms-spec-none">—</span>
+                                </span>
+                                <span role="cell" class="hms-spec-col-doctors hms-spec-doctors">
+                                    <t t-foreach="this.previewDoctors(s.id)" t-as="doc" t-key="doc.id">
+                                        <span class="hms-spec-doctor-chip" t-out="this.initials(doc.name)"
+                                              t-att-title="doc.name"/>
+                                    </t>
+                                    <span t-if="this.extraDoctorCount(s.id)" class="hms-spec-doctor-more">
+                                        +<t t-out="this.extraDoctorCount(s.id)"/>
+                                    </span>
+                                    <span t-if="!this.doctorsFor(s.id).length" class="hms-spec-none">None</span>
+                                </span>
+                                <span role="cell">
+                                    <span t-if="s.active" class="hms-badge hms-badge-green">Active</span>
+                                    <span t-else="" class="hms-badge hms-badge-secondary">Archived</span>
+                                </span>
+                                <span role="cell" class="hms-ab-col-actions hms-ab-actions-cell">
+                                    <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                </span>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer" role="dialog" aria-label="Specialization details">
+                <div class="hms-drawer-header">
+                    <div class="hms-board-icon"><i class="oi" data-icon="account_tree"/></div>
+                    <div class="hms-spec-drawer-title">
+                        <div class="hms-drawer-name" t-out="this.state.selected.name"/>
+                        <div class="hms-drawer-ref">
+                            <span t-if="this.state.selected.code" class="hms-ab-ref" t-out="this.state.selected.code"/>
+                            <span t-if="!this.state.selected.active" class="hms-badge hms-badge-secondary">Archived</span>
+                        </div>
+                    </div>
+                    <button class="hms-drawer-close" title="Close" aria-label="Close" t-on-click="this.closeDrawer">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </div>
+
+                <div class="hms-drawer-stats">
+                    <button class="hms-drawer-stat" t-on-click="this.viewDoctors">
+                        <div class="hms-drawer-stat-value" t-out="this.doctorsFor(this.state.selected.id).length"/>
+                        <div class="hms-drawer-stat-label">Doctors</div>
+                    </button>
+                </div>
+
+                <div class="hms-drawer-section">
+                    <div class="hms-drawer-section-title">Doctors</div>
+                    <t t-if="this.doctorsFor(this.state.selected.id).length">
+                        <t t-foreach="this.doctorsFor(this.state.selected.id)" t-as="doc" t-key="doc.id">
+                            <button class="hms-spec-doctor-row" t-on-click="() => this.openDoctor(doc)">
+                                <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(doc.name)"/>
+                                <span class="hms-spec-doctor-name" t-out="doc.name"/>
+                                <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                            </button>
+                        </t>
+                    </t>
+                    <p t-else="" class="hms-spec-none">No doctor holds this specialization yet.</p>
+                </div>
+
+                <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                    <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open full record</button>
+                    <button t-if="this.state.canWrite" class="hms-btn-outline" t-on-click="this.toggleArchive">
+                        <i class="oi" data-icon="archive"/>
+                        <t t-if="this.state.selected.active">Archive</t>
+                        <t t-else="">Restore</t>
+                    </button>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

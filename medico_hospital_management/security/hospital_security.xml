@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================================ -->
+    <!-- MODULE CATEGORY -->
+    <!-- ================================================================ -->
+    <record id="module_category_hospital" model="ir.module.category">
+        <field name="name">Hospital Management</field>
+        <field name="description">Hospital Management System</field>
+        <field name="sequence">100</field>
+    </record>
+
+    <record model="res.groups.privilege" id="res_groups_privilege_hospital">
+        <field name="name">Hospital Management</field>
+        <field name="category_id" ref="medico_hospital_management.module_category_hospital"/>
+        <field name="sequence">7</field>
+    </record>
+
+    <!-- ================================================================ -->
+    <!-- SECURITY GROUPS -->
+    <!-- ================================================================ -->
+    <record id="group_hospital_receptionist" model="res.groups">
+        <field name="name">Receptionist</field>
+        <field name="comment">Can register patients and manage appointments.</field>
+        <field name="privilege_id" ref="res_groups_privilege_hospital"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager'))]"/>
+    </record>
+
+    <record id="group_hospital_nurse" model="res.groups">
+        <field name="name">Nurse</field>
+        <field name="privilege_id" ref="res_groups_privilege_hospital"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager'))]"/>
+        <field name="comment">Can record vitals, nursing notes, and manage ward activities.</field>
+    </record>
+
+    <record id="group_hospital_doctor" model="res.groups">
+        <field name="name">Doctor</field>
+        <field name="privilege_id" ref="res_groups_privilege_hospital"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager'))]"/>
+        <field name="comment">Can create OPD/IPD records, write prescriptions, and request labs.</field>
+    </record>
+
+    <record id="group_hospital_lab_technician" model="res.groups">
+        <field name="name">Lab Technician</field>
+        <field name="privilege_id" ref="res_groups_privilege_hospital"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager'))]"/>
+        <field name="comment">Can manage lab requests and enter results.</field>
+    </record>
+
+    <record id="group_hospital_pharmacist" model="res.groups">
+        <field name="name">Pharmacist</field>
+        <field name="privilege_id" ref="res_groups_privilege_hospital"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager')), (4, ref('stock.group_stock_user'))]"/>
+        <field name="comment">Can manage pharmacy inventory and dispense prescriptions.</field>
+    </record>
+
+    <record id="group_hospital_billing" model="res.groups">
+        <field name="name">Billing Officer</field>
+        <field name="privilege_id" ref="res_groups_privilege_hospital"/>
+        <!-- Invoicing: customer invoices, credit notes, payments and basic
+             invoice reporting - hospital services are billed as customer
+             invoices. -->
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager')), (4, ref('account.group_account_invoice'))]"/>
+        <field name="comment">Can create, confirm and collect hospital invoices.</field>
+    </record>
+
+    <record id="group_hospital_manager" model="res.groups">
+        <field name="name">Manager</field>
+        <field name="privilege_id" ref="res_groups_privilege_hospital"/>
+        <field name="implied_ids" eval="[
+            (4, ref('group_hospital_doctor')),
+            (4, ref('group_hospital_nurse')),
+            (4, ref('group_hospital_lab_technician')),
+            (4, ref('group_hospital_pharmacist')),
+            (4, ref('group_hospital_billing')),
+            (4, ref('hr.group_hr_user')),
+        ]"/>
+        <field name="comment">Full access to all hospital management features.</field>
+    </record>
+
+    <!-- Grant admin users the Hospital Manager group -->
+    <record id="base.user_admin" model="res.users">
+        <field name="group_ids" eval="[(4, ref('medico_hospital_management.group_hospital_manager'))]"/>
+    </record>
+
+</odoo>

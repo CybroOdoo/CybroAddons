@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!--
+      KPI "section cards" shared by every dashboard (shadcn dashboard-01
+      pattern): Card > Header(Description = label, Title = value, Action =
+      trend Badge) > optional Content (sparkline or Progress) > Footer
+      (trend sentence + muted hint). Called with:
+        <t t-call="medico_hospital_management.DashboardKpis"><t t-set="kpiList" t-value="kpis"/></t>
+      Shares `this` with the caller (HmsDashboardBase provides the helpers).
+    -->
+    <t t-name="medico_hospital_management.DashboardKpis">
+        <div class="hms-kpi-grid">
+            <t t-foreach="kpiList" t-as="kpi" t-key="kpi.id">
+                <div class="hms-card hms-kpi-card" role="button" tabindex="0"
+                     t-on-click="() => this.openKpi(kpi)">
+                    <div class="hms-card-header hms-kpi-header">
+                        <div class="hms-card-description" t-out="kpi.label"/>
+                        <div t-attf-class="hms-card-title hms-kpi-value {{ kpi.money ? 'hms-kpi-value-money' : '' }}" t-out="kpi.value"/>
+                        <div class="hms-card-action" t-if="kpi.delta">
+                            <span t-attf-class="hms-badge hms-badge-outline hms-trend hms-trend-{{ kpi.delta.direction }}">
+                                <i class="oi" t-att-data-icon="this.trendIcon(kpi.delta)"/>
+                                <span class="hms-ltr" t-out="this.trendLabel(kpi.delta)"/>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="hms-card-content hms-kpi-visual" t-if="this.hasSpark(kpi) or this.hasProgress(kpi)">
+                        <div t-if="this.hasSpark(kpi)" class="hms-kpi-spark" aria-hidden="true">
+                            <t t-foreach="kpi.spark" t-as="h" t-key="h_index">
+                                <span class="hms-kpi-spark-bar" t-attf-style="height: {{ h }}%"/>
+                            </t>
+                        </div>
+                        <div t-elif="this.hasProgress(kpi)" class="hms-kpi-progress-row">
+                            <div class="hms-progress" role="progressbar" t-att-aria-valuenow="kpi.progress" aria-valuemin="0" aria-valuemax="100">
+                                <div class="hms-progress-indicator" t-attf-style="width: {{ kpi.progress }}%"/>
+                            </div>
+                            <span class="hms-progress-label" t-out="kpi.progress + '%'"/>
+                        </div>
+                    </div>
+                    <div class="hms-card-footer hms-kpi-footer" t-if="kpi.footer or kpi.footerHint">
+                        <div class="hms-kpi-footer-line" t-if="kpi.footer">
+                            <t t-out="kpi.footer"/>
+                            <i t-if="kpi.delta" class="oi" t-att-data-icon="this.trendIcon(kpi.delta)"/>
+                        </div>
+                        <div class="hms-kpi-footer-hint" t-if="kpi.footerHint" t-out="kpi.footerHint"/>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- Skeleton layout shown while a dashboard does its first load. -->
+    <t t-name="medico_hospital_management.DashboardSkeleton">
+        <div class="hms-skeleton-page" aria-busy="true" aria-label="Loading">
+            <div class="hms-kpi-grid">
+                <t t-foreach="[1, 2, 3, 4]" t-as="i" t-key="i">
+                    <div class="hms-card hms-kpi-card hms-kpi-card-skeleton">
+                        <div class="hms-card-header">
+                            <span class="hms-skeleton hms-skeleton-text hms-skeleton-w40"/>
+                            <span class="hms-skeleton hms-skeleton-title"/>
+                        </div>
+                        <div class="hms-card-footer">
+                            <span class="hms-skeleton hms-skeleton-text hms-skeleton-w70"/>
+                            <span class="hms-skeleton hms-skeleton-text hms-skeleton-w50"/>
+                        </div>
+                    </div>
+                </t>
+            </div>
+            <div class="hms-row">
+                <div class="hms-card hms-card-grow">
+                    <div class="hms-card-header">
+                        <span class="hms-skeleton hms-skeleton-text hms-skeleton-w30"/>
+                        <span class="hms-skeleton hms-skeleton-pill"/>
+                    </div>
+                    <div class="hms-card-body"><span class="hms-skeleton hms-skeleton-chart"/></div>
+                </div>
+                <div class="hms-card hms-card-fixed">
+                    <div class="hms-card-header"><span class="hms-skeleton hms-skeleton-text hms-skeleton-w50"/></div>
+                    <div class="hms-card-body"><span class="hms-skeleton hms-skeleton-circle"/></div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- Per-card period picker (presets + custom range); see PeriodFilter in dashboard_common.js. -->
+    <t t-name="medico_hospital_management.PeriodFilter">
+        <div class="hms-period">
+            <div class="hms-segmented" role="group" aria-label="Period">
+                <t t-foreach="this.presets" t-as="p" t-key="p.value">
+                    <button type="button"
+                            t-attf-class="hms-segmented-item {{ this.isActivePreset(p.value) ? 'hms-segmented-item-active' : '' }}"
+                            t-att-title="p.label"
+                            t-att-aria-pressed="this.isActivePreset(p.value) ? 'true' : 'false'"
+                            t-on-click="() => this.selectPreset(p.value)">
+                        <t t-out="p.short"/>
+                    </button>
+                </t>
+            </div>
+            <Dropdown state="this.dropdown" menuClass="'hms-period-menu'">
+                <button type="button"
+                        t-attf-class="hms-btn hms-btn-outline hms-btn-sm hms-period-custom {{ this.props.period.mode === 'custom' ? 'hms-period-custom-active' : '' }}"
+                        title="Custom range">
+                    <i class="oi" data-icon="calendar_today"/>
+                    <span t-if="this.props.period.mode === 'custom'" t-out="this.label"/>
+                </button>
+                <t t-set-slot="content">
+                    <div class="hms-period-menu-title">Custom range</div>
+                    <div class="hms-period-menu-desc">Pick a start and end date for this card.</div>
+                    <div class="hms-range-panel-row">
+                        <label>From</label>
+                        <input type="date" t-att-value="this.props.period.from" t-on-change="this.onFromChange"/>
+                    </div>
+                    <div class="hms-range-panel-row">
+                        <label>To</label>
+                        <input type="date" t-att-value="this.props.period.to" t-on-change="this.onToChange"/>
+                    </div>
+                    <button type="button" class="hms-btn hms-btn-primary hms-btn-sm hms-period-menu-apply" t-on-click="this.applyCustom">Apply</button>
+                </t>
+            </Dropdown>
+        </div>
+    </t>
+
+</templates>

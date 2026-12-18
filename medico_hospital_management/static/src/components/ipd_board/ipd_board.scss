@@ -1,0 +1,179 @@
+// IPD Admissions - the shared list page (scss/list_board.scss) with its own
+// columns: patient + reference, ward & bed, attending doctor, length of stay,
+// diet, status, actions - and the shared kanban with one lane per status.
+// The drawer adds a ward/bed/stay strip under the header and the discharge
+// form (the model refuses a discharge without a summary).
+
+.o_hms_ipd_board {
+    .hms-ab-list {
+        --ab-cols: minmax(239px, 1.5fr) minmax(176px, 1.1fr) minmax(150px, 1fr) 132px 103px 125px 168px;
+    }
+
+    // Ward · bed. The bed number is the part staff scan for, so it keeps the
+    // ink while the ward recedes.
+    .hms-ipd-location {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        margin: 0;
+        font-size: 15.5px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        .oi { flex: none; font-size: 19px; color: var(--hu-brand); }
+    }
+
+    .hms-ipd-bed {
+        flex: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        font-family: ui-monospace, monospace;
+        color: var(--hu-text);
+        background: var(--hu-segment);
+        border-radius: 4px;
+        padding: 1px 7px;
+    }
+
+    // Day of the stay over the date it started (or ended).
+    .hms-ipd-stay {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .hms-ipd-stay-value {
+        font-size: 16.8px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .hms-ipd-none { color: var(--hu-muted); }
+
+    // ── Kanban (shared hms-kb-* styles): four status lanes ────────────── //
+    .hms-kb-board { --kb-lanes: 4; --kb-lane-min: 291px; }
+
+    .hms-kb-card {
+        .hms-ipd-location { font-size: 14.5px; }
+        .hms-ipd-when { flex: none; }
+    }
+
+    // ── Drawer ────────────────────────────────────────────────────────── //
+    // Round avatar, as in the rows; initials when there is no photo.
+    .hms-drawer-avatar.hms-ipd-drawer-avatar { border-radius: 50%; }
+
+    .hms-ipd-initials {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hu-teal-lt);
+        color: var(--hu-action);
+        font-size: 22.5px;
+        font-weight: 500;
+    }
+
+    .hms-ipd-drawer-title { min-width: 0; }
+
+    .hms-drawer-ref {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+    }
+
+    // Where the patient is: three figures on the page cream, directly under
+    // the header - the first thing asked of an inpatient record.
+    .hms-ipd-strip {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1px;
+        margin: 0;
+        padding: 14px 22px;
+        border-bottom: 1px solid var(--hu-border);
+        background: var(--hu-surface);
+    }
+
+    .hms-ipd-strip-item {
+        min-width: 0;
+        text-align: center;
+    }
+
+    .hms-ipd-strip-value {
+        font-size: 19px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hms-ipd-strip-label {
+        font-size: 13px;
+        color: var(--hu-muted);
+        margin-top: 2px;
+    }
+
+    .hms-ipd-field-label {
+        display: block;
+        font-size: 14px;
+        color: var(--hu-muted);
+        margin-bottom: 6px;
+    }
+
+    .hms-discharge-textarea {
+        width: 100%;
+        min-height: 92px;
+        border: 1px solid var(--hu-border);
+        border-radius: 6px;
+        padding: 10px 12px;
+        font-size: 15.5px;
+        font-family: inherit;
+        resize: vertical;
+        outline: none;
+        margin-bottom: 10px;
+
+        &:focus { border-color: var(--hu-action); }
+        &.is-invalid {
+            border-color: var(--hu-rose);
+            box-shadow: 0 0 0 2px var(--hu-rose-lt);
+        }
+    }
+
+    .hms-discharge-error {
+        color: var(--hu-rose);
+        font-size: 13px;
+        margin-top: -4px;
+        margin-bottom: 10px;
+    }
+
+    .hms-discharge-btn {
+        width: 100%;
+        justify-content: center;
+
+        &[disabled] { opacity: .6; cursor: not-allowed; }
+    }
+
+    // ── Narrow boards: shed the least important columns first ─────────── //
+    // Measured on .hms-board-body, not the window: the theme's sidebar means
+    // a viewport breakpoint fires far too late (see hospital_common.scss).
+    @container board (max-width: 1277px) {
+        .hms-ab-list { --ab-cols: minmax(226px, 1.5fr) minmax(164px, 1fr) 125px 125px 157px; }
+        .hms-ipd-col-doctor, .hms-ipd-col-diet { display: none; }
+    }
+
+    @container board (max-width: 806px) {
+        .hms-ab-list { --ab-cols: minmax(0, 1fr) 116px 125px; }
+
+        // Phones keep patient, status and actions; ward, bed and the stay are
+        // one tap away in the drawer.
+        .hms-ab-row > .hms-ipd-col-location,
+        .hms-ab-row > .hms-ipd-stay,
+        .hms-ab-row-head > :nth-child(2),
+        .hms-ab-row-head > :nth-child(4) { display: none; }
+    }
+}

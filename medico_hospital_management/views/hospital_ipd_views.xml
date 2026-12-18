@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- IPD FORM VIEW -->
+    <record id="view_hospital_ipd_form" model="ir.ui.view">
+        <field name="name">hospital.ipd.form</field>
+        <field name="model">hospital.ipd</field>
+        <field name="arch" type="xml">
+            <form string="IPD Admission">
+                <header>
+                    <button name="action_admit" string="Admit Patient" type="object"
+                            class="btn-primary" invisible="state != 'draft'"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_discharge" string="Discharge Patient" type="object"
+                            class="btn-primary" invisible="state != 'admitted'"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                            invisible="state in ('draft', 'cancelled')"
+                            groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('discharged', 'cancelled')"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,admitted,discharged"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_prescriptions" type="object"
+                                class="oe_stat_button" icon="medical_services"
+                                groups="medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_doctor">
+                            <field name="prescription_count" widget="statinfo"
+                                   string="Prescriptions"/>
+                        </button>
+                        <button name="action_view_lab_requests" type="object"
+                                class="oe_stat_button" icon="science"
+                                groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_lab_technician">
+                            <field name="lab_request_count" widget="statinfo"
+                                   string="Lab Tests"/>
+                        </button>
+                        <button name="action_view_invoices" type="object"
+                                class="oe_stat_button" icon="edit_square"
+                                groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Admission Details">
+                            <field name="patient_id" readonly="state != 'draft'"/>
+                            <field name="doctor_id" readonly="state != 'draft'"/>
+                            <field name="admission_date" readonly="state != 'draft'"/>
+                            <field name="expected_discharge"/>
+                            <field name="discharge_date" readonly="1" invisible="not discharge_date"/>
+                            <field name="days_admitted" readonly="1"/>
+                        </group>
+                        <group string="Ward, Bed &amp; Diet">
+                            <field name="ward_id" readonly="state != 'draft'"/>
+                            <field name="bed_id" readonly="state != 'draft'"/>
+                            <field name="diet_type" widget="radio" options="{'horizontal': true}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Clinical Details" name="clinical">
+                            <group>
+                                <group string="Diagnosis">
+                                    <field name="admission_reason"
+                                           placeholder="Reason for admission..."
+                                           readonly="state != 'draft'"/>
+                                    <field name="diagnosis" placeholder="Primary diagnosis..."/>
+                                    <field name="secondary_diagnosis"
+                                           placeholder="Secondary diagnosis..."/>
+                                </group>
+                                <group string="Treatment">
+                                    <field name="treatment_notes"
+                                           placeholder="Treatment notes..."/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Discharge Summary" name="discharge"
+                              invisible="state not in ('admitted', 'discharged')">
+                            <group>
+                                <field name="discharge_summary"
+                                       placeholder="Discharge summary..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- IPD LIST VIEW -->
+    <record id="view_hospital_ipd_list" model="ir.ui.view">
+        <field name="name">hospital.ipd.list</field>
+        <field name="model">hospital.ipd</field>
+        <field name="arch" type="xml">
+            <list string="IPD Admissions"
+                  decoration-success="state == 'discharged'"
+                  decoration-danger="state == 'cancelled'">
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <field name="ward_id"/>
+                <field name="bed_id"/>
+                <field name="admission_date"/>
+                <field name="days_admitted"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'admitted'"
+                       decoration-success="state == 'discharged'"
+                       decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- IPD SEARCH VIEW -->
+    <record id="hospital_ipd_view_search" model="ir.ui.view">
+        <field name="name">hospital.ipd.view.search</field>
+        <field name="model">hospital.ipd</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <field name="ward_id"/>
+                <field name="state"/>
+
+                <filter string="Today" name="today"
+                        domain="[('admission_date', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0))),
+                                 ('admission_date', '&lt;=', datetime.datetime.combine(context_today(), datetime.time(23, 59, 59)))]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Admitted" name="admitted" domain="[('state', '=', 'admitted')]"/>
+                <filter string="Discharged" name="discharged" domain="[('state', '=', 'discharged')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+
+                <filter name="doctor_id" context="{'group_by':'doctor_id'}"/>
+                <filter name="ward_id" context="{'group_by':'ward_id'}"/>
+                <filter name="state" context="{'group_by':'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- IPD ACTION -->
+    <record id="action_hospital_ipd" model="ir.actions.act_window">
+        <field name="name">IPD Admissions</field>
+        <field name="res_model">hospital.ipd</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No IPD admissions yet</p>
+        </field>
+    </record>
+</odoo>

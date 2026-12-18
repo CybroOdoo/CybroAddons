@@ -1,0 +1,525 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  Doctor Consulting Window - a pane page (DESIGN.md), like Book Appointment:
+    Left   - Patient: doctor (if the user has no doctor profile), search,
+             today's queue and open (draft / in progress) OPD visits as rows;
+             once picked, the patient's profile with the OPD visit selector
+             (new visit or one of their open ones), allergies, chronic
+             conditions and recent visits.
+    Middle - Charting: Vitals, Assessment, Medicines, Follow-up, scrolling
+             together; disabled until a patient is chosen.
+    Right  - The live prescription preview, with Complete / Save pinned to
+             the bottom.
+-->
+<t t-name="medico_hospital_management.Consultation">
+    <div class="hms-ui o_hms_consultation">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <t t-if="this.state.loading">
+            <div class="hms-loading-inline">
+                <i class="oi oi-spin" data-icon="autorenew"/> Loading consultation…
+            </div>
+        </t>
+        <div t-else="" class="hc-layout">
+
+            <!-- ══ Left pane: patient ══════════════════════════════════════ -->
+            <div class="hc-pane hc-pane-left">
+                <section class="hc-sec hc-sec-grow">
+                    <header class="hc-sec-head">
+                        <span t-attf-class="hc-step {{ this.stepDone('patient') ? 'hc-step-done' : '' }}">
+                            <i t-if="this.stepDone('patient')" class="oi" data-icon="check"/><t t-else="">1</t>
+                        </span>
+                        <div class="hc-sec-titles">
+                            <h2 class="hc-sec-title">Patient</h2>
+                            <p class="hc-sec-sub">
+                                <t t-if="this.doctorName"><t t-out="this.doctorName"/> · </t><t t-out="this.todayLabel"/>
+                            </p>
+                        </div>
+                        <button t-if="this.state.patient" type="button" class="hms-btn-outline hms-btn-sm hc-sec-action"
+                                t-att-disabled="this.state.saving" t-on-click="this.changePatient">Change</button>
+                    </header>
+
+                    <div t-if="!this.isOwnDoctor" class="hc-sec-tools">
+                        <label class="hc-field">
+                            <span class="hc-field-label">Consulting doctor</span>
+                            <select class="hc-input" t-on-change="this.onDoctorChange" t-att-disabled="!!this.state.opd">
+                                <option value="">Select the consulting doctor…</option>
+                                <t t-foreach="this.state.doctors" t-as="doc" t-key="doc.id">
+                                    <option t-att-value="doc.id" t-att-selected="doc.id === this.state.doctorId" t-out="doc.name"/>
+                                </t>
+                            </select>
+                        </label>
+                    </div>
+
+                    <!-- Chosen patient: profile -->
+                    <div t-if="this.state.patient" class="hc-sec-body hc-profile">
+                        <div class="hc-patient">
+                            <img t-if="this.state.patient.image_1920" class="hc-avatar hc-avatar-lg"
+                                 t-att-src="this.avatarUrl(this.state.patient)" alt=""/>
+                            <span t-else="" class="hc-avatar hc-avatar-lg" aria-hidden="true" t-out="this.initials(this.state.patient.name)"/>
+                            <div class="hc-patient-body">
+                                <div class="hc-patient-name" t-out="this.state.patient.name"/>
+                                <div class="hc-meta">
+                                    <span class="hc-ref" t-out="this.state.patient.patient_ref"/>
+                                    <t t-out="this.patientDetails(this.state.patient)"/>
+                                </div>
+                                <div class="hc-tags">
+                                    <span t-if="this.state.patient.blood_group" class="hms-badge hms-badge-rose" t-out="this.state.patient.blood_group"/>
+                                    <span t-if="this.state.opd" class="hms-badge hms-badge-amber">Continuing <t t-out="this.state.opd.name"/></span>
+                                    <span t-if="this.state.appointment" class="hms-badge hms-badge-blue">
+                                        <t t-out="this.state.appointment.name"/>
+                                        <t t-if="this.state.appointment.appointment_time"> · <t t-out="this.queueTime(this.state.appointment)"/></t>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <label class="hc-field hc-visit-field">
+                            <span class="hc-field-label">OPD visit</span>
+                            <select class="hc-input" aria-label="OPD visit" t-att-disabled="this.state.saving" t-on-change="this.onVisitChange">
+                                <option value="new" t-att-selected="!this.state.opd">New visit</option>
+                                <t t-foreach="this.state.patientVisits" t-as="visit" t-key="visit.id">
+                                    <option t-att-value="visit.id" t-att-selected="this.state.opd and this.state.opd.id === visit.id"
+                                            t-out="this.visitLabel(visit)"/>
+                                </t>
+                            </select>
+                        </label>
+                        <div t-if="this.state.patient.allergies" class="hc-alert" role="alert">
+                            <i class="oi oi-filled" data-icon="warning"/>
+                            <span><strong>Allergies</strong> <t t-out="this.state.patient.allergies"/></span>
+                        </div>
+                        <div t-if="this.state.patient.chronic_diseases" class="hc-note">
+                            <strong>Chronic conditions</strong> <t t-out="this.state.patient.chronic_diseases"/>
+                        </div>
+                        <div class="hc-list-label hc-list-label-inset">Recent visits</div>
+                        <p t-if="!this.state.history.length" class="hc-empty">No completed visits yet.</p>
+                        <t t-foreach="this.state.history" t-as="visit" t-key="visit.id">
+                            <button type="button" class="hc-history-row" t-on-click="() => this.openRecord('hospital.opd', visit.id)">
+                                <span class="hc-history-date" t-out="this.formatDate(visit.date)"/>
+                                <span class="hc-history-dx" t-out="visit.diagnosis or this.noDiagnosisLabel"/>
+                                <i class="oi hc-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                            </button>
+                        </t>
+                    </div>
+
+                    <!-- No patient yet: search + queue -->
+                    <t t-else="">
+                        <div class="hc-sec-tools">
+                            <div class="hc-search">
+                                <i t-attf-class="oi hc-search-icon {{ this.state.patientSearching ? 'oi-spin' : '' }}"
+                                   t-att-data-icon="this.state.patientSearching ? 'progress_activity' : 'search'"/>
+                                <input type="text" class="hc-search-input" autocomplete="off"
+                                       placeholder="Name, patient ID or phone" aria-label="Search patient"
+                                       t-att-value="this.state.patientQuery" t-on-input="this.onPatientInput"/>
+                            </div>
+                        </div>
+                        <t t-if="this.state.patientQuery.trim()">
+                            <div class="hc-list-label">Search results</div>
+                            <div class="hc-list">
+                                <t t-foreach="this.state.patientResults" t-as="p" t-key="p.id">
+                                    <button type="button" class="hc-row" t-on-click="() => this.pickPatient(p.id)">
+                                        <span class="hc-avatar" aria-hidden="true" t-out="this.initials(p.name)"/>
+                                        <span class="hc-row-body">
+                                            <span class="hc-row-name" t-out="p.name"/>
+                                            <span class="hc-row-meta"><span class="hc-ref" t-out="p.patient_ref"/> <t t-out="this.patientDetails(p)"/></span>
+                                        </span>
+                                        <span class="hc-row-side" t-if="p.phone" t-out="p.phone"/>
+                                    </button>
+                                </t>
+                                <p t-if="!this.state.patientSearching and !this.state.patientResults.length" class="hc-empty">
+                                    No patient matches “<t t-out="this.state.patientQuery"/>”.
+                                </p>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="hc-list-label">Today's queue</div>
+                            <div class="hc-list">
+                                <p t-if="!this.state.doctorId" class="hc-empty">Select the consulting doctor to see their appointments.</p>
+                                <p t-elif="!this.state.queue.length" class="hc-empty">No open appointments today. Search above for a walk-in.</p>
+                                <t t-foreach="this.state.queue" t-as="appt" t-key="appt.id">
+                                    <button type="button" class="hc-row" t-on-click="() => this.pickAppointment(appt)">
+                                        <span class="hc-row-time" t-out="this.queueTime(appt)"/>
+                                        <span class="hc-row-body">
+                                            <span class="hc-row-name">
+                                                <t t-out="appt.patient_id[1]"/>
+                                                <i t-if="appt.priority !== '0'" class="oi oi-filled hc-urgent" data-icon="error"
+                                                   t-att-title="this.priorityLabel(appt.priority)" t-att-aria-label="this.priorityLabel(appt.priority)"/>
+                                            </span>
+                                            <span class="hc-row-meta" t-out="appt.chief_complaint or appt.name"/>
+                                        </span>
+                                        <span t-if="appt.opd_id" class="hms-badge hms-badge-amber">In progress</span>
+                                    </button>
+                                </t>
+                                <t t-if="this.state.openVisits.length">
+                                    <div class="hc-list-label hc-list-label-group">Open visits</div>
+                                    <t t-foreach="this.state.openVisits" t-as="visit" t-key="visit.id">
+                                        <button type="button" class="hc-row" t-on-click="() => this.resume(visit.id)">
+                                            <span class="hc-avatar" aria-hidden="true" t-out="this.initials(visit.patient_id[1])"/>
+                                            <span class="hc-row-body">
+                                                <span class="hc-row-name" t-out="visit.patient_id[1]"/>
+                                                <span class="hc-row-meta">
+                                                    <span class="hc-ref" t-out="visit.name"/>
+                                                    <t t-out="visit.chief_complaint or (this.state.doctorId ? '' : visit.doctor_id[1])"/>
+                                                </span>
+                                            </span>
+                                            <span class="hc-row-side hc-row-side-stack">
+                                                <span t-attf-class="hms-badge {{ visit.state === 'draft' ? 'hms-badge-blue' : 'hms-badge-amber' }}"
+                                                      t-out="this.opdStateLabel(visit.state)"/>
+                                                <span t-out="this.visitDay(visit)"/>
+                                            </span>
+                                        </button>
+                                    </t>
+                                </t>
+                            </div>
+                        </t>
+                    </t>
+                </section>
+            </div>
+
+            <!-- ══ Middle pane: charting ═══════════════════════════════════ -->
+            <div class="hc-pane hc-pane-mid" t-ref="this.chartRef">
+                <p t-if="!this.ready" class="hc-gate">
+                    <i class="oi" data-icon="lock"/>
+                    <t t-if="!this.state.doctorId">Select the consulting doctor and a patient to start charting.</t>
+                    <t t-else="">Pick a patient from today's queue, an open visit or search to start charting.</t>
+                </p>
+                <fieldset class="hc-fieldset" t-att-disabled="!this.ready or this.state.saving">
+                    <!-- Vitals -->
+                    <section class="hc-sec">
+                        <header class="hc-sec-head">
+                            <span t-attf-class="hc-step {{ this.stepDone('vitals') ? 'hc-step-done' : '' }}">
+                                <i t-if="this.stepDone('vitals')" class="oi" data-icon="check"/><t t-else="">2</t>
+                            </span>
+                            <div class="hc-sec-titles">
+                                <h2 class="hc-sec-title">Vitals</h2>
+                                <p class="hc-sec-sub">Measured at this visit</p>
+                            </div>
+                            <span class="hc-sec-note">BMI <strong t-out="this.bmi or '—'"/></span>
+                        </header>
+                        <div class="hc-sec-body">
+                            <div class="hc-vitals">
+                                <t t-foreach="this.vitals" t-as="vital" t-key="vital[0]">
+                                    <label class="hc-field">
+                                        <span class="hc-field-label" t-out="vital[1]"/>
+                                        <span class="hc-vital-input">
+                                            <input type="number" min="0" t-att-step="vital[3]" class="hc-input"
+                                                   t-att-value="this.state.form[vital[0]]"
+                                                   t-on-input="(ev) => this.onFieldInput(vital[0], ev)"/>
+                                            <span class="hc-unit" t-out="vital[2]"/>
+                                        </span>
+                                    </label>
+                                </t>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Assessment -->
+                    <section class="hc-sec">
+                        <header class="hc-sec-head">
+                            <span t-attf-class="hc-step {{ this.stepDone('assessment') ? 'hc-step-done' : '' }}">
+                                <i t-if="this.stepDone('assessment')" class="oi" data-icon="check"/><t t-else="">3</t>
+                            </span>
+                            <div class="hc-sec-titles">
+                                <h2 class="hc-sec-title">Assessment</h2>
+                                <p class="hc-sec-sub">Complaint, findings, diagnosis and plan</p>
+                            </div>
+                        </header>
+                        <div class="hc-sec-body hc-fields">
+                            <t t-foreach="this.assessment" t-as="item" t-key="item[0]">
+                                <label class="hc-field">
+                                    <span class="hc-field-label" t-out="item[1]"/>
+                                    <textarea class="hc-input hc-textarea" t-att-rows="item[3]" t-att-placeholder="item[2]"
+                                              t-att-value="this.state.form[item[0]]"
+                                              t-on-input="(ev) => this.onFieldInput(item[0], ev)"/>
+                                </label>
+                            </t>
+                        </div>
+                    </section>
+
+                    <!-- Medicines -->
+                    <section class="hc-sec">
+                        <header class="hc-sec-head">
+                            <span t-attf-class="hc-step {{ this.stepDone('medicines') ? 'hc-step-done' : '' }}">
+                                <i t-if="this.stepDone('medicines')" class="oi" data-icon="check"/><t t-else="">4</t>
+                            </span>
+                            <div class="hc-sec-titles">
+                                <h2 class="hc-sec-title">Medicines</h2>
+                                <p class="hc-sec-sub">A prescription is created once you add one</p>
+                            </div>
+                            <span t-if="this.state.lines.length" class="hc-sec-note"><t t-out="this.state.lines.length"/> prescribed</span>
+                        </header>
+                        <div class="hc-sec-body">
+                            <div class="hc-search hc-med-search">
+                                <i t-attf-class="oi hc-search-icon {{ this.state.medSearching ? 'oi-spin' : '' }}"
+                                   t-att-data-icon="this.state.medSearching ? 'progress_activity' : 'add'"/>
+                                <input type="text" class="hc-search-input" autocomplete="off"
+                                       placeholder="Add a medicine by name or code" aria-label="Add a medicine"
+                                       t-att-value="this.state.medQuery" t-on-input="this.onMedInput"/>
+                                <div t-if="this.state.medResults.length" class="hc-results">
+                                    <t t-foreach="this.state.medResults" t-as="med" t-key="med.id">
+                                        <button type="button" class="hc-result" t-on-click="() => this.addMedicine(med)">
+                                            <i class="oi" data-icon="add" aria-hidden="true"/>
+                                            <span t-out="med.display_name"/>
+                                        </button>
+                                    </t>
+                                </div>
+                                <div t-elif="this.state.medQuery and !this.state.medSearching" class="hc-results hc-results-empty">
+                                    No medicine matches “<t t-out="this.state.medQuery"/>”.
+                                </div>
+                            </div>
+
+                            <div t-if="this.state.lines.length" class="hc-lines">
+                                <t t-foreach="this.state.lines" t-as="line" t-key="line.key">
+                                    <div class="hc-line">
+                                        <div class="hc-line-head">
+                                            <span class="hc-line-index" t-out="line_index + 1"/>
+                                            <span class="hc-line-name" t-out="line.product_name"/>
+                                            <button type="button" class="hms-icon-btn-sm" t-att-title="'Remove ' + line.product_name"
+                                                    t-on-click="() => this.removeLine(line)">
+                                                <i class="oi" data-icon="close"/>
+                                            </button>
+                                        </div>
+                                        <div class="hc-line-grid">
+                                            <label class="hc-field">
+                                                <span class="hc-field-label">Dose</span>
+                                                <input type="text" class="hc-input" placeholder="e.g. 500 mg"
+                                                       t-att-value="line.dosage" t-on-input="(ev) => this.onLineInput(line, 'dosage', ev)"/>
+                                            </label>
+                                            <label class="hc-field">
+                                                <span class="hc-field-label">Frequency</span>
+                                                <select class="hc-input" t-on-change="(ev) => this.onLineInput(line, 'frequency', ev)">
+                                                    <t t-foreach="this.frequencies" t-as="freq" t-key="freq[0]">
+                                                        <option t-att-value="freq[0]" t-att-selected="freq[0] === line.frequency" t-out="freq[1]"/>
+                                                    </t>
+                                                </select>
+                                            </label>
+                                            <label class="hc-field">
+                                                <span class="hc-field-label">Days</span>
+                                                <input type="number" min="0" step="1" class="hc-input"
+                                                       t-att-value="line.duration_days" t-on-input="(ev) => this.onLineInput(line, 'duration_days', ev)"/>
+                                            </label>
+                                            <label class="hc-field">
+                                                <span class="hc-field-label">Qty</span>
+                                                <input type="number" min="0" step="1" class="hc-input"
+                                                       t-att-value="line.quantity" t-on-input="(ev) => this.onLineInput(line, 'quantity', ev)"/>
+                                            </label>
+                                            <label class="hc-field">
+                                                <span class="hc-field-label">Route</span>
+                                                <select class="hc-input" t-on-change="(ev) => this.onLineInput(line, 'route', ev)">
+                                                    <t t-foreach="this.routes" t-as="route" t-key="route[0]">
+                                                        <option t-att-value="route[0]" t-att-selected="route[0] === line.route" t-out="route[1]"/>
+                                                    </t>
+                                                </select>
+                                            </label>
+                                        </div>
+                                        <input type="text" class="hc-input" placeholder="Special instructions, e.g. after food"
+                                               aria-label="Special instructions"
+                                               t-att-value="line.instructions" t-on-input="(ev) => this.onLineInput(line, 'instructions', ev)"/>
+                                    </div>
+                                </t>
+                            </div>
+                            <label class="hc-field">
+                                <span class="hc-field-label">Prescription instructions</span>
+                                <textarea class="hc-input hc-textarea" rows="2" placeholder="General advice printed on the prescription"
+                                          t-att-value="this.state.prescriptionNotes"
+                                          t-on-input="this.onPrescriptionNotesInput"/>
+                            </label>
+                        </div>
+                    </section>
+
+                    <!-- Follow-up -->
+                    <section class="hc-sec">
+                        <header class="hc-sec-head">
+                            <span t-attf-class="hc-step {{ this.stepDone('followup') ? 'hc-step-done' : '' }}">
+                                <i t-if="this.stepDone('followup')" class="oi" data-icon="check"/><t t-else="">5</t>
+                            </span>
+                            <div class="hc-sec-titles">
+                                <h2 class="hc-sec-title">Follow-up &amp; notes</h2>
+                                <p class="hc-sec-sub">Optional</p>
+                            </div>
+                        </header>
+                        <div class="hc-sec-body hc-followup">
+                            <label class="hc-field hc-field-date">
+                                <span class="hc-field-label">Follow-up date</span>
+                                <input type="date" class="hc-input" t-att-value="this.state.form.follow_up_date"
+                                       t-on-change="(ev) => this.onFieldInput('follow_up_date', ev)"/>
+                            </label>
+                            <label class="hc-field hc-field-grow">
+                                <span class="hc-field-label">Clinical notes</span>
+                                <textarea class="hc-input hc-textarea" rows="2" placeholder="Private notes, not printed"
+                                          t-att-value="this.state.form.notes"
+                                          t-on-input="(ev) => this.onFieldInput('notes', ev)"/>
+                            </label>
+                        </div>
+                    </section>
+                </fieldset>
+            </div>
+
+            <!-- ══ Right pane: prescription preview ════════════════════════ -->
+            <aside class="hc-pane hc-pane-ticket" aria-label="Prescription preview">
+                <div class="hc-ticket-head">
+                    <div>
+                        <div class="hc-ticket-title">Prescription</div>
+                        <div class="hc-ticket-sub">
+                            <t t-if="this.state.opd" t-out="this.state.opd.name"/>
+                            <t t-else="">Live preview</t>
+                        </div>
+                    </div>
+                    <button type="button" class="hms-btn-outline hms-btn-sm" t-att-disabled="this.state.saving" t-on-click="this.startOver">
+                        <i class="oi" data-icon="add"/> New
+                    </button>
+                </div>
+
+                <div class="hc-ticket-body">
+                    <div t-if="this.state.lastSaved and this.state.lastSaved.completed and !this.state.patient" class="hc-saved" role="status">
+                        <i class="oi oi-filled" data-icon="check_circle"/>
+                        <div>
+                            <div><strong t-out="this.state.lastSaved.patientName"/> - consultation completed.</div>
+                            <a href="#" class="hc-ref" t-on-click.prevent="() => this.openRecord('hospital.opd', this.state.lastSaved.id)" t-out="this.state.lastSaved.name"/>
+                            <t t-if="this.state.lastSaved.prescription_id">
+                                ·
+                                <a href="#" class="hc-ref" t-on-click.prevent="() => this.openRecord('hospital.prescription', this.state.lastSaved.prescription_id)" t-out="this.state.lastSaved.prescription_name"/>
+                            </t>
+                        </div>
+                        <button type="button" class="hms-icon-btn-sm" title="Dismiss" t-on-click="this.dismissSaved"><i class="oi" data-icon="close"/></button>
+                    </div>
+
+                    <p t-if="!this.state.patient" class="hc-empty hc-preview-empty">The prescription builds up here as you chart.</p>
+                    <t t-else="">
+                        <dl class="hc-facts">
+                            <div class="hc-fact"><dt><i class="oi" data-icon="person"/> Patient</dt>
+                                <dd><t t-out="this.state.patient.name"/><small t-out="this.patientMeta(this.state.patient)"/></dd></div>
+                            <div class="hc-fact"><dt><i class="oi" data-icon="medical_services"/> Doctor</dt>
+                                <dd t-out="this.doctorName or '—'"/></div>
+                            <div class="hc-fact"><dt><i class="oi" data-icon="calendar_today"/> Date</dt>
+                                <dd t-out="this.todayLabel"/></div>
+                            <div t-if="this.vitalsSummary" class="hc-fact"><dt><i class="oi" data-icon="cardiology"/> Vitals</dt>
+                                <dd class="hc-dd-normal" t-out="this.vitalsSummary"/></div>
+                            <div t-if="this.state.form.diagnosis" class="hc-fact"><dt><i class="oi" data-icon="assignment"/> Diagnosis</dt>
+                                <dd class="hc-prewrap" t-out="this.state.form.diagnosis"/></div>
+                            <div t-if="this.state.referralSuccessMsg" class="hc-fact"><dt><i class="oi" data-icon="swap_horiz"/> Referral</dt>
+                                <dd class="hc-dd-normal text-success fw-bold" t-out="this.state.referralSuccessMsg"/></div>
+                        </dl>
+                        <div class="hc-rx">
+                            <div class="hc-rx-mark" aria-hidden="true">℞</div>
+                            <ol t-if="this.hasPrescription" class="hc-rx-list">
+                                <t t-foreach="this.state.lines" t-as="line" t-key="line.key">
+                                    <li>
+                                        <div class="hc-rx-name" t-out="line.product_name"/>
+                                        <div class="hc-rx-detail" t-out="this.lineSummary(line)"/>
+                                        <div t-if="line.instructions" class="hc-rx-detail hc-rx-note" t-out="line.instructions"/>
+                                    </li>
+                                </t>
+                            </ol>
+                            <p t-else="" class="hc-empty">No medicines prescribed.</p>
+                        </div>
+                        <div t-if="this.state.prescriptionNotes" class="hc-preview-block">
+                            <div class="hc-list-label hc-list-label-inset">Instructions</div>
+                            <div class="hc-prewrap" t-out="this.state.prescriptionNotes"/>
+                        </div>
+                        <div t-if="this.state.form.follow_up_date" class="hc-preview-block">
+                            <div class="hc-list-label hc-list-label-inset">Follow-up</div>
+                            <div t-out="this.formatDate(this.state.form.follow_up_date)"/>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="hc-ticket-actions">
+                    <button type="button" class="hms-btn-primary hc-action" t-att-disabled="!this.ready or this.state.saving" t-on-click="() => this.save(true)">
+                        <i t-attf-class="oi {{ this.state.saving ? 'oi-spin' : '' }}" t-att-data-icon="this.state.saving ? 'autorenew' : 'check'"/>
+                        Complete consultation
+                    </button>
+                    <p class="hc-hint">
+                        <t t-if="!this.ready">Pick a patient to enable saving.</t>
+                        <t t-elif="this.hasPrescription">Completing confirms the prescription for the pharmacy.</t>
+                        <t t-else="">Completing closes the visit without a prescription.</t>
+                    </p>
+                    <button type="button" class="hms-btn-outline hc-action" t-att-disabled="!this.ready or this.state.saving" t-on-click="() => this.save(false)">
+                        Save as in progress
+                    </button>
+                    <button t-if="this.state.canRefer" type="button" class="hms-btn-outline hc-action" t-att-disabled="!this.ready or this.state.saving" t-on-click="this.openReferralModal">
+                        <i class="oi" data-icon="swap_horiz"/>
+                        Refer Patient
+                    </button>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Referral Drawer / Modal -->
+        <t t-if="this.state.showReferralModal">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeReferralModal"/>
+            <div class="hms-drawer" role="dialog" aria-label="Transfer / Refer Patient">
+                <div class="hms-drawer-header">
+                    <span class="hms-drawer-avatar" aria-hidden="true" style="background: var(--hu-teal-lt); color: var(--hu-teal); display: inline-flex; align-items: center; justify-content: center; font-size: 20px;">
+                        <i class="oi" data-icon="swap_horiz"/>
+                    </span>
+                    <div>
+                        <div class="hms-drawer-name">Refer Patient</div>
+                        <div class="hms-drawer-ref">
+                            <t t-out="this.state.patient ? this.state.patient.name : ''"/>
+                        </div>
+                    </div>
+                    <button class="hms-drawer-close" title="Close" aria-label="Close" t-on-click="this.closeReferralModal">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </div>
+
+                <div class="hms-drawer-section">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Target Specialization <span class="text-danger">*</span></label>
+                        <select class="form-select form-select-sm" t-on-change="this.onReferralSpecializationChange">
+                            <option value="">Select Specialization...</option>
+                            <t t-foreach="this.state.allSpecializations" t-as="spec" t-key="spec.id">
+                                <option t-att-value="spec.id" t-att-selected="spec.id === this.state.referralForm.specializationId">
+                                    <t t-out="spec.name"/>
+                                </option>
+                            </t>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Target Doctor <span class="text-muted fw-normal">(Optional)</span></label>
+                        <select class="form-select form-select-sm" t-on-change="this.onReferralDoctorChange">
+                            <option value="">Any Available Specialist</option>
+                            <t t-foreach="this.state.referralDoctors" t-as="doc" t-key="doc.id">
+                                <option t-att-value="doc.id" t-att-selected="doc.id === this.state.referralForm.doctorId">
+                                    <t t-out="doc.name"/>
+                                </option>
+                            </t>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Priority</label>
+                        <select class="form-select form-select-sm" t-on-change="this.onReferralPriorityChange">
+                            <option value="0" t-att-selected="this.state.referralForm.priority === '0'">Normal</option>
+                            <option value="1" t-att-selected="this.state.referralForm.priority === '1'">Urgent</option>
+                            <option value="2" t-att-selected="this.state.referralForm.priority === '2'">Emergency</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small">Clinical Reason / Findings <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-sm" rows="3"
+                                  placeholder="Clinical findings, reason for referral, and requested specialist evaluation..."
+                                  t-att-value="this.state.referralForm.reason"
+                                  t-on-input="this.onReferralReasonChange"/>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-footer">
+                    <button type="button" class="hms-btn-primary" t-att-disabled="this.state.referralSaving" t-on-click="this.submitReferral">
+                        <i t-attf-class="oi {{ this.state.referralSaving ? 'oi-spin' : '' }}" t-att-data-icon="this.state.referralSaving ? 'autorenew' : 'check'"/>
+                        Submit Referral
+                    </button>
+                    <button type="button" class="hms-btn-outline ms-2" t-on-click="this.closeReferralModal">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

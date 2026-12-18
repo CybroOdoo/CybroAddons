@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ONLINE CONSULTATION FORM -->
+    <record id="view_hospital_online_consultation_form" model="ir.ui.view">
+        <field name="name">hospital.online.consultation.form</field>
+        <field name="model">hospital.online.consultation</field>
+        <field name="arch" type="xml">
+            <form string="Online Consultation">
+                <header>
+                    <button name="action_schedule" string="Schedule &amp; Invite" type="object"
+                            class="btn-primary" invisible="state != 'draft'"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_start_call" string="Start Video Call" type="object"
+                            class="btn-primary" icon="videocam" icon_class="oi-filled"
+                            invisible="state != 'scheduled'"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_join_call" string="Join Call" type="object"
+                            class="btn-primary" icon="videocam" icon_class="oi-filled"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_join_call" string="Join Call" type="object"
+                            icon="videocam" icon_class="oi-filled"
+                            invisible="state != 'scheduled' or not channel_id"
+                            groups="!medico_hospital_management.group_hospital_doctor,!medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_end_consultation" string="End Consultation" type="object"
+                            invisible="state != 'in_progress'"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_create_prescription" string="Create Prescription" type="object"
+                            invisible="state not in ('in_progress', 'done') or prescription_id"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_send_invitation" string="Resend Invitation" type="object"
+                            invisible="state not in ('scheduled', 'in_progress') or not invite_email"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('done', 'cancelled')"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state != 'cancelled'"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,scheduled,in_progress,done"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Call in progress" bg_color="text-bg-success"
+                            invisible="not call_active"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_channel" type="object"
+                                class="oe_stat_button" icon="forum"
+                                invisible="not channel_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="participant_count"/>
+                                </span>
+                                <span class="o_stat_text">In Call</span>
+                            </div>
+                        </button>
+                        <button name="action_view_prescription" type="object"
+                                class="oe_stat_button" icon="medical_services"
+                                invisible="not prescription_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Prescription</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Patient &amp; Doctor">
+                            <field name="patient_id" readonly="state not in ('draft', 'scheduled')"/>
+                            <field name="patient_age" readonly="1"/>
+                            <field name="patient_gender" readonly="1"/>
+                            <field name="invite_email" widget="email"
+                                   placeholder="Where to send the video link..."
+                                   readonly="state in ('done', 'cancelled')"/>
+                            <field name="doctor_id" readonly="state not in ('draft', 'scheduled')"/>
+                            <field name="appointment_id" readonly="state not in ('draft', 'scheduled')"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="scheduled_datetime" readonly="state not in ('draft', 'scheduled')"/>
+                            <field name="duration" widget="float_time"
+                                   readonly="state not in ('draft', 'scheduled')"/>
+                            <field name="end_datetime"/>
+                            <field name="fee" readonly="state in ('done', 'cancelled')"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Video Call" invisible="not channel_id" name="video_call">
+                        <field name="invitation_url" widget="CopyClipboardChar" string="Patient Join Link"/>
+                        <field name="channel_id" readonly="1" groups="base.group_no_one"/>
+                        <field name="call_started_at" readonly="1" invisible="not call_started_at"/>
+                        <field name="call_ended_at" readonly="1" invisible="not call_ended_at"/>
+                        <field name="actual_duration" widget="float_time" readonly="1"
+                               invisible="not call_ended_at"/>
+                        <div class="text-muted" colspan="2" invisible="state in ('done', 'cancelled')">
+                            The patient joins from a browser via this link, no account or app needed.
+                            Staff join from the buttons above or from Discuss.
+                        </div>
+                    </group>
+                    <notebook>
+                        <page string="Consultation" name="consultation">
+                            <group>
+                                <field name="chief_complaint" placeholder="Reason for the consultation..."/>
+                                <field name="consultation_notes" placeholder="Findings, history, discussion..."/>
+                                <field name="diagnosis" placeholder="Diagnosis..."/>
+                                <field name="advice" placeholder="Advice given to the patient..."/>
+                                <field name="follow_up_date"/>
+                            </group>
+                        </page>
+                        <page string="Internal Notes" name="notes">
+                            <field name="notes" placeholder="Notes visible to staff only..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ONLINE CONSULTATION LIST -->
+    <record id="view_hospital_online_consultation_list" model="ir.ui.view">
+        <field name="name">hospital.online.consultation.list</field>
+        <field name="model">hospital.online.consultation</field>
+        <field name="arch" type="xml">
+            <list string="Online Consultations"
+                  decoration-danger="state == 'cancelled'"
+                  decoration-success="state == 'done'"
+                  decoration-bf="call_active">
+                <field name="name"/>
+                <field name="scheduled_datetime"/>
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <field name="duration" widget="float_time" optional="show"/>
+                <field name="call_active" string="Live" widget="boolean" optional="show"/>
+                <field name="invite_email" optional="hide"/>
+                <field name="fee" optional="hide" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-danger="state == 'cancelled'"
+                       decoration-success="state == 'done'"
+                       decoration-info="state == 'scheduled'"
+                       decoration-warning="state == 'in_progress'"/>
+                <button name="action_join_call" type="object" string="Join" icon="videocam" icon_class="oi-filled"
+                        class="btn btn-sm btn-primary"
+                        invisible="state != 'in_progress'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ONLINE CONSULTATION KANBAN -->
+    <record id="view_hospital_online_consultation_kanban" model="ir.ui.view">
+        <field name="name">hospital.online.consultation.kanban</field>
+        <field name="model">hospital.online.consultation</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+                <field name="state"/>
+                <field name="call_active"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <strong class="o_kanban_record_title"><field name="patient_id"/></strong>
+                            <span t-if="record.call_active.raw_value" class="badge text-bg-success">
+                                <i class="oi oi-filled me-1" data-icon="circle"/>Live
+                            </span>
+                        </div>
+                        <div class="text-muted small">
+                            <i class="oi me-1" data-icon="medical_services" title="Doctor"/><field name="doctor_id"/>
+                        </div>
+                        <div class="text-muted small">
+                            <i class="oi me-1" data-icon="schedule" title="Scheduled"/><field name="scheduled_datetime"/>
+                            · <field name="duration" widget="float_time"/>
+                        </div>
+                        <div class="mt-1 small"><field name="name"/></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ONLINE CONSULTATION CALENDAR -->
+    <record id="view_hospital_online_consultation_calendar" model="ir.ui.view">
+        <field name="name">hospital.online.consultation.calendar</field>
+        <field name="model">hospital.online.consultation</field>
+        <field name="arch" type="xml">
+            <calendar string="Online Consultations" date_start="scheduled_datetime"
+                      date_stop="end_datetime" color="doctor_id" mode="week"
+                      event_open_popup="true" quick_create="false">
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- ONLINE CONSULTATION SEARCH -->
+    <record id="view_hospital_online_consultation_search" model="ir.ui.view">
+        <field name="name">hospital.online.consultation.search</field>
+        <field name="model">hospital.online.consultation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="doctor_id"/>
+                <field name="invite_email"/>
+                <filter string="Today" name="today"
+                        domain="[('scheduled_datetime', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0))),
+                                 ('scheduled_datetime', '&lt;=', datetime.datetime.combine(context_today(), datetime.time(23,59,59)))]"/>
+                <filter string="Upcoming" name="upcoming"
+                        domain="[('scheduled_datetime', '&gt;=', datetime.datetime.now()), ('state', 'in', ('draft', 'scheduled'))]"/>
+                <filter string="My Consultations" name="mine"
+                        domain="[('doctor_id.user_id', '=', uid)]"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Scheduled" name="scheduled" domain="[('state', '=', 'scheduled')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Completed" name="done" domain="[('state', '=', 'done')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter string="Doctor" name="group_doctor" context="{'group_by': 'doctor_id'}"/>
+                <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                <filter string="Date" name="group_date" context="{'group_by': 'scheduled_datetime:day'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ACTION -->
+    <record id="action_hospital_online_consultation" model="ir.actions.act_window">
+        <field name="name">Online Consultations</field>
+        <field name="res_model">hospital.online.consultation</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <field name="context">{'search_default_upcoming': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Schedule an online consultation</p>
+            <p>Pick a patient and a doctor, schedule the slot, and the patient receives a
+               video-call link they can open from any browser. Doctors start the call
+               right from the consultation record.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,283 @@
+// All Patients - a console page (see DESIGN.md): a tab bar + search row, then
+// one white hairline card whose header carries the title, count and actions,
+// above a scannable list of patients. Rows share one grid template so the
+// header and every row line up; columns drop away on narrow boards. The
+// kanban is the shared card grid (scss/list_board.scss, .hms-kb-grid).
+
+.o_hms_patient_board {
+    // Two classes: the shared .hms-ui .hms-board-body rule (loaded after this
+    // file) would otherwise win with its own padding.
+    //
+    // Fixed header: the page itself doesn't scroll. The toolbar and the card
+    // header keep their height, the card fills the rest, and only the list
+    // region inside it (.hms-pb-scroll) scrolls - with the column-header row
+    // sticky at its top.
+    .hms-board-body.hms-pb-page {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 24px 28px 28px;
+    }
+
+    // ── Tab bar + search ──────────────────────────────────────────────── //
+    .hms-pb-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        margin-bottom: 20px;
+        flex: none;
+    }
+
+    // Search and the list/kanban switch share the toolbar's right end.
+    .hms-pb-tools {
+        flex: 0 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .hms-pb-search {
+        flex: 0 1 360px;
+        width: 360px;
+        max-width: 360px;
+    }
+
+    // ── Card ──────────────────────────────────────────────────────────── //
+    .hms-pb-card {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        // Clips the scrolling rows to the card's rounded corners.
+        overflow: hidden;
+        background: var(--hu-surface);
+        border: 1px solid var(--hu-border);
+        border-radius: var(--hu-radius);
+        min-width: 0;
+    }
+
+    .hms-pb-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .hms-pb-card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--hu-border);
+        flex: none;
+    }
+
+    .hms-pb-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .hms-pb-title {
+        margin: 0;
+        font-size: 22.5px;
+        font-weight: 400;
+        line-height: 1.2;
+        color: var(--hu-text);
+    }
+
+    .hms-pb-count {
+        font-size: 15.5px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+    }
+
+    .hms-pb-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .hms-loading-inline,
+    .hms-empty {
+        padding: 32px 20px;
+    }
+
+    // ── List ──────────────────────────────────────────────────────────── //
+    .hms-pb-list {
+        --pb-cols: minmax(276px, 2.2fr) 90px 112px 123px minmax(164px, 1fr) 22px;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .hms-pb-row {
+        display: grid;
+        grid-template-columns: var(--pb-cols);
+        align-items: center;
+        gap: 16px;
+        width: 100%;
+        min-height: 60px;
+        padding: 8px 20px;
+        border: none;
+        border-bottom: 1px solid var(--hu-border);
+        background: transparent;
+        color: var(--hu-text);
+        font: inherit;
+        font-size: 16.8px;
+        text-align: start;
+        cursor: pointer;
+        transition: background .12s ease;
+
+        &:last-child { border-bottom: none; }
+
+        > span { min-width: 0; }
+
+        &:hover { background: var(--hu-ground); }
+
+        &:focus-visible {
+            outline: 2px solid var(--hu-brand);
+            outline-offset: -2px;
+            background: var(--hu-ground);
+        }
+
+        &:hover .hms-pb-chevron,
+        &:focus-visible .hms-pb-chevron { color: var(--hu-action); }
+    }
+
+    // Column header: a quiet label row, not a clickable one.
+    // Sticky at the top of the scroll region; opaque so rows pass under it.
+    .hms-pb-row-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        min-height: 44px;
+        cursor: default;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        background: color-mix(in srgb, var(--hu-ground) 60%, var(--hu-surface));
+
+        &:hover { background: color-mix(in srgb, var(--hu-ground) 60%, var(--hu-surface)); }
+    }
+
+    .hms-pb-patient {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .hms-pb-avatar {
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--hu-ground);
+    }
+
+    // Initials stand in for a missing photo (rows and drawer header).
+    .hms-pb-initials {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hu-teal-lt);
+        color: var(--hu-action);
+        font-size: 15.5px;
+        font-weight: 500;
+        letter-spacing: .02em;
+    }
+
+    // Round avatars in the drawer too, matching the list. (Three classes:
+    // the shared .hms-ui .hms-drawer-avatar rule loads after this file.)
+    .hms-drawer-header .hms-drawer-avatar {
+        border-radius: 50%;
+        object-fit: cover;
+
+        &.hms-pb-initials { font-size: 22.5px; }
+    }
+
+    .hms-pb-patient-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .hms-pb-name {
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hms-pb-ref {
+        font-family: ui-monospace, monospace;
+        font-size: 13.5px;
+        color: var(--hu-muted);
+    }
+
+    .hms-pb-col-age,
+    .hms-pb-col-phone {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hms-pb-chevron {
+        justify-self: end;
+        font-size: 22.5px;
+        color: var(--hu-muted);
+        transition: color .12s ease;
+    }
+
+    .hms-blood-chip {
+        display: inline-block;
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--hu-rose);
+        background: var(--hu-rose-lt);
+        border-radius: 4px;
+        padding: 2px 9px;
+    }
+
+    .hms-pb-hint {
+        flex: none;
+        padding: 14px 20px;
+        border-top: 1px solid var(--hu-border);
+    }
+
+    // ── Kanban cards (shared hms-kb-card) ──────────────────────────────── //
+    .hms-kb-card-head {
+        .hms-pb-avatar { width: 40px; height: 40px; }
+        .hms-pb-patient-text { flex: 1 1 auto; }
+    }
+
+    .hms-pb-card-blood { flex: none; align-self: flex-start; }
+
+    .hms-kb-card:hover .hms-pb-chevron,
+    .hms-kb-card:focus-visible .hms-pb-chevron { color: var(--hu-action); }
+
+    // ── Narrow boards: shed the least important columns first ─────────── //
+    @container board (max-width: 963px) {
+        .hms-pb-list { --pb-cols: minmax(0, 1fr) 78px 101px minmax(150px, 0.8fr) 22px; }
+        .hms-pb-col-gender { display: none; }
+    }
+
+    @container board (max-width: 717px) {
+        .hms-pb-list { --pb-cols: minmax(0, 1fr) 78px 22px; }
+        .hms-pb-col-blood,
+        .hms-pb-col-phone { display: none; }
+        .hms-pb-tools { flex-basis: 100%; }
+        .hms-pb-search { flex: 1 1 auto; width: auto; max-width: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hms-pb-row,
+        .hms-pb-chevron { transition: none; }
+    }
+}

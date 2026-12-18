@@ -1,0 +1,704 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Doctor Consulting Window - a pane page (DESIGN.md), styled like Book
+// Appointment so the two read as one design:
+//   left   Patient (search + today's queue, or the chosen patient's profile),
+//   middle Charting (Vitals, Assessment, Medicines, Follow-up), scrolling,
+//   right  the live prescription preview, actions pinned to the bottom.
+// Wide boards fill the screen and scroll per pane; mid-width boards move the
+// ticket under Patient; narrow ones stack the panes in one scrolling column.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// The root is the size container, so container queries can't restyle it:
+// it may always scroll (wide boards fit exactly and never do). Two classes,
+// as the shared .hms-ui rule (loaded later) sets overflow: hidden.
+.hms-ui.o_hms_consultation {
+    overflow-y: auto;
+    background: var(--hu-surface);
+}
+
+.o_hms_consultation {
+    container-type: inline-size;
+    container-name: consult;
+
+    .hms-loading-inline { padding: 32px 28px; }
+
+    // ── Layout ─────────────────────────────────────────────────────────── //
+    .hc-layout {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(314px, 30fr) minmax(0, 46fr) 340px;
+    }
+
+    @container consult (max-width: 1240px) {
+        .hc-layout { grid-template-columns: minmax(302px, 30fr) minmax(0, 46fr) 300px; }
+    }
+
+    .hc-pane {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid var(--hu-border);
+        overflow: hidden;
+
+        &:last-child { border-right: none; }
+    }
+
+    // The charting pane scrolls as a whole.
+    .hc-pane-mid { overflow-y: auto; }
+
+    .hc-fieldset {
+        border: 0;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+
+        &:disabled {
+            .hc-sec-body, .hc-sec-titles { opacity: .45; }
+            * { cursor: not-allowed; }
+        }
+    }
+
+    .hc-gate {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 18px;
+        background: var(--hu-ground);
+        border-bottom: 1px solid var(--hu-border);
+        font-size: 14.5px;
+        color: var(--hu-muted);
+    }
+
+    // ── Sections ───────────────────────────────────────────────────────── //
+    .hc-sec {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border-bottom: 1px solid var(--hu-border);
+
+        &:last-child { border-bottom: none; }
+        &.hc-sec-grow { flex: 1 1 0; }
+    }
+
+    .hc-sec-head {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--hu-border);
+    }
+
+    .hc-step {
+        flex: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hu-ground);
+        border: 1px solid var(--hu-border);
+        color: var(--hu-muted);
+        font-size: 14.5px;
+        font-weight: 500;
+
+        &.hc-step-done {
+            background: var(--hu-action-fill);
+            border-color: var(--hu-action);
+            color: #fff;
+            font-size: 19px;
+        }
+    }
+
+    .hc-sec-titles { flex: 1 1 auto; min-width: 0; }
+
+    .hc-sec-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 500;
+        line-height: 1.25;
+        color: var(--hu-text);
+    }
+
+    .hc-sec-sub {
+        margin: 2px 0 0;
+        font-size: 14px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hc-sec-action { flex: none; }
+
+    .hc-sec-note {
+        flex: none;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        strong { font-weight: 500; color: var(--hu-text); font-variant-numeric: tabular-nums; }
+    }
+
+    .hc-sec-tools {
+        flex: none;
+        padding: 12px 18px 4px;
+    }
+
+    .hc-sec-body { padding: 14px 18px 18px; }
+
+    .hc-empty {
+        margin: 0;
+        padding: 10px 8px;
+        font-size: 15.5px;
+        color: var(--hu-muted);
+    }
+
+    .hc-list-label {
+        flex: none;
+        padding: 12px 18px 6px;
+        font-size: 12.5px;
+        font-weight: 500;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: var(--hu-muted);
+
+        &.hc-list-label-inset { padding: 16px 0 6px; }
+        // A second group inside a list that already has its own padding.
+        &.hc-list-label-group { padding: 16px 8px 6px; }
+    }
+
+    // ── Fields ─────────────────────────────────────────────────────────── //
+    .hc-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+        margin: 0;
+    }
+
+    .hc-field-label { font-size: 14.5px; color: var(--hu-muted); }
+
+    .hc-input {
+        width: 100%;
+        font: inherit;
+        font-size: 16.8px;
+        line-height: 1.4;
+        color: var(--hu-text);
+        background: var(--hu-surface);
+        border: 1px solid var(--hu-border);
+        border-radius: 8px;
+        padding: 8px 12px;
+        transition: border-color .12s ease;
+
+        &:focus { outline: none; border-color: var(--hu-action); }
+        &::placeholder { color: rgba(0, 0, 0, .38); }
+    }
+
+    .hc-textarea { resize: vertical; }
+    .hc-fields { display: grid; gap: 14px; }
+
+    // ── Search ─────────────────────────────────────────────────────────── //
+    .hc-search {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .hc-search-icon {
+        position: absolute;
+        left: 14px;
+        font-size: 20px;
+        color: var(--hu-muted);
+        pointer-events: none;
+    }
+
+    .hc-search-input {
+        width: 100%;
+        height: 40px;
+        padding: 0 14px 0 42px;
+        border: 1px solid var(--hu-border);
+        border-radius: 8px;
+        background: var(--hu-ground);
+        color: var(--hu-text);
+        font: inherit;
+        font-size: 16.8px;
+        outline: none;
+        transition: border-color .12s, background .12s;
+
+        &:focus { border-color: var(--hu-action); background: var(--hu-surface); }
+    }
+
+    .hc-med-search { margin-bottom: 14px; }
+
+    .hc-results {
+        position: absolute;
+        top: calc(100% + 6px);
+        inset-inline: 0;
+        z-index: 5;
+        background: var(--hu-surface);
+        border: 1px solid var(--hu-border);
+        border-radius: 8px;
+        box-shadow: 0 12px 32px rgba(43, 43, 43, .14);
+        padding: 6px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .hc-results-empty { padding: 12px 14px; font-size: 15.5px; color: var(--hu-muted); }
+
+    .hc-result {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        color: var(--hu-text);
+        font: inherit;
+        font-size: 15.5px;
+        text-align: start;
+        cursor: pointer;
+
+        .oi { color: var(--hu-action); }
+        &:hover, &:focus-visible { background: var(--hu-ground); outline: none; }
+    }
+
+    // ── Rows (queue, search results) ───────────────────────────────────── //
+    .hc-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 4px 10px 10px;
+    }
+
+    .hc-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 9px 10px;
+        margin-bottom: 2px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--hu-text);
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+        transition: background .12s;
+
+        &:hover { background: var(--hu-ground); }
+        &:focus-visible { outline: 2px solid var(--hu-brand); outline-offset: -2px; }
+    }
+
+    .hc-row-time {
+        flex: none;
+        width: 64px;
+        font-size: 16.8px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .hc-row-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+    }
+
+    .hc-row-name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 16.8px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hc-urgent { flex: none; font-size: 18px; color: var(--hu-rose); }
+
+    .hc-row-meta {
+        font-size: 14px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hc-row-side { flex: none; font-size: 14.5px; color: var(--hu-muted); white-space: nowrap; }
+
+    .hc-row-side-stack {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+        font-size: 13.5px;
+    }
+
+    .hc-visit-field { margin-top: 14px; }
+
+    .hc-ref {
+        font-family: ui-monospace, monospace;
+        font-size: 13.5px;
+        color: var(--hu-action);
+        margin-right: 6px;
+        text-decoration: none;
+    }
+
+    .hc-avatar {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        object-fit: cover;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hu-teal-lt);
+        color: var(--hu-action);
+        font-size: 14.5px;
+        font-weight: 500;
+
+        &.hc-avatar-lg { width: 56px; height: 56px; font-size: 20px; }
+    }
+
+    // ── Patient profile ────────────────────────────────────────────────── //
+    .hc-profile {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .hc-patient {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .hc-patient-body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .hc-patient-name { font-size: 20px; font-weight: 500; line-height: 1.25; }
+    .hc-meta { font-size: 14.5px; color: var(--hu-muted); }
+    .hc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+    .hc-alert,
+    .hc-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        font-size: 15px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+
+        strong { font-weight: 500; margin-right: 4px; }
+    }
+
+    .hc-alert {
+        background: var(--hu-rose-lt);
+        color: #9f1239;
+        .oi { flex: none; color: var(--hu-rose); font-size: 20px; }
+    }
+
+    .hc-note { background: var(--hu-amber-lt); color: #7a4700; }
+
+    .hc-history-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 9px 4px;
+        border: 0;
+        border-bottom: 1px solid var(--hu-border);
+        background: none;
+        color: var(--hu-text);
+        font: inherit;
+        font-size: 15.5px;
+        text-align: start;
+        cursor: pointer;
+
+        &:hover { background: var(--hu-ground); }
+        &:hover .hc-chevron { color: var(--hu-action); }
+    }
+
+    .hc-history-date {
+        flex: 0 0 96px;
+        color: var(--hu-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hc-history-dx {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hc-chevron { flex: none; font-size: 22.5px; color: var(--hu-muted); }
+
+    // ── Vitals ─────────────────────────────────────────────────────────── //
+    .hc-vitals {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+        gap: 12px 14px;
+    }
+
+    .hc-vital-input {
+        position: relative;
+        display: flex;
+        align-items: center;
+
+        .hc-input { padding-right: 46px; font-variant-numeric: tabular-nums; }
+    }
+
+    .hc-unit {
+        position: absolute;
+        right: 10px;
+        font-size: 13.5px;
+        color: var(--hu-muted);
+        pointer-events: none;
+    }
+
+    // ── Medicines ──────────────────────────────────────────────────────── //
+    .hc-lines {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .hc-line {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--hu-border);
+        border-radius: 8px;
+    }
+
+    .hc-line-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .hc-line-index {
+        flex: none;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hu-teal-lt);
+        color: var(--hu-action);
+        font-size: 13.5px;
+        font-weight: 500;
+    }
+
+    .hc-line-name { flex: 1 1 auto; min-width: 0; font-size: 16.8px; font-weight: 500; }
+
+    .hc-line-grid {
+        display: grid;
+        grid-template-columns: 1.2fr 1.5fr .7fr .7fr 1.3fr;
+        gap: 10px;
+    }
+
+    @container consult (max-width: 1240px) {
+        .hc-line-grid { grid-template-columns: 1fr 1fr 1fr; }
+    }
+
+    // ── Follow-up ──────────────────────────────────────────────────────── //
+    .hc-followup {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .hc-field-date { flex: 0 0 180px; }
+    .hc-field-grow { flex: 1 1 260px; }
+
+    // ── Ticket (prescription preview) ──────────────────────────────────── //
+    .hc-pane-ticket { padding: 18px 18px 16px; gap: 14px; }
+
+    .hc-ticket-head {
+        flex: none;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--hu-border);
+    }
+
+    .hc-ticket-title { font-size: 21.5px; font-weight: 500; }
+    .hc-ticket-sub { font-size: 14px; color: var(--hu-muted); margin-top: 2px; font-family: inherit; }
+
+    .hc-ticket-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .hc-preview-empty { padding: 4px 0; }
+
+    .hc-saved {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: var(--hu-green-lt);
+        font-size: 14.5px;
+
+        > .oi { color: var(--hu-green); font-size: 22.5px; }
+        > div { flex: 1 1 auto; min-width: 0; }
+    }
+
+    .hc-facts { margin: 0; }
+
+    .hc-fact {
+        display: grid;
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--hu-border);
+
+        dt {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14.5px;
+            font-weight: 400;
+            color: var(--hu-muted);
+            i { font-size: 19px; }
+        }
+
+        dd {
+            margin: 0;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            font-size: 16px;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+
+            small { font-size: 13.5px; font-weight: 400; color: var(--hu-muted); }
+            &.hc-dd-normal { font-weight: 400; font-size: 15px; }
+        }
+    }
+
+    .hc-prewrap { white-space: pre-wrap; }
+
+    .hc-rx { padding-top: 14px; }
+
+    .hc-rx-mark {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 24.5px;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--hu-action);
+        margin-bottom: 8px;
+    }
+
+    .hc-rx-list {
+        margin: 0;
+        padding-left: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 15.5px;
+
+        li::marker { color: var(--hu-muted); font-weight: 500; }
+    }
+
+    .hc-rx-name { font-weight: 500; }
+    .hc-rx-detail { font-size: 14px; color: var(--hu-muted); margin-top: 2px; }
+    .hc-rx-note { font-style: italic; }
+    .hc-preview-block { font-size: 15.5px; }
+
+    .hc-ticket-actions {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 14px;
+        border-top: 1px solid var(--hu-border);
+
+        .hc-action { justify-content: center; height: 46px; font-size: 16.8px; }
+        button:disabled { opacity: .45; cursor: not-allowed; }
+    }
+
+    .hc-hint { margin: 0; text-align: center; font-size: 14px; color: var(--hu-muted); }
+
+    // ── Mid-width boards: Patient over the prescription, charting beside ─ //
+    @container consult (max-width: 1180px) {
+        .hc-layout {
+            grid-template-columns: minmax(314px, 34fr) minmax(0, 66fr);
+            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-areas: "patient chart" "ticket chart";
+        }
+
+        .hc-pane-left { grid-area: patient; }
+        .hc-pane.hc-pane-mid { grid-area: chart; border-right: none; }
+
+        .hc-pane.hc-pane-ticket {
+            grid-area: ticket;
+            border-right: 1px solid var(--hu-border);
+            border-top: 1px solid var(--hu-border);
+        }
+    }
+
+    // ── Narrow boards: one scrolling column ────────────────────────────── //
+    @container consult (max-width: 760px) {
+        .hc-layout {
+            flex: none;
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: none;
+            grid-template-areas: "patient" "chart" "ticket";
+        }
+
+        .hc-pane,
+        .hc-pane.hc-pane-mid,
+        .hc-pane.hc-pane-ticket {
+            overflow: visible;
+            border-right: none;
+            border-top: none;
+            border-bottom: 1px solid var(--hu-border);
+        }
+
+        .hc-sec.hc-sec-grow { flex: none; }
+        .hc-list, .hc-profile { max-height: 360px; }
+        .hc-ticket-body { overflow-y: visible; }
+    }
+
+    @container consult (max-width: 640px) {
+        .hc-line-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hc-input, .hc-search-input, .hc-row { transition: none; }
+        .oi-spin { animation: none; }
+    }
+}

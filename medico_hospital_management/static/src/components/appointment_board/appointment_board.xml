@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  Appointments - a list page (DESIGN.md, shared with OPD Consultations:
+  scss/list_board.scss): status tab bar + date navigation, search and the
+  list/kanban switch, then one card holding the schedule.
+    List   - only the rows scroll, under a sticky column-header row; browsing
+             all dates groups rows under date headings.
+    Kanban - one lane per status (they replace the status tabs), each
+             scrolling on its own.
+-->
+<t t-name="medico_hospital_management.AppointmentBoard">
+    <div class="hms-ui hms-ab-board o_hms_appointment_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-body hms-ab-page">
+            <div class="hms-ab-toolbar">
+                <div t-if="!this.isKanban" class="hms-filter-chips" role="tablist" aria-label="Filter by status">
+                    <t t-foreach="this.statusOptions" t-as="opt" t-key="opt.value">
+                        <button role="tab"
+                                t-att-aria-selected="this.state.statusFilter === opt.value ? 'true' : 'false'"
+                                t-attf-class="hms-filter-chip {{ this.state.statusFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                                t-on-click="() => this.setStatusFilter(opt.value)"
+                                t-out="opt.label"/>
+                    </t>
+                </div>
+                <div class="hms-ab-tools">
+                    <div class="hms-date-nav">
+                        <button t-on-click="this.prevDay" title="Previous day"><i class="oi" data-icon="chevron_left"/></button>
+                        <input type="date" aria-label="Date" t-att-value="this.state.date" t-on-change="this.onDateChange"/>
+                        <button t-on-click="this.nextDay" title="Next day"><i class="oi" data-icon="chevron_right"/></button>
+                        <button t-if="!this.isToday" t-on-click="this.goToday" title="Jump to today"><i class="oi" data-icon="calendar_today"/></button>
+                        <button t-if="this.hasDateFilter" t-on-click="this.clearDate" title="Clear date filter, show all"><i class="oi" data-icon="close"/></button>
+                    </div>
+                    <div class="hms-search-wrap hms-ab-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search patient, doctor or reference…" aria-label="Search appointments"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-ab-card">
+                <header class="hms-ab-card-head">
+                    <div class="hms-ab-heading">
+                        <h2 class="hms-ab-title" t-out="this.dateHeading"/>
+                        <span t-if="!this.state.loading" class="hms-ab-count">
+                            <t t-out="this.totalLabel"/>
+                            <t t-if="this.isToday"> · Today</t>
+                        </span>
+                    </div>
+                    <div class="hms-ab-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedView">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canCreate" class="hms-btn-primary" t-on-click="this.openBooking">
+                            <i class="oi" data-icon="add"/> Book Appointment
+                        </button>
+                    </div>
+                </header>
+
+                <!-- ── Kanban: one lane per status ─────────────────────────── -->
+                <t t-if="this.isKanban">
+                    <div t-if="this.state.loading" class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading appointments…
+                    </div>
+                    <div t-else="" class="hms-kb-board">
+                        <t t-foreach="this.state.columns" t-as="col" t-key="col.state">
+                            <section t-attf-class="hms-kb-lane hms-kb-tone-{{ col.tone }}" t-att-aria-label="col.label">
+                                <header class="hms-kb-lane-head">
+                                    <span class="hms-kb-lane-dot" aria-hidden="true"/>
+                                    <h3 class="hms-kb-lane-title" t-out="col.label"/>
+                                    <span class="hms-kb-lane-count" t-out="col.count"/>
+                                </header>
+                                <div class="hms-kb-lane-body">
+                                    <p t-if="!col.rows.length" class="hms-kb-lane-empty">No appointments</p>
+                                    <t t-foreach="col.rows" t-as="a" t-key="a.id">
+                                        <article class="hms-kb-card" tabindex="0"
+                                                 t-on-click="() => this.openRecord(a.id)"
+                                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.openRecord(a.id)">
+                                            <div class="hms-kb-card-top">
+                                                <span class="hms-kb-card-time">
+                                                    <strong t-out="this.formatTime(a.appointment_time)"/>
+                                                    <t t-if="!this.hasDateFilter"> · <t t-out="this.cardDate(a.appointment_date)"/></t>
+                                                </span>
+                                                <span class="hms-kb-card-meta">
+                                                    <i class="oi" t-att-data-icon="this.typeIcon(a.appointment_type)" aria-hidden="true"/>
+                                                    <t t-out="this.typeLabel(a.appointment_type)"/>
+                                                </span>
+                                            </div>
+                                            <div class="hms-kb-card-head">
+                                                <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(a.patient_id and a.patient_id[1])"/>
+                                                <div class="hms-ab-patient-text">
+                                                    <span class="hms-ab-name">
+                                                        <t t-out="a.patient_id and a.patient_id[1]"/>
+                                                        <i t-if="this.isUrgent(a.priority)" class="oi oi-filled hms-urgent-flag" data-icon="error"
+                                                           t-att-title="this.priorityLabel(a.priority)" t-att-aria-label="this.priorityLabel(a.priority)"/>
+                                                    </span>
+                                                    <span class="hms-ab-ref" t-out="a.name"/>
+                                                </div>
+                                            </div>
+                                            <p t-if="a.chief_complaint" class="hms-kb-card-text" t-out="a.chief_complaint"/>
+                                            <div class="hms-kb-card-foot">
+                                                <span class="hms-kb-card-meta">
+                                                    <i class="oi" data-icon="stethoscope" aria-hidden="true"/>
+                                                    <t t-out="a.doctor_id and a.doctor_id[1]"/>
+                                                </span>
+                                            </div>
+                                            <div t-if="a.state !== 'done' and a.state !== 'cancelled'" class="hms-kb-card-actions"
+                                                 t-on-click.stop="() => null">
+                                                <button t-if="a.state === 'draft'" class="hms-btn-outline hms-btn-sm"
+                                                        t-on-click="() => this.runTransition(a.id, 'action_confirm')">Confirm</button>
+                                                <button t-elif="a.state === 'confirmed' and this.state.canStart" class="hms-btn-primary hms-btn-sm"
+                                                        t-on-click="() => this.startConsultation(a.id)">Start</button>
+                                                <button t-elif="a.state === 'in_progress' and this.state.canStart" class="hms-btn-primary hms-btn-sm"
+                                                        t-on-click="() => this.runTransition(a.id, 'action_done')">Complete</button>
+                                                <button class="hms-icon-btn-sm" title="Cancel appointment" aria-label="Cancel appointment"
+                                                        t-on-click="() => this.runTransition(a.id, 'action_cancel')">
+                                                    <i class="oi" data-icon="close"/>
+                                                </button>
+                                            </div>
+                                        </article>
+                                    </t>
+                                    <p t-if="col.count > col.rows.length" class="hms-kb-lane-more" t-out="this.columnMoreLabel(col)"/>
+                                </div>
+                            </section>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ── List: only this region scrolls, under the sticky column-header row ── -->
+                <div t-else="" class="hms-ab-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading appointments…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.appointments.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="calendar_today"/>
+                            <p t-if="this.hasDateFilter">No appointments on this day.</p>
+                            <p t-else="">No appointments match these filters.</p>
+                        </div>
+                    </t>
+                    <div t-else="" class="hms-ab-list" role="table" aria-label="Appointments">
+                        <div class="hms-ab-row hms-ab-row-head" role="row">
+                            <span role="columnheader">Appointment</span>
+                            <span role="columnheader">Patient</span>
+                            <span role="columnheader" class="hms-ab-col-doctor">Doctor</span>
+                            <span role="columnheader" class="hms-ab-col-type">Type</span>
+                            <span role="columnheader">Status</span>
+                            <span role="columnheader" class="hms-ab-col-actions"><span class="visually-hidden">Actions</span></span>
+                        </div>
+                        <t t-foreach="this.groups" t-as="group" t-key="group.key">
+                            <div t-if="group.label" class="hms-ab-group" role="row">
+                                <span role="cell">
+                                    <span class="hms-ab-group-date" t-out="group.label"/>
+                                    <span class="hms-ab-group-count" t-out="this.groupCountLabel(group)"/>
+                                </span>
+                            </div>
+                            <t t-foreach="group.rows" t-as="a" t-key="a.id">
+                                <div t-attf-class="hms-ab-row {{ a.state === 'cancelled' ? 'hms-ab-row-cancelled' : '' }}" role="row"
+                                     tabindex="0" t-on-click="() => this.openRecord(a.id)"
+                                     t-on-keydown="(ev) => ev.key === 'Enter' and this.openRecord(a.id)">
+                                    <span role="cell" class="hms-ab-when">
+                                        <span class="hms-ab-time" t-out="this.formatTime(a.appointment_time)"/>
+                                        <span class="hms-ab-ref" t-out="a.name"/>
+                                    </span>
+                                    <span role="cell" class="hms-ab-patient">
+                                        <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(a.patient_id and a.patient_id[1])"/>
+                                        <span class="hms-ab-patient-text">
+                                            <span class="hms-ab-name">
+                                                <t t-out="a.patient_id and a.patient_id[1]"/>
+                                                <i t-if="this.isUrgent(a.priority)" class="oi oi-filled hms-urgent-flag" data-icon="error"
+                                                   t-att-title="this.priorityLabel(a.priority)" t-att-aria-label="this.priorityLabel(a.priority)"/>
+                                            </span>
+                                            <span t-if="a.chief_complaint" class="hms-ab-note" t-out="a.chief_complaint"/>
+                                        </span>
+                                    </span>
+                                    <span role="cell" class="hms-ab-col-doctor hms-ab-doctor" t-out="a.doctor_id and a.doctor_id[1]"/>
+                                    <span role="cell" class="hms-ab-col-type hms-ab-type">
+                                        <i class="oi" t-att-data-icon="this.typeIcon(a.appointment_type)" aria-hidden="true"/>
+                                        <t t-out="this.typeLabel(a.appointment_type)"/>
+                                    </span>
+                                    <span role="cell"><span t-attf-class="hms-badge {{ this.stateBadgeClass(a.state) }}" t-out="this.stateLabel(a.state)"/></span>
+                                    <span role="cell" class="hms-ab-col-actions hms-ab-actions-cell" t-on-click.stop="() => null">
+                                        <button t-if="a.state === 'draft'" class="hms-btn-outline hms-btn-sm"
+                                                t-on-click="() => this.runTransition(a.id, 'action_confirm')">Confirm</button>
+                                        <button t-if="a.state === 'confirmed' and this.state.canStart" class="hms-btn-primary hms-btn-sm"
+                                                t-on-click="() => this.startConsultation(a.id)">Start</button>
+                                        <button t-if="a.state === 'in_progress' and this.state.canStart" class="hms-btn-primary hms-btn-sm"
+                                                t-on-click="() => this.runTransition(a.id, 'action_done')">Complete</button>
+                                        <button t-if="a.state !== 'done' and a.state !== 'cancelled'" class="hms-icon-btn-sm"
+                                                title="Cancel appointment" aria-label="Cancel appointment"
+                                                t-on-click="() => this.runTransition(a.id, 'action_cancel')">
+                                            <i class="oi" data-icon="close"/>
+                                        </button>
+                                        <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                    </span>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
+                </div>
+                <t t-call="medico_hospital_management.BoardPager"/>
+            </section>
+        </div>
+    </div>
+</t>
+
+</templates>

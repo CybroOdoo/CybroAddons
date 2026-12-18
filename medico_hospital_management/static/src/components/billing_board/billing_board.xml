@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  Hospital invoices - the shared list page (DESIGN.md, scss/list_board.scss)
+  over account.move, opened from the OPD / IPD / Lab / Pharmacy Invoices menu
+  entries: status tab bar (the four buckets, each with its count), a billing
+  type dropdown, search and the list/kanban switch, then one card holding the
+  invoices.
+    List   - patient, type, date, amount with what is still due, status and
+             the invoice's next step (confirm, register payment).
+    Kanban - one lane per bucket.
+  A row or card opens the drawer: the invoiced lines, the insurance split and
+  the same actions.
+-->
+<t t-name="medico_hospital_management.BillingBoard">
+    <div class="hms-ui hms-ab-board o_hms_billing_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-body hms-ab-page">
+            <div class="hms-ab-toolbar">
+                <div t-if="!this.isKanban" class="hms-filter-chips" role="tablist" aria-label="Filter by status">
+                    <t t-foreach="this.statusOptions" t-as="opt" t-key="opt.value">
+                        <button role="tab"
+                                t-att-aria-selected="this.state.statusFilter === opt.value ? 'true' : 'false'"
+                                t-attf-class="hms-filter-chip {{ this.state.statusFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                                t-on-click="() => this.setStatusFilter(opt.value)">
+                            <t t-out="opt.label"/>
+                            <span class="hms-chip-count" t-out="this.bucketCount(opt.value)"/>
+                        </button>
+                    </t>
+                </div>
+                <div class="hms-ab-tools">
+                    <div class="hms-select-wrap hms-billing-type-filter">
+                        <i class="oi oi-filled" data-icon="filter_alt"/>
+                        <select class="hms-select" aria-label="Filter by billing type" t-on-change="this.onTypeChange">
+                            <option value="all">All types</option>
+                            <t t-foreach="this.typeOptions" t-as="opt" t-key="opt.value">
+                                <option t-att-value="opt.value"
+                                        t-att-selected="this.state.typeFilter === opt.value"
+                                        t-out="opt.label"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="hms-search-wrap hms-ab-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search patient, customer or number…"
+                               aria-label="Search invoices"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-ab-card">
+                <header class="hms-ab-card-head">
+                    <div class="hms-ab-heading">
+                        <h2 class="hms-ab-title" t-out="this.boardTitle"/>
+                        <span t-if="!this.state.loading" class="hms-ab-count">
+                            <t t-out="this.totalLabel"/>
+                            <t t-if="this.outstandingLabel">
+                                <span class="hms-dot">·</span>
+                                <span class="hms-billing-due" t-out="this.outstandingLabel"/>
+                            </t>
+                        </span>
+                    </div>
+                    <div class="hms-ab-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedView">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canCreate" class="hms-btn-primary" t-on-click="this.openNewForm">
+                            <i class="oi" data-icon="add"/> New Invoice
+                        </button>
+                    </div>
+                </header>
+
+                <!-- ── Kanban: one lane per bucket ─────────────────────────── -->
+                <t t-if="this.isKanban">
+                    <div t-if="this.state.loading" class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading invoices…
+                    </div>
+                    <div t-else="" class="hms-kb-board">
+                        <t t-foreach="this.state.columns" t-as="col" t-key="col.state">
+                            <section t-attf-class="hms-kb-lane hms-kb-tone-{{ col.tone }}" t-att-aria-label="col.label">
+                                <header class="hms-kb-lane-head">
+                                    <span class="hms-kb-lane-dot" aria-hidden="true"/>
+                                    <h3 class="hms-kb-lane-title" t-out="col.label"/>
+                                    <span class="hms-kb-lane-count" t-out="col.count"/>
+                                </header>
+                                <div class="hms-kb-lane-body">
+                                    <p t-if="!col.rows.length" class="hms-kb-lane-empty">No invoices</p>
+                                    <t t-foreach="col.rows" t-as="inv" t-key="inv.id">
+                                        <article class="hms-kb-card" tabindex="0"
+                                                 t-on-click="() => this.selectInvoice(inv.id)"
+                                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.selectInvoice(inv.id)">
+                                            <div class="hms-kb-card-head">
+                                                <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(this.billedTo(inv))"/>
+                                                <div class="hms-ab-patient-text">
+                                                    <span class="hms-ab-name" t-out="this.billedTo(inv)"/>
+                                                    <span class="hms-ab-ref" t-out="inv.name"/>
+                                                </div>
+                                                <span class="hms-kb-card-when">
+                                                    <strong t-out="this.formatMoney(inv.amount_total, inv.currency_id)"/>
+                                                </span>
+                                            </div>
+                                            <p class="hms-billing-tags">
+                                                <span class="hms-badge hms-badge-secondary" t-out="this.typeLabel(inv.hospital_billing_type)"/>
+                                                <span t-if="inv.hospital_invoice_role"
+                                                      t-attf-class="hms-badge {{ this.roleBadgeClass(inv.hospital_invoice_role) }}"
+                                                      t-out="this.roleLabel(inv.hospital_invoice_role)"/>
+                                            </p>
+                                            <div class="hms-kb-card-foot">
+                                                <span class="hms-kb-card-meta" t-out="this.formatDate(inv.invoice_date)"/>
+                                                <span t-if="this.amountDue(inv)" class="hms-billing-due">
+                                                    <t t-out="this.formatMoney(this.amountDue(inv), inv.currency_id)"/> due
+                                                </span>
+                                            </div>
+                                            <div t-if="inv.state === 'draft' or this.canRegisterPayment(inv)"
+                                                 class="hms-kb-card-actions" t-on-click.stop="() => null">
+                                                <button t-if="inv.state === 'draft'" class="hms-btn-primary hms-btn-sm"
+                                                        t-att-disabled="this.state.confirmingId === inv.id"
+                                                        t-on-click="() => this.confirmInvoice(inv.id)">
+                                                    <t t-if="this.state.confirmingId === inv.id">Confirming…</t>
+                                                    <t t-else="">Confirm</t>
+                                                </button>
+                                                <button t-else="" class="hms-btn-primary hms-btn-sm"
+                                                        t-on-click="() => this.registerPayment(inv.id)">Register payment</button>
+                                                <button t-if="this.canCancel(inv)" class="hms-icon-btn-sm"
+                                                        title="Cancel invoice" aria-label="Cancel invoice"
+                                                        t-on-click="() => this.cancelInvoice(inv.id)">
+                                                    <i class="oi" data-icon="close"/>
+                                                </button>
+                                            </div>
+                                        </article>
+                                    </t>
+                                    <p t-if="col.count > col.rows.length" class="hms-kb-lane-more" t-out="this.columnMoreLabel(col)"/>
+                                </div>
+                            </section>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ── List ────────────────────────────────────────────────── -->
+                <div t-else="" class="hms-ab-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading invoices…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.invoices.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="payments"/>
+                            <p>No invoices match these filters.</p>
+                        </div>
+                    </t>
+                    <div t-else="" class="hms-ab-list hms-billing-list" role="table" aria-label="Hospital invoices">
+                        <div class="hms-ab-row hms-ab-row-head" role="row">
+                            <span role="columnheader">Billed to</span>
+                            <span role="columnheader" class="hms-billing-col-type">Type</span>
+                            <span role="columnheader" class="hms-billing-col-date">Date</span>
+                            <span role="columnheader" class="hms-billing-amount-head">Amount</span>
+                            <span role="columnheader">Status</span>
+                            <span role="columnheader" class="hms-ab-col-actions"><span class="visually-hidden">Actions</span></span>
+                        </div>
+                        <t t-foreach="this.state.invoices" t-as="inv" t-key="inv.id">
+                            <div t-attf-class="hms-ab-row {{ inv.state === 'cancel' ? 'hms-ab-row-cancelled' : '' }}" role="row"
+                                 tabindex="0" t-on-click="() => this.selectInvoice(inv.id)"
+                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.selectInvoice(inv.id)">
+                                <span role="cell" class="hms-ab-patient">
+                                    <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(this.billedTo(inv))"/>
+                                    <span class="hms-ab-patient-text">
+                                        <span class="hms-ab-name">
+                                            <t t-out="this.billedTo(inv)"/>
+                                            <span t-if="inv.hospital_invoice_role === 'insurer'"
+                                                  class="hms-badge hms-badge-violet">Insurer</span>
+                                        </span>
+                                        <span class="hms-ab-ref" t-out="inv.name"/>
+                                    </span>
+                                </span>
+                                <span role="cell" class="hms-billing-col-type hms-ab-note" t-out="this.typeLabel(inv.hospital_billing_type)"/>
+                                <span role="cell" class="hms-billing-col-date hms-ab-note" t-out="this.formatDate(inv.invoice_date)"/>
+                                <span role="cell" class="hms-billing-amount">
+                                    <span class="hms-billing-total" t-out="this.formatMoney(inv.amount_total, inv.currency_id)"/>
+                                    <span t-if="this.amountDue(inv)" class="hms-billing-due">
+                                        <t t-out="this.formatMoney(this.amountDue(inv), inv.currency_id)"/> due
+                                    </span>
+                                </span>
+                                <span role="cell"><span t-attf-class="hms-badge {{ this.bucketBadgeClass(inv) }}" t-out="this.bucketLabel(inv)"/></span>
+                                <span role="cell" class="hms-ab-col-actions hms-ab-actions-cell" t-on-click.stop="() => null">
+                                    <button t-if="inv.state === 'draft'" class="hms-btn-primary hms-btn-sm"
+                                            t-att-disabled="this.state.confirmingId === inv.id"
+                                            t-on-click="() => this.confirmInvoice(inv.id)">
+                                        <t t-if="this.state.confirmingId === inv.id">Confirming…</t>
+                                        <t t-else="">Confirm</t>
+                                    </button>
+                                    <button t-elif="this.canRegisterPayment(inv)" class="hms-btn-primary hms-btn-sm"
+                                            t-on-click="() => this.registerPayment(inv.id)">Pay</button>
+                                    <button t-if="this.canCancel(inv)" class="hms-icon-btn-sm"
+                                            title="Cancel invoice" aria-label="Cancel invoice"
+                                            t-on-click="() => this.cancelInvoice(inv.id)">
+                                        <i class="oi" data-icon="close"/>
+                                    </button>
+                                    <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"
+                                       t-on-click="() => this.selectInvoice(inv.id)"/>
+                                </span>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+                <t t-call="medico_hospital_management.BoardPager"/>
+            </section>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer" role="dialog" aria-label="Invoice details">
+                <t t-if="this.state.selectedLoading">
+                    <div class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading…
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="hms-drawer-header">
+                        <span class="hms-ab-avatar hms-billing-drawer-avatar" aria-hidden="true"
+                              t-out="this.initials(this.billedTo(this.state.selected))"/>
+                        <div class="hms-billing-drawer-title">
+                            <div class="hms-drawer-name" t-out="this.billedTo(this.state.selected)"/>
+                            <div class="hms-drawer-ref">
+                                <span class="hms-ab-ref" t-out="this.state.selected.name"/>
+                                <span t-attf-class="hms-badge {{ this.bucketBadgeClass(this.state.selected) }}"
+                                      t-out="this.bucketLabel(this.state.selected)"/>
+                            </div>
+                        </div>
+                        <button class="hms-drawer-close" title="Close" aria-label="Close" t-on-click="this.closeDrawer">
+                            <i class="oi" data-icon="close"/>
+                        </button>
+                    </div>
+
+                    <div class="hms-billing-figures">
+                        <div class="hms-billing-figure">
+                            <div class="hms-billing-figure-value" t-out="this.formatMoney(this.state.selected.amount_total, this.state.selected.currency_id)"/>
+                            <div class="hms-billing-figure-label">Invoiced</div>
+                        </div>
+                        <div class="hms-billing-figure">
+                            <div class="hms-billing-figure-value hms-billing-due"
+                                 t-out="this.formatMoney(this.amountDue(this.state.selected), this.state.selected.currency_id)"/>
+                            <div class="hms-billing-figure-label">Still due</div>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section">
+                        <div class="hms-drawer-section-title">Invoice</div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Type</span>
+                            <span class="hms-info-value" t-out="this.typeLabel(this.state.selected.hospital_billing_type)"/>
+                        </div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Date</span>
+                            <span class="hms-info-value" t-out="this.formatDate(this.state.selected.invoice_date)"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.hospital_patient_id">
+                            <span class="hms-info-label">Patient</span>
+                            <span class="hms-info-value" t-out="this.state.selected.hospital_patient_id[1]"/>
+                        </div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Customer</span>
+                            <span class="hms-info-value" t-out="this.state.selected.partner_id and this.state.selected.partner_id[1]"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.hospital_insurance_company_id">
+                        <div class="hms-drawer-section-title">Insurance</div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Insurer</span>
+                            <span class="hms-info-value" t-out="this.state.selected.hospital_insurance_company_id[1]"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.hospital_insurance_policy_no">
+                            <span class="hms-info-label">Policy no.</span>
+                            <span class="hms-info-value" t-out="this.state.selected.hospital_insurance_policy_no"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.hospital_insurance_coverage_pct">
+                            <span class="hms-info-label">Coverage</span>
+                            <span class="hms-info-value" t-out="this.formatPct(this.state.selected.hospital_insurance_coverage_pct)"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.hospital_split_move_id">
+                            <span class="hms-info-label">Counterpart</span>
+                            <a href="#" class="hms-info-value hms-link" t-on-click.prevent="this.openSplitInvoice"
+                               t-out="this.state.selected.hospital_split_move_id[1]"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.lines.length">
+                        <div class="hms-drawer-section-title">Lines</div>
+                        <t t-foreach="this.state.selected.lines" t-as="line" t-key="line.id">
+                            <div class="hms-invoice-line">
+                                <span class="hms-invoice-line-name" t-out="line.name"/>
+                                <span class="hms-invoice-line-qty">
+                                    <t t-out="line.quantity"/> ×
+                                    <t t-out="this.formatMoney(line.price_unit, this.state.selected.currency_id)"/>
+                                </span>
+                                <span class="hms-invoice-line-total" t-out="this.formatMoney(line.price_subtotal, this.state.selected.currency_id)"/>
+                            </div>
+                        </t>
+                    </div>
+
+                    <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                        <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open full record</button>
+                        <button t-if="this.state.selected.state === 'draft'" class="hms-btn-primary"
+                                t-att-disabled="this.state.confirmingId === this.state.selected.id"
+                                t-on-click="() => this.confirmInvoice(this.state.selected.id)">
+                            <t t-if="this.state.confirmingId === this.state.selected.id">Confirming…</t>
+                            <t t-else="">Confirm</t>
+                        </button>
+                        <button t-elif="this.canRegisterPayment(this.state.selected)" class="hms-btn-primary"
+                                t-on-click="() => this.registerPayment(this.state.selected.id)">Register payment</button>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

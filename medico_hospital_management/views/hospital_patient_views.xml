@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ -->
+    <!-- PATIENT FORM VIEW -->
+    <!-- ============================================================ -->
+    <record id="view_hospital_patient_form" model="ir.ui.view">
+        <field name="name">hospital.patient.form</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <form string="Patient">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_appointments" type="object"
+                                class="oe_stat_button" icon="calendar_today" icon_class="oi-filled">
+                            <field name="appointment_count" widget="statinfo"
+                                   string="Appointments"/>
+                        </button>
+                        <button name="action_view_opd" type="object"
+                                class="oe_stat_button" icon="stethoscope">
+                            <field name="opd_count" widget="statinfo" string="OPD"/>
+                        </button>
+                        <button name="action_view_ipd" type="object"
+                                class="oe_stat_button" icon="bed">
+                            <field name="ipd_count" widget="statinfo" string="IPD"/>
+                        </button>
+                        <button name="action_view_referrals" type="object"
+                                class="oe_stat_button" icon="share">
+                            <field name="referral_count" widget="statinfo" string="Referrals"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="bg-danger"
+                            invisible="active"/>
+                    <field name="image_1920" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="name" string="Patient Name"/>
+                        <h1>
+                            <field name="name" placeholder="Full Name"/>
+                        </h1>
+                        <div class="o_row">
+                            <field name="patient_ref" readonly="1"/>
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Personal Information">
+                            <field name="date_of_birth"/>
+                            <field name="age" readonly="1"/>
+                            <field name="gender"/>
+                            <field name="blood_group"/>
+                            <field name="marital_status"/>
+                        </group>
+                        <group string="Contact Details">
+                            <field name="phone"/>
+                            <field name="mobile"/>
+                            <field name="email" widget="email"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Address" name="address">
+                            <group>
+                                <field name="street"/>
+                                <field name="city"/>
+                                <field name="state_id"/>
+                                <field name="country_id"/>
+                            </group>
+                        </page>
+                        <page string="Medical Information" name="medical_info">
+                            <group>
+                                <field name="allergies" placeholder="List known allergies..."/>
+                                <field name="chronic_diseases" placeholder="List chronic conditions..."/>
+                                <field name="note" placeholder="Additional medical notes..."/>
+                            </group>
+                        </page>
+                        <page string="Emergency Contact" name="emergency">
+                            <group>
+                                <field name="emergency_contact"/>
+                                <field name="emergency_phone"/>
+                            </group>
+                        </page>
+                        <page string="Referrals &amp; Transfers" name="referrals">
+                            <field name="referral_ids" readonly="1">
+                                <list string="Referrals" create="0" edit="0" delete="0">
+                                    <field name="name"/>
+                                    <field name="referral_date"/>
+                                    <field name="referring_doctor_id" options="{'no_open': True}"/>
+                                    <field name="specialization_id"/>
+                                    <field name="department_id" optional="hide" options="{'no_open': True}"/>
+                                    <field name="doctor_id" optional="show" options="{'no_open': True}"/>
+                                    <field name="priority" widget="priority"/>
+                                    <field name="state" widget="badge" decoration-info="state == 'pending'" decoration-primary="state == 'booked'" decoration-success="state == 'completed'" decoration-muted="state == 'cancelled'"/>
+                                    <field name="appointment_id" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- PATIENT LIST VIEW -->
+    <record id="view_hospital_patient_list" model="ir.ui.view">
+        <field name="name">hospital.patient.list</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <list string="Patients" multi_edit="1">
+                <field name="patient_ref"/>
+                <field name="name"/>
+                <field name="age"/>
+                <field name="gender"/>
+                <field name="blood_group"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <field name="appointment_count"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- PATIENT SEARCH VIEW -->
+    <record id="hospital_patient_view_search" model="ir.ui.view">
+        <field name="name">hospital.patient.view.search</field>
+        <field name="model">hospital.patient</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Patient" filter_domain="['|', '|', ('name', 'ilike', self), ('patient_ref', 'ilike', self), ('phone', 'ilike', self)]"/>
+                <field name="patient_ref"/>
+                <field name="phone"/>
+                <field name="email"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- PATIENT ACTION -->
+    <record id="action_hospital_patient" model="ir.actions.act_window">
+        <field name="name">Patients</field>
+        <field name="res_model">hospital.patient</field>
+        <field name="view_mode">list,kanban,pivot,graph,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Register your first patient
+            </p>
+            <p>Manage patient demographics, medical history, and track all visits.</p>
+        </field>
+    </record>
+</odoo>

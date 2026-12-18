@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- APPOINTMENT FORM VIEW -->
+    <record id="view_hospital_appointment_form" model="ir.ui.view">
+        <field name="name">hospital.appointment.form</field>
+        <field name="model">hospital.appointment</field>
+        <field name="arch" type="xml">
+            <form string="Appointment">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object"
+                            class="btn-primary" invisible="state != 'draft' or not can_manage_appointment"
+                            groups="medico_hospital_management.group_hospital_receptionist,medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_create_opd" string="Start Consultation" type="object"
+                            class="btn-primary"
+                            invisible="state != 'confirmed' or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_done" string="Complete" type="object"
+                            invisible="state != 'in_progress' or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                            invisible="state in ('draft', 'cancelled')"
+                            groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('done', 'cancelled') or not can_manage_appointment"
+                            groups="medico_hospital_management.group_hospital_receptionist,medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_invoices" type="object"
+                                class="oe_stat_button" icon="edit_square"
+                                groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                        <field name="is_assigned_doctor" invisible="1"/>
+                        <field name="can_manage_appointment" invisible="1"/>
+                    </div>
+                    <group>
+                        <group string="Patient &amp; Doctor">
+                            <field name="patient_id"/>
+                            <field name="patient_age" readonly="1"/>
+                            <field name="patient_gender" readonly="1"/>
+                            <field name="doctor_id" options="{'no_open': True, 'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="appointment_date"/>
+                            <field name="appointment_time" widget="float_time"/>
+                            <field name="duration"/>
+                            <field name="appointment_type"/>
+                            <field name="referral_id" invisible="appointment_type != 'referral' and not referral_id" readonly="state != 'draft'"/>
+                            <field name="priority" widget="priority"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="chief_complaint" placeholder="Reason for visit..."/>
+                        <field name="notes" placeholder="Additional notes..."/>
+                    </group>
+                    <group invisible="state == 'draft'">
+                        <field name="opd_id" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- APPOINTMENT LIST VIEW -->
+    <record id="view_hospital_appointment_list" model="ir.ui.view">
+        <field name="name">hospital.appointment.list</field>
+        <field name="model">hospital.appointment</field>
+        <field name="arch" type="xml">
+            <list string="Appointments" decoration-danger="state == 'cancelled'"
+                  decoration-success="state == 'done'">
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="doctor_id" options="{'no_open': True}"/>
+                <field name="appointment_date"/>
+                <field name="appointment_time" widget="float_time"/>
+                <field name="appointment_type"/>
+                <field name="priority" widget="priority" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-danger="state == 'cancelled'"
+                       decoration-success="state == 'done'"
+                       decoration-info="state == 'confirmed'"
+                       decoration-warning="state == 'in_progress'"/>
+            </list>
+        </field>
+    </record>
+
+    <record model="ir.ui.view" id="view_hospital_appointment_calendar">
+        <field name="model">hospital.appointment</field>
+        <field name="priority" eval="2"/>
+        <field name="arch" type="xml">
+            <calendar string="Appointments" date_start="appointment_date" color="doctor_id">
+                <field name="patient_id"/>
+                <field name="doctor_id" options="{'no_open': True}"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- APPOINTMENT SEARCH VIEW -->
+    <record id="hospital_appointment_view_search" model="ir.ui.view">
+        <field name="name">hospital.appointment.view.search</field>
+        <field name="model">hospital.appointment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="patient_id"/>
+                <field name="doctor_id" options="{'no_open': True}"/>
+                <field name="appointment_type"/>
+                <field name="state"/>
+
+                <filter string="Today" name="today"
+                            domain="[('appointment_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Scheduled" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Completed" name="done" domain="[('state', '=', 'done')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+
+                <filter name="doctor_id" context="{'group_by': 'doctor_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- APPOINTMENT ACTION -->
+    <record id="action_hospital_appointment" model="ir.actions.act_window">
+        <field name="name">Appointments</field>
+        <field name="res_model">hospital.appointment</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <!-- Explicitly empty: an omitted field would keep the old
+             search_default_today value already stored in the database. -->
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Schedule an appointment</p>
+        </field>
+    </record>
+</odoo>

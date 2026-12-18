@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  App-launcher layout modelled on Odoo's home menu: a single flat grid of
+  square white hairline tiles with an outline glyph and a label beneath, on
+  the page ground. No search bar: typing anywhere on the page filters the tiles (a small
+  chip shows the typed text); SECTIONS only defines the tile order.
+-->
+<t t-name="medico_hospital_management.QuickAccessBoard">
+    <div class="hms-ui o_hms_quick_access">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <!-- Invisible type-to-filter: this chip only appears once something is typed. -->
+        <div t-if="this.isFiltering" class="hms-qa-typing" role="status" aria-live="polite">
+            <i class="oi" data-icon="search"/>
+            <span class="hms-qa-typing-text" t-out="this.state.query"/>
+            <span class="hms-qa-typing-count"><t t-out="this.visibleTiles.length"/> <t t-if="this.visibleTiles.length != 1">matches</t><t t-else="">match</t></span>
+            <button type="button" class="hms-qa-typing-clear" title="Clear (Esc)" t-on-click="this.clearQuery"><i class="oi" data-icon="close"/></button>
+        </div>
+
+        <div class="hms-board-body hms-qa-body" t-ref="this.bodyRef">
+            <div class="hms-qa-apps" t-if="this.visibleTiles.length">
+                    <t t-foreach="this.visibleTiles" t-as="tile" t-key="tile.xmlid">
+                        <button type="button"
+                                t-attf-class="hms-qa-app {{ this.isFiltering and tile.index === this.state.active ? 'hms-qa-app-active' : '' }}"
+                                t-att-title="tile.desc"
+                                t-on-click="() => this.openTile(tile)"
+                                t-on-mouseenter="() => this.setActive(tile.index)">
+                            <span class="hms-qa-app-icon">
+                                <i class="oi" t-att-data-icon="tile.icon"/>
+                            </span>
+                            <span class="hms-qa-app-label">
+                                <t t-foreach="this.highlight(tile.label)" t-as="part" t-key="part_index">
+                                    <mark t-if="part.hit" t-out="part.t"/>
+                                    <t t-else="" t-out="part.t"/>
+                                </t>
+                            </span>
+                        </button>
+                    </t>
+            </div>
+            <div t-else="" class="hms-empty hms-qa-empty">
+                <i class="oi" data-icon="search"/>
+                <p>Nothing matches “<strong t-out="this.state.query.trim()"/>”. Press Esc to clear.</p>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>

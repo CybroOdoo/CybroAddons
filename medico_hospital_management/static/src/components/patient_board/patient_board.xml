@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medico_hospital_management.PatientBoard">
+    <div class="hms-ui hms-ab-board o_hms_patient_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+        <!-- Console page: tab bar, search and the list/kanban switch, then one
+             card holding the patients - as a list, or as a kanban card grid
+             (scss/list_board.scss, .hms-kb-grid). -->
+        <div class="hms-board-body hms-pb-page">
+            <div class="hms-pb-toolbar">
+                <div class="hms-filter-chips" role="tablist" aria-label="Filter by gender">
+                    <t t-foreach="this.genderOptions" t-as="opt" t-key="opt.value">
+                        <button role="tab"
+                                t-att-aria-selected="this.state.genderFilter === opt.value ? 'true' : 'false'"
+                                t-attf-class="hms-filter-chip {{ this.state.genderFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                                t-on-click="() => this.setGenderFilter(opt.value)"
+                                t-out="opt.label"/>
+                    </t>
+                </div>
+                <div class="hms-pb-tools">
+                    <div class="hms-search-wrap hms-pb-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search by name, ID or phone…" aria-label="Search patients"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-pb-card">
+                <header class="hms-pb-card-head">
+                    <div class="hms-pb-heading">
+                        <h2 class="hms-pb-title">Patients</h2>
+                        <span t-if="!this.state.loading" class="hms-pb-count" t-out="this.countLabel"/>
+                    </div>
+                    <div class="hms-pb-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedList">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canCreate" class="hms-btn-primary" t-on-click="this.openNewPatientForm">
+                            <i class="oi" data-icon="add"/> New Patient
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Only this region scrolls; the toolbar, card header and the
+                     column-header row (sticky) stay in view. -->
+                <div class="hms-pb-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading patients…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.patients.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="person"/>
+                            <p>No patients found. Try a different search.</p>
+                        </div>
+                    </t>
+                    <div t-elif="this.isKanban" class="hms-kb-grid" aria-label="Patients">
+                        <t t-foreach="this.state.patients" t-as="p" t-key="p.id">
+                            <article class="hms-kb-card" tabindex="0"
+                                     t-on-click="() => this.selectPatient(p.id)"
+                                     t-on-keydown="(ev) => ev.key === 'Enter' and this.selectPatient(p.id)">
+                                <div class="hms-kb-card-head">
+                                    <img t-if="p.image_1920" class="hms-pb-avatar" t-att-src="this.avatarUrl(p.id)" alt=""/>
+                                    <span t-else="" class="hms-pb-avatar hms-pb-initials" aria-hidden="true" t-out="this.initials(p.name)"/>
+                                    <span class="hms-pb-patient-text">
+                                        <span class="hms-pb-name" t-out="p.name"/>
+                                        <span class="hms-pb-ref" t-out="p.patient_ref"/>
+                                    </span>
+                                    <span t-if="p.blood_group" class="hms-blood-chip hms-pb-card-blood" t-out="p.blood_group"/>
+                                </div>
+                                <p class="hms-kb-card-text" t-out="this.ageGenderLabel(p)"/>
+                                <div class="hms-kb-card-foot">
+                                    <span class="hms-kb-card-meta">
+                                        <i class="oi" data-icon="phone" aria-hidden="true"/>
+                                        <t t-out="p.phone or p.mobile or '—'"/>
+                                    </span>
+                                    <i class="oi hms-pb-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                </div>
+                            </article>
+                        </t>
+                    </div>
+                    <t t-else="">
+                        <div class="hms-pb-list" role="table" aria-label="Patients">
+                            <div class="hms-pb-row hms-pb-row-head" role="row">
+                                <span role="columnheader">Patient</span>
+                                <span role="columnheader" class="hms-pb-col-age">Age</span>
+                                <span role="columnheader" class="hms-pb-col-gender">Gender</span>
+                                <span role="columnheader" class="hms-pb-col-blood">Blood group</span>
+                                <span role="columnheader" class="hms-pb-col-phone">Phone</span>
+                                <span aria-hidden="true"/>
+                            </div>
+                            <t t-foreach="this.state.patients" t-as="p" t-key="p.id">
+                                <button type="button" class="hms-pb-row" role="row" t-on-click="() => this.selectPatient(p.id)">
+                                    <span class="hms-pb-patient" role="cell">
+                                        <img t-if="p.image_1920" class="hms-pb-avatar" t-att-src="this.avatarUrl(p.id)" alt=""/>
+                                        <span t-else="" class="hms-pb-avatar hms-pb-initials" aria-hidden="true" t-out="this.initials(p.name)"/>
+                                        <span class="hms-pb-patient-text">
+                                            <span class="hms-pb-name" t-out="p.name"/>
+                                            <span class="hms-pb-ref" t-out="p.patient_ref"/>
+                                        </span>
+                                    </span>
+                                    <span role="cell" class="hms-pb-col-age"><t t-if="p.age"><t t-out="p.age"/> yrs</t><t t-else="">—</t></span>
+                                    <span role="cell" class="hms-pb-col-gender" t-out="this.genderLabel(p.gender)"/>
+                                    <span role="cell" class="hms-pb-col-blood">
+                                        <span t-if="p.blood_group" class="hms-blood-chip" t-out="p.blood_group"/>
+                                        <t t-else="">—</t>
+                                    </span>
+                                    <span role="cell" class="hms-pb-col-phone" t-out="p.phone or p.mobile or '—'"/>
+                                    <i class="oi hms-pb-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                </button>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+                <div class="hms-hint hms-pb-hint" t-if="!this.state.loading and this.state.truncated">
+                    Showing the first 60 patients — refine your search to narrow this down.
+                </div>
+            </section>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer">
+                <t t-if="this.state.selectedLoading">
+                    <div class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading…
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="hms-drawer-header">
+                        <img t-if="this.state.selected.image_1920" class="hms-drawer-avatar" t-att-src="this.avatarUrl(this.state.selected.id)" alt=""/>
+                        <span t-else="" class="hms-drawer-avatar hms-pb-initials" aria-hidden="true" t-out="this.initials(this.state.selected.name)"/>
+                        <div>
+                            <div class="hms-drawer-name" t-out="this.state.selected.name"/>
+                            <div class="hms-drawer-ref" t-out="this.state.selected.patient_ref"/>
+                        </div>
+                        <button class="hms-drawer-close" t-on-click="this.closeDrawer">
+                            <i class="oi" data-icon="close"/>
+                        </button>
+                    </div>
+
+                    <div t-if="this.state.selected.allergies" class="hms-alert hms-alert-warning">
+                        <i class="oi" data-icon="warning"/>
+                        <div>
+                            <strong>Known Allergies</strong>
+                            <div t-out="this.state.selected.allergies"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-stats">
+                        <button class="hms-drawer-stat" t-on-click="() => this.viewLinked('action_view_appointments')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.appointment_count"/>
+                            <div class="hms-drawer-stat-label">Appointments</div>
+                        </button>
+                        <button class="hms-drawer-stat" t-on-click="() => this.viewLinked('action_view_opd')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.opd_count"/>
+                            <div class="hms-drawer-stat-label">OPD Visits</div>
+                        </button>
+                        <button class="hms-drawer-stat" t-on-click="() => this.viewLinked('action_view_ipd')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.ipd_count"/>
+                            <div class="hms-drawer-stat-label">IPD Admissions</div>
+                        </button>
+                    </div>
+
+                    <div class="hms-drawer-section">
+                        <div class="hms-drawer-section-title">Personal Info</div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Age / Gender</span>
+                            <span class="hms-info-value" t-out="this.ageGenderLabel(this.state.selected)"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.blood_group">
+                            <span class="hms-info-label">Blood Group</span>
+                            <span class="hms-info-value" t-out="this.state.selected.blood_group"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.marital_status">
+                            <span class="hms-info-label">Marital Status</span>
+                            <span class="hms-info-value" t-out="this.maritalLabel(this.state.selected.marital_status)"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section">
+                        <div class="hms-drawer-section-title">Contact</div>
+                        <div class="hms-info-row" t-if="this.state.selected.phone">
+                            <span class="hms-info-label">Phone</span>
+                            <span class="hms-info-value" t-out="this.state.selected.phone"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.mobile">
+                            <span class="hms-info-label">Mobile</span>
+                            <span class="hms-info-value" t-out="this.state.selected.mobile"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.email">
+                            <span class="hms-info-label">Email</span>
+                            <span class="hms-info-value" t-out="this.state.selected.email"/>
+                        </div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Address</span>
+                            <span class="hms-info-value" t-out="this.formatAddress(this.state.selected)"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.chronic_diseases">
+                        <div class="hms-drawer-section-title">Chronic Diseases</div>
+                        <div t-out="this.state.selected.chronic_diseases"/>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.emergency_contact or this.state.selected.emergency_phone">
+                        <div class="hms-drawer-section-title">Emergency Contact</div>
+                        <div class="hms-info-row" t-if="this.state.selected.emergency_contact">
+                            <span class="hms-info-label">Name</span>
+                            <span class="hms-info-value" t-out="this.state.selected.emergency_contact"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.emergency_phone">
+                            <span class="hms-info-label">Phone</span>
+                            <span class="hms-info-value" t-out="this.state.selected.emergency_phone"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-footer">
+                        <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open Full Record</button>
+                        <button class="hms-btn-primary" t-on-click="this.bookAppointment">Book Appointment</button>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

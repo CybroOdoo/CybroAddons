@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medico_hospital_management.DoctorsDashboard">
+    <div t-attf-class="o_hms_dashboard o_hms_dashboard_doctors {{ this.state.refreshing ? 'hms-refreshing' : '' }}">
+
+        <!-- The title itself is the action name, shown by ControlPanel in the
+             navbar breadcrumb slot (like every list/form view); the panel row
+             carries the subtitle and the refresh control. -->
+        <ControlPanel display="{ layoutActions: false }">
+            <t t-set-slot="layout-buttons">
+                <div class="hms-cp-brand">
+                    <span class="hms-cp-logo"><i class="oi" data-icon="medical_services"/></span>
+                    <span class="hms-cp-subtitle">Workload, outcomes, specializations and fees</span>
+                </div>
+            </t>
+            <t t-set-slot="control-panel-navigation-additional">
+                <button class="hms-btn-icon" t-on-click="this.refresh" title="Refresh">
+                    <i t-attf-class="oi {{ this.state.refreshing ? 'oi-spin' : '' }}" data-icon="refresh"/>
+                </button>
+            </t>
+        </ControlPanel>
+
+        <t t-if="this.state.loading">
+            <t t-call="medico_hospital_management.DashboardSkeleton"/>
+        </t>
+        <t t-elif="!this.state.canReadDoctor">
+
+            <div class="hms-empty hms-empty-table">
+                <i class="oi" data-icon="lock"/>
+                <p>You don't have access to doctor records.</p>
+            </div>
+        </t>
+        <t t-else="">
+            <!-- ── KPIs ────────────────────────────────────────────────── -->
+            <t t-call="medico_hospital_management.DashboardKpis" kpiList="this.kpis"/>
+
+            <!-- ── Workload + Specializations ──────────────────────────── -->
+            <div class="hms-row">
+                <div class="hms-card hms-card-grow" t-if="this.state.canReadAppointment">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon" data-icon="bar_chart"/>
+                            <span class="hms-card-title">Appointments per Doctor</span>
+                            <span class="hms-card-tag">Top 10</span>
+                        </div>
+                        <PeriodFilter period="this.state.loadPeriod" onChange="() => this._loadLoadCard()"/>
+                    </div>
+                    <div t-attf-class="hms-card-body hms-chart-box {{ this.state.loadLoading ? 'hms-card-loading' : '' }}">
+                        <t t-if="this.state.loadCounts.length"><ChartWidget config="this.loadChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="medical_services"/><p>No appointments in this period</p></div></t>
+                    </div>
+                </div>
+                <div class="hms-card hms-card-fixed">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-violet" data-icon="account_tree"/>
+                            <span class="hms-card-title">By Specialization</span>
+                        </div>
+                        <div class="hms-card-meta">Click a segment</div>
+                    </div>
+                    <div class="hms-card-body hms-chart-box">
+                        <t t-if="this.state.specCounts.length"><ChartWidget config="this.specChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="account_tree"/><p>No specializations assigned</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Outcomes + OPD trend ────────────────────────────────── -->
+            <div class="hms-row" t-if="this.state.canReadAppointment or this.state.canReadOpd">
+                <div class="hms-card hms-card-half" t-if="this.state.canReadAppointment">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-green" data-icon="check_box"/>
+                            <span class="hms-card-title">Outcomes by Doctor</span>
+                            <span class="hms-card-tag">Top 8</span>
+                        </div>
+                        <PeriodFilter period="this.state.outcomePeriod" onChange="() => this._loadOutcomeCard()"/>
+                    </div>
+                    <div t-attf-class="hms-card-body hms-chart-box {{ this.state.outcomeLoading ? 'hms-card-loading' : '' }}">
+                        <t t-if="this.state.outcomeLabels.length"><ChartWidget config="this.outcomeChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="check_box"/><p>No appointments in this period</p></div></t>
+                    </div>
+                </div>
+                <div class="hms-card hms-card-half" t-if="this.state.canReadOpd">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-indigo" data-icon="stethoscope"/>
+                            <span class="hms-card-title">OPD Consultations</span>
+                        </div>
+                        <PeriodFilter period="this.state.opdPeriod" onChange="() => this._loadOpdCard()"/>
+                    </div>
+                    <div t-attf-class="hms-card-body hms-chart-box {{ this.state.opdLoading ? 'hms-card-loading' : '' }}">
+                        <t t-if="this.state.opdCounts.length"><ChartWidget config="this.opdChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="stethoscope"/><p>No consultations in this period</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Fees + Experience ───────────────────────────────────── -->
+            <div class="hms-row">
+                <div class="hms-card hms-card-half">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-green" data-icon="payments"/>
+                            <span class="hms-card-title">Consultation Fee by Doctor</span>
+                            <span class="hms-card-tag">Top 10</span>
+                        </div>
+                        <div class="hms-card-meta">Click a bar</div>
+                    </div>
+                    <div class="hms-card-body hms-chart-box">
+                        <t t-if="this.state.feeValues.length"><ChartWidget config="this.feeChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="payments"/><p>No consultation fees set</p></div></t>
+                    </div>
+                </div>
+                <div class="hms-card hms-card-half">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-amber" data-icon="school"/>
+                            <span class="hms-card-title">Experience Distribution</span>
+                        </div>
+                        <div class="hms-card-meta">Click a bar</div>
+                    </div>
+                    <div class="hms-card-body hms-chart-box">
+                        <t t-if="this.state.expCounts.some((c) => c)"><ChartWidget config="this.expChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="school"/><p>No experience data</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Leaderboard + Today's schedule ──────────────────────── -->
+            <div class="hms-row hms-row-tables">
+                <div class="hms-card hms-card-grow">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi oi-filled hms-card-icon hms-card-icon-amber" data-icon="trophy"/>
+                            <span class="hms-card-title">Doctor Leaderboard</span>
+                            <span class="hms-card-tag">Last 30 days</span>
+                        </div>
+                        <span class="hms-count-badge" t-out="this.state.leaderboard.length"/>
+                    </div>
+                    <div class="hms-table-wrap">
+                        <t t-if="this.state.leaderboard.length">
+                            <table class="hms-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th><th>Doctor</th><th>Specializations</th>
+                                        <th t-if="this.state.canReadAppointment">Appointments</th>
+                                        <th t-if="this.state.canReadOpd">OPD</th>
+                                        <th t-if="this.state.canReadPrescription">Prescriptions</th>
+                                        <th>Fee</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="this.state.leaderboard" t-as="d" t-key="d.id">
+                                        <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hr.employee', d.id)">
+                                            <td><span class="hms-mono" t-out="d_index + 1"/></td>
+                                            <td>
+                                                <div t-out="d.name"/>
+                                                <span class="hms-ref" t-out="d.ref"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="d.specs.length">
+                                                    <t t-foreach="d.specs" t-as="s" t-key="s">
+                                                        <span class="hms-type-tag" t-out="s"/>
+                                                    </t>
+                                                </t>
+                                                <t t-else="">—</t>
+                                            </td>
+                                            <td t-if="this.state.canReadAppointment"><span class="hms-mono" t-out="d.appointments"/></td>
+                                            <td t-if="this.state.canReadOpd"><span class="hms-mono" t-out="d.opd"/></td>
+                                            <td t-if="this.state.canReadPrescription"><span class="hms-mono" t-out="d.prescriptions"/></td>
+                                            <td><span class="hms-mono" t-out="d.fee ? this.formatCurrency(d.fee) : '—'"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="medical_services"/><p>No doctors yet</p></div></t>
+                    </div>
+                </div>
+
+                <div class="hms-card hms-card-fixed" t-if="this.state.canReadAppointment">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-blue" data-icon="calendar_today"/>
+                            <span class="hms-card-title">On Duty Today</span>
+                        </div>
+                        <span class="hms-count-badge" t-out="this.state.todaySchedule.length"/>
+                    </div>
+                    <div class="hms-table-wrap">
+                        <t t-if="this.state.todaySchedule.length">
+                            <table class="hms-table">
+                                <thead><tr><th>Doctor</th><th>Appts</th><th>First – Last</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="this.state.todaySchedule" t-as="r" t-key="r.id">
+                                        <tr class="hms-tr-clickable" t-on-click="() => this.openDoctorAppointmentsToday(r.id)">
+                                            <td t-out="r.name"/>
+                                            <td><span class="hms-count-badge" t-out="r.count"/></td>
+                                            <td><span class="hms-mono" t-out="this.formatTime(r.first) + ' – ' + this.formatTime(r.last)"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="calendar_today"/><p>No appointments scheduled today</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Online consultations ────────────────────────────────── -->
+            <div class="hms-row hms-row-tables" t-if="this.state.canReadOnline">
+                <div class="hms-card hms-card-half">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi oi-filled hms-card-icon hms-card-icon-rose" data-icon="videocam"/>
+                            <span class="hms-card-title">Online Consultations per Doctor</span>
+                            <span class="hms-card-tag">Top 10</span>
+                        </div>
+                        <PeriodFilter period="this.state.onlinePeriod" onChange="() => this._loadOnlineCard()"/>
+                    </div>
+                    <div t-attf-class="hms-card-body hms-chart-box {{ this.state.onlineLoading ? 'hms-card-loading' : '' }}">
+                        <t t-if="this.state.onlineCounts.length"><ChartWidget config="this.onlineChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi oi-filled" data-icon="videocam"/><p>No online consultations in this period.</p></div></t>
+                    </div>
+                </div>
+                <div class="hms-card hms-card-half">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-blue" data-icon="schedule"/>
+                            <span class="hms-card-title">Upcoming Video Calls</span>
+                            <span class="hms-card-tag">Next 7 days</span>
+                        </div>
+                        <span class="hms-count-badge" t-out="this.state.upcomingOnline.length"/>
+                    </div>
+                    <div class="hms-table-wrap">
+                        <t t-if="this.state.upcomingOnline.length">
+                            <table class="hms-table">
+                                <thead><tr><th>When</th><th>Doctor</th><th>Patient</th><th>Status</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="this.state.upcomingOnline" t-as="c" t-key="c.id">
+                                        <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.online.consultation', c.id)">
+                                            <td><span class="hms-mono" t-out="this.formatDateTime(c.scheduled_datetime)"/></td>
+                                            <td t-out="c.doctor_id and c.doctor_id[1]"/>
+                                            <td t-out="c.patient_id and c.patient_id[1]"/>
+                                            <td>
+                                                <span t-if="c.call_active" class="hms-badge hms-badge-green"><i class="oi oi-filled" data-icon="circle"/> Live</span>
+                                                <span t-elif="c.state === 'in_progress'" class="hms-badge hms-badge-amber">In Progress</span>
+                                                <span t-else="" class="hms-badge hms-badge-blue">Scheduled</span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi oi-filled" data-icon="videocam"/><p>No video consultations scheduled this week.</p></div></t>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

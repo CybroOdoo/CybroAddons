@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  One dashboard, assembled from the signed-in user's hospital roles. Each
+  role contributes a KPI pair and a work panel; a user with several roles
+  sees several sections, a user with none sees the explainer at the bottom.
+-->
+<t t-name="medico_hospital_management.PersonalDashboard">
+    <div t-attf-class="o_hms_dashboard o_hms_personal_dashboard {{ this.state.refreshing ? 'hms-refreshing' : '' }}">
+
+        <ControlPanel display="{ layoutActions: false }">
+            <t t-set-slot="layout-buttons">
+                <div class="hms-cp-brand">
+                    <span class="hms-cp-logo"><i class="oi" data-icon="badge"/></span>
+                    <span class="hms-cp-subtitle">What needs your attention today</span>
+                </div>
+            </t>
+            <t t-set-slot="control-panel-navigation-additional">
+                <button class="hms-btn-icon" t-on-click="this.refresh" title="Refresh">
+                    <i t-attf-class="oi {{ this.state.refreshing ? 'oi-spin' : '' }}" data-icon="refresh"/>
+                </button>
+            </t>
+        </ControlPanel>
+
+        <t t-if="this.state.loading">
+            <t t-call="medico_hospital_management.DashboardSkeleton"/>
+        </t>
+        <t t-else="">
+
+            <!-- ── Who you are ──────────────────────────────────────────── -->
+            <div class="hms-row">
+                <div class="hms-card hms-card-grow pd-hero">
+                    <div class="pd-hero-main">
+                        <div class="pd-hero-greeting">
+                            <t t-out="this.greeting"/>, <t t-out="this.user.name"/>
+                        </div>
+                        <div class="pd-hero-date" t-out="this.todayLong"/>
+                    </div>
+                    <div class="pd-roles" t-if="this.hasAnyRole">
+                        <t t-foreach="this.activeRoles" t-as="role" t-key="role.key">
+                            <span class="pd-role"><i class="oi" t-att-data-icon="role.icon"/> <t t-out="role.label"/></span>
+                        </t>
+                    </div>
+                </div>
+            </div>
+
+            <t t-if="!this.hasAnyRole">
+                <div class="hms-row">
+                    <div class="hms-card hms-card-grow">
+                        <div class="hms-empty hms-empty-table">
+                            <i class="oi" data-icon="badge"/>
+                            <p>You don't have a hospital role yet. Ask a manager to add you to Reception, Nursing, Doctors, Laboratory, Pharmacy or Billing, and this dashboard will fill with your work.</p>
+                        </div>
+                    </div>
+                </div>
+            </t>
+
+            <t t-else="">
+
+                <!-- ── Hospital-wide strip (managers) ───────────────────── -->
+                <t t-if="this.showManager">
+                    <div class="pd-section-label">Hospital overview</div>
+                    <t t-call="medico_hospital_management.DashboardKpis" kpiList="this.managerKpis"/>
+                </t>
+
+                <!-- ── Your numbers ─────────────────────────────────────── -->
+                <t t-if="this.kpis.length">
+                    <div class="pd-section-label" t-if="this.showManager">Your work</div>
+                    <t t-call="medico_hospital_management.DashboardKpis" kpiList="this.kpis"/>
+                </t>
+
+                <!-- ── Doctor not linked to a doctor record ─────────────── -->
+                <div class="hms-row" t-if="this.doctorUnlinked">
+                    <div class="hms-card hms-card-grow">
+                        <div class="hms-card-header">
+                            <div class="hms-card-header-left">
+                                <i class="oi hms-card-icon hms-card-icon-amber" data-icon="medical_services"/>
+                                <span class="hms-card-title">Doctor profile not linked</span>
+                            </div>
+                        </div>
+                        <div class="hms-card-content">
+                            <div class="hms-card-description">
+                                Your user is in the Doctor role but no doctor record points at it, so your personal
+                                schedule can't be shown. Ask a Hospital Manager to set your user on your employee
+                                and give that employee the Doctor hospital role.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── DOCTOR ───────────────────────────────────────────── -->
+                <t t-if="this.showDoctor">
+                    <div class="hms-row hms-row-tables">
+                        <div class="hms-card hms-card-grow">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon" data-icon="event_available"/>
+                                    <span class="hms-card-title">My Schedule Today</span>
+                                </div>
+                                <span class="hms-count-badge" t-out="this.state.docToday.length"/>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.docToday.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Time</th><th>Patient</th><th>Type</th><th>Reason</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.docToday" t-as="a" t-key="a.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.appointment', a.id)">
+                                                    <td><span class="hms-mono" t-out="this.formatTime(a.appointment_time)"/></td>
+                                                    <td>
+                                                        <t t-out="a.patient_id and a.patient_id[1]"/>
+                                                        <i t-if="this.isUrgent(a.priority)" class="oi oi-filled pd-urgent" data-icon="error" t-att-title="this.priorityLabel(a.priority)"/>
+                                                    </td>
+                                                    <td><span class="hms-type-tag" t-out="this.getApptTypeLabel(a.appointment_type)"/></td>
+                                                    <td t-out="a.chief_complaint or '—'"/>
+                                                    <td><span t-attf-class="hms-badge {{ this.getStateBadgeClass(a.state) }}" t-out="this.getStateName(a.state)"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else="">
+                                    <div class="hms-empty hms-empty-table">
+                                        <i class="oi" data-icon="coffee"/>
+                                        <p>Nothing booked with you today.</p>
+                                        <button type="button" class="hms-btn-outline" t-on-click="this.openMySchedule">View my appointments</button>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div class="hms-card hms-card-fixed">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon hms-card-icon-indigo" data-icon="stethoscope"/>
+                                    <span class="hms-card-title">My Recent Consultations</span>
+                                </div>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.docRecentOpd.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Date</th><th>Patient</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.docRecentOpd" t-as="o" t-key="o.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.opd', o.id)">
+                                                    <td><span class="hms-mono" t-out="this.formatDate(o.date)"/></td>
+                                                    <td t-out="o.patient_id and o.patient_id[1]"/>
+                                                    <td><span t-attf-class="hms-badge {{ this.opdStateBadge(o.state) }}" t-out="this.opdStateLabel(o.state)"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="stethoscope"/><p>No consultations recorded yet.</p></div></t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── RECEPTION ────────────────────────────────────────── -->
+                <t t-if="this.showReception">
+                    <div class="hms-row hms-row-tables">
+                        <div class="hms-card hms-card-grow">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon hms-card-icon-blue" data-icon="contact_mail"/>
+                                    <span class="hms-card-title">Front Desk · Today</span>
+                                </div>
+                                <span class="hms-count-badge" t-out="this.state.recTodayList.length"/>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.recTodayList.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Type</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.recTodayList" t-as="a" t-key="a.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.appointment', a.id)">
+                                                    <td><span class="hms-mono" t-out="this.formatTime(a.appointment_time)"/></td>
+                                                    <td t-out="a.patient_id and a.patient_id[1]"/>
+                                                    <td t-out="a.doctor_id and a.doctor_id[1]"/>
+                                                    <td><span class="hms-type-tag" t-out="this.getApptTypeLabel(a.appointment_type)"/></td>
+                                                    <td><span t-attf-class="hms-badge {{ this.getStateBadgeClass(a.state) }}" t-out="this.getStateName(a.state)"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="calendar_today"/><p>No appointments booked for today.</p></div></t>
+                            </div>
+                        </div>
+
+                        <div class="hms-card hms-card-fixed">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon hms-card-icon-violet" data-icon="fast_forward"/>
+                                    <span class="hms-card-title">Coming Up</span>
+                                    <span class="hms-card-tag">7 days</span>
+                                </div>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.recUpcoming.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Date</th><th>Patient</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.recUpcoming" t-as="a" t-key="a.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.appointment', a.id)">
+                                                    <td><span class="hms-mono" t-out="this.formatDate(a.appointment_date)"/></td>
+                                                    <td t-out="a.patient_id and a.patient_id[1]"/>
+                                                    <td><span t-attf-class="hms-badge {{ this.getStateBadgeClass(a.state) }}" t-out="this.getStateName(a.state)"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="fast_forward"/><p>Nothing booked this week.</p></div></t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── NURSING ──────────────────────────────────────────── -->
+                <t t-if="this.showNursing">
+                    <div class="hms-row hms-row-tables">
+                        <div class="hms-card hms-card-grow">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon hms-card-icon-amber" data-icon="bed"/>
+                                    <span class="hms-card-title">Patients On My Wards</span>
+                                </div>
+                                <span class="hms-count-badge" t-out="this.state.nurseAdmittedList.length"/>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.nurseAdmittedList.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Patient</th><th>Ward / Bed</th><th>Doctor</th><th>Days</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.nurseAdmittedList" t-as="i" t-key="i.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.ipd', i.id)">
+                                                    <td t-out="i.patient_id and i.patient_id[1]"/>
+                                                    <td t-out="(i.ward_id ? i.ward_id[1] : '—') + (i.bed_id ? ' · ' + i.bed_id[1] : '')"/>
+                                                    <td t-out="i.doctor_id and i.doctor_id[1]"/>
+                                                    <td><span class="hms-mono" t-out="i.days_admitted"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="bed"/><p>No patients are admitted right now.</p></div></t>
+                            </div>
+                        </div>
+
+                        <div class="hms-card hms-card-fixed">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon" data-icon="local_hospital"/>
+                                    <span class="hms-card-title">Ward Occupancy</span>
+                                </div>
+                            </div>
+                            <div class="hms-card-content pd-wards">
+                                <t t-if="this.state.nurseWards.length">
+                                    <t t-foreach="this.state.nurseWards" t-as="w" t-key="w.id">
+                                        <div class="pd-ward" t-on-click="() => this.openRecord('hospital.ward', w.id)">
+                                            <div class="pd-ward-head">
+                                                <span class="pd-ward-name" t-out="w.name"/>
+                                                <span class="pd-ward-count"><t t-out="w.occupied_beds"/>/<t t-out="w.total_beds"/></span>
+                                            </div>
+                                            <div class="hms-progress">
+                                                <div class="hms-progress-indicator" t-attf-style="width: {{ w.occupancy_rate }}%"/>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </t>
+                                <t t-else=""><div class="hms-empty"><i class="oi" data-icon="local_hospital"/><p>No wards configured.</p></div></t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── LABORATORY ───────────────────────────────────────── -->
+                <t t-if="this.showLab">
+                    <div class="hms-row hms-row-tables">
+                        <div class="hms-card hms-card-grow">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon hms-card-icon-rose" data-icon="science"/>
+                                    <span class="hms-card-title">My Lab Queue</span>
+                                    <span class="hms-card-tag">Urgent first</span>
+                                </div>
+                                <span class="hms-count-badge" t-out="this.state.labQueue.length"/>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.labQueue.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Ref</th><th>Patient</th><th>Requested by</th><th>Date</th><th>Priority</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.labQueue" t-as="l" t-key="l.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.lab.request', l.id)">
+                                                    <td><span class="hms-ref" t-out="l.name"/></td>
+                                                    <td t-out="l.patient_id and l.patient_id[1]"/>
+                                                    <td t-out="l.doctor_id and l.doctor_id[1]"/>
+                                                    <td><span class="hms-mono" t-out="this.formatDate(l.date)"/></td>
+                                                    <td>
+                                                        <span t-if="this.isUrgent(l.priority)" class="hms-badge hms-badge-rose" t-out="this.priorityLabel(l.priority)"/>
+                                                        <span t-else="" class="hms-badge hms-badge-secondary">Normal</span>
+                                                    </td>
+                                                    <td><span t-attf-class="hms-badge {{ this.labStateBadge(l.state) }}" t-out="this.labStateLabel(l.state)"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="check"/><p>The lab queue is clear.</p></div></t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── PHARMACY ─────────────────────────────────────────── -->
+                <t t-if="this.showPharmacy">
+                    <div class="hms-row hms-row-tables">
+                        <div class="hms-card hms-card-grow">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon hms-card-icon-green" data-icon="medical_services"/>
+                                    <span class="hms-card-title">Awaiting Dispensing</span>
+                                </div>
+                                <span class="hms-count-badge" t-out="this.state.rxQueue.length"/>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.rxQueue.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Ref</th><th>Patient</th><th>Prescribed by</th><th>Date</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.rxQueue" t-as="r" t-key="r.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.prescription', r.id)">
+                                                    <td><span class="hms-ref" t-out="r.name"/></td>
+                                                    <td t-out="r.patient_id and r.patient_id[1]"/>
+                                                    <td t-out="r.doctor_id and r.doctor_id[1]"/>
+                                                    <td><span class="hms-mono" t-out="this.formatDate(r.date)"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="check"/><p>Nothing waiting to be dispensed.</p></div></t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- ── BILLING ──────────────────────────────────────────── -->
+                <t t-if="this.showBilling">
+                    <div class="hms-row hms-row-tables">
+                        <div class="hms-card hms-card-grow">
+                            <div class="hms-card-header">
+                                <div class="hms-card-header-left">
+                                    <i class="oi hms-card-icon hms-card-icon-green" data-icon="payments"/>
+                                    <span class="hms-card-title">Invoices To Settle</span>
+                                </div>
+                                <span class="hms-count-badge" t-out="this.state.billQueue.length"/>
+                            </div>
+                            <div class="hms-table-wrap">
+                                <t t-if="this.state.billQueue.length">
+                                    <table class="hms-table">
+                                        <thead><tr><th>Number</th><th>Patient</th><th>Date</th><th>Type</th><th>Amount Due</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="this.state.billQueue" t-as="b" t-key="b.id">
+                                                <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('account.move', b.id)">
+                                                    <td>
+                                                        <span class="hms-ref" t-if="b.name and b.name !== '/'" t-out="b.name"/>
+                                                        <span class="hms-ref" t-else="">Draft</span>
+                                                    </td>
+                                                    <td t-out="b.hospital_patient_id and b.hospital_patient_id[1]"/>
+                                                    <td><span class="hms-mono" t-out="this.formatDate(b.invoice_date)"/></td>
+                                                    <td t-out="this.billingTypeLabel(b.hospital_billing_type)"/>
+                                                    <td><span class="hms-mono" t-out="this.invoiceAmountDue(b)"/></td>
+                                                    <td><span t-attf-class="hms-badge {{ this.invoiceStateBadge(b) }}" t-out="this.invoiceStateLabel(b)"/></td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="check"/><p>Every invoice is settled.</p></div></t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+            </t>
+        </t>
+    </div>
+</t>
+
+</templates>

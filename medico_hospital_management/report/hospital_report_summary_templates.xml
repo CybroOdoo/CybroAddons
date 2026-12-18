@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ -->
+    <!-- HOSPITAL SUMMARY REPORT ACTION -->
+    <!-- ============================================================ -->
+    <!-- Printed from the drill-down screen, not from a record: the report
+         carries its type and filters in `data` and the parser
+         (report/hospital_report_document.py) rebuilds the rows. -->
+    <record id="action_report_hospital_summary" model="ir.actions.report">
+        <field name="name">Hospital Summary Report</field>
+        <field name="model">hospital.report</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">medico_hospital_management.report_summary_document</field>
+        <field name="print_report_name">'Hospital Report'</field>
+    </record>
+
+    <!-- HOSPITAL SUMMARY REPORT TEMPLATE -->
+    <!-- One table for the whole drill-down: every level already expanded,
+         each row indented by its depth, group rows in bold and the record
+         rows underneath them carrying the detail columns. -->
+    <template id="report_summary_document">
+        <t t-call="web.html_container">
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <br/>
+                    <h2><t t-out="title"/> Report</h2>
+                    <div t-if="filter_lines">
+                        <t t-foreach="filter_lines" t-as="line">
+                            <h5 class="mb-1"><t t-out="line"/></h5>
+                        </t>
+                    </div>
+                    <table class="table table-sm table-bordered mt-3">
+                        <thead class="table-dark">
+                            <tr>
+                                <t t-foreach="columns" t-as="column">
+                                    <th t-attf-style="text-align: {{ 'left' if column['type'] in ('label', 'char', 'date') else 'right' }};">
+                                        <strong><t t-out="column['label']"/></strong>
+                                    </th>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="rows" t-as="row">
+                                <tr t-att-class="'fw-bold' if row['is_group'] else ''">
+                                    <t t-foreach="columns" t-as="column">
+                                        <t t-if="column['type'] == 'label'">
+                                            <td t-attf-style="padding-left: {{ 8 + row['level'] * 16 }}px;">
+                                                <t t-out="row['label']"/>
+                                            </td>
+                                        </t>
+                                        <t t-else="">
+                                            <td t-attf-style="text-align: {{ 'left' if column['type'] in ('char', 'date') else 'right' }};">
+                                                <t t-out="format_cell(column, row['values'].get(column['name']))"/>
+                                            </td>
+                                        </t>
+                                    </t>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold">
+                                <t t-foreach="columns" t-as="column">
+                                    <t t-if="column['type'] == 'label'">
+                                        <td>Total</td>
+                                    </t>
+                                    <t t-else="">
+                                        <td t-attf-style="text-align: {{ 'left' if column['type'] in ('char', 'date') else 'right' }};">
+                                            <t t-out="format_cell(column, totals.get(column['name']))"/>
+                                        </td>
+                                    </t>
+                                </t>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <p t-if="truncated" class="text-muted">
+                        Only the first <t t-out="len(rows)"/> rows are printed.
+                        Narrow the filters to see the rest.
+                    </p>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

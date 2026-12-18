@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medico_hospital_management.PatientsDashboard">
+    <div t-attf-class="o_hms_dashboard o_hms_dashboard_patients {{ this.state.refreshing ? 'hms-refreshing' : '' }}">
+
+        <!-- The title itself is the action name, shown by ControlPanel in the
+             navbar breadcrumb slot (like every list/form view); the panel row
+             carries the subtitle and the refresh control. -->
+        <ControlPanel display="{ layoutActions: false }">
+            <t t-set-slot="layout-buttons">
+                <div class="hms-cp-brand">
+                    <span class="hms-cp-logo"><i class="oi oi-filled" data-icon="group"/></span>
+                    <span class="hms-cp-subtitle">Registrations, demographics, admissions and visit patterns</span>
+                </div>
+            </t>
+            <t t-set-slot="control-panel-navigation-additional">
+                <button class="hms-btn-icon" t-on-click="this.refresh" title="Refresh">
+                    <i t-attf-class="oi {{ this.state.refreshing ? 'oi-spin' : '' }}" data-icon="refresh"/>
+                </button>
+            </t>
+        </ControlPanel>
+
+        <t t-if="this.state.loading">
+            <t t-call="medico_hospital_management.DashboardSkeleton"/>
+        </t>
+        <t t-elif="!this.state.canReadPatient">
+
+            <div class="hms-empty hms-empty-table">
+                <i class="oi" data-icon="lock"/>
+                <p>You don't have access to patient records.</p>
+            </div>
+        </t>
+        <t t-else="">
+            <!-- ── KPIs ────────────────────────────────────────────────── -->
+            <t t-call="medico_hospital_management.DashboardKpis" kpiList="this.kpis"/>
+
+            <!-- ── Registrations trend + Gender ────────────────────────── -->
+            <div class="hms-row">
+                <div class="hms-card hms-card-grow">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi oi-filled hms-card-icon" data-icon="person_add"/>
+                            <span class="hms-card-title">New Registrations</span>
+                        </div>
+                        <PeriodFilter period="this.state.regPeriod" onChange="() => this._loadRegCard()"/>
+                    </div>
+                    <div t-attf-class="hms-card-body hms-chart-box {{ this.state.regLoading ? 'hms-card-loading' : '' }}">
+                        <t t-if="this.state.regCounts.length"><ChartWidget config="this.regChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="bar_chart"/><p>No registrations in this period</p></div></t>
+                    </div>
+                </div>
+                <div class="hms-card hms-card-fixed">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-pink" data-icon="oi_venus-mars"/>
+                            <span class="hms-card-title">Gender Mix</span>
+                        </div>
+                        <div class="hms-card-meta">All patients</div>
+                    </div>
+                    <div class="hms-card-body hms-chart-box">
+                        <t t-if="this.state.genderCounts.length"><ChartWidget config="this.genderChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="pie_chart"/><p>No data</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Age + Blood group ───────────────────────────────────── -->
+            <div class="hms-row">
+                <div class="hms-card hms-card-half">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-violet" data-icon="bar_chart"/>
+                            <span class="hms-card-title">Age Distribution</span>
+                        </div>
+                        <div class="hms-card-meta">Click a bar</div>
+                    </div>
+                    <div class="hms-card-body hms-chart-box">
+                        <t t-if="this.state.ageCounts.some((c) => c)"><ChartWidget config="this.ageChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="bar_chart"/><p>No age data recorded</p></div></t>
+                    </div>
+                </div>
+                <div class="hms-card hms-card-half">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-rose" data-icon="water_drop"/>
+                            <span class="hms-card-title">Blood Groups</span>
+                        </div>
+                        <div class="hms-card-meta">Click a segment</div>
+                    </div>
+                    <div class="hms-card-body hms-chart-box">
+                        <t t-if="this.state.bloodCounts.length"><ChartWidget config="this.bloodChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="water_drop"/><p>No blood group data recorded</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Frequent visitors + Cities ──────────────────────────── -->
+            <div class="hms-row">
+                <div class="hms-card hms-card-half" t-if="this.state.canReadOpd">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-amber" data-icon="redo"/>
+                            <span class="hms-card-title">Most Frequent Visitors</span>
+                            <span class="hms-card-tag">OPD · Top 8</span>
+                        </div>
+                        <PeriodFilter period="this.state.visitPeriod" onChange="() => this._loadVisitCard()"/>
+                    </div>
+                    <div t-attf-class="hms-card-body hms-chart-box {{ this.state.visitLoading ? 'hms-card-loading' : '' }}">
+                        <t t-if="this.state.visitCounts.length"><ChartWidget config="this.visitChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="redo"/><p>No OPD visits in this period</p></div></t>
+                    </div>
+                </div>
+                <div class="hms-card hms-card-half">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-indigo" data-icon="location_on"/>
+                            <span class="hms-card-title">Patients by City</span>
+                            <span class="hms-card-tag">Top 8</span>
+                        </div>
+                        <div class="hms-card-meta">Click a bar</div>
+                    </div>
+                    <div class="hms-card-body hms-chart-box">
+                        <t t-if="this.state.cityCounts.length"><ChartWidget config="this.cityChartConfig"/></t>
+                        <t t-else=""><div class="hms-empty"><i class="oi" data-icon="location_on"/><p>No city recorded on patients</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Tables ──────────────────────────────────────────────── -->
+            <div class="hms-row hms-row-tables">
+                <div class="hms-card hms-card-grow">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-blue" data-icon="schedule"/>
+                            <span class="hms-card-title">Recently Registered</span>
+                        </div>
+                        <span class="hms-count-badge" t-out="this.state.recentPatients.length"/>
+                    </div>
+                    <div class="hms-table-wrap">
+                        <t t-if="this.state.recentPatients.length">
+                            <table class="hms-table">
+                                <thead><tr><th>Ref</th><th>Patient</th><th>Age / Gender</th><th>Phone</th><th>Registered</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="this.state.recentPatients" t-as="p" t-key="p.id">
+                                        <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.patient', p.id)">
+                                            <td><span class="hms-ref" t-out="p.patient_ref"/></td>
+                                            <td t-out="p.name"/>
+                                            <td t-out="(p.age || '—') + ' · ' + this.genderLabel(p.gender)"/>
+                                            <td t-out="p.phone or p.mobile or '—'"/>
+                                            <td><span class="hms-mono" t-out="this.formatDate(p.create_date)"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="person"/><p>No patients yet</p></div></t>
+                    </div>
+                </div>
+
+                <div class="hms-card hms-card-grow" t-if="this.state.canReadIpd">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-amber" data-icon="bed"/>
+                            <span class="hms-card-title">Currently Admitted</span>
+                        </div>
+                        <span class="hms-count-badge" t-out="this.state.admittedPatients.length"/>
+                    </div>
+                    <div class="hms-table-wrap">
+                        <t t-if="this.state.admittedPatients.length">
+                            <table class="hms-table">
+                                <thead><tr><th>Patient</th><th>Doctor</th><th>Ward / Bed</th><th>Days</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="this.state.admittedPatients" t-as="i" t-key="i.id">
+                                        <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.ipd', i.id)">
+                                            <td t-out="i.patient_id and i.patient_id[1]"/>
+                                            <td t-out="i.doctor_id and i.doctor_id[1]"/>
+                                            <td t-out="(i.ward_id ? i.ward_id[1] : '—') + (i.bed_id ? ' · ' + i.bed_id[1] : '')"/>
+                                            <td><span class="hms-mono" t-out="i.days_admitted"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="bed"/><p>No patients currently admitted</p></div></t>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Follow-ups due ──────────────────────────────────────── -->
+            <div class="hms-row hms-row-tables" t-if="this.state.canReadOpd">
+                <div class="hms-card hms-card-grow">
+                    <div class="hms-card-header">
+                        <div class="hms-card-header-left">
+                            <i class="oi hms-card-icon hms-card-icon-green" data-icon="event_available"/>
+                            <span class="hms-card-title">Follow-ups Due</span>
+                            <span class="hms-card-tag">Next 7 days</span>
+                        </div>
+                        <span class="hms-count-badge" t-out="this.state.followUps.length"/>
+                    </div>
+                    <div class="hms-table-wrap">
+                        <t t-if="this.state.followUps.length">
+                            <table class="hms-table">
+                                <thead><tr><th>Due</th><th>Patient</th><th>Doctor</th><th>Diagnosis</th><th>Visit</th></tr></thead>
+                                <tbody>
+                                    <t t-foreach="this.state.followUps" t-as="f" t-key="f.id">
+                                        <tr class="hms-tr-clickable" t-on-click="() => this.openRecord('hospital.opd', f.id)">
+                                            <td><span class="hms-mono" t-out="this.formatDate(f.follow_up_date)"/></td>
+                                            <td t-out="f.patient_id and f.patient_id[1]"/>
+                                            <td t-out="f.doctor_id and f.doctor_id[1]"/>
+                                            <td t-out="f.diagnosis or '—'"/>
+                                            <td><span class="hms-ref" t-out="f.name"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                        <t t-else=""><div class="hms-empty hms-empty-table"><i class="oi" data-icon="event_available"/><p>No follow-ups due in the next 7 days.</p></div></t>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

@@ -1,0 +1,741 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ -->
+    <!-- PRESCRIPTION REPORT ACTION -->
+    <!-- ============================================================ -->
+    <record id="action_report_hospital_prescription" model="ir.actions.report">
+        <field name="name">Prescription</field>
+        <field name="model">hospital.prescription</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">medico_hospital_management.report_prescription_template</field>
+        <field name="print_report_name">'Prescription - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_hospital_prescription"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- PRESCRIPTION REPORT TEMPLATE -->
+    <template id="report_prescription_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <h2>Prescription</h2>
+                                <p><strong>Ref:</strong> <t t-out="o.name"/></p>
+                                <p><strong>Date:</strong>
+                                    <t t-out="o.date" t-options="{'widget': 'date'}"/>
+                                </p>
+                            </div>
+                            <div class="col-6 text-end">
+                                <p><strong>Doctor:</strong> <t t-out="o.doctor_id.name"/></p>
+                                <t t-if="o.doctor_id.qualification">
+                                    <p><t t-out="o.doctor_id.qualification"/></p>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4 border p-3">
+                            <div class="col-6">
+                                <p><strong>Patient:</strong> <t t-out="o.patient_id.name"/></p>
+                                <p><strong>Patient ID:</strong>
+                                    <t t-out="o.patient_id.patient_ref"/>
+                                </p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Age:</strong>
+                                    <t t-out="o.patient_id.age"/> years
+                                </p>
+                                <p><strong>Gender:</strong>
+                                    <t t-out="dict(o.patient_id._fields['gender'].selection).get(o.patient_id.gender, '')"/>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <h4>Rx</h4>
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Medicine</th>
+                                            <th>Dosage</th>
+                                            <th>Frequency</th>
+                                            <th>Duration</th>
+                                            <th>Route</th>
+                                            <th>Instructions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="o.line_ids" t-as="line">
+                                            <tr>
+                                                <td><t t-out="line_index + 1"/></td>
+                                                <td><t t-out="line.product_id.name"/></td>
+                                                <td><t t-out="line.dosage"/></td>
+                                                <td><t t-out="dict(line._fields['frequency'].selection).get(line.frequency, '')"/></td>
+                                                <td><t t-out="line.duration_days"/> days</td>
+                                                <td><t t-out="dict(line._fields['route'].selection).get(line.route, '')"/></td>
+                                                <td><t t-out="line.instructions"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <t t-if="o.notes">
+                            <div class="row">
+                                <div class="col-12">
+                                    <p><strong>Instructions:</strong> <t t-out="o.notes"/></p>
+                                </div>
+                            </div>
+                        </t>
+
+                        <div class="row mt-5">
+                            <div class="col-6 text-end">
+                                <p>___________________________</p>
+                                <p><t t-out="o.doctor_id.name"/></p>
+                                <t t-if="o.doctor_id.license_number">
+                                    <p>Reg. No: <t t-out="o.doctor_id.license_number"/></p>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- LAB REPORT ACTION -->
+    <!-- ============================================================ -->
+    <record id="action_report_hospital_lab_request" model="ir.actions.report">
+        <field name="name">Lab Report</field>
+        <field name="model">hospital.lab.request</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">medico_hospital_management.report_lab_request_template</field>
+        <field name="print_report_name">'Lab Report - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_hospital_lab_request"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- LAB REPORT TEMPLATE -->
+    <template id="report_lab_request_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="row mb-4">
+                            <div class="col-8">
+                                <h2>Laboratory Report</h2>
+                                <p><strong>Ref:</strong> <t t-out="o.name"/></p>
+                                <p><strong>Date:</strong>
+                                    <t t-out="o.date" t-options="{'widget': 'date'}"/>
+                                </p>
+                                <p><strong>Result Date:</strong>
+                                    <t t-out="o.result_date" t-options="{'widget': 'date'}"/>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4 border p-3">
+                            <div class="col-6">
+                                <p><strong>Patient:</strong> <t t-out="o.patient_id.name"/></p>
+                                <p><strong>Patient ID:</strong>
+                                    <t t-out="o.patient_id.patient_ref"/>
+                                </p>
+                                <p><strong>Age/Gender:</strong>
+                                    <t t-out="o.patient_id.age"/>Y /
+                                    <t t-out="dict(o.patient_id._fields['gender'].selection).get(o.patient_id.gender, '')"/>
+                                </p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Referred By:</strong>
+                                    <t t-out="o.doctor_id.name"/>
+                                </p>
+                                <t t-if="o.opd_id">
+                                    <p><strong>OPD Ref:</strong>
+                                        <t t-out="o.opd_id.name"/>
+                                    </p>
+                                </t>
+                            </div>
+                        </div>
+
+                        <table class="table table-bordered table-sm">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Test</th>
+                                    <th>Result</th>
+                                    <th>Unit</th>
+                                    <th>Reference Range</th>
+                                    <th>Status</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="o.test_ids" t-as="result">
+                                    <tr t-attf-class="#{result.result_status == 'critical' and 'table-danger' or result.result_status in ('low', 'high') and 'table-warning' or ''}">
+                                        <td><t t-out="result.test_type_id.name"/></td>
+                                        <td><strong><t t-out="result.result_value or result.result_numeric"/></strong></td>
+                                        <td><t t-out="result.unit"/></td>
+                                        <td><t t-out="result.reference_range"/></td>
+                                        <td><t t-out="dict(result._fields['result_status'].selection).get(result.result_status, '')"/></td>
+                                        <td><t t-out="result.notes"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div class="row mt-5">
+                            <div class="col-12 text-end">
+                                <p>___________________________</p>
+                                <p>Lab Technician / Pathologist</p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- IPD ADMISSION & DISCHARGE REPORT ACTION -->
+    <!-- ============================================================ -->
+    <record id="action_report_hospital_ipd" model="ir.actions.report">
+        <field name="name">IPD Admission / Discharge Summary</field>
+        <field name="model">hospital.ipd</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">medico_hospital_management.report_ipd_template</field>
+        <field name="print_report_name">'IPD Summary - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_hospital_ipd"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- IPD ADMISSION & DISCHARGE REPORT TEMPLATE -->
+    <template id="report_ipd_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 13px; color: #212529;">
+                        <div class="row align-items-center pb-2 mb-3" style="border-bottom: 2px solid #08373d;">
+                            <div class="col-8">
+                                <h3 class="mb-0" style="color: #08373d; font-weight: 700;">IPD Admission &amp; Discharge Summary</h3>
+                                <div class="text-muted" style="font-size: 12px;">Reference: <strong><t t-out="o.name"/></strong></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge bg-secondary" style="font-size: 12px; padding: 5px 10px;">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state, '')"/>
+                                </span>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-3">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Patient</th>
+                                    <td style="width: 32%;"><strong><t t-out="o.patient_id.name"/></strong></td>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Attending Doctor</th>
+                                    <td style="width: 32%;">
+                                        <strong><t t-out="o.doctor_id.name"/></strong>
+                                        <t t-if="o.doctor_id.qualification"><br/><span class="text-muted" style="font-size: 11px;"><t t-out="o.doctor_id.qualification"/></span></t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Patient ID</th>
+                                    <td><t t-out="o.patient_id.patient_ref"/></td>
+                                    <th style="background-color: #f4f7f6;">Ward / Bed</th>
+                                    <td><t t-out="o.ward_id.name"/> / <t t-out="o.bed_id.name"/></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Age / Gender</th>
+                                    <td><t t-out="o.patient_id.age"/> years / <t t-out="dict(o.patient_id._fields['gender'].selection).get(o.patient_id.gender, '')"/></td>
+                                    <th style="background-color: #f4f7f6;">Admission Date</th>
+                                    <td><t t-out="o.admission_date" t-options="{'widget': 'datetime'}"/></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Diet Type</th>
+                                    <td><t t-if="o.diet_type"><t t-out="dict(o._fields['diet_type'].selection).get(o.diet_type, '')"/></t><t t-else="">-</t></td>
+                                    <th style="background-color: #f4f7f6;">Discharge / Days</th>
+                                    <td>
+                                        <t t-if="o.discharge_date"><t t-out="o.discharge_date" t-options="{'widget': 'datetime'}"/> (<t t-out="o.days_admitted"/> days)</t>
+                                        <t t-else=""><t t-out="o.days_admitted"/> days admitted</t>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 24%; background-color: #f4f7f6;">Reason for Admission</th>
+                                    <td><t t-out="o.admission_reason"/></td>
+                                </tr>
+                                <t t-if="o.diagnosis">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Primary Diagnosis</th>
+                                        <td><t t-out="o.diagnosis"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.secondary_diagnosis">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Secondary Diagnosis</th>
+                                        <td><t t-out="o.secondary_diagnosis"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.treatment_notes">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Treatment Notes</th>
+                                        <td><t t-out="o.treatment_notes"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.discharge_summary">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Discharge Summary</th>
+                                        <td><t t-out="o.discharge_summary"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div class="row mt-5">
+                            <div class="col-7"/>
+                            <div class="col-5 text-end">
+                                <div style="border-top: 1px solid #495057; padding-top: 6px;">
+                                    <strong><t t-out="o.doctor_id.name"/></strong>
+                                    <t t-if="o.doctor_id.license_number">
+                                        <div class="text-muted" style="font-size: 11px;">Reg. No: <t t-out="o.doctor_id.license_number"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- OPD CONSULTATION REPORT ACTION -->
+    <!-- ============================================================ -->
+    <record id="action_report_hospital_opd" model="ir.actions.report">
+        <field name="name">OPD Consultation Report</field>
+        <field name="model">hospital.opd</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">medico_hospital_management.report_opd_template</field>
+        <field name="print_report_name">'OPD Report - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_hospital_opd"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- OPD CONSULTATION REPORT TEMPLATE -->
+    <template id="report_opd_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 13px; color: #212529;">
+                        <div class="row align-items-center pb-2 mb-3" style="border-bottom: 2px solid #08373d;">
+                            <div class="col-8">
+                                <h3 class="mb-0" style="color: #08373d; font-weight: 700;">OPD Consultation Report</h3>
+                                <div class="text-muted" style="font-size: 12px;">Reference: <strong><t t-out="o.name"/></strong></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge bg-secondary" style="font-size: 12px; padding: 5px 10px;">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state, '')"/>
+                                </span>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-3">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Patient</th>
+                                    <td style="width: 32%;"><strong><t t-out="o.patient_id.name"/></strong></td>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Doctor</th>
+                                    <td style="width: 32%;">
+                                        <strong><t t-out="o.doctor_id.name"/></strong>
+                                        <t t-if="o.doctor_id.qualification"><br/><span class="text-muted" style="font-size: 11px;"><t t-out="o.doctor_id.qualification"/></span></t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Patient ID</th>
+                                    <td><t t-out="o.patient_id.patient_ref"/></td>
+                                    <th style="background-color: #f4f7f6;">Consultation Date</th>
+                                    <td><t t-out="o.date" t-options="{'widget': 'date'}"/></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Age / Gender</th>
+                                    <td><t t-out="o.patient_id.age"/> years / <t t-out="dict(o.patient_id._fields['gender'].selection).get(o.patient_id.gender, '')"/></td>
+                                    <th style="background-color: #f4f7f6;">Appointment</th>
+                                    <td><t t-if="o.appointment_id"><t t-out="o.appointment_id.name"/></t><t t-else="">-</t></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h6 class="mb-2" style="color: #08373d; font-weight: 700;">Vital Signs</h6>
+                        <table class="table table-sm table-bordered mb-3">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Temperature</th>
+                                    <td style="width: 32%;"><t t-if="o.temperature"><t t-out="o.temperature"/> °C</t><t t-else="">-</t></td>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Blood Pressure</th>
+                                    <td style="width: 32%;"><t t-if="o.blood_pressure_systolic or o.blood_pressure_diastolic"><t t-out="o.blood_pressure_systolic"/>/<t t-out="o.blood_pressure_diastolic"/> mmHg</t><t t-else="">-</t></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Pulse Rate</th>
+                                    <td><t t-if="o.pulse_rate"><t t-out="o.pulse_rate"/> bpm</t><t t-else="">-</t></td>
+                                    <th style="background-color: #f4f7f6;">Respiratory Rate</th>
+                                    <td><t t-if="o.respiratory_rate"><t t-out="o.respiratory_rate"/> /min</t><t t-else="">-</t></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">SpO2</th>
+                                    <td><t t-if="o.oxygen_saturation"><t t-out="o.oxygen_saturation"/> %</t><t t-else="">-</t></td>
+                                    <th style="background-color: #f4f7f6;">BMI</th>
+                                    <td><t t-if="o.bmi"><t t-out="o.bmi"/></t><t t-else="">-</t></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h6 class="mb-2" style="color: #08373d; font-weight: 700;">Clinical Assessment</h6>
+                        <table class="table table-sm table-bordered mb-4">
+                            <tbody>
+                                <t t-if="o.chief_complaint">
+                                    <tr>
+                                        <th style="width: 24%; background-color: #f4f7f6;">Chief Complaint</th>
+                                        <td><t t-out="o.chief_complaint"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.symptoms">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Symptoms</th>
+                                        <td><t t-out="o.symptoms"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.diagnosis">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Diagnosis</th>
+                                        <td><t t-out="o.diagnosis"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.treatment_plan">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Treatment Plan</th>
+                                        <td><t t-out="o.treatment_plan"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.follow_up_date">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Follow-up Date</th>
+                                        <td><t t-out="o.follow_up_date" t-options="{'widget': 'date'}"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.notes">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Clinical Notes</th>
+                                        <td><t t-out="o.notes"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div class="row mt-5">
+                            <div class="col-7"/>
+                            <div class="col-5 text-end">
+                                <div style="border-top: 1px solid #495057; padding-top: 6px;">
+                                    <strong><t t-out="o.doctor_id.name"/></strong>
+                                    <t t-if="o.doctor_id.license_number">
+                                        <div class="text-muted" style="font-size: 11px;">Reg. No: <t t-out="o.doctor_id.license_number"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- ONLINE CONSULTATION REPORT ACTION -->
+    <!-- ============================================================ -->
+    <record id="action_report_hospital_online_consultation" model="ir.actions.report">
+        <field name="name">Online Consultation Summary</field>
+        <field name="model">hospital.online.consultation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">medico_hospital_management.report_online_consultation_template</field>
+        <field name="print_report_name">'Online Consultation - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_hospital_online_consultation"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- ONLINE CONSULTATION REPORT TEMPLATE -->
+    <template id="report_online_consultation_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 13px; color: #212529;">
+                        <div class="row align-items-center pb-2 mb-3" style="border-bottom: 2px solid #08373d;">
+                            <div class="col-8">
+                                <h3 class="mb-0" style="color: #08373d; font-weight: 700;">Online Consultation Summary</h3>
+                                <div class="text-muted" style="font-size: 12px;">Reference: <strong><t t-out="o.name"/></strong></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge bg-secondary" style="font-size: 12px; padding: 5px 10px;">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state, '')"/>
+                                </span>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-3">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Patient</th>
+                                    <td style="width: 32%;"><strong><t t-out="o.patient_id.name"/></strong></td>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Doctor</th>
+                                    <td style="width: 32%;">
+                                        <strong><t t-out="o.doctor_id.name"/></strong>
+                                        <t t-if="o.doctor_id.qualification"><br/><span class="text-muted" style="font-size: 11px;"><t t-out="o.doctor_id.qualification"/></span></t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Patient ID</th>
+                                    <td><t t-out="o.patient_id.patient_ref"/></td>
+                                    <th style="background-color: #f4f7f6;">Scheduled At</th>
+                                    <td><t t-out="o.scheduled_datetime" t-options="{'widget': 'datetime'}"/></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Age / Gender</th>
+                                    <td><t t-out="o.patient_age"/> years / <t t-out="dict(o.patient_id._fields['gender'].selection).get(o.patient_gender, '')"/></td>
+                                    <th style="background-color: #f4f7f6;">Consultation Fee</th>
+                                    <td><t t-out="o.fee" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                </tr>
+                                <t t-if="o.invite_email">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Invitation Email</th>
+                                        <td colspan="3"><t t-out="o.invite_email"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <table class="table table-sm table-bordered mb-4">
+                            <tbody>
+                                <t t-if="o.chief_complaint">
+                                    <tr>
+                                        <th style="width: 24%; background-color: #f4f7f6;">Chief Complaint</th>
+                                        <td><t t-out="o.chief_complaint"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.consultation_notes">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Consultation Notes</th>
+                                        <td><t t-out="o.consultation_notes"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.diagnosis">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Diagnosis</th>
+                                        <td><t t-out="o.diagnosis"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.advice">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Advice</th>
+                                        <td><t t-out="o.advice"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="o.follow_up_date">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Follow-up Date</th>
+                                        <td><t t-out="o.follow_up_date" t-options="{'widget': 'date'}"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div class="row mt-5">
+                            <div class="col-7"/>
+                            <div class="col-5 text-end">
+                                <div style="border-top: 1px solid #495057; padding-top: 6px;">
+                                    <strong><t t-out="o.doctor_id.name"/></strong>
+                                    <t t-if="o.doctor_id.license_number">
+                                        <div class="text-muted" style="font-size: 11px;">Reg. No: <t t-out="o.doctor_id.license_number"/></div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- APPOINTMENT CONFIRMATION REPORT ACTION -->
+    <!-- ============================================================ -->
+    <record id="action_report_hospital_appointment" model="ir.actions.report">
+        <field name="name">Appointment Confirmation</field>
+        <field name="model">hospital.appointment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">medico_hospital_management.report_appointment_template</field>
+        <field name="print_report_name">'Appointment - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_hospital_appointment"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- APPOINTMENT CONFIRMATION REPORT TEMPLATE -->
+    <template id="report_appointment_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 13px; color: #212529;">
+                        <div class="row align-items-center pb-2 mb-3" style="border-bottom: 2px solid #08373d;">
+                            <div class="col-8">
+                                <h3 class="mb-0" style="color: #08373d; font-weight: 700;">Appointment Confirmation</h3>
+                                <div class="text-muted" style="font-size: 12px;">Reference: <strong><t t-out="o.name"/></strong></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge bg-secondary" style="font-size: 12px; padding: 5px 10px;">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state, '')"/>
+                                </span>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-3">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Patient</th>
+                                    <td style="width: 32%;"><strong><t t-out="o.patient_id.name"/></strong></td>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Doctor</th>
+                                    <td style="width: 32%;"><strong><t t-out="o.doctor_id.name"/></strong></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Patient ID</th>
+                                    <td><t t-out="o.patient_id.patient_ref"/></td>
+                                    <th style="background-color: #f4f7f6;">Appointment Date</th>
+                                    <td><t t-out="o.appointment_date" t-options="{'widget': 'date'}"/></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Age / Gender</th>
+                                    <td><t t-out="o.patient_age"/> years / <t t-out="dict(o.patient_id._fields['gender'].selection).get(o.patient_gender, '')"/></td>
+                                    <th style="background-color: #f4f7f6;">Visit Type</th>
+                                    <td><t t-out="dict(o._fields['appointment_type'].selection).get(o.appointment_type, '')"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <t t-if="o.chief_complaint or o.notes">
+                            <table class="table table-sm table-bordered mb-4">
+                                <tbody>
+                                    <t t-if="o.chief_complaint">
+                                        <tr>
+                                            <th style="width: 24%; background-color: #f4f7f6;">Chief Complaint</th>
+                                            <td><t t-out="o.chief_complaint"/></td>
+                                        </tr>
+                                    </t>
+                                    <t t-if="o.notes">
+                                        <tr>
+                                            <th style="background-color: #f4f7f6;">Notes</th>
+                                            <td><t t-out="o.notes"/></td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- ============================================================ -->
+    <!-- PATIENT REFERRAL REPORT ACTION -->
+    <!-- ============================================================ -->
+    <record id="action_report_hospital_referral" model="ir.actions.report">
+        <field name="name">Patient Referral Letter</field>
+        <field name="model">hospital.patient.referral</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">medico_hospital_management.report_referral_template</field>
+        <field name="print_report_name">'Referral - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_hospital_patient_referral"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- PATIENT REFERRAL REPORT TEMPLATE -->
+    <template id="report_referral_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 13px; color: #212529;">
+                        <div class="row align-items-center pb-2 mb-3" style="border-bottom: 2px solid #08373d;">
+                            <div class="col-8">
+                                <h3 class="mb-0" style="color: #08373d; font-weight: 700;">Patient Referral Letter</h3>
+                                <div class="text-muted" style="font-size: 12px;">Reference: <strong><t t-out="o.name"/></strong></div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span class="badge bg-secondary" style="font-size: 12px; padding: 5px 10px;">
+                                    <t t-out="dict(o._fields['state'].selection).get(o.state, '')"/>
+                                </span>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered mb-3">
+                            <tbody>
+                                <tr>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Patient</th>
+                                    <td style="width: 32%;"><strong><t t-out="o.patient_id.name"/></strong></td>
+                                    <th style="width: 18%; background-color: #f4f7f6;">Referring Doctor</th>
+                                    <td style="width: 32%;"><strong><t t-out="o.referring_doctor_id.name"/></strong></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Patient ID</th>
+                                    <td><t t-out="o.patient_id.patient_ref"/></td>
+                                    <th style="background-color: #f4f7f6;">Referral Date</th>
+                                    <td><t t-out="o.referral_date" t-options="{'widget': 'date'}"/></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Age / Gender</th>
+                                    <td><t t-out="o.patient_id.age"/> years / <t t-out="dict(o.patient_id._fields['gender'].selection).get(o.patient_id.gender, '')"/></td>
+                                    <th style="background-color: #f4f7f6;">Source OPD</th>
+                                    <td><t t-if="o.source_opd_id"><t t-out="o.source_opd_id.name"/></t><t t-else="">-</t></td>
+                                </tr>
+                                <tr>
+                                    <th style="background-color: #f4f7f6;">Specialization</th>
+                                    <td><t t-out="o.specialization_id.name"/></td>
+                                    <th style="background-color: #f4f7f6;">Target Doctor</th>
+                                    <td><t t-if="o.doctor_id"><t t-out="o.doctor_id.name"/></t><t t-else="">-</t></td>
+                                </tr>
+                                <t t-if="o.department_id">
+                                    <tr>
+                                        <th style="background-color: #f4f7f6;">Department</th>
+                                        <td colspan="3"><t t-out="o.department_id.name"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <t t-if="o.reason">
+                            <table class="table table-sm table-bordered mb-4">
+                                <tbody>
+                                    <tr>
+                                        <th style="width: 24%; background-color: #f4f7f6;">Reason / Clinical Summary</th>
+                                        <td><t t-out="o.reason"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+
+                        <div class="row mt-5">
+                            <div class="col-7"/>
+                            <div class="col-5 text-end">
+                                <div style="border-top: 1px solid #495057; padding-top: 6px;">
+                                    <strong><t t-out="o.referring_doctor_id.name"/></strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

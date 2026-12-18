@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  OPD Consultations - a schedule-style list page (DESIGN.md, shared with
+  Appointments: scss/list_board.scss): status tab bar + date navigation,
+  search and the list/kanban switch, then one card holding the visits.
+    List   - only the rows scroll, under a sticky column-header row; browsing
+             all dates groups rows under date headings.
+    Kanban - one lane per status (they replace the status tabs), each
+             scrolling on its own.
+  A row or card opens the detail drawer (vitals, clinical notes, linked
+  prescriptions / lab requests / invoices).
+-->
+<t t-name="medico_hospital_management.OpdBoard">
+    <div class="hms-ui hms-ab-board o_hms_opd_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-body hms-ab-page">
+            <div class="hms-ab-toolbar">
+                <div t-if="!this.isKanban" class="hms-filter-chips" role="tablist" aria-label="Filter by status">
+                    <t t-foreach="this.statusOptions" t-as="opt" t-key="opt.value">
+                        <button role="tab"
+                                t-att-aria-selected="this.state.statusFilter === opt.value ? 'true' : 'false'"
+                                t-attf-class="hms-filter-chip {{ this.state.statusFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                                t-on-click="() => this.setStatusFilter(opt.value)"
+                                t-out="opt.label"/>
+                    </t>
+                </div>
+                <div class="hms-ab-tools">
+                    <div class="hms-date-nav">
+                        <button t-on-click="this.prevDay" title="Previous day"><i class="oi" data-icon="chevron_left"/></button>
+                        <input type="date" aria-label="Date" t-att-value="this.state.date" t-on-change="this.onDateChange"/>
+                        <button t-on-click="this.nextDay" title="Next day"><i class="oi" data-icon="chevron_right"/></button>
+                        <button t-if="!this.isToday" t-on-click="this.goToday" title="Jump to today"><i class="oi" data-icon="calendar_today"/></button>
+                        <button t-if="this.hasDateFilter" t-on-click="this.clearDate" title="Clear date filter, show all"><i class="oi" data-icon="close"/></button>
+                    </div>
+                    <div class="hms-search-wrap hms-ab-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search patient, doctor or reference…" aria-label="Search consultations"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-ab-card">
+                <header class="hms-ab-card-head">
+                    <div class="hms-ab-heading">
+                        <h2 class="hms-ab-title" t-out="this.dateHeading"/>
+                        <span t-if="!this.state.loading" class="hms-ab-count">
+                            <t t-out="this.totalLabel"/>
+                            <t t-if="this.isToday"> · Today</t>
+                        </span>
+                    </div>
+                    <div class="hms-ab-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedView">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canConsult" class="hms-btn-primary" t-on-click="this.openNewForm">
+                            <i class="oi" data-icon="add"/> New Consultation
+                        </button>
+                    </div>
+                </header>
+
+                <!-- ── Kanban: one lane per status ─────────────────────────── -->
+                <t t-if="this.isKanban">
+                    <div t-if="this.state.loading" class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading consultations…
+                    </div>
+                    <div t-else="" class="hms-kb-board">
+                        <t t-foreach="this.state.columns" t-as="col" t-key="col.state">
+                            <section t-attf-class="hms-kb-lane hms-kb-tone-{{ col.tone }}" t-att-aria-label="col.label">
+                                <header class="hms-kb-lane-head">
+                                    <span class="hms-kb-lane-dot" aria-hidden="true"/>
+                                    <h3 class="hms-kb-lane-title" t-out="col.label"/>
+                                    <span class="hms-kb-lane-count" t-out="col.count"/>
+                                </header>
+                                <div class="hms-kb-lane-body">
+                                    <p t-if="!col.rows.length" class="hms-kb-lane-empty">No consultations</p>
+                                    <t t-foreach="col.rows" t-as="c" t-key="c.id">
+                                        <article class="hms-kb-card" tabindex="0"
+                                                 t-on-click="() => this.selectConsultation(c.id)"
+                                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.selectConsultation(c.id)">
+                                            <div class="hms-kb-card-head">
+                                                <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(c.patient_id and c.patient_id[1])"/>
+                                                <div class="hms-ab-patient-text">
+                                                    <span class="hms-ab-name" t-out="c.patient_id and c.patient_id[1]"/>
+                                                    <span class="hms-ab-ref" t-out="c.name"/>
+                                                </div>
+                                                <span t-if="!this.hasDateFilter" class="hms-kb-card-when" t-out="this.cardDate(c.date)"/>
+                                            </div>
+                                            <p t-if="c.chief_complaint" class="hms-kb-card-text" t-out="c.chief_complaint"/>
+                                            <p t-if="c.diagnosis" class="hms-kb-card-sub" t-out="c.diagnosis"/>
+                                            <div class="hms-kb-card-foot">
+                                                <span class="hms-kb-card-meta">
+                                                    <i class="oi" data-icon="stethoscope" aria-hidden="true"/>
+                                                    <t t-out="c.doctor_id and c.doctor_id[1]"/>
+                                                </span>
+                                                <span class="hms-opd-orders">
+                                                    <span t-attf-class="hms-opd-order {{ c.prescription_count ? '' : 'hms-opd-order-none' }}"
+                                                          t-att-title="c.prescription_count + ' prescription(s)'">
+                                                        <i class="oi" data-icon="description" aria-hidden="true"/>
+                                                        <t t-out="c.prescription_count"/>
+                                                    </span>
+                                                    <span t-attf-class="hms-opd-order {{ c.lab_request_count ? '' : 'hms-opd-order-none' }}"
+                                                          t-att-title="c.lab_request_count + ' lab request(s)'">
+                                                        <i class="oi" data-icon="science" aria-hidden="true"/>
+                                                        <t t-out="c.lab_request_count"/>
+                                                    </span>
+                                                </span>
+                                            </div>
+                                            <div t-if="this.isOpen(c) and this.state.canConsult" class="hms-kb-card-actions" t-on-click.stop="() => null">
+                                                <button class="hms-btn-primary hms-btn-sm"
+                                                        t-on-click="() => this.openConsultation(c.id)">Consult</button>
+                                                <button class="hms-icon-btn-sm" title="Cancel consultation" aria-label="Cancel consultation"
+                                                        t-on-click="() => this.runTransition(c.id, 'action_cancel')">
+                                                    <i class="oi" data-icon="close"/>
+                                                </button>
+                                            </div>
+                                        </article>
+                                    </t>
+                                    <p t-if="col.count > col.rows.length" class="hms-kb-lane-more" t-out="this.columnMoreLabel(col)"/>
+                                </div>
+                            </section>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- ── List: only this region scrolls, under the sticky column-header row ── -->
+                <div t-else="" class="hms-ab-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading consultations…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.consultations.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="stethoscope"/>
+                            <p t-if="this.hasDateFilter">No OPD consultations on this day.</p>
+                            <p t-else="">No OPD consultations match these filters.</p>
+                        </div>
+                    </t>
+                    <div t-else="" class="hms-ab-list hms-opd-list" role="table" aria-label="OPD consultations">
+                        <div class="hms-ab-row hms-ab-row-head" role="row">
+                            <span role="columnheader">Patient</span>
+                            <span role="columnheader">Complaint &amp; diagnosis</span>
+                            <span role="columnheader" class="hms-opd-col-doctor">Doctor</span>
+                            <span role="columnheader" class="hms-opd-col-orders">Orders</span>
+                            <span role="columnheader">Status</span>
+                            <span role="columnheader" class="hms-ab-col-actions"><span class="visually-hidden">Actions</span></span>
+                        </div>
+                        <t t-foreach="this.groups" t-as="group" t-key="group.key">
+                            <div t-if="group.label" class="hms-ab-group" role="row">
+                                <span role="cell">
+                                    <span class="hms-ab-group-date" t-out="group.label"/>
+                                    <span class="hms-ab-group-count" t-out="this.countLabel(group.rows.length)"/>
+                                </span>
+                            </div>
+                            <t t-foreach="group.rows" t-as="c" t-key="c.id">
+                                <div t-attf-class="hms-ab-row {{ c.state === 'cancelled' ? 'hms-ab-row-cancelled' : '' }}" role="row"
+                                     tabindex="0" t-on-click="() => this.selectConsultation(c.id)"
+                                     t-on-keydown="(ev) => ev.key === 'Enter' and this.selectConsultation(c.id)">
+                                    <span role="cell" class="hms-ab-patient">
+                                        <span class="hms-ab-avatar" aria-hidden="true" t-out="this.initials(c.patient_id and c.patient_id[1])"/>
+                                        <span class="hms-ab-patient-text">
+                                            <span class="hms-ab-name" t-out="c.patient_id and c.patient_id[1]"/>
+                                            <span class="hms-ab-ref" t-out="c.name"/>
+                                        </span>
+                                    </span>
+                                    <span role="cell" class="hms-opd-assessment">
+                                        <span t-if="c.chief_complaint" class="hms-opd-complaint" t-out="c.chief_complaint"/>
+                                        <span t-else="" class="hms-opd-complaint hms-opd-none">No complaint recorded</span>
+                                        <span t-if="c.diagnosis" class="hms-ab-note" t-out="c.diagnosis"/>
+                                    </span>
+                                    <span role="cell" class="hms-opd-col-doctor hms-ab-doctor" t-out="c.doctor_id and c.doctor_id[1]"/>
+                                    <span role="cell" class="hms-opd-col-orders hms-opd-orders">
+                                        <span t-attf-class="hms-opd-order {{ c.prescription_count ? '' : 'hms-opd-order-none' }}"
+                                              t-att-title="c.prescription_count + ' prescription(s)'">
+                                            <i class="oi" data-icon="description" aria-hidden="true"/>
+                                            <t t-out="c.prescription_count"/>
+                                            <span class="visually-hidden"> prescriptions</span>
+                                        </span>
+                                        <span t-attf-class="hms-opd-order {{ c.lab_request_count ? '' : 'hms-opd-order-none' }}"
+                                              t-att-title="c.lab_request_count + ' lab request(s)'">
+                                            <i class="oi" data-icon="science" aria-hidden="true"/>
+                                            <t t-out="c.lab_request_count"/>
+                                            <span class="visually-hidden"> lab requests</span>
+                                        </span>
+                                    </span>
+                                    <span role="cell"><span t-attf-class="hms-badge {{ this.stateBadgeClass(c.state) }}" t-out="this.stateLabel(c.state)"/></span>
+                                    <span role="cell" class="hms-ab-col-actions hms-ab-actions-cell" t-on-click.stop="() => null">
+                                        <button t-if="this.state.canConsult and this.isOpen(c)" class="hms-btn-primary hms-btn-sm"
+                                                t-on-click="() => this.openConsultation(c.id)">Consult</button>
+                                        <button t-if="this.state.canConsult and this.isOpen(c)" class="hms-icon-btn-sm"
+                                                title="Cancel consultation" aria-label="Cancel consultation"
+                                                t-on-click="() => this.runTransition(c.id, 'action_cancel')">
+                                            <i class="oi" data-icon="close"/>
+                                        </button>
+                                        <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"
+                                           t-on-click="() => this.selectConsultation(c.id)"/>
+                                    </span>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
+                </div>
+                <t t-call="medico_hospital_management.BoardPager"/>
+            </section>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer" role="dialog" aria-label="Consultation details">
+                <t t-if="this.state.selectedLoading">
+                    <div class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading…
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="hms-drawer-header">
+                        <img t-if="this.state.selectedHasPhoto" class="hms-drawer-avatar hms-opd-drawer-avatar"
+                             t-att-src="this.patientAvatarUrl(this.state.selected)" alt=""/>
+                        <span t-else="" class="hms-drawer-avatar hms-opd-drawer-avatar hms-opd-initials" aria-hidden="true"
+                              t-out="this.initials(this.state.selected.patient_id[1])"/>
+                        <div class="hms-opd-drawer-title">
+                            <div class="hms-drawer-name" t-out="this.state.selected.patient_id[1]"/>
+                            <div class="hms-drawer-ref">
+                                <span class="hms-ab-ref" t-out="this.state.selected.name"/>
+                                <span t-attf-class="hms-badge {{ this.stateBadgeClass(this.state.selected.state) }}"
+                                      t-out="this.stateLabel(this.state.selected.state)"/>
+                            </div>
+                        </div>
+                        <button class="hms-drawer-close" title="Close" aria-label="Close" t-on-click="this.closeDrawer">
+                            <i class="oi" data-icon="close"/>
+                        </button>
+                    </div>
+
+                    <div class="hms-drawer-stats">
+                        <button class="hms-drawer-stat" t-on-click="() => this.viewLinked('action_view_prescriptions')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.prescription_count"/>
+                            <div class="hms-drawer-stat-label">Prescriptions</div>
+                        </button>
+                        <button class="hms-drawer-stat" t-on-click="() => this.viewLinked('action_view_lab_requests')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.lab_request_count"/>
+                            <div class="hms-drawer-stat-label">Lab requests</div>
+                        </button>
+                        <button class="hms-drawer-stat" t-att-disabled="!this.state.canViewInvoices"
+                                t-on-click="() => this.viewLinked('action_view_invoices')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.invoice_count"/>
+                            <div class="hms-drawer-stat-label">Invoices</div>
+                        </button>
+                    </div>
+
+                    <div class="hms-drawer-section">
+                        <div class="hms-drawer-section-title">Visit</div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Doctor</span>
+                            <span class="hms-info-value" t-out="this.state.selected.doctor_id and this.state.selected.doctor_id[1]"/>
+                        </div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Date</span>
+                            <span class="hms-info-value" t-out="this.formatRowDate(this.state.selected.date)"/>
+                        </div>
+                        <div class="hms-info-row" t-if="this.state.selected.follow_up_date">
+                            <span class="hms-info-label">Follow-up</span>
+                            <span class="hms-info-value" t-out="this.formatRowDate(this.state.selected.follow_up_date)"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.temperature or this.state.selected.blood_pressure_systolic or this.state.selected.pulse_rate or this.state.selected.weight">
+                        <div class="hms-drawer-section-title">Vitals</div>
+                        <div class="hms-vitals-grid">
+                            <div class="hms-vital" t-if="this.state.selected.temperature">
+                                <div class="hms-vital-value" t-out="this.state.selected.temperature + ' °C'"/>
+                                <div class="hms-vital-label">Temperature</div>
+                            </div>
+                            <div class="hms-vital" t-if="this.state.selected.blood_pressure_systolic">
+                                <div class="hms-vital-value" t-out="this.state.selected.blood_pressure_systolic + '/' + this.state.selected.blood_pressure_diastolic"/>
+                                <div class="hms-vital-label">BP (mmHg)</div>
+                            </div>
+                            <div class="hms-vital" t-if="this.state.selected.pulse_rate">
+                                <div class="hms-vital-value" t-out="this.state.selected.pulse_rate"/>
+                                <div class="hms-vital-label">Pulse (bpm)</div>
+                            </div>
+                            <div class="hms-vital" t-if="this.state.selected.respiratory_rate">
+                                <div class="hms-vital-value" t-out="this.state.selected.respiratory_rate"/>
+                                <div class="hms-vital-label">Respiration</div>
+                            </div>
+                            <div class="hms-vital" t-if="this.state.selected.oxygen_saturation">
+                                <div class="hms-vital-value" t-out="this.state.selected.oxygen_saturation + '%'"/>
+                                <div class="hms-vital-label">SpO₂</div>
+                            </div>
+                            <div class="hms-vital" t-if="this.state.selected.bmi">
+                                <div class="hms-vital-value" t-out="this.state.selected.bmi"/>
+                                <div class="hms-vital-label">BMI</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.chief_complaint or this.state.selected.symptoms or this.state.selected.diagnosis or this.state.selected.treatment_plan">
+                        <div class="hms-drawer-section-title">Clinical notes</div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.chief_complaint">
+                            <strong>Chief complaint</strong>
+                            <div t-out="this.state.selected.chief_complaint"/>
+                        </div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.symptoms">
+                            <strong>Symptoms</strong>
+                            <div t-out="this.state.selected.symptoms"/>
+                        </div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.diagnosis">
+                            <strong>Diagnosis</strong>
+                            <div t-out="this.state.selected.diagnosis"/>
+                        </div>
+                        <div class="hms-clinical-block" t-if="this.state.selected.treatment_plan">
+                            <strong>Treatment plan</strong>
+                            <div t-out="this.state.selected.treatment_plan"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                        <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open full record</button>
+                        <t t-if="this.state.canConsult and this.isOpen(this.state.selected)">
+                            <button class="hms-btn-primary" t-on-click="() => this.openConsultation(this.state.selected.id)">
+                                <i class="oi" data-icon="stethoscope"/> Continue consultation
+                            </button>
+                        </t>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

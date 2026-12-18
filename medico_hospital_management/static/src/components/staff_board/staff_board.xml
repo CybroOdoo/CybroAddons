@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  Staff - the shared list page (DESIGN.md, scss/list_board.scss) over the
+  employees holding a hospital role: a role tab bar carrying each role's
+  headcount, an Archived toggle, search and the list/grid switch, then one
+  card holding the staff.
+    List - photo + name + staff ID, role, job title, contact, and whether
+           the person has a user account (a role without one grants no
+           access at all).
+    Grid - the same people as cards, for a directory read.
+  A row or card opens the drawer: role and access, contact, and - for a
+  doctor - the medical profile their clinical records hang off.
+-->
+<t t-name="medico_hospital_management.StaffBoard">
+    <div class="hms-ui hms-ab-board o_hms_staff_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-body hms-ab-page">
+            <div class="hms-ab-toolbar">
+                <div class="hms-filter-chips" role="tablist" aria-label="Filter by hospital role">
+                    <t t-foreach="this.roleOptions" t-as="opt" t-key="opt.value">
+                        <button role="tab"
+                                t-att-aria-selected="this.state.roleFilter === opt.value ? 'true' : 'false'"
+                                t-attf-class="hms-filter-chip {{ this.state.roleFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                                t-on-click="() => this.setRoleFilter(opt.value)">
+                            <t t-out="opt.label"/>
+                            <span class="hms-chip-count" t-out="this.roleCount(opt.value)"/>
+                        </button>
+                    </t>
+                </div>
+                <div class="hms-ab-tools">
+                    <button t-attf-class="hms-filter-chip hms-staff-archived {{ this.state.showArchived ? 'hms-filter-chip-active' : '' }}"
+                            t-att-aria-pressed="this.state.showArchived ? 'true' : 'false'"
+                            title="Show archived staff"
+                            t-on-click="this.toggleArchived">
+                        <i class="oi" data-icon="archive"/> Archived
+                    </button>
+                    <div class="hms-search-wrap hms-ab-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search name, staff ID, job title or contact…"
+                               aria-label="Search staff"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-ab-card">
+                <header class="hms-ab-card-head">
+                    <div class="hms-ab-heading">
+                        <h2 class="hms-ab-title" t-out="this.boardTitle"/>
+                        <span t-if="!this.state.loading" class="hms-ab-count" t-out="this.countLabel"/>
+                    </div>
+                    <div class="hms-ab-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedList">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canWrite" class="hms-btn-primary" t-on-click="this.openNewForm">
+                            <i class="oi" data-icon="add"/>
+                            <t t-out="this.newButtonLabel"/>
+                        </button>
+                    </div>
+                </header>
+
+                <div class="hms-ab-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading staff…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.staff.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="person"/>
+                            <p t-if="this.state.showArchived">No archived staff.</p>
+                            <p t-elif="this.state.roleFilter === 'all'">No staff match these filters. Set a Hospital Role on an employee to list them here.</p>
+                            <p t-else="">Nobody holds this role yet. Creating a staff member from here assigns it automatically.</p>
+                        </div>
+                    </t>
+
+                    <!-- ── Card grid ───────────────────────────────────────── -->
+                    <div t-elif="this.isKanban" class="hms-kb-grid" aria-label="Staff">
+                        <t t-foreach="this.state.staff" t-as="m" t-key="m.id">
+                            <article class="hms-kb-card" tabindex="0"
+                                     t-on-click="() => this.select(m)"
+                                     t-on-keydown="(ev) => ev.key === 'Enter' and this.select(m)">
+                                <div class="hms-kb-card-head">
+                                    <img class="hms-ab-avatar hms-staff-photo" t-att-src="this.avatarUrl(m.id)" alt=""/>
+                                    <div class="hms-ab-patient-text">
+                                        <span class="hms-ab-name" t-out="m.name"/>
+                                        <span t-if="m.hospital_ref" class="hms-ab-ref" t-out="m.hospital_ref"/>
+                                    </div>
+                                </div>
+                                <p class="hms-staff-tags">
+                                    <span t-attf-class="hms-badge {{ this.roleBadgeClass(m.hospital_role) }}"
+                                          t-out="this.roleLabel(m.hospital_role)"/>
+                                    <span t-if="!this.hasAccess(m)" class="hms-badge hms-badge-secondary">No user</span>
+                                </p>
+                                <p t-if="m.job_title" class="hms-kb-card-sub" t-out="m.job_title"/>
+                                <div class="hms-kb-card-foot">
+                                    <span class="hms-kb-card-meta">
+                                        <i class="oi" data-icon="phone" aria-hidden="true"/>
+                                        <t t-out="m.work_phone or m.mobile_phone or '—'"/>
+                                    </span>
+                                    <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                </div>
+                            </article>
+                        </t>
+                    </div>
+
+                    <!-- ── List ────────────────────────────────────────────── -->
+                    <div t-else="" class="hms-ab-list hms-staff-list" role="table" aria-label="Staff">
+                        <div class="hms-ab-row hms-ab-row-head" role="row">
+                            <span role="columnheader">Staff member</span>
+                            <span role="columnheader">Role</span>
+                            <span role="columnheader" class="hms-staff-col-job">Job title</span>
+                            <span role="columnheader" class="hms-staff-col-contact">Contact</span>
+                            <span role="columnheader" class="hms-staff-col-access">Access</span>
+                            <span role="columnheader" class="hms-ab-col-actions"><span class="visually-hidden">Actions</span></span>
+                        </div>
+                        <t t-foreach="this.state.staff" t-as="m" t-key="m.id">
+                            <div t-attf-class="hms-ab-row {{ m.active ? '' : 'hms-ab-row-cancelled' }}" role="row" tabindex="0"
+                                 t-on-click="() => this.select(m)"
+                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.select(m)">
+                                <span role="cell" class="hms-ab-patient">
+                                    <img class="hms-ab-avatar hms-staff-photo" t-att-src="this.avatarUrl(m.id)" alt=""/>
+                                    <span class="hms-ab-patient-text">
+                                        <span class="hms-ab-name" t-out="m.name"/>
+                                        <span t-if="m.hospital_ref" class="hms-ab-ref" t-out="m.hospital_ref"/>
+                                    </span>
+                                </span>
+                                <span role="cell">
+                                    <span t-attf-class="hms-badge {{ this.roleBadgeClass(m.hospital_role) }}"
+                                          t-out="this.roleLabel(m.hospital_role)"/>
+                                </span>
+                                <span role="cell" class="hms-staff-col-job hms-ab-note" t-out="m.job_title or '—'"/>
+                                <span role="cell" class="hms-staff-col-contact hms-ab-note"
+                                      t-out="m.work_phone or m.mobile_phone or m.work_email or '—'"/>
+                                <span role="cell" class="hms-staff-col-access">
+                                    <span t-if="this.hasAccess(m)" class="hms-staff-access" t-att-title="m.user_id[1]">
+                                        <i class="oi" data-icon="check" aria-hidden="true"/> Yes
+                                    </span>
+                                    <span t-else="" class="hms-staff-access hms-staff-access-none"
+                                          title="This role grants nothing until the employee is linked to a user">
+                                        <i class="oi" data-icon="close" aria-hidden="true"/> No user
+                                    </span>
+                                </span>
+                                <span role="cell" class="hms-ab-col-actions hms-ab-actions-cell">
+                                    <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                </span>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+                <div class="hms-hint" t-if="!this.state.loading and this.state.truncated">
+                    Showing the first 200 staff members — refine your search to narrow this down.
+                </div>
+            </section>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer" role="dialog" aria-label="Staff details">
+                <div class="hms-drawer-header">
+                    <img class="hms-drawer-avatar hms-staff-drawer-photo" t-att-src="this.avatarUrl(this.state.selected.id)" alt=""/>
+                    <div class="hms-staff-drawer-title">
+                        <div class="hms-drawer-name" t-out="this.state.selected.name"/>
+                        <div class="hms-drawer-ref">
+                            <span t-if="this.state.selected.hospital_ref" class="hms-ab-ref" t-out="this.state.selected.hospital_ref"/>
+                            <span t-attf-class="hms-badge {{ this.roleBadgeClass(this.state.selected.hospital_role) }}"
+                                  t-out="this.roleLabel(this.state.selected.hospital_role)"/>
+                            <span t-if="!this.state.selected.active" class="hms-badge hms-badge-secondary">Archived</span>
+                        </div>
+                    </div>
+                    <button class="hms-drawer-close" title="Close" aria-label="Close" t-on-click="this.closeDrawer">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </div>
+
+                <!-- A role only grants access once a user is linked, which is
+                     the one thing that silently goes wrong here. -->
+                <div t-if="!this.hasAccess(this.state.selected)" class="hms-alert hms-alert-warning">
+                    <i class="oi" data-icon="error"/>
+                    <div>
+                        <strong>No user account</strong>
+                        The <t t-out="this.roleLabel(this.state.selected.hospital_role)"/> role grants access to its
+                        screens, but only once this employee is linked to a user.
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section">
+                    <div class="hms-drawer-section-title">Role &amp; access</div>
+                    <div class="hms-info-row">
+                        <span class="hms-info-label">Hospital role</span>
+                        <span class="hms-info-value" t-out="this.roleLabel(this.state.selected.hospital_role)"/>
+                    </div>
+                    <div class="hms-info-row">
+                        <span class="hms-info-label">User account</span>
+                        <span class="hms-info-value">
+                            <t t-if="this.state.selected.user_id" t-out="this.state.selected.user_id[1]"/>
+                            <t t-else="">—</t>
+                        </span>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.job_title">
+                        <span class="hms-info-label">Job title</span>
+                        <span class="hms-info-value" t-out="this.state.selected.job_title"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.department_id">
+                        <span class="hms-info-label">Department</span>
+                        <span class="hms-info-value" t-out="this.state.selected.department_id[1]"/>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section" t-if="this.isDoctor(this.state.selected)">
+                    <div class="hms-drawer-section-title">Medical profile</div>
+                    <div class="hms-info-row" t-if="this.state.selected.qualification">
+                        <span class="hms-info-label">Qualification</span>
+                        <span class="hms-info-value" t-out="this.state.selected.qualification"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.license_number">
+                        <span class="hms-info-label">License no.</span>
+                        <span class="hms-info-value" t-out="this.state.selected.license_number"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.experience_years">
+                        <span class="hms-info-label">Experience</span>
+                        <span class="hms-info-value"><t t-out="this.state.selected.experience_years"/> yrs</span>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section">
+                    <div class="hms-drawer-section-title">Contact</div>
+                    <div class="hms-info-row" t-if="this.state.selected.work_phone">
+                        <span class="hms-info-label">Work phone</span>
+                        <span class="hms-info-value" t-out="this.state.selected.work_phone"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.mobile_phone">
+                        <span class="hms-info-label">Mobile</span>
+                        <span class="hms-info-value" t-out="this.state.selected.mobile_phone"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.work_email">
+                        <span class="hms-info-label">Email</span>
+                        <span class="hms-info-value" t-out="this.state.selected.work_email"/>
+                    </div>
+                    <div class="hms-info-row"
+                         t-if="!this.state.selected.work_phone and !this.state.selected.mobile_phone and !this.state.selected.work_email">
+                        <span class="hms-info-label">No contact details recorded</span>
+                        <span class="hms-info-value">—</span>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                    <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open employee</button>
+                    <button t-if="this.isDoctor(this.state.selected)" class="hms-btn-primary" t-on-click="this.viewAppointments">
+                        <i class="oi" data-icon="calendar_today"/> Appointments
+                    </button>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  Insurance companies - the shared list page (DESIGN.md, scss/list_board.scss)
+  for records without a workflow: search and an Archived toggle, then one card
+  holding the insurers as a list or, through the switch, as a card grid
+  (.hms-kb-grid). Columns: insurer + code, coverage with its bar, contact,
+  and how much of the insurer share has been billed and is still due.
+  A row or card opens the drawer: coverage, contact, billing and the
+  insurer's own invoices.
+-->
+<t t-name="medico_hospital_management.InsuranceBoard">
+    <div class="hms-ui hms-ab-board o_hms_insurance_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-body hms-ab-page">
+            <div class="hms-ab-toolbar">
+                <div class="hms-filter-chips">
+                    <button t-attf-class="hms-filter-chip {{ this.state.showArchived ? 'hms-filter-chip-active' : '' }}"
+                            t-att-aria-pressed="this.state.showArchived ? 'true' : 'false'"
+                            title="Show archived insurers"
+                            t-on-click="this.toggleArchived">
+                        <i class="oi" data-icon="archive"/> Archived
+                    </button>
+                </div>
+                <div class="hms-ab-tools">
+                    <div class="hms-search-wrap hms-ab-search">
+                        <i class="oi" data-icon="search"/>
+                        <input type="text" placeholder="Search name, code, phone or email…"
+                               aria-label="Search insurance companies"
+                               t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+                    </div>
+                    <t t-call="medico_hospital_management.BoardViewSwitch"/>
+                </div>
+            </div>
+
+            <section class="hms-ab-card">
+                <header class="hms-ab-card-head">
+                    <div class="hms-ab-heading">
+                        <h2 class="hms-ab-title">Insurance Companies</h2>
+                        <span t-if="!this.state.loading" class="hms-ab-count" t-out="this.subtitle"/>
+                    </div>
+                    <div class="hms-ab-actions">
+                        <button class="hms-btn-outline" t-on-click="this.openAdvancedList">
+                            <i class="oi" data-icon="table_chart"/> Advanced View
+                        </button>
+                        <button t-if="this.state.canCreate" class="hms-btn-primary" t-on-click="this.openNewForm">
+                            <i class="oi" data-icon="add"/> New Insurer
+                        </button>
+                    </div>
+                </header>
+
+                <div class="hms-ab-scroll">
+                    <t t-if="this.state.loading">
+                        <div class="hms-loading-inline">
+                            <i class="oi oi-spin" data-icon="autorenew"/> Loading insurers…
+                        </div>
+                    </t>
+                    <t t-elif="!this.state.companies.length">
+                        <div class="hms-empty">
+                            <i class="oi" data-icon="security"/>
+                            <p t-if="this.state.showArchived">No archived insurers.</p>
+                            <p t-else="">No insurance companies match this search.</p>
+                        </div>
+                    </t>
+
+                    <!-- ── Card grid ───────────────────────────────────────── -->
+                    <div t-elif="this.isKanban" class="hms-kb-grid" aria-label="Insurance companies">
+                        <t t-foreach="this.state.companies" t-as="c" t-key="c.id">
+                            <article class="hms-kb-card" tabindex="0"
+                                     t-on-click="() => this.select(c)"
+                                     t-on-keydown="(ev) => ev.key === 'Enter' and this.select(c)">
+                                <div class="hms-kb-card-head">
+                                    <span class="hms-ab-avatar hms-ins-mark" aria-hidden="true" t-out="this.initials(c.name)"/>
+                                    <div class="hms-ab-patient-text">
+                                        <span class="hms-ab-name" t-out="c.name"/>
+                                        <span t-if="c.code" class="hms-ab-ref" t-out="c.code"/>
+                                    </div>
+                                    <span class="hms-kb-card-when">
+                                        <strong t-out="this.coverage(c)"/>
+                                    </span>
+                                </div>
+                                <div class="hms-ins-bar" role="img" t-att-aria-label="'Coverage ' + this.coverage(c)">
+                                    <div class="hms-ins-bar-fill" t-attf-style="width: {{ this.coverageWidth(c) }}%"/>
+                                </div>
+                                <div class="hms-kb-card-foot">
+                                    <span class="hms-kb-card-meta">
+                                        <i class="oi" data-icon="phone" aria-hidden="true"/>
+                                        <t t-out="c.phone or c.email or '—'"/>
+                                    </span>
+                                    <span class="hms-kb-card-meta" t-att-title="this.invoicesTitle(c.id)">
+                                        <t t-out="this.money(this.statsFor(c.id).billed)"/>
+                                    </span>
+                                </div>
+                            </article>
+                        </t>
+                    </div>
+
+                    <!-- ── List ────────────────────────────────────────────── -->
+                    <div t-else="" class="hms-ab-list hms-ins-list" role="table" aria-label="Insurance companies">
+                        <div class="hms-ab-row hms-ab-row-head" role="row">
+                            <span role="columnheader">Insurer</span>
+                            <span role="columnheader" class="hms-ins-col-coverage">Coverage</span>
+                            <span role="columnheader" class="hms-ins-col-contact">Contact</span>
+                            <span role="columnheader" class="hms-ins-col-invoices">Invoices</span>
+                            <span role="columnheader" class="hms-ins-billed-head">Billed</span>
+                            <span role="columnheader" class="hms-ab-col-actions"><span class="visually-hidden">Actions</span></span>
+                        </div>
+                        <t t-foreach="this.state.companies" t-as="c" t-key="c.id">
+                            <div class="hms-ab-row" role="row" tabindex="0"
+                                 t-on-click="() => this.select(c)"
+                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.select(c)">
+                                <span role="cell" class="hms-ab-patient">
+                                    <span class="hms-ab-avatar hms-ins-mark" aria-hidden="true" t-out="this.initials(c.name)"/>
+                                    <span class="hms-ab-patient-text">
+                                        <span class="hms-ab-name" t-out="c.name"/>
+                                        <span t-if="c.code" class="hms-ab-ref" t-out="c.code"/>
+                                    </span>
+                                </span>
+                                <span role="cell" class="hms-ins-col-coverage hms-ins-coverage">
+                                    <span class="hms-ins-coverage-value" t-out="this.coverage(c)"/>
+                                    <span class="hms-ins-bar">
+                                        <span class="hms-ins-bar-fill" t-attf-style="width: {{ this.coverageWidth(c) }}%"/>
+                                    </span>
+                                </span>
+                                <span role="cell" class="hms-ins-col-contact hms-ab-note" t-out="c.phone or c.email or '—'"/>
+                                <span role="cell" class="hms-ins-col-invoices hms-ins-figure" t-out="this.statsFor(c.id).count"/>
+                                <span role="cell" class="hms-ins-billed">
+                                    <span class="hms-ins-billed-value" t-out="this.money(this.statsFor(c.id).billed)"/>
+                                    <span t-if="this.statsFor(c.id).due" class="hms-ins-due">
+                                        <t t-out="this.money(this.statsFor(c.id).due)"/> due
+                                    </span>
+                                </span>
+                                <span role="cell" class="hms-ab-col-actions hms-ab-actions-cell">
+                                    <i class="oi hms-ab-chevron" data-icon="chevron_right" aria-hidden="true"/>
+                                </span>
+                            </div>
+                        </t>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer" role="dialog" aria-label="Insurance company details">
+                <div class="hms-drawer-header">
+                    <span class="hms-ab-avatar hms-ins-mark hms-ins-drawer-mark" aria-hidden="true"
+                          t-out="this.initials(this.state.selected.name)"/>
+                    <div class="hms-ins-drawer-title">
+                        <div class="hms-drawer-name" t-out="this.state.selected.name"/>
+                        <div class="hms-drawer-ref">
+                            <span t-if="this.state.selected.code" class="hms-ab-ref" t-out="this.state.selected.code"/>
+                            <span t-if="!this.state.selected.active" class="hms-badge hms-badge-secondary">Archived</span>
+                        </div>
+                    </div>
+                    <button class="hms-drawer-close" title="Close" aria-label="Close" t-on-click="this.closeDrawer">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </div>
+
+                <div class="hms-drawer-stats">
+                    <button class="hms-drawer-stat" t-on-click="this.viewInvoices">
+                        <div class="hms-drawer-stat-value" t-out="this.statsFor(this.state.selected.id).count"/>
+                        <div class="hms-drawer-stat-label">Invoices</div>
+                    </button>
+                    <div class="hms-drawer-stat">
+                        <div class="hms-drawer-stat-value" t-out="this.money(this.statsFor(this.state.selected.id).billed)"/>
+                        <div class="hms-drawer-stat-label">Billed</div>
+                    </div>
+                    <div class="hms-drawer-stat">
+                        <div class="hms-drawer-stat-value hms-ins-due" t-out="this.money(this.statsFor(this.state.selected.id).due)"/>
+                        <div class="hms-drawer-stat-label">Still due</div>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section">
+                    <div class="hms-drawer-section-title">Coverage</div>
+                    <div class="hms-info-row">
+                        <span class="hms-info-label">Covers</span>
+                        <span class="hms-info-value" t-out="this.coverage(this.state.selected)"/>
+                    </div>
+                    <div class="hms-ins-bar hms-ins-bar-lg" role="img"
+                         t-att-aria-label="'Coverage ' + this.coverage(this.state.selected)">
+                        <div class="hms-ins-bar-fill" t-attf-style="width: {{ this.coverageWidth(this.state.selected) }}%"/>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section">
+                    <div class="hms-drawer-section-title">Contact</div>
+                    <div class="hms-info-row" t-if="this.state.selected.phone">
+                        <span class="hms-info-label">Phone</span>
+                        <span class="hms-info-value" t-out="this.state.selected.phone"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.email">
+                        <span class="hms-info-label">Email</span>
+                        <span class="hms-info-value" t-out="this.state.selected.email"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.website">
+                        <span class="hms-info-label">Website</span>
+                        <a class="hms-info-value hms-link" target="_blank" rel="noopener"
+                           t-att-href="this.websiteHref(this.state.selected.website)"
+                           t-out="this.state.selected.website"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.partner_id">
+                        <span class="hms-info-label">Contact record</span>
+                        <a href="#" class="hms-info-value hms-link" t-on-click.prevent="this.openPartner"
+                           t-out="this.state.selected.partner_id[1]"/>
+                    </div>
+                    <div class="hms-info-row" t-if="!this.state.selected.phone and !this.state.selected.email and !this.state.selected.website">
+                        <span class="hms-info-label">No contact details recorded</span>
+                        <span class="hms-info-value">—</span>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section" t-if="this.state.selected.notes">
+                    <div class="hms-drawer-section-title">Notes</div>
+                    <div class="hms-clinical-block"><div t-out="this.state.selected.notes"/></div>
+                </div>
+
+                <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                    <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open full record</button>
+                    <button t-if="this.state.canWrite" class="hms-btn-outline" t-on-click="this.toggleArchive">
+                        <i class="oi" data-icon="archive"/>
+                        <t t-if="this.state.selected.active">Archive</t>
+                        <t t-else="">Restore</t>
+                    </button>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

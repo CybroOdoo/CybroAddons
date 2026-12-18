@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medico_hospital_management.HospitalReportBoard">
+    <div class="hms-ui o_hms_report_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <div class="hms-board-header">
+            <div class="hms-board-title">
+                <div class="hms-board-icon">
+                    <i class="oi" t-att-data-icon="this.typeIcon(this.state.reportType)"/>
+                </div>
+                <div>
+                    <div class="hms-board-title-text" t-out="this.typeLabel"/>
+                    <div class="hms-board-subtitle" t-out="this.rowCountLabel"/>
+                </div>
+            </div>
+            <div class="hms-board-actions">
+                <button class="hms-btn-outline" t-att-disabled="this.state.busy || !this.state.totals.count"
+                        t-on-click="this.exportXlsx">
+                    <i class="oi" data-icon="table_chart"/> Export XLSX
+                </button>
+                <button class="hms-btn-primary" t-att-disabled="this.state.busy || !this.state.totals.count"
+                        t-on-click="this.printPdf">
+                    <i class="oi" data-icon="print"/> Print PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Report tabs ────────────────────────────────────────────── -->
+        <div class="hms-board-toolbar hms-rb-tabs">
+            <div class="hms-filter-chips">
+                <t t-foreach="this.types" t-as="type" t-key="type.value">
+                    <button t-attf-class="hms-filter-chip {{ this.state.reportType === type.value ? 'hms-filter-chip-active' : '' }}"
+                            t-on-click="() => this.setReportType(type.value)"
+                            t-out="type.label"/>
+                </t>
+            </div>
+            <div class="hms-rb-drill-actions">
+                <button class="hms-btn-outline hms-btn-sm" t-att-disabled="this.state.busy"
+                        title="Open every level of the report"
+                        t-on-click="this.expandAll">
+                    <i class="oi" data-icon="unfold_more"/> Expand all
+                </button>
+                <button class="hms-btn-outline hms-btn-sm"
+                        t-att-disabled="!this.hasExpandedRows"
+                        title="Close every level back to the top"
+                        t-on-click="this.collapseAll">
+                    <i class="oi" data-icon="unfold_less"/> Collapse all
+                </button>
+            </div>
+        </div>
+
+        <!-- ── Filter bar (no popup: the filters live on the report) ──── -->
+        <div class="hms-rb-filters">
+            <label class="hms-rb-field">
+                <span>From</span>
+                <input type="date" t-att-value="this.state.filters.date_from"
+                       t-on-change="(ev) => this.setDate('date_from', ev.target.value)"/>
+            </label>
+            <label class="hms-rb-field">
+                <span>To</span>
+                <input type="date" t-att-value="this.state.filters.date_to"
+                       t-on-change="(ev) => this.setDate('date_to', ev.target.value)"/>
+            </label>
+
+            <t t-foreach="this.filterSpecs" t-as="spec" t-key="spec.name">
+                <label class="hms-rb-field">
+                    <span t-out="spec.label"/>
+                    <select class="hms-select"
+                            t-on-change="(ev) => this.setFilter(spec, ev.target.value)">
+                        <option value="" t-out="spec.placeholder"/>
+                        <t t-foreach="spec.options" t-as="option" t-key="option.value">
+                            <option t-att-value="option.value"
+                                    t-att-selected="this.state.filters[spec.name] === option.value"
+                                    t-out="option.label"/>
+                        </t>
+                    </select>
+                </label>
+            </t>
+
+            <label class="hms-rb-field hms-rb-field-grow">
+                <span>Patient</span>
+                <input type="text" placeholder="Search patient…"
+                       t-att-value="this.state.filters.patient"
+                       t-on-input="this.onPatientInput"/>
+            </label>
+
+            <button class="hms-btn-outline hms-btn-sm"
+                    t-att-disabled="!this.activeFilterCount"
+                    t-on-click="this.resetFilters">
+                <i class="oi" data-icon="close"/> Clear
+                <span t-if="this.activeFilterCount" class="hms-chip-count"
+                      t-out="this.activeFilterCount"/>
+            </button>
+        </div>
+
+        <!-- ── Drill-down table ───────────────────────────────────────── -->
+        <div class="hms-board-body">
+            <t t-if="this.state.loading">
+                <div class="hms-loading-inline">
+                    <i class="oi oi-spin" data-icon="autorenew"/> Building the report…
+                </div>
+            </t>
+            <t t-elif="!this.state.rows.length">
+                <div class="hms-empty">
+                    <i class="oi" data-icon="bar_chart"/>
+                    <p>No records match these filters.</p>
+                </div>
+            </t>
+            <t t-else="">
+                <table class="hms-rb-table">
+                    <thead>
+                        <tr>
+                            <t t-foreach="this.state.columns" t-as="column" t-key="column.name">
+                                <th t-attf-class="{{ this.cellClass(column) }}" t-out="column.label"/>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="this.state.rows" t-as="row" t-key="row.key">
+                            <tr t-attf-class="hms-rb-row {{ row.is_group ? 'hms-rb-group' : 'hms-rb-record' }}"
+                                t-on-click="() => this.toggleRow(row)">
+                                <t t-foreach="this.state.columns" t-as="column" t-key="column.name">
+                                    <t t-if="column.type === 'label'">
+                                        <td class="hms-rb-label" t-att-style="this.rowIndent(row)">
+                                            <t t-if="row.is_group">
+                                                <i t-if="row.loading" class="oi oi-spin hms-rb-chevron" data-icon="autorenew"/>
+                                                <i t-else=""
+                                                   t-attf-class="oi hms-rb-chevron {{ row.expanded ? 'hms-rb-chevron-open' : '' }}"
+                                                   data-icon="chevron_right"/>
+                                            </t>
+                                            <i t-else="" class="oi hms-rb-leaf" data-icon="description"/>
+                                            <span t-out="row.label"/>
+                                        </td>
+                                    </t>
+                                    <t t-else="">
+                                        <td t-attf-class="{{ this.cellClass(column) }}"
+                                            t-out="this.formatCell(column, row.values[column.name])"/>
+                                    </t>
+                                </t>
+                            </tr>
+                        </t>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <t t-foreach="this.state.columns" t-as="column" t-key="column.name">
+                                <t t-if="column.type === 'label'">
+                                    <td class="hms-rb-label">Total</td>
+                                </t>
+                                <t t-else="">
+                                    <td t-attf-class="{{ this.cellClass(column) }}"
+                                        t-out="this.formatCell(column, this.state.totals[column.name])"/>
+                                </t>
+                            </t>
+                        </tr>
+                    </tfoot>
+                </table>
+                <p t-if="this.state.truncated" class="hms-rb-note">
+                    <i class="oi" data-icon="info"/>
+                    Only the first rows are shown. Narrow the filters to see the rest.
+                </p>
+            </t>
+        </div>
+    </div>
+</t>
+
+</templates>

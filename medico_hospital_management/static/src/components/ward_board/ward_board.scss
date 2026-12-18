@@ -1,0 +1,183 @@
+// Wards & Beds - the shared list page shell (scss/list_board.scss) holding
+// two views of the same beds: the ward map (a card per ward with an
+// occupancy bar and bed chips) and a flat bed list with its own columns.
+// The ward cards sit inside the page card, so they are separated from it by
+// the hairline alone - no second border, no lift.
+
+.o_hms_ward_board {
+    .hms-ab-list {
+        --ab-cols: minmax(251px, 1.6fr) 146px 125px minmax(176px, 1.2fr) 190px;
+    }
+
+    // ── Map ───────────────────────────────────────────────────────────── //
+    .hms-ward-scroll { padding: 16px; background: var(--ht-sidebar, #e8eaed); }
+
+    .hms-ward-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(358px, 1fr));
+        align-content: start;
+        gap: 12px;
+    }
+
+    .hms-ward-card {
+        background: var(--hu-surface);
+        border-radius: var(--hu-radius);
+        box-shadow: var(--hu-shadow);
+        padding: 16px 18px;
+    }
+
+    .hms-ward-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .hms-ward-headings { min-width: 0; }
+
+    .hms-ward-name {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+    .hms-ward-meta {
+        margin: 3px 0 0;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+    }
+
+    .hms-ward-occupancy {
+        text-align: right;
+        flex-shrink: 0;
+    }
+
+    .hms-ward-occupancy-value {
+        font-size: 18px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hms-ward-occupancy-label {
+        font-size: 12.5px;
+        color: var(--hu-muted);
+    }
+
+    .hms-occupancy-bar {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--hu-ground);
+        margin: 12px 0 14px;
+        overflow: hidden;
+    }
+
+    .hms-occupancy-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--hu-rose);
+        transition: width .2s;
+    }
+
+    .hms-bed-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .hms-bed-grid-empty {
+        margin: 0;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+    }
+
+    .hms-bed-chip {
+        min-width: 40px;
+        height: 32px;
+        padding: 0 8px;
+        border-radius: 8px;
+        border: none;
+        font-size: 14.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: transform .1s;
+
+        &:hover { transform: translateY(-1px); }
+        &:focus-visible { outline: 2px solid var(--hu-brand); outline-offset: 1px; }
+
+        &.hms-bed-chip-available   { background: var(--hu-green-lt);  color: var(--hu-green); }
+        &.hms-bed-chip-occupied    { background: var(--hu-rose-lt);   color: var(--hu-rose); }
+        &.hms-bed-chip-maintenance { background: var(--hu-amber-lt);  color: var(--hu-amber); }
+        &.hms-bed-chip-reserved    { background: var(--hu-blue-lt);   color: var(--hu-blue); }
+    }
+
+    // ── List ──────────────────────────────────────────────────────────── //
+    // Ward over the bed number, the number as a monospace chip - the part
+    // staff scan for, as on the IPD board.
+    .hms-bed-where {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .hms-bed-ward {
+        min-width: 0;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hms-bed-number {
+        flex: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        font-family: ui-monospace, monospace;
+        color: var(--hu-text);
+        background: var(--hu-segment);
+        border-radius: 4px;
+        padding: 1px 7px;
+    }
+
+    .hms-bed-free { color: var(--hu-muted); }
+
+    .hms-bed-free-note {
+        margin: 0;
+        font-size: 15.5px;
+        color: var(--hu-muted);
+    }
+
+    // ── Drawer ────────────────────────────────────────────────────────── //
+    .hms-bed-drawer-title { min-width: 0; }
+
+    .hms-drawer-ref {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 4px;
+    }
+
+    // ── Narrow boards ─────────────────────────────────────────────────── //
+    @container board (max-width: 1120px) {
+        .hms-ab-list { --ab-cols: minmax(226px, 1.6fr) 125px minmax(150px, 1fr) 168px; }
+        .hms-bed-col-type { display: none; }
+    }
+
+    @container board (max-width: 806px) {
+        .hms-ab-list { --ab-cols: minmax(0, 1fr) 116px 146px; }
+
+        .hms-ab-row > .hms-bed-col-patient,
+        .hms-ab-row-head > :nth-child(4) { display: none; }
+    }
+
+    // minmax()'s 320px floor is a hard minimum: narrower than that the
+    // grid overflows the board rather than shrinking. (min(320px, 100%)
+    // would be the one-liner, but this build's Sass rejects min().)
+    @container board (max-width: 403px) {
+        .hms-ward-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+}

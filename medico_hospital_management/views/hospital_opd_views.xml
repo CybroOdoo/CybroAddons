@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- OPD FORM VIEW -->
+    <record id="view_hospital_opd_form" model="ir.ui.view">
+        <field name="name">hospital.opd.form</field>
+        <field name="model">hospital.opd</field>
+        <field name="arch" type="xml">
+            <form string="OPD Consultation">
+                <header>
+                    <button name="action_start" string="Start Consultation" type="object"
+                            class="btn-primary" invisible="state != 'draft' or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_open_consultation" string="Open Consultation Window"
+                            type="object" invisible="state in ('done', 'cancelled') or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor"/>
+                    <button name="action_create_prescription" string="Add Prescription"
+                            type="object" invisible="state != 'in_progress' or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_refer_patient" string="Refer Patient"
+                            type="object" class="btn-secondary" invisible="state not in ('draft', 'in_progress') or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager,base.group_system"/>
+                    <button name="action_done" string="Complete" type="object"
+                            class="btn-primary" invisible="state != 'in_progress' or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                            invisible="state in ('draft', 'cancelled')"
+                            groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('done', 'cancelled') or not is_assigned_doctor"
+                            groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_manager"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_prescriptions" type="object"
+                                class="oe_stat_button" icon="medical_services"
+                                groups="medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_doctor">
+                            <field name="prescription_count" widget="statinfo"
+                                   string="Prescriptions"/>
+                        </button>
+                        <button name="action_view_lab_requests" type="object"
+                                class="oe_stat_button" icon="science"
+                                groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_lab_technician">
+                            <field name="lab_request_count" widget="statinfo"
+                                   string="Lab Tests"/>
+                        </button>
+                        <button name="action_view_invoices" type="object"
+                                class="oe_stat_button" icon="edit_square"
+                                groups="medico_hospital_management.group_hospital_billing,medico_hospital_management.group_hospital_manager">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                        <button name="action_view_referrals" type="object"
+                                class="oe_stat_button" icon="share"
+                                groups="medico_hospital_management.group_hospital_doctor,medico_hospital_management.group_hospital_nurse,medico_hospital_management.group_hospital_manager">
+                            <field name="referral_count" widget="statinfo" string="Referrals"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                        <field name="is_assigned_doctor" invisible="1"/>
+                    </div>
+                    <group>
+                        <group string="Visit Details">
+                            <field name="patient_id" readonly="state != 'draft'"/>
+                            <field name="doctor_id" readonly="state != 'draft'" options="{'no_open': True, 'no_create': True, 'no_create_edit': True}"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="appointment_id" readonly="state != 'draft'" domain="appointment_domain"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Vital Signs">
+                            <field name="temperature"/>
+                            <label for="blood_pressure_systolic" string="Blood Pressure"/>
+                            <div class="o_row" name="blood_pressure_row">
+                                <field name="blood_pressure_systolic" placeholder="Systolic" class="oe_inline"/>
+                                <span>/</span>
+                                <field name="blood_pressure_diastolic" placeholder="Diastolic" class="oe_inline"/>
+                                <span class="text-muted">mmHg</span>
+                            </div>
+                            <field name="pulse_rate"/>
+                            <field name="respiratory_rate"/>
+                            <field name="oxygen_saturation"/>
+                            <field name="weight"/>
+                            <field name="height"/>
+                            <field name="bmi" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Clinical Notes" name="clinical">
+                            <group>
+                                <group string="Assessment">
+                                    <field name="chief_complaint" placeholder="Chief complaint..."/>
+                                    <field name="symptoms" placeholder="Presenting symptoms..."/>
+                                    <field name="diagnosis" placeholder="Diagnosis..." tracking="1"/>
+                                </group>
+                                <group string="Plan &amp; Follow-up">
+                                    <field name="treatment_plan" placeholder="Treatment plan..."/>
+                                    <field name="follow_up_date"/>
+                                    <field name="notes" placeholder="Additional notes..."/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- OPD LIST VIEW -->
+    <record id="view_hospital_opd_list" model="ir.ui.view">
+        <field name="name">hospital.opd.list</field>
+        <field name="model">hospital.opd</field>
+        <field name="arch" type="xml">
+            <list string="OPD Consultations"
+                  decoration-success="state == 'done'"
+                  decoration-danger="state == 'cancelled'">
+                <field name="name"/>
+                <field name="patient_id"/>
+                <field name="doctor_id" options="{'no_open': True}"/>
+                <field name="date"/>
+                <field name="diagnosis"/>
+                <field name="prescription_count"/>
+                <field name="lab_request_count"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-warning="state == 'in_progress'"
+                       decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- OPD SEARCH VIEW -->
+    <record id="hospital_opd_view_search" model="ir.ui.view">
+        <field name="name">hospital.opd.view.search</field>
+        <field name="model">hospital.opd</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="patient_id"/>
+                <field name="doctor_id" options="{'no_open': True}"/>
+                <field name="state"/>
+
+                <filter string="Today" name="today"
+                            domain="[('date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="In progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Completed" name="done" domain="[('state', '=', 'done')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+
+                <filter name="state" context="{'group_by':'state'}"/>
+                <filter name="doctor_id" context="{'group_by':'doctor_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- OPD ACTION -->
+    <record id="action_hospital_opd" model="ir.actions.act_window">
+        <field name="name">OPD Consultations</field>
+        <field name="res_model">hospital.opd</field>
+        <field name="view_mode">list,kanban,calendar,pivot,graph,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No OPD consultations yet</p>
+        </field>
+    </record>
+</odoo>

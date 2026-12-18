@@ -1,0 +1,508 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+  Book Appointment: three full-height panes separated by hairlines.
+    Left   - Patient (search + recent/result rows, or the new-patient form),
+             with Visit type pinned to the bottom.
+    Middle - Doctor (search, specialization chips, scrolling doctor rows with
+             each one's next free slot), with Schedule underneath (a 7-day
+             strip with free counts, then Morning / Afternoon slots).
+    Right  - The appointment ticket: summary rows, the chief complaint filling
+             the middle, and Book / Cancel pinned to the bottom.
+  Steps with an unmet prerequisite are dimmed, never hidden.
+-->
+<t t-name="medico_hospital_management.AppointmentBooking">
+    <div class="hms-ui o_appointment_booking">
+        <ControlPanel display="{ layoutActions: false }"/>
+
+        <t t-if="!this.state.success">
+        <div class="apt-layout">
+
+            <!-- ══ Left pane: patient + visit type ═════════════════════════ -->
+            <div class="apt-pane apt-pane-left">
+                <section class="apt-sec apt-sec-grow">
+                    <header class="apt-sec-head">
+                        <span t-attf-class="apt-step {{ this.patientDone ? 'apt-step-done' : '' }}">
+                            <i t-if="this.patientDone" class="oi" data-icon="check"/><t t-else="">1</t>
+                        </span>
+                        <div class="apt-sec-titles">
+                            <h2 class="apt-sec-title">Patient</h2>
+                            <p class="apt-sec-sub">Find an existing patient or register a new one</p>
+                        </div>
+                        <button type="button" class="hms-btn-outline hms-btn-sm apt-sec-action" t-on-click="this.toggleNewForm">
+                            <t t-if="this.state.showNewForm"><i class="oi" data-icon="search"/> Search</t>
+                            <t t-else=""><i class="oi" data-icon="person_add"/> New</t>
+                        </button>
+                    </header>
+
+                    <!-- New patient -->
+                    <div t-if="this.state.showNewForm" class="apt-sec-body">
+                        <div class="apt-new-patient">
+                            <!-- Photo: live webcam capture, or a file as fallback. -->
+                            <div class="apt-photo">
+                                <t t-if="this.state.camera.active">
+                                    <div class="apt-camera">
+                                        <video t-ref="this.videoRef" autoplay="" playsinline="" muted="" aria-label="Camera preview"/>
+                                        <span class="apt-camera-guide" aria-hidden="true"/>
+                                    </div>
+                                    <div class="apt-photo-actions">
+                                        <button type="button" class="hms-btn-primary hms-btn-sm" t-on-click="this.capturePhoto">
+                                            <i class="oi" data-icon="photo_camera"/> Capture
+                                        </button>
+                                        <button type="button" class="hms-btn-outline hms-btn-sm" t-on-click="this.stopCamera">Cancel</button>
+                                    </div>
+                                </t>
+                                <div t-else="" class="apt-photo-row">
+                                    <img t-if="this.state.newPatient.photo" class="apt-photo-preview"
+                                         t-att-src="this.state.newPatient.photo" alt="Patient photo"/>
+                                    <span t-else="" class="apt-photo-preview apt-photo-empty" aria-hidden="true">
+                                        <i class="oi" data-icon="person"/>
+                                    </span>
+                                    <div class="apt-photo-text">
+                                        <span class="apt-photo-title">Photo <small>· optional</small></span>
+                                        <div class="apt-photo-actions">
+                                            <button type="button" class="hms-btn-outline hms-btn-sm"
+                                                    t-att-disabled="this.state.camera.starting" t-on-click="this.startCamera">
+                                                <i t-attf-class="oi {{ this.state.camera.starting ? 'oi-spin' : '' }}"
+                                                   t-att-data-icon="this.state.camera.starting ? 'progress_activity' : 'photo_camera'"/>
+                                                <t t-if="this.state.newPatient.photo">Retake</t><t t-else="">Take photo</t>
+                                            </button>
+                                            <label class="hms-btn-outline hms-btn-sm apt-photo-upload">
+                                                <i class="oi" data-icon="upload"/> Upload
+                                                <input type="file" accept="image/*" class="d-none" t-on-change="this.onPhotoFile"/>
+                                            </label>
+                                            <button t-if="this.state.newPatient.photo" type="button" class="hms-icon-btn-sm"
+                                                    title="Remove photo" aria-label="Remove photo" t-on-click="this.removePhoto">
+                                                <i class="oi" data-icon="delete"/>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p t-if="this.state.camera.error" class="apt-photo-error" role="alert" t-out="this.state.camera.error"/>
+                            </div>
+                            <div class="apt-field apt-field-grow">
+                                <label for="apt-np-name">Full name <b>*</b></label>
+                                <input id="apt-np-name" type="text" placeholder="Patient's full name" autocomplete="off"
+                                       t-att-value="this.state.newPatient.name" t-on-input="(ev) => this.onNewPatientField('name', ev)"/>
+                            </div>
+                            <div class="apt-field">
+                                <label>Gender <b>*</b></label>
+                                <div class="apt-segmented" role="group" aria-label="Gender">
+                                    <t t-foreach="['male', 'female', 'other']" t-as="g" t-key="g">
+                                        <button type="button" t-attf-class="apt-segmented-item {{ this.state.newPatient.gender === g ? 'active' : '' }}"
+                                                t-att-aria-pressed="this.state.newPatient.gender === g ? 'true' : 'false'"
+                                                t-on-click="() => this.setNewPatientGender(g)" t-out="this.genderLabel(g)"/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="apt-field apt-field-grow">
+                                <label for="apt-np-phone">Phone</label>
+                                <input id="apt-np-phone" type="tel" placeholder="+91 …" autocomplete="off"
+                                       t-att-value="this.state.newPatient.phone" t-on-input="(ev) => this.onNewPatientField('phone', ev)"/>
+                            </div>
+                            <p class="apt-field-note">The patient record is created together with the appointment.</p>
+                        </div>
+                    </div>
+
+                    <!-- Search + rows -->
+                    <t t-else="">
+                        <div class="apt-sec-tools">
+                            <div class="apt-search">
+                                <i t-attf-class="oi apt-search-icon {{ this.state.patientSearching ? 'oi-spin' : '' }}"
+                                   t-att-data-icon="this.state.patientSearching ? 'progress_activity' : 'search'"/>
+                                <input type="text" class="apt-search-input" placeholder="Name, patient ID or phone"
+                                       autocomplete="off" aria-label="Search patients"
+                                       t-att-value="this.state.patientQuery" t-on-input="this.onPatientSearch"/>
+                            </div>
+                        </div>
+                        <div class="apt-list-label">
+                            <t t-if="this.state.patientQuery.trim()">Search results</t>
+                            <t t-else="">Recent patients</t>
+                        </div>
+                        <div class="apt-list" role="listbox" aria-label="Patients">
+                            <t t-foreach="this.patientRows" t-as="p" t-key="p.id">
+                                <button type="button" role="option"
+                                        t-att-aria-selected="this.state.selectedPatient and this.state.selectedPatient.id === p.id ? 'true' : 'false'"
+                                        t-attf-class="apt-row {{ this.state.selectedPatient and this.state.selectedPatient.id === p.id ? 'active' : '' }}"
+                                        t-on-click="() => this.selectPatient(p)">
+                                    <span class="apt-avatar" t-out="this.initials(p.name)"/>
+                                    <span class="apt-row-body">
+                                        <span class="apt-row-name" t-out="p.name"/>
+                                        <span class="apt-row-meta">
+                                            <span class="apt-ref" t-out="p.patient_ref"/>
+                                            <t t-if="p.age"> <t t-out="p.age"/> yrs</t>
+                                            <t t-if="p.gender"> · <t t-out="this.genderLabel(p.gender)"/></t>
+                                        </span>
+                                    </span>
+                                    <span class="apt-row-side" t-if="p.phone" t-out="p.phone"/>
+                                </button>
+                            </t>
+                            <p t-if="this.state.patientQuery.trim() and !this.state.patientSearching and !this.state.patientResults.length" class="apt-list-empty">
+                                No patient matches “<t t-out="this.state.patientQuery"/>”. Use <strong>New</strong> to register them.
+                            </p>
+                        </div>
+                    </t>
+                </section>
+
+                <!-- Compact Referral Status Notification -->
+                <t t-if="this.state.selectedPatient and this.state.pendingReferrals.length">
+                    <!-- If a referral is actively applied -->
+                    <div t-if="this.selectedReferral" class="apt-referral-applied-bar">
+                        <div class="apt-ref-applied-left">
+                            <span class="apt-ref-applied-badge">
+                                <i class="oi" data-icon="swap_horiz"/> Referral Applied
+                            </span>
+                            <span class="apt-ref-applied-details">
+                                <strong><t t-out="this.selectedReferral.specialization_id[1]"/></strong>
+                                <t t-if="this.selectedReferral.doctor_id"> (Dr. <t t-out="this.selectedReferral.doctor_id[1]"/>)</t>
+                                · <t t-out="this.selectedReferral.name"/>
+                            </span>
+                        </div>
+                        <div class="apt-ref-applied-actions">
+                            <button type="button" class="btn btn-sm btn-outline-primary" t-on-click="this.openReferralPopup" title="Switch referral">
+                                Change
+                            </button>
+                            <button type="button" class="btn btn-sm btn-link text-danger" t-on-click="this.clearReferral" title="Remove referral link">
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- If referrals are available but none selected yet -->
+                    <div t-else="" class="apt-referral-alert-pill" t-on-click="this.openReferralPopup">
+                        <div class="apt-ref-pill-content">
+                            <span class="apt-ref-pill-icon"><i class="oi" data-icon="swap_horiz"/></span>
+                            <span class="apt-ref-pill-text">
+                                Patient has <strong><t t-out="this.state.pendingReferrals.length"/> pending referral<t t-if="this.state.pendingReferrals.length > 1">s</t></strong>
+                            </span>
+                        </div>
+                        <button type="button" class="apt-ref-pill-action">
+                            Select Referral <i class="oi" data-icon="arrow_forward"/>
+                        </button>
+                    </div>
+                </t>
+
+                <section class="apt-sec">
+                    <header class="apt-sec-head">
+                        <span class="apt-step apt-step-done"><i class="oi" data-icon="check"/></span>
+                        <div class="apt-sec-titles">
+                            <h2 class="apt-sec-title">Visit type</h2>
+                            <p class="apt-sec-sub">Why is the patient coming in?</p>
+                        </div>
+                    </header>
+                    <div class="apt-sec-body">
+                        <div class="apt-types" role="radiogroup" aria-label="Visit type">
+                            <t t-foreach="this.APPOINTMENT_TYPES" t-as="tp" t-key="tp.value">
+                                <button type="button" role="radio"
+                                        t-att-aria-checked="this.state.appointmentType === tp.value ? 'true' : 'false'"
+                                        t-attf-class="apt-type apt-type-{{ tp.value }} {{ this.state.appointmentType === tp.value ? 'active' : '' }}"
+                                        t-on-click="() => this.setAppointmentType(tp.value)">
+                                    <span class="apt-type-icon"><i class="oi" t-att-data-icon="tp.icon"/></span>
+                                    <span class="apt-type-label" t-out="tp.label"/>
+                                    <span class="apt-type-desc" t-out="tp.desc"/>
+                                </button>
+                            </t>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ══ Middle pane: doctor + schedule ══════════════════════════ -->
+            <div class="apt-pane apt-pane-mid">
+                <section class="apt-sec apt-sec-grow">
+                    <header class="apt-sec-head">
+                        <span t-attf-class="apt-step {{ this.doctorDone ? 'apt-step-done' : '' }}">
+                            <i t-if="this.doctorDone" class="oi" data-icon="check"/><t t-else="">3</t>
+                        </span>
+                        <div class="apt-sec-titles">
+                            <h2 class="apt-sec-title">Doctor</h2>
+                            <p class="apt-sec-sub">Who will see the patient</p>
+                        </div>
+                    </header>
+                    <div class="apt-sec-tools">
+                        <div class="apt-search">
+                            <i class="oi apt-search-icon" data-icon="search"/>
+                            <input type="text" class="apt-search-input" placeholder="Doctor name or specialization"
+                                   autocomplete="off" aria-label="Search doctors"
+                                   t-att-value="this.state.doctorQuery" t-on-input="this.onDoctorSearch"/>
+                        </div>
+                        <div class="apt-chips" t-if="this.state.specializations.length" role="group" aria-label="Specialization">
+                            <button type="button" t-attf-class="apt-chip {{ !this.state.activeSpec ? 'active' : '' }}"
+                                    t-on-click="() => this.filterSpecialization(null)">All</button>
+                            <t t-foreach="this.state.specializations" t-as="spec" t-key="spec.id">
+                                <button type="button" t-attf-class="apt-chip {{ this.state.activeSpec === spec.id ? 'active' : '' }}"
+                                        t-on-click="() => this.filterSpecialization(spec.id)" t-out="spec.name"/>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="apt-list" role="listbox" aria-label="Doctors">
+                        <t t-foreach="this.filteredDoctors" t-as="doc" t-key="doc.id">
+                            <button type="button" role="option"
+                                    t-att-aria-selected="this.state.selectedDoctor and this.state.selectedDoctor.id === doc.id ? 'true' : 'false'"
+                                    t-attf-class="apt-row {{ this.state.selectedDoctor and this.state.selectedDoctor.id === doc.id ? 'active' : '' }}"
+                                    t-on-click="() => this.selectDoctor(doc)">
+                                <span class="apt-avatar" t-out="this.initials(doc.name)"/>
+                                <span class="apt-row-body">
+                                    <span class="apt-row-name" t-out="doc.name"/>
+                                    <span class="apt-row-meta">
+                                        <t t-out="this.doctorSpecs(doc).join(', ') or doc.qualification or ''"/>
+                                        <t t-if="doc.experience_years"> · <t t-out="doc.experience_years"/> yrs</t>
+                                    </span>
+                                </span>
+                                <span class="apt-row-side apt-row-side-stack">
+                                    <span class="apt-row-fee" t-if="doc.consultation_fee" t-out="this.fee(doc.consultation_fee)"/>
+                                    <span class="apt-row-next" t-out="this.nextFreeLabel(doc)"/>
+                                </span>
+                            </button>
+                        </t>
+                        <p t-if="!this.filteredDoctors.length" class="apt-list-empty">
+                            <t t-if="this.state.doctorQuery">No doctor matches “<t t-out="this.state.doctorQuery"/>”.</t>
+                            <t t-else="">No doctors for this specialization. Try “All”.</t>
+                        </p>
+                    </div>
+                </section>
+
+                <section t-attf-class="apt-sec apt-sec-schedule {{ !this.doctorDone ? 'apt-sec-locked' : '' }}"
+                         t-att-aria-disabled="!this.doctorDone ? 'true' : 'false'">
+                    <header class="apt-sec-head">
+                        <span t-attf-class="apt-step {{ this.scheduleDone ? 'apt-step-done' : '' }}">
+                            <i t-if="this.scheduleDone" class="oi" data-icon="check"/><t t-else="">4</t>
+                        </span>
+                        <div class="apt-sec-titles">
+                            <h2 class="apt-sec-title">Schedule</h2>
+                            <p class="apt-sec-sub">
+                                <t t-if="this.doctorDone">Availability for <t t-out="this.state.selectedDoctor.name"/></t>
+                                <t t-else="">Choose a doctor first to see availability</t>
+                            </p>
+                        </div>
+                        <span class="apt-sec-note">30 min slots</span>
+                    </header>
+                    <div class="apt-sec-body">
+                        <div class="apt-days" role="group" aria-label="Day">
+                            <t t-foreach="this.weekDays" t-as="day" t-key="day.dateStr">
+                                <button type="button"
+                                        t-attf-class="apt-day {{ day.isSelected ? 'active' : '' }}"
+                                        t-att-disabled="!this.doctorDone or day.free === 0"
+                                        t-att-aria-pressed="day.isSelected ? 'true' : 'false'"
+                                        t-on-click="() => this.selectDay(day)">
+                                    <span class="apt-day-wd" t-out="day.weekday"/>
+                                    <span class="apt-day-num" t-out="day.day"/>
+                                    <span class="apt-day-free">
+                                        <t t-if="day.free === null">—</t>
+                                        <t t-elif="day.scheduled === 0">Off</t>
+                                        <t t-elif="day.free === 0">Full</t>
+                                        <t t-else=""><t t-out="day.free"/> free</t>
+                                    </span>
+                                </button>
+                            </t>
+                        </div>
+                        <t t-if="this.state.date and this.doctorWorksToday">
+                            <t t-foreach="this.slotGroups" t-as="group" t-key="group.key">
+                                <div class="apt-list-label" t-out="group.label"/>
+                                <div class="apt-slots">
+                                    <t t-foreach="group.slots" t-as="slot" t-key="slot.value">
+                                        <button type="button"
+                                                t-attf-class="apt-slot {{ slot.taken ? 'taken' : '' }} {{ this.state.time === slot.value ? 'active' : '' }}"
+                                                t-att-disabled="slot.taken"
+                                                t-att-title="this.slotTitle(slot)"
+                                                t-on-click="() => this.selectTime(slot)"
+                                                t-out="slot.label"/>
+                                    </t>
+                                </div>
+                            </t>
+                        </t>
+                        <p t-else="" class="apt-list-empty">
+                            <t t-if="this.state.date and this.doctorDone">
+                                Not working this day — their schedule has no hours for it. Pick another day.
+                            </t>
+                            <t t-elif="this.doctorDone">No free slot this week. Try another doctor.</t>
+                            <t t-else="">Slots appear once a doctor is chosen.</t>
+                        </p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ══ Right pane: the ticket ══════════════════════════════════ -->
+            <aside class="apt-pane apt-pane-ticket" aria-label="Appointment summary">
+                <div class="apt-ticket-head">
+                    <div>
+                        <div class="apt-ticket-title">Appointment</div>
+                        <div class="apt-ticket-sub" t-out="this.detailsProgressLabel"/>
+                    </div>
+                    <span class="apt-ticket-type"><i class="oi" t-att-data-icon="this.selectedTypeMeta.icon"/> <t t-out="this.selectedTypeMeta.label"/></span>
+                </div>
+                <div class="apt-progress" aria-hidden="true">
+                    <t t-foreach="this.checklist" t-as="item" t-key="item.key">
+                        <span t-attf-class="{{ item.done ? 'done' : '' }}"/>
+                    </t>
+                </div>
+
+                <dl class="apt-ticket-rows">
+                    <div t-attf-class="apt-ticket-row {{ this.patientDone ? 'filled' : '' }}">
+                        <dt><i class="oi" data-icon="person"/> Patient</dt>
+                        <dd>
+                            <t t-if="this.patientDone">
+                                <t t-out="this.patientDisplayName"/>
+                                <small t-if="this.state.selectedPatient and !this.state.showNewForm" t-out="this.patientMeta(this.state.selectedPatient)"/>
+                            </t>
+                            <span t-else="" class="apt-missing">Not chosen</span>
+                        </dd>
+                    </div>
+                    <div t-attf-class="apt-ticket-row {{ this.doctorDone ? 'filled' : '' }}">
+                        <dt><i class="oi" data-icon="medical_services"/> Doctor</dt>
+                        <dd>
+                            <t t-if="this.doctorDone">
+                                <t t-out="this.state.selectedDoctor.name"/>
+                                <small t-if="this.selectedDoctorSubtitle" t-out="this.selectedDoctorSubtitle"/>
+                            </t>
+                            <span t-else="" class="apt-missing">Not chosen</span>
+                        </dd>
+                    </div>
+                    <div t-attf-class="apt-ticket-row {{ this.scheduleDone ? 'filled' : '' }}">
+                        <dt><i class="oi" data-icon="calendar_today"/> When</dt>
+                        <dd>
+                            <t t-if="this.scheduleDone">
+                                <t t-out="this.formattedSelectedDate"/>
+                                <small><t t-out="this.formattedTime"/> · 30 min</small>
+                            </t>
+                            <span t-else="" class="apt-missing">Not scheduled</span>
+                        </dd>
+                    </div>
+                    <div class="apt-ticket-row filled" t-if="this.doctorDone and this.state.selectedDoctor.consultation_fee">
+                        <dt><i class="oi" data-icon="payments"/> Fee</dt>
+                        <dd t-out="this.fee(this.state.selectedDoctor.consultation_fee)"/>
+                    </div>
+                    <div class="apt-ticket-row filled" t-if="this.selectedReferral">
+                        <dt><i class="oi" data-icon="sync_alt"/> Referral</dt>
+                        <dd>
+                            <t t-out="this.selectedReferral.name"/>
+                            <small t-if="this.selectedReferral.referring_doctor_id">From <t t-out="this.selectedReferral.referring_doctor_id[1]"/></small>
+                        </dd>
+                    </div>
+                </dl>
+
+                <label class="apt-ticket-notes">
+                    <span class="apt-ticket-notes-label">Chief complaint <small>· optional</small></span>
+                    <textarea class="apt-notes" placeholder="What the doctor should know before the visit, e.g. persistent headache for 3 days"
+                              t-att-value="this.state.chiefComplaint" t-on-input="this.onChiefComplaintInput"/>
+                </label>
+
+                <div class="apt-ticket-actions">
+                    <button type="button" class="hms-btn-primary apt-book" t-att-disabled="!this.canBook or this.state.saving" t-on-click="this.confirm">
+                        <t t-if="this.state.saving"><i class="oi oi-spin" data-icon="progress_activity"/> Booking…</t>
+                        <t t-else=""><i class="oi" data-icon="event_available"/> Book appointment</t>
+                    </button>
+                    <p class="apt-book-hint" t-if="this.bookHint" t-out="this.bookHint"/>
+                    <p class="apt-book-hint" t-else="">Press <kbd>Enter</kbd> to book · <kbd>Esc</kbd> to cancel</p>
+                    <button type="button" class="hms-btn-outline apt-cancel" t-on-click="this.cancel">Cancel</button>
+                </div>
+            </aside>
+        </div>
+        </t>
+
+        <!-- ── Success celebration ─────────────────────────────────────── -->
+        <t t-else="">
+            <div class="apt-confetti-layer">
+                <t t-foreach="this.confettiPieces" t-as="c" t-key="c_index">
+                    <span class="apt-confetti-piece"
+                          t-attf-style="left:{{c.left}}%; background:{{c.color}}; animation-delay:{{c.delay}}s; animation-duration:{{c.duration}}s; --apt-confetti-drift:{{c.drift}}px; transform: rotate({{c.rotate}}deg);"/>
+                </t>
+            </div>
+            <div class="apt-success">
+                <div class="apt-success-check"><i class="oi" data-icon="check"/></div>
+                <div class="apt-success-title">Booking confirmed</div>
+                <div class="apt-success-sub" t-out="this.bookingConfirmedLabel"/>
+                <div class="apt-success-redirect"><i class="oi oi-spin" data-icon="progress_activity"/> Opening the appointment…</div>
+            </div>
+        </t>
+        <!-- ══ Referral Selection Popup Modal ═══════════════════════════ -->
+        <t t-if="this.state.showReferralPopup and this.state.selectedPatient">
+            <div class="apt-referral-modal-backdrop" t-on-click.self="this.closeReferralPopup">
+                <div class="apt-referral-modal" role="dialog" aria-modal="true">
+                    <header class="apt-referral-modal-header">
+                        <div class="apt-ref-modal-title-box">
+                            <div class="apt-ref-modal-icon">
+                                <i class="oi" data-icon="swap_horiz"/>
+                            </div>
+                            <div>
+                                <h3 class="apt-referral-modal-title">Select Patient Referral</h3>
+                                <p class="apt-referral-modal-sub">
+                                    Pending department referrals for <strong><t t-out="this.state.selectedPatient.name"/></strong>
+                                </p>
+                            </div>
+                        </div>
+                        <button type="button" class="apt-ref-modal-close" t-on-click="this.closeReferralPopup" aria-label="Close">
+                            <i class="oi" data-icon="close"/>
+                        </button>
+                    </header>
+
+                    <div class="apt-referral-modal-body">
+                        <p class="apt-ref-modal-hint">
+                            Select a referral below to automatically link the department, doctor, and clinical notes to this appointment:
+                        </p>
+                        <div class="apt-ref-modal-cards">
+                            <t t-foreach="this.state.pendingReferrals" t-as="ref" t-key="ref.id">
+                                <div class="apt-ref-modal-card" t-att-class="{ 'apt-ref-modal-card-selected': this.state.selectedReferralId === ref.id }">
+                                    <div class="apt-ref-card-header">
+                                        <div class="apt-ref-card-ref">
+                                            <i class="oi" data-icon="description"/>
+                                            <strong><t t-out="ref.name"/></strong>
+                                            <span class="apt-ref-card-date">· <t t-out="ref.referral_date"/></span>
+                                        </div>
+                                        <div class="apt-ref-card-priority">
+                                            <span t-if="ref.priority === '2'" class="badge bg-danger">Emergency</span>
+                                            <span t-elif="ref.priority === '1'" class="badge bg-warning text-dark">Urgent</span>
+                                            <span t-else="" class="badge bg-light text-muted border">Normal</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="apt-ref-card-body">
+                                        <div class="apt-ref-card-dept">
+                                            <span class="apt-ref-label">Target Specialty:</span>
+                                            <span class="apt-ref-spec-name"><t t-out="ref.specialization_id[1]"/></span>
+                                        </div>
+                                        <div class="apt-ref-card-doc" t-if="ref.doctor_id">
+                                            <span class="apt-ref-label">Target Doctor:</span>
+                                            <span class="apt-ref-doc-name">Dr. <t t-out="ref.doctor_id[1]"/></span>
+                                        </div>
+                                        <div class="apt-ref-card-doc text-muted" t-else="">
+                                            <span class="apt-ref-label">Target Doctor:</span>
+                                            <span>Any <t t-out="ref.specialization_id[1]"/> Specialist</span>
+                                        </div>
+                                        <div class="apt-ref-card-referred-by">
+                                            <span class="apt-ref-label">Referred by:</span>
+                                            <span><t t-out="ref.referring_doctor_id[1]"/></span>
+                                        </div>
+                                        <div class="apt-ref-card-reason" t-if="ref.reason">
+                                            <span class="apt-ref-label">Clinical Indication:</span>
+                                            <p class="apt-ref-reason-text">“<t t-out="ref.reason"/>”</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="apt-ref-card-footer">
+                                        <button type="button" class="btn w-100"
+                                                t-att-class="this.state.selectedReferralId === ref.id ? 'btn-success' : 'btn-primary'"
+                                                t-on-click="() => this.applyReferralAndClose(ref)">
+                                            <i class="oi" t-att-data-icon="this.state.selectedReferralId === ref.id ? 'check' : 'event_available'"/>
+                                            <t t-if="this.state.selectedReferralId === ref.id">Currently Selected (Keep)</t>
+                                            <t t-else="">Book for this Referral</t>
+                                        </button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <footer class="apt-referral-modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" t-on-click="this.closeReferralPopup">
+                            Skip / Book Regular Appointment
+                        </button>
+                    </footer>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

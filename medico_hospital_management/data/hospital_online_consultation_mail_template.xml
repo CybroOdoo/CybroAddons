@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="mail_template_online_consultation_invitation" model="mail.template">
+            <field name="name">Online Consultation: Patient Invitation</field>
+            <field name="model_id" ref="medico_hospital_management.model_hospital_online_consultation"/>
+            <field name="subject">Your online consultation with {{ object.doctor_id.name }} - {{ object.name }}</field>
+            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
+            <!-- use_default_to defaults to True in Odoo 19 and would ignore email_to. -->
+            <field name="use_default_to" eval="False"/>
+            <field name="email_to">{{ object.invite_email }}</field>
+            <field name="description">Sent to the patient when an online consultation is scheduled (contains the video join link).</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-family: -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 14px; color: #333;">
+    <p>Dear <t t-out="object.patient_id.name or 'Patient'"/>,</p>
+    <p>
+        Your online consultation with <strong t-out="object.doctor_id.name"/> has been scheduled for
+        <strong t-out="format_datetime(object.scheduled_datetime, tz=object.env.user.tz or 'UTC', dt_format='EEEE, d MMMM y, HH:mm')"/>
+        (<t t-out="object.company_id.name"/> local time).
+    </p>
+    <p style="margin: 24px 0; text-align: center;">
+        <a t-att-href="object.invitation_url"
+           style="background-color: #1a1a1a; color: #ffffff; padding: 12px 24px; border-radius: 999px; text-decoration: none; font-weight: 600; display: inline-block;">
+            Join Video Consultation
+        </a>
+    </p>
+    <p style="font-size: 12px; color: #777;">
+        Or copy this link into your browser:<br/>
+        <a t-att-href="object.invitation_url" t-out="object.invitation_url"/>
+    </p>
+    <p>
+        No account or app is needed - open the link a few minutes before your slot, allow camera and
+        microphone access, and your doctor will join you.
+        <t t-if="object.chief_complaint">Reason noted: <t t-out="object.chief_complaint"/>.</t>
+    </p>
+    <p>Kind regards,<br/><t t-out="object.company_id.name"/></p>
+</div>
+            </field>
+            <field name="lang">{{ object.patient_id.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+    </data>
+</odoo>

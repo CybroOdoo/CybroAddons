@@ -1,0 +1,545 @@
+// Schedule-style list page (see DESIGN.md, List pages), shared by
+// Appointments (appointment_board) and OPD Consultations (opd_board): a tab
+// bar + date/search row, then one hairline card whose header carries the date,
+// count and actions above the list. The page doesn't scroll; only the rows
+// do, under a sticky column-header row. Rows share one grid template
+// (--ab-cols, set by each board along with which columns its narrow layouts
+// drop); browsing all dates inserts date headings between them.
+//
+// Boards opt in with the hms-ab-board class on their root ("ab" is where the
+// pattern started: the appointment board). All Patients opts in only for the
+// kanban pieces (switch, cards, grid) - its list is its own.
+//
+// The same boards can switch to a kanban (hms-kb-*, bottom of this file): the
+// card keeps its header, and its body becomes one cream lane per status with
+// white hairline cards. Each board sets --kb-lanes / --kb-lane-min and fills
+// the cards with its own content; lanes get their dot colour from a tone.
+// Records without a status workflow (patients) use .hms-kb-grid instead: the
+// same cards in one cream area, as many columns as fit.
+
+.hms-ab-board {
+    // Two classes: outranks the shared .hms-ui .hms-board-body padding.
+    .hms-board-body.hms-ab-page {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 24px 28px 28px;
+    }
+
+    // ── Toolbar ───────────────────────────────────────────────────────── //
+    .hms-ab-toolbar {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        margin-bottom: 20px;
+    }
+
+    // Date navigation and search share one line; the search gives way first.
+    .hms-ab-tools {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+
+        .hms-date-nav { flex: none; }
+    }
+
+    .hms-ab-search {
+        flex: 0 1 336px;
+        min-width: 202px;
+        max-width: 336px;
+    }
+
+    // ── Card ──────────────────────────────────────────────────────────── //
+    .hms-ab-card {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--hu-surface);
+        border: 1px solid var(--hu-border);
+        border-radius: var(--hu-radius);
+    }
+
+    .hms-ab-card-head {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 16px;
+        padding: 18px 20px;
+        border-bottom: 1px solid var(--hu-border);
+    }
+
+    .hms-ab-heading {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        min-width: 0;
+    }
+
+    .hms-ab-title {
+        margin: 0;
+        font-size: 22.5px;
+        font-weight: 400;
+        line-height: 1.2;
+        color: var(--hu-text);
+    }
+
+    .hms-ab-count { font-size: 15.5px; color: var(--hu-muted); white-space: nowrap; }
+
+    .hms-ab-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .hms-ab-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .hms-loading-inline,
+    .hms-empty { padding: 32px 20px; }
+
+    // The pager is the card's footer, not a card of its own.
+    .hms-pager {
+        flex: none;
+        margin-top: 0;
+        padding: 10px 20px;
+        border-top: 1px solid var(--hu-border);
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    // ── List ──────────────────────────────────────────────────────────── //
+    // Each board sets its own --ab-cols (one grid template for every row).
+    .hms-ab-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .hms-ab-row {
+        display: grid;
+        grid-template-columns: var(--ab-cols);
+        align-items: center;
+        gap: 16px;
+        min-height: 64px;
+        padding: 8px 20px;
+        border-bottom: 1px solid var(--hu-border);
+        font-size: 16.8px;
+        color: var(--hu-text);
+        cursor: pointer;
+        transition: background .12s ease;
+
+        > span { min-width: 0; }
+
+        &:hover { background: var(--hu-ground); }
+
+        &:focus-visible {
+            outline: 2px solid var(--hu-brand);
+            outline-offset: -2px;
+            background: var(--hu-ground);
+        }
+
+        &:hover .hms-ab-chevron,
+        &:focus-visible .hms-ab-chevron { color: var(--hu-action); }
+    }
+
+    // Cancelled visits stay listed but recede.
+    .hms-ab-row-cancelled {
+        .hms-ab-time, .hms-ab-name, .hms-ab-doctor, .hms-ab-type { color: var(--hu-muted); }
+        .hms-ab-time { text-decoration: line-through; }
+    }
+
+    // Sticky at the top of the scroll region; opaque so rows pass under it.
+    .hms-ab-row-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        min-height: 44px;
+        cursor: default;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        background: color-mix(in srgb, var(--hu-ground) 60%, var(--hu-surface));
+
+        &:hover { background: color-mix(in srgb, var(--hu-ground) 60%, var(--hu-surface)); }
+    }
+
+    // Date heading between groups (all-dates view).
+    .hms-ab-group {
+        display: flex;
+        align-items: baseline;
+        padding: 16px 20px 8px;
+        border-bottom: 1px solid var(--hu-border);
+
+        > span { display: flex; align-items: baseline; gap: 10px; }
+    }
+
+    .hms-ab-group-date { font-size: 16.8px; font-weight: 500; color: var(--hu-text); }
+    .hms-ab-group-count { font-size: 14.5px; color: var(--hu-muted); }
+
+    // Time on top, the appointment's sequence (reference) beneath it.
+    .hms-ab-when {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .hms-ab-time {
+        font-size: 19px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .hms-ab-ref {
+        font-family: ui-monospace, monospace;
+        font-size: 13.5px;
+        color: var(--hu-action);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hms-ab-patient {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .hms-ab-avatar {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hu-teal-lt);
+        color: var(--hu-action);
+        font-size: 14.5px;
+        font-weight: 500;
+    }
+
+    .hms-ab-patient-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .hms-ab-name {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        .hms-urgent-flag { flex: none; font-size: 18px; color: var(--hu-rose); }
+    }
+
+    .hms-ab-note,
+    .hms-ab-doctor {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hms-ab-note { font-size: 14.5px; color: var(--hu-muted); }
+
+    .hms-ab-type {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15.5px;
+        color: var(--hu-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        .oi { flex: none; font-size: 20px; color: var(--hu-muted); }
+    }
+
+    .hms-ab-actions-cell {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        cursor: default;
+    }
+
+    .hms-ab-chevron {
+        font-size: 22.5px;
+        color: var(--hu-muted);
+        cursor: pointer;
+        transition: color .12s ease;
+    }
+
+    @container board (max-width: 806px) {
+        .hms-ab-tools { flex-wrap: wrap; justify-content: flex-start; }
+        .hms-ab-search { flex-basis: 100%; max-width: none; }
+        .hms-ab-actions-cell .hms-btn-outline,
+        .hms-ab-actions-cell .hms-btn-primary { padding: 4px 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hms-ab-row, .hms-ab-chevron { transition: none; }
+    }
+
+    // ── List / kanban switch (xml/board_view_switch.xml): segment strip,
+    // the active view on the tint ──────────────────────────────────────── //
+    .hms-kb-switch {
+        flex: none;
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 4px;
+        background: var(--hu-segment);
+
+        button {
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 3px;
+            background: transparent;
+            color: var(--hu-muted);
+            font-size: 22.5px;
+            cursor: pointer;
+            transition: background .12s ease, color .12s ease;
+
+            &:hover { background: rgba(255, 255, 255, .7); color: var(--hu-text); }
+            &:focus-visible { outline: 2px solid var(--hu-brand); outline-offset: -2px; }
+
+            &[aria-pressed="true"] {
+                background: var(--hu-teal-lt);
+                color: var(--hu-action);
+            }
+        }
+    }
+
+    // ── Kanban ─────────────────────────────────────────────────────────── //
+    .hms-kb-board {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(var(--kb-lanes, 4), minmax(var(--kb-lane-min, 260px), 1fr));
+        gap: 12px;
+        padding: 16px;
+        overflow-x: auto;
+    }
+
+    // Lane-less kanban: a card grid on the lane cream.
+    .hms-kb-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(var(--kb-card-min, 260px), 1fr));
+        align-content: start;
+        gap: 12px;
+        min-height: 100%;
+        padding: 16px;
+        background: var(--ht-sidebar, #e8eaed);
+    }
+
+    .hms-kb-lane {
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        border-radius: 8px;
+        background: var(--ht-sidebar, #e8eaed);
+
+        // Status colour lives only in the dot (and the cards' badges).
+        --lane-dot: var(--hu-muted);
+        &.hms-kb-tone-blue  { --lane-dot: var(--hu-blue); }
+        &.hms-kb-tone-amber { --lane-dot: var(--hu-amber); }
+        &.hms-kb-tone-green { --lane-dot: var(--hu-green); }
+        &.hms-kb-tone-rose  { --lane-dot: var(--hu-rose); }
+    }
+
+    .hms-kb-lane-head {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 14px 8px;
+    }
+
+    .hms-kb-lane-dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--lane-dot);
+    }
+
+    .hms-kb-lane-title {
+        margin: 0;
+        font-size: 16.8px;
+        font-weight: 500;
+        color: var(--hu-text);
+    }
+
+    .hms-kb-lane-count {
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hms-kb-lane-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 4px 10px 12px;
+    }
+
+    .hms-kb-lane-empty,
+    .hms-kb-lane-more {
+        margin: 0;
+        padding: 8px 4px;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+    }
+
+    .hms-kb-lane-empty { text-align: center; padding: 20px 4px; }
+
+    .hms-kb-card {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        border-radius: 8px;
+        background: var(--hu-surface);
+        box-shadow: 0 0 0 1px var(--hu-border);
+        cursor: pointer;
+        transition: box-shadow .12s ease;
+
+        &:hover { box-shadow: 0 0 0 1px var(--hu-brand); }
+        &:focus-visible { outline: 2px solid var(--hu-brand); outline-offset: 1px; }
+    }
+
+    // Optional first line: the card's time (and date) on the left, a short
+    // label (visit type) on the right - so the name below gets the full width.
+    .hms-kb-card-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: -2px;
+
+        .hms-kb-card-meta { flex: 0 1 auto; align-self: center; }
+    }
+
+    .hms-kb-card-time {
+        flex: none;
+        font-size: 14px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+
+        strong { font-size: 16.8px; font-weight: 500; color: var(--hu-text); }
+    }
+
+    // Patient avatar, name and reference, optionally with the card's date at
+    // the top right.
+    .hms-kb-card-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .hms-ab-avatar { width: 34px; height: 34px; font-size: 13.5px; }
+        .hms-ab-patient-text { flex: 1 1 auto; }
+        .hms-ab-name { font-size: 16.8px; }
+    }
+
+    .hms-kb-card-when {
+        flex: none;
+        align-self: flex-start;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 1px;
+        font-size: 14px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+
+        strong {
+            font-size: 16.8px;
+            font-weight: 500;
+            color: var(--hu-text);
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    // Free text: two lines at most; the second paragraph is the muted
+    // follow-up (diagnosis).
+    .hms-kb-card-text,
+    .hms-kb-card-sub {
+        margin: 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+    }
+
+    .hms-kb-card-text { font-size: 15.5px; line-height: 1.4; color: var(--hu-text); }
+    .hms-kb-card-sub { margin-top: -4px; font-size: 14.5px; color: var(--hu-muted); }
+
+    .hms-kb-card-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--hu-border);
+    }
+
+    // Muted icon + label (doctor, visit type) in the footer.
+    .hms-kb-card-meta {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        .oi { flex: none; font-size: 18px; }
+    }
+
+    .hms-kb-card-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: default;
+
+        > :first-child { margin-right: auto; }
+    }
+
+    @container board (max-width: 806px) {
+        // Lanes keep a readable width and the board scrolls sideways.
+        .hms-kb-board { grid-template-columns: repeat(var(--kb-lanes, 4), 82%); scroll-snap-type: x mandatory; }
+        .hms-kb-lane { scroll-snap-align: start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hms-kb-switch button, .hms-kb-card { transition: none; }
+    }
+}

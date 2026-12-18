@@ -1,0 +1,843 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Hospital dashboards — shadcn/ui design system, ported to SCSS.
+//
+// Tokens follow shadcn's semantic background/foreground pairs (OKLCH, the
+// default neutral theme) under the `--hd-` prefix; components below are
+// straight ports of Card (header/title/description/action/content/footer),
+// Badge (outline/secondary/destructive + status tints), Table, ToggleGroup
+// (segmented period presets), Button (outline/primary/ghost/icon), Progress,
+// Skeleton and Empty. Shared by the Overview, Patients, Doctors and
+// Appointments dashboards (root class .o_hms_dashboard on all four).
+// Dark-mode token overrides live in hospital_dashboard.dark.scss.
+// ─────────────────────────────────────────────────────────────────────────────
+
+.o_hms_dashboard {
+    // ── Tokens (shadcn neutral, light) ─────────────────────────────────── //
+    // Palette follows medico_hospital_theme's --ht-* properties (and so its accent
+    // setting); literals are fallbacks. Small radii, hairline cards.
+    --hd-radius: 6px;
+    --hd-font: var(--ht-font, "Roboto", -apple-system, "Segoe UI", system-ui, Arial, sans-serif);
+
+    --hd-background: var(--ht-page, #f1f3f4);       // theme page ground
+    --hd-foreground: var(--ht-text, #2b2b2b);
+    --hd-card: oklch(1 0 0);
+    --hd-card-footer: #f8f9fa;
+    --hd-card-foreground: oklch(0.145 0 0);
+    --hd-popover: oklch(1 0 0);
+    --hd-primary: var(--ht-action, #187a54);
+    --hd-primary-foreground: #ffffff;
+    --hd-secondary: oklch(0.97 0 0);
+    --hd-secondary-foreground: oklch(0.205 0 0);
+    --hd-muted: var(--ht-segment, #e8eaed);
+    --hd-muted-foreground: var(--ht-muted, #6e6e6e);
+    --hd-accent: var(--ht-segment, #e8eaed);
+    --hd-accent-foreground: oklch(0.205 0 0);
+    --hd-border: var(--ht-hairline, #d5d8dc);
+    --hd-ring: oklch(0.708 0 0);
+
+    // Chart / status hues (kept as the module's clinical palette; the JS
+    // PALETTE mirrors these hex values for Chart.js datasets).
+    --hd-teal:     #1A7A5E;  --hd-teal-lt:   rgba(26,122,94,.12);
+    --hd-blue:     #2563EB;  --hd-blue-lt:   rgba(37,99,235,.12);
+    --hd-amber:    #D97706;  --hd-amber-lt:  rgba(217,119,6,.14);
+    --hd-rose:     #E11D48;  --hd-rose-lt:   rgba(225,29,72,.12);
+    --hd-violet:   #7C3AED;  --hd-violet-lt: rgba(124,58,237,.12);
+    --hd-green:    #16A34A;  --hd-green-lt:  rgba(22,163,74,.12);
+    --hd-indigo:   #4F46E5;
+    --hd-pink:     #DB2777;
+
+    --hd-shadow-xs: none;
+    --hd-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, .1), 0 2px 4px -2px rgba(0, 0, 0, .1);
+
+    // ── Root ───────────────────────────────────────────────────────────── //
+    // Also the measuring container for every breakpoint in this file. They are
+    // container queries, not viewport media queries, because the theme's
+    // sidebar (232px expanded) means the window width lies about the room the
+    // dashboard actually has: a 1280px-wide laptop window leaves ~1048px here,
+    // so a `@media (max-width: 900px)` rule never fired and the cards stayed
+    // side by side, squeezed past the point where their content still fit.
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    container-type: inline-size;
+    container-name: dash;
+    background: var(--hd-background);
+    color: var(--hd-foreground);
+    font-family: var(--hd-font);
+    font-size: 16.8px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+
+    &.hms-refreshing .hms-kpi-grid,
+    &.hms-refreshing .hms-row {
+        opacity: .6;
+        transition: opacity .15s;
+    }
+
+    // ── Control panel row (page title lives in the navbar) ────────────── //
+    .o_control_panel {
+        background: transparent;
+        border-bottom: none;
+        padding: 12px 24px 0 !important;
+    }
+
+    .hms-cp-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 32px;
+    }
+
+    .hms-cp-logo {
+        width: 28px;
+        height: 28px;
+        border-radius: calc(var(--hd-radius) - 2px);
+        background: var(--hd-primary);
+        color: var(--hd-primary-foreground);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14.5px;
+        flex-shrink: 0;
+    }
+
+    .hms-cp-subtitle {
+        font-size: 16.8px;
+        color: var(--hd-muted-foreground);
+    }
+
+    // ── Layout ─────────────────────────────────────────────────────────── //
+    .hms-kpi-grid,
+    .hms-row {
+        padding: 0 24px;
+        margin-top: 16px;
+    }
+
+    .hms-row:last-child { padding-bottom: 28px; }
+
+    .hms-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
+        gap: 16px;
+    }
+
+    .hms-row {
+        display: flex;
+        gap: 16px;
+        align-items: stretch;
+    }
+
+    // ── Button ─────────────────────────────────────────────────────────── //
+    .hms-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 16px;
+        border-radius: calc(var(--hd-radius) - 2px);
+        border: 1px solid transparent;
+        font: inherit;
+        font-size: 16.8px;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background .12s, color .12s, border-color .12s, box-shadow .12s;
+
+        i { font-size: 15.5px; }
+
+        &:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px color-mix(in oklab, var(--hd-ring) 50%, transparent);
+        }
+
+        &.hms-btn-sm { height: 32px; padding: 0 12px; font-size: 15.5px; gap: 6px; }
+
+        &.hms-btn-primary {
+            background: var(--hd-primary);
+            color: var(--hd-primary-foreground);
+            &:hover { background: color-mix(in oklab, var(--hd-primary) 90%, transparent); }
+        }
+
+        &.hms-btn-outline {
+            background: var(--hd-card);
+            border-color: var(--hd-border);
+            color: var(--hd-foreground);
+            box-shadow: var(--hd-shadow-xs);
+            &:hover { background: var(--hd-accent); color: var(--hd-accent-foreground); }
+        }
+    }
+
+    // Icon-only outline button (shadcn size="icon" variant="outline").
+    .hms-btn-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: calc(var(--hd-radius) - 2px);
+        border: 1px solid var(--hd-border);
+        background: var(--hd-card);
+        box-shadow: var(--hd-shadow-xs);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: var(--hd-foreground);
+        font-size: 15.5px;
+        transition: background .12s, color .12s;
+
+        &:hover { background: var(--hd-accent); }
+    }
+
+    // ── Card ───────────────────────────────────────────────────────────── //
+    .hms-card {
+        --card-spacing: 16px;
+        background: var(--hd-card);
+        color: var(--hd-card-foreground);
+        border: 1px solid var(--hd-border);
+        border-radius: calc(var(--hd-radius) + 2px);
+        box-shadow: var(--hd-shadow-xs);
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+
+        &.hms-card-grow  { flex: 1 1 0; }
+        &.hms-card-half  { flex: 1 1 0; }
+        &.hms-card-fixed { flex: 0 0 320px; }
+    }
+
+    // CardHeader: grid with title/description on the left, action top-right.
+    .hms-card-header {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-auto-rows: min-content;
+        align-items: start;
+        gap: 4px 12px;
+        padding: var(--card-spacing) var(--card-spacing) 0;
+        flex-shrink: 0;
+
+        // Chart/table cards keep the legacy "left cluster + right control"
+        // shape: icon, title, tag on the left; PeriodFilter/badge on the right.
+        .hms-card-header-left {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        > .hms-period,
+        > .hms-card-meta,
+        > .hms-count-badge,
+        > .hms-card-action {
+            grid-column: 2;
+            grid-row: 1 / span 2;
+            justify-self: end;
+            align-self: start;
+        }
+    }
+
+    .hms-card-title {
+        font-size: 21.5px;
+        font-weight: 400;
+        line-height: 1.2;
+        color: var(--hd-card-foreground);
+    }
+
+    .hms-card-description {
+        font-size: 16px;
+        color: var(--hd-muted-foreground);
+        line-height: 1.35;
+    }
+
+    .hms-card-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: calc(var(--hd-radius) - 2px);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--hd-muted);
+        color: var(--hd-teal);
+        font-size: 14.5px;
+        flex-shrink: 0;
+
+        &.hms-card-icon-blue   { color: var(--hd-blue); }
+        &.hms-card-icon-violet { color: var(--hd-violet); }
+        &.hms-card-icon-amber  { color: var(--hd-amber); }
+        &.hms-card-icon-rose   { color: var(--hd-rose); }
+        &.hms-card-icon-green  { color: var(--hd-green); }
+        &.hms-card-icon-indigo { color: var(--hd-indigo); }
+        &.hms-card-icon-pink   { color: var(--hd-pink); }
+    }
+
+    .hms-card-meta {
+        font-size: 14.5px;
+        color: var(--hd-muted-foreground);
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .hms-card-tag {
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 999px;
+        border: 1px solid var(--hd-border);
+        background: var(--hd-secondary);
+        color: var(--hd-secondary-foreground);
+        font-size: 13.5px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .hms-card-body,
+    .hms-card-content {
+        padding: 12px var(--card-spacing) var(--card-spacing);
+        flex: 1;
+        min-width: 0;
+    }
+
+    .hms-card-footer {
+        padding: 12px var(--card-spacing);
+        border-top: 1px solid var(--hd-border);
+        background: var(--hd-card-footer);
+        font-size: 15.5px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: auto;
+    }
+
+    .hms-card-loading {
+        opacity: .5;
+        pointer-events: none;
+        transition: opacity .15s;
+    }
+
+    .hms-count-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 22px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        background: var(--hd-primary);
+        color: var(--hd-primary-foreground);
+        font-size: 14px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // ── KPI section cards ──────────────────────────────────────────────── //
+    .hms-kpi-card {
+        cursor: pointer;
+        background: var(--hd-card);
+        transition: box-shadow .15s, border-color .15s;
+
+        &:hover { border-color: color-mix(in oklab, var(--hd-foreground) 18%, var(--hd-border)); box-shadow: none; }
+        &:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--hd-ring) 50%, transparent); }
+    }
+
+    .hms-kpi-header {
+        gap: 6px 12px;
+        padding-bottom: var(--card-spacing);
+
+        .hms-card-description { grid-column: 1; }
+        .hms-card-action { grid-column: 2; grid-row: 1; }
+    }
+
+    .hms-kpi-value {
+        grid-column: 1;
+        font-size: 38px;
+        font-weight: 300;
+        letter-spacing: normal;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+
+        &.hms-kpi-value-money { font-size: 29px; }
+    }
+
+    .hms-kpi-visual {
+        padding-top: 0;
+        padding-bottom: 14px;
+        flex: 0 0 auto;
+    }
+
+    .hms-kpi-spark {
+        display: flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 34px;
+    }
+
+    .hms-kpi-spark-bar {
+        flex: 1 1 0;
+        min-height: 3px;
+        border-radius: 2px;
+        background: color-mix(in oklab, var(--hd-primary) 22%, transparent);
+
+        &:last-child { background: var(--hd-primary); }
+    }
+
+    .hms-kpi-progress-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .hms-progress {
+        flex: 1 1 auto;
+        height: 8px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--hd-primary) 18%, transparent);
+        overflow: hidden;
+    }
+
+    .hms-progress-indicator {
+        height: 100%;
+        border-radius: 999px;
+        background: var(--hd-primary);
+        transition: width .3s ease;
+    }
+
+    .hms-progress-label {
+        font-size: 14.5px;
+        font-weight: 500;
+        color: var(--hd-muted-foreground);
+        font-variant-numeric: tabular-nums;
+        min-width: 34px;
+        text-align: right;
+    }
+
+    .hms-kpi-footer-line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-weight: 500;
+        color: var(--hd-foreground);
+        line-height: 1.3;
+
+        i { font-size: 13.5px; color: var(--hd-muted-foreground); }
+    }
+
+    .hms-kpi-footer-hint {
+        color: var(--hd-muted-foreground);
+        font-size: 15px;
+    }
+
+    // ── Badge ──────────────────────────────────────────────────────────── //
+    .hms-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 14.5px;
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+
+        i { font-size: 12.5px; }
+
+        &.hms-badge-outline   { border-color: var(--hd-border); color: var(--hd-foreground); background: var(--hd-card); }
+        &.hms-badge-secondary { background: var(--hd-secondary); color: var(--hd-secondary-foreground); }
+
+        // Semantic status tints (dashboard exception to the neutral system).
+        &.hms-badge-blue   { background: var(--hd-blue-lt);   color: var(--hd-blue); }
+        &.hms-badge-amber  { background: var(--hd-amber-lt);  color: var(--hd-amber); }
+        &.hms-badge-green  { background: var(--hd-green-lt);  color: var(--hd-green); }
+        &.hms-badge-rose   { background: var(--hd-rose-lt);   color: var(--hd-rose); }
+        &.hms-badge-teal   { background: var(--hd-teal-lt);   color: var(--hd-teal); }
+        &.hms-badge-violet { background: var(--hd-violet-lt); color: var(--hd-violet); }
+
+        &.hms-trend-up   i { color: var(--hd-green); }
+        &.hms-trend-down i { color: var(--hd-rose); }
+        &.hms-trend-flat i { color: var(--hd-muted-foreground); }
+    }
+
+    // ── Segmented period filter (ToggleGroup) + custom range ───────────── //
+    .hms-period {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    .hms-segmented {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px;
+        border-radius: calc(var(--hd-radius) - 2px);
+        background: var(--hd-muted);
+        gap: 2px;
+    }
+
+    .hms-segmented-item {
+        height: 26px;
+        padding: 0 9px;
+        border: none;
+        border-radius: calc(var(--hd-radius) - 4px);
+        background: transparent;
+        color: var(--hd-muted-foreground);
+        font: inherit;
+        font-size: 14.5px;
+        font-weight: 400;
+        cursor: pointer;
+        transition: background .12s, color .12s, box-shadow .12s;
+
+        &:hover { color: var(--hd-foreground); }
+
+        &.hms-segmented-item-active {
+            background: var(--ht-brand-tint, #e4f3ed);
+            color: var(--hd-primary);
+        }
+    }
+
+    .hms-period-custom {
+        height: 32px;
+        padding: 0 9px;
+        color: var(--hd-muted-foreground);
+
+        &.hms-period-custom-active { color: var(--hd-foreground); border-color: color-mix(in oklab, var(--hd-foreground) 25%, var(--hd-border)); }
+    }
+
+    // ── Charts ─────────────────────────────────────────────────────────── //
+    .hms-chart-box {
+        height: 280px;
+        display: flex;
+        align-items: stretch;
+
+        .hms-chart-canvas-wrap {
+            flex: 1;
+            min-width: 0;
+            canvas { max-width: 100%; }
+        }
+    }
+
+    // ── Empty ──────────────────────────────────────────────────────────── //
+    .hms-empty {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 32px 24px;
+        text-align: center;
+        color: var(--hd-muted-foreground);
+
+        i {
+            width: 40px;
+            height: 40px;
+            border-radius: calc(var(--hd-radius) - 2px);
+            background: var(--hd-muted);
+            color: var(--hd-muted-foreground);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+        }
+
+        p {
+            margin: 0;
+            font-size: 16px;
+            max-width: 32ch;
+            line-height: 1.4;
+        }
+
+        &.hms-empty-table { padding: 40px 24px; }
+    }
+
+    // ── Table ──────────────────────────────────────────────────────────── //
+    .hms-table-wrap {
+        overflow-x: auto;
+        flex: 1;
+        padding: 4px var(--card-spacing) var(--card-spacing);
+    }
+
+    .hms-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 16px;
+
+        th {
+            height: 40px;
+            padding: 0 8px;
+            text-align: left;
+            vertical-align: middle;
+            font-size: 15.5px;
+            font-weight: 500;
+            color: var(--hd-muted-foreground);
+            border-bottom: 1px solid var(--hd-border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 10px 8px;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--hd-border);
+            color: var(--hd-foreground);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+        }
+
+        tbody tr { transition: background .1s; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: color-mix(in oklab, var(--hd-muted) 60%, transparent); }
+    }
+
+    .hms-tr-clickable { cursor: pointer; }
+
+    .hms-ref {
+        font-size: 14.5px;
+        font-weight: 500;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: var(--hd-muted-foreground);
+    }
+
+    .hms-mono {
+        font-variant-numeric: tabular-nums;
+        font-weight: 500;
+    }
+
+    .hms-type-tag {
+        display: inline-flex;
+        align-items: center;
+        height: 22px;
+        padding: 0 8px;
+        border-radius: 999px;
+        border: 1px solid var(--hd-border);
+        background: var(--hd-card);
+        color: var(--hd-foreground);
+        font-size: 14.5px;
+        font-weight: 500;
+        white-space: nowrap;
+        margin-right: 4px;
+    }
+
+    // Inline progress inside table cells (doctor utilization).
+    .hms-progress-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 140px;
+
+        .hms-progress { width: 90px; flex: 0 0 90px; height: 6px; }
+    }
+
+    .hms-mb-12 { margin-bottom: 12px; }
+
+    // ── Quick actions (Overview) ───────────────────────────────────────── //
+    .hms-quick-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    // ── Skeleton ───────────────────────────────────────────────────────── //
+    .hms-skeleton {
+        display: block;
+        background: var(--hd-accent);
+        border-radius: calc(var(--hd-radius) - 4px);
+        animation: hms-pulse 1.6s cubic-bezier(.4, 0, .6, 1) infinite;
+    }
+
+    .hms-skeleton-text  { height: 12px; margin: 4px 0; }
+    .hms-skeleton-title { height: 28px; width: 55%; margin: 6px 0 2px; }
+    .hms-skeleton-pill  { height: 26px; width: 150px; border-radius: 999px; grid-column: 2; justify-self: end; }
+    .hms-skeleton-chart { height: 240px; width: 100%; }
+    .hms-skeleton-circle { height: 200px; width: 200px; border-radius: 50%; margin: 20px auto; }
+    .hms-skeleton-w30 { width: 30%; } .hms-skeleton-w40 { width: 40%; }
+    .hms-skeleton-w50 { width: 50%; } .hms-skeleton-w70 { width: 70%; }
+
+    .hms-kpi-card-skeleton { cursor: default; background: var(--hd-card); }
+
+    @keyframes hms-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .45; }
+    }
+
+    // ── Responsive ladder ──────────────────────────────────────────────── //
+    // Container queries on the dashboard itself (see the note on the root):
+    // the steps below measure the space the cards really have, sidebar
+    // expanded or collapsed, rather than the browser window.
+    //
+    // Each step gives up the cheapest thing first - gutters, then the width of
+    // the fixed side card, then side-by-side rows, then the two-column card
+    // headers - so nothing is ever clipped by .hms-card's `overflow: hidden`.
+
+    // Laptop content width (a ~1280px window with the sidebar expanded).
+    @container dash (max-width: 1200px) {
+        .o_control_panel { padding: 12px 20px 0 !important; }
+
+        .hms-kpi-grid,
+        .hms-row { padding-left: 20px; padding-right: 20px; }
+
+        .hms-card { --card-spacing: 14px; }
+        .hms-card.hms-card-fixed { flex: 0 0 290px; }
+        .hms-chart-box { height: 250px; }
+    }
+
+    @container dash (max-width: 1000px) {
+        .hms-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(224px, 1fr)); }
+        .hms-card.hms-card-fixed { flex: 0 0 250px; }
+
+        .hms-kpi-value {
+            font-size: 30px;
+            &.hms-kpi-value-money { font-size: 24.5px; }
+        }
+    }
+
+    // Past here a row's cards would be narrower than their own content, so
+    // every row stacks instead of squeezing.
+    @container dash (max-width: 900px) {
+        .o_control_panel { padding: 12px 16px 0 !important; }
+
+        .hms-kpi-grid,
+        .hms-row { padding-left: 16px; padding-right: 16px; }
+
+        .hms-row { flex-direction: column; }
+
+        .hms-card.hms-card-grow,
+        .hms-card.hms-card-half,
+        .hms-card.hms-card-fixed { flex: 1 1 auto; }
+
+        .hms-chart-box { height: 240px; }
+    }
+
+    @container dash (max-width: 700px) {
+        .hms-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; }
+        .hms-row { gap: 12px; }
+        .hms-card-description { font-size: 15.5px; }
+    }
+
+    // Phone width, or a narrow split window: one column throughout, and a card
+    // header's right-hand control (period filter, count badge) drops onto its
+    // own row rather than crushing the title beside it.
+    @container dash (max-width: 560px) {
+        .o_control_panel { padding: 10px 12px 0 !important; }
+
+        .hms-kpi-grid,
+        .hms-row {
+            padding-left: 12px;
+            padding-right: 12px;
+            margin-top: 12px;
+        }
+
+        .hms-kpi-grid { grid-template-columns: minmax(0, 1fr); }
+        .hms-row:last-child { padding-bottom: 20px; }
+
+        .hms-card { --card-spacing: 12px; }
+
+        // KPI headers keep their trend badge top-right (those cards are now
+        // full width, so there is room); only the chart/table headers stack.
+        .hms-card-header:not(.hms-kpi-header) {
+            grid-template-columns: minmax(0, 1fr);
+
+            > .hms-period,
+            > .hms-card-meta,
+            > .hms-count-badge,
+            > .hms-card-action {
+                grid-column: 1;
+                grid-row: auto;
+                justify-self: start;
+                margin-top: 4px;
+            }
+        }
+
+        .hms-period,
+        .hms-segmented { flex-wrap: wrap; }
+
+        .hms-skeleton-pill { grid-column: 1; justify-self: start; }
+
+        .hms-chart-box { height: 220px; }
+        .hms-table { font-size: 15px; }
+        .hms-quick-actions .hms-btn { flex: 1 1 auto; }
+        .hms-cp-subtitle { display: none; }
+    }
+
+    // Short windows - a 13" laptop leaves ~690px of viewport under the navbar,
+    // where a 280px chart plus its header pushes everything else off screen.
+    // `max-height` rather than `height` so this composes with the width steps
+    // above (the smaller of the two wins) whatever the source order.
+    @media (max-height: 820px) {
+        .hms-chart-box { max-height: 240px; }
+        .hms-skeleton-chart { height: 200px; }
+    }
+
+    @media (max-height: 700px) {
+        .hms-chart-box { max-height: 205px; }
+        .hms-skeleton-chart { height: 175px; }
+    }
+}
+
+// ── Period popover (portaled outside .o_hms_dashboard) ──────────────────────
+// Rendered by Odoo's popover layer, so it can't inherit the scoped tokens:
+// shadcn Popover look with the light values inlined; dark overrides in
+// hospital_dashboard.dark.scss.
+.hms-period-menu {
+    width: 280px;
+    padding: 16px !important;
+    border-radius: 0.625rem !important;
+    border: 1px solid oklch(0.922 0 0) !important;
+    background: oklch(1 0 0) !important;
+    color: oklch(0.145 0 0);
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1) !important;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-family: var(--ht-font, "Roboto", -apple-system, "Segoe UI", system-ui, Arial, sans-serif);
+
+    .hms-period-menu-title { font-size: 16.8px; font-weight: 500; line-height: 1.2; }
+    .hms-period-menu-desc  { font-size: 15.5px; color: oklch(0.556 0 0); margin-top: -6px; }
+
+    .hms-range-panel-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        label { font-size: 15.5px; font-weight: 500; }
+
+        input[type="date"] {
+            height: 36px;
+            padding: 0 10px;
+            border-radius: 0.5rem;
+            border: 1px solid oklch(0.922 0 0);
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            font-size: 15.5px;
+
+            &:focus { outline: none; box-shadow: 0 0 0 3px rgba(0,0,0,.08); border-color: oklch(0.708 0 0); }
+        }
+    }
+
+    .hms-period-menu-apply {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 0.5rem;
+        border: none;
+        background: oklch(0.205 0 0);
+        color: oklch(0.985 0 0);
+        font: inherit;
+        font-size: 15.5px;
+        font-weight: 500;
+        cursor: pointer;
+        margin-top: 4px;
+
+        &:hover { background: oklch(0.3 0 0); }
+    }
+}

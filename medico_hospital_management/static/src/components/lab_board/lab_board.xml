@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medico_hospital_management.LabBoard">
+    <div class="hms-ui o_hms_lab_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+        <div class="hms-board-header">
+            <div class="hms-board-title">
+                <div class="hms-board-icon"><i class="oi" data-icon="science"/></div>
+                <div>
+                    <div class="hms-board-title-text">Lab Requests</div>
+                    <div class="hms-board-subtitle">
+                        <t t-out="this.requestCountLabel"/>
+                    </div>
+                </div>
+            </div>
+            <div class="hms-board-actions">
+                <button class="hms-btn-outline" t-on-click="this.openAdvancedView">
+                    <i class="oi" data-icon="table_chart"/> Advanced View
+                </button>
+                <button t-if="this.state.canCreate" class="hms-btn-primary" t-on-click="this.openNewForm">
+                    <i class="oi" data-icon="add"/> New Request
+                </button>
+            </div>
+        </div>
+
+        <div class="hms-board-toolbar">
+            <div class="hms-search-wrap">
+                <i class="oi" data-icon="search"/>
+                <input type="text" placeholder="Search patient or doctor..."
+                       t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+            </div>
+            <div class="hms-filter-chips">
+                <t t-foreach="this.statusOptions" t-as="opt" t-key="opt.value">
+                    <button t-attf-class="hms-filter-chip {{ this.state.statusFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                            t-on-click="() => this.setStatusFilter(opt.value)"
+                            t-out="opt.label"/>
+                </t>
+            </div>
+        </div>
+
+        <div class="hms-board-body">
+            <t t-if="this.state.loading">
+                <div class="hms-loading-inline">
+                    <i class="oi oi-spin" data-icon="autorenew"/> Loading lab requests…
+                </div>
+            </t>
+            <t t-elif="!this.state.requests.length">
+                <div class="hms-empty">
+                    <i class="oi" data-icon="science"/>
+                    <p>No lab requests found.</p>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="hms-lab-list">
+                    <t t-foreach="this.state.requests" t-as="r" t-key="r.id">
+                        <div class="hms-lab-row" t-on-click="() => this.selectRequest(r.id)">
+                            <div class="hms-lab-main">
+                                <div class="hms-lab-patient">
+                                    <span t-out="r.patient_id and r.patient_id[1]"/>
+                                    <i t-if="this.isUrgent(r.priority)" class="oi oi-filled hms-urgent-flag" data-icon="error"/>
+                                    <span class="hms-ref-chip" t-out="r.name"/>
+                                </div>
+                                <div class="hms-lab-sub">
+                                    <i class="oi" data-icon="medical_services"/> <span t-out="r.doctor_id and r.doctor_id[1]"/>
+                                    <span class="hms-dot">·</span>
+                                    <span t-out="r.date"/>
+                                </div>
+                            </div>
+
+                            <span t-attf-class="hms-badge {{ this.stateBadgeClass(r.state) }}" t-out="this.stateLabel(r.state)"/>
+
+                            <div class="hms-lab-actions">
+                                <t t-set="next" t-value="this.nextAction(r.state)"/>
+                                <button t-if="next" class="hms-btn-primary hms-btn-sm"
+                                        t-on-click="(ev) => this.runTransition(r.id, next.method, ev)" t-out="next.label"/>
+                                <button t-if="this.canCancel(r)" class="hms-icon-btn-sm"
+                                        title="Cancel" t-on-click="(ev) => this.runTransition(r.id, 'action_cancel', ev)">
+                                    <i class="oi" data-icon="close"/>
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer">
+                <t t-if="this.state.selectedLoading">
+                    <div class="hms-loading-inline">
+                        <i class="oi oi-spin" data-icon="autorenew"/> Loading…
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="hms-drawer-header">
+                        <div class="hms-board-icon"><i class="oi" data-icon="science"/></div>
+                        <div>
+                            <div class="hms-drawer-name" t-out="this.state.selected.patient_id and this.state.selected.patient_id[1]"/>
+                            <div class="hms-drawer-ref" t-out="this.state.selected.name"/>
+                        </div>
+                        <button class="hms-drawer-close" t-on-click="this.closeDrawer">
+                            <i class="oi" data-icon="close"/>
+                        </button>
+                    </div>
+
+                    <div class="hms-drawer-stats">
+                        <button class="hms-drawer-stat" t-att-disabled="!this.state.canViewInvoices"
+                                t-on-click="() => this.viewLinked('action_view_invoices')">
+                            <div class="hms-drawer-stat-value" t-out="this.state.selected.invoice_count"/>
+                            <div class="hms-drawer-stat-label">Invoices</div>
+                        </button>
+                    </div>
+
+                    <div class="hms-drawer-section">
+                        <div class="hms-drawer-section-title">Request</div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Requested By</span>
+                            <span class="hms-info-value" t-out="this.state.selected.doctor_id and this.state.selected.doctor_id[1]"/>
+                        </div>
+                        <div class="hms-info-row">
+                            <span class="hms-info-label">Date</span>
+                            <span class="hms-info-value" t-out="this.state.selected.date"/>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.testTypeNames and this.state.selected.testTypeNames.length">
+                        <div class="hms-drawer-section-title">Tests Requested</div>
+                        <div class="hms-tag-list">
+                            <t t-foreach="this.state.selected.testTypeNames" t-as="tn" t-key="tn_index">
+                                <span class="hms-badge hms-badge-teal" t-out="tn"/>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.results and this.state.selected.results.length">
+                        <div class="hms-drawer-section-title">Results</div>
+                        <t t-foreach="this.state.selected.results" t-as="res" t-key="res.id">
+                            <div class="hms-info-row">
+                                <span class="hms-info-label" t-out="res.test_type_id and res.test_type_id[1]"/>
+                                <span class="hms-info-value">
+                                    <t t-if="res.result_value" t-out="res.result_value"/>
+                                    <t t-else=""> — </t>
+                                    <span t-attf-class="hms-badge {{ this.resultStatusBadge(res.result_status) }} ms-1" t-out="this.resultStatusLabel(res.result_status)"/>
+                                </span>
+                            </div>
+                        </t>
+                    </div>
+
+                    <div class="hms-drawer-section" t-if="this.state.selected.notes">
+                        <div class="hms-drawer-section-title">Clinical Notes</div>
+                        <div t-out="this.state.selected.notes"/>
+                    </div>
+
+                    <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                        <t t-set="next" t-value="this.nextAction(this.state.selected.state)"/>
+                        <button t-if="next" class="hms-btn-primary"
+                                t-on-click="() => this.runTransition(this.state.selected.id, next.method)" t-out="next.label"/>
+                        <button t-if="this.canCancel(this.state.selected)" class="hms-btn-outline text-danger"
+                                t-on-click="() => this.runTransition(this.state.selected.id, 'action_cancel')">Cancel</button>
+                        <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open Full Record</button>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

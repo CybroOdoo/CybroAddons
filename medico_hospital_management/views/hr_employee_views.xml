@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hospital staff are employees - there is no separate model for any
+         role. The Hospital Role grants the matching access group to the
+         employee's user, and the Doctor role turns on the medical profile
+         every clinical record's doctor_id points at (models/hr_employee.py).
+         The hospital fields are not behind hr.group_hr_user: clinical staff
+         have to read the doctor on a record they are working on. -->
+    <record id="view_employee_form_inherit_hospital" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.hospital</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_appointments" type="object"
+                        class="oe_stat_button" icon="calendar_today" icon_class="oi-filled"
+                        invisible="hospital_role != 'doctor'">
+                    <field name="appointment_count" widget="statinfo" string="Appointments"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='work_information']//group[@name='note']" position="before">
+                <group string="Hospital" name="hospital">
+                    <field name="hospital_role"
+                           groups="medico_hospital_management.group_hospital_manager"/>
+                    <field name="hospital_role" readonly="1"
+                           groups="!medico_hospital_management.group_hospital_manager"/>
+                    <field name="hospital_ref" readonly="1"
+                           invisible="not hospital_ref"/>
+                </group>
+                <group string="Medical Profile" name="hospital_medical"
+                       invisible="hospital_role != 'doctor'">
+                    <field name="specialization_ids" widget="many2many_tags"/>
+                    <field name="qualification"/>
+                    <field name="experience_years"/>
+                    <field name="license_number"/>
+                    <field name="consultation_fee"/>
+                    <field name="hospital_currency_id" invisible="1"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_employee_filter_inherit_hospital" model="ir.ui.view">
+        <field name="name">hr.employee.search.inherit.hospital</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="specialization_ids"/>
+                <filter name="hospital_staff" string="Hospital Staff"
+                        domain="[('hospital_role', '!=', False)]"/>
+                <filter name="hospital_doctors" string="Doctors"
+                        domain="[('hospital_role', '=', 'doctor')]"/>
+                <filter name="group_hospital_role" string="Hospital Role"
+                        context="{'group_by': 'hospital_role'}"/>
+                <filter name="group_specialization" string="Specialization"
+                        context="{'group_by': 'specialization_ids'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- The doctor list: an employee list showing the medical profile
+         instead of the HR columns. Bound to the Doctors action only. -->
+    <record id="view_hospital_doctor_list" model="ir.ui.view">
+        <field name="name">hr.employee.list.hospital.doctor</field>
+        <field name="model">hr.employee</field>
+        <field name="priority">5</field>
+        <field name="arch" type="xml">
+            <list string="Doctors">
+                <field name="hospital_ref"/>
+                <field name="name"/>
+                <field name="specialization_ids" widget="many2many_tags"/>
+                <field name="department_id" optional="show"/>
+                <field name="qualification"/>
+                <field name="work_phone"/>
+                <field name="work_email"/>
+                <field name="consultation_fee"/>
+                <field name="hospital_currency_id" column_invisible="1"/>
+                <field name="appointment_count"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Protect core employee list view so non-HR users (doctors, nurses, receptionists)
+         do not experience JavaScript errors when contract fields are stripped by ORM field ACLs -->
+    <record id="view_employee_tree_inherit_hospital_security" model="ir.ui.view">
+        <field name="name">hr.employee.list.inherit.hospital.security</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='contract_date_start']" position="attributes">
+                <attribute name="groups">hr.group_hr_user</attribute>
+            </xpath>
+            <xpath expr="//field[@name='contract_date_end']" position="attributes">
+                <attribute name="groups">hr.group_hr_user</attribute>
+            </xpath>
+            <xpath expr="//field[@name='wage']" position="attributes">
+                <attribute name="groups">hr.group_hr_user</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_hospital_doctor" model="ir.actions.act_window">
+        <field name="name">Doctors</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list,kanban,pivot,graph,form</field>
+        <field name="domain">[('hospital_role', '=', 'doctor')]</field>
+        <field name="context">{'default_hospital_role': 'doctor'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first doctor</p>
+            <p>A doctor is an employee with the Doctor hospital role. Setting
+                the role gives their user access to the clinical screens.</p>
+        </field>
+    </record>
+
+    <record id="action_hospital_doctor_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_hospital_doctor_list"/>
+        <field name="act_window_id" ref="action_hospital_doctor"/>
+    </record>
+
+    <record id="action_hospital_staff" model="ir.actions.act_window">
+        <field name="name">Staff</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,pivot,graph,form</field>
+        <field name="context">{'search_default_hospital_staff': 1, 'search_default_group_hospital_role': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your hospital staff</p>
+            <p>Set a Hospital Role on an employee to give their user access to
+                the matching part of the hospital system.</p>
+        </field>
+    </record>
+</odoo>

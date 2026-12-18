@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="medico_hospital_management.LabTestTypeBoard">
+    <div class="hms-ui o_hms_lab_test_type_board">
+        <ControlPanel display="{ layoutActions: false }"/>
+        <div class="hms-board-header">
+            <div class="hms-board-title">
+                <div class="hms-board-icon"><i class="oi" data-icon="list_alt"/></div>
+                <div>
+                    <div class="hms-board-title-text">Lab Test Types</div>
+                    <div class="hms-board-subtitle">
+                        <t t-out="this.state.tests.length"/> tests
+                        <span class="hms-dot">·</span>
+                        <t t-out="this.categoryCount"/> categories
+                    </div>
+                </div>
+            </div>
+            <div class="hms-board-actions">
+                <button class="hms-btn-outline" t-on-click="this.openAdvancedList">
+                    <i class="oi" data-icon="table_chart"/> Advanced View
+                </button>
+                <button t-if="this.state.canCreate" class="hms-btn-primary" t-on-click="this.openNewForm">
+                    <i class="oi" data-icon="add"/> New Test Type
+                </button>
+            </div>
+        </div>
+
+        <div class="hms-board-toolbar">
+            <div class="hms-search-wrap">
+                <i class="oi" data-icon="search"/>
+                <input type="text" placeholder="Search by test name or code..."
+                       t-att-value="this.state.searchQuery" t-on-input="this.onSearchInput"/>
+            </div>
+            <div class="hms-filter-chips">
+                <t t-foreach="this.categoryOptions" t-as="opt" t-key="opt.value">
+                    <button t-attf-class="hms-filter-chip {{ this.state.categoryFilter === opt.value ? 'hms-filter-chip-active' : '' }}"
+                            t-on-click="() => this.setCategoryFilter(opt.value)"
+                            t-out="opt.label"/>
+                </t>
+                <button t-attf-class="hms-filter-chip hms-chip-archived {{ this.state.showArchived ? 'hms-filter-chip-active' : '' }}"
+                        title="Show archived test types"
+                        t-on-click="this.toggleArchived">
+                    <i class="oi" data-icon="archive"/> Archived
+                </button>
+            </div>
+        </div>
+
+        <div class="hms-board-body">
+            <t t-if="this.state.loading">
+                <div class="hms-loading-inline">
+                    <i class="oi oi-spin" data-icon="autorenew"/> Loading test types…
+                </div>
+            </t>
+            <t t-elif="!this.state.tests.length">
+                <div class="hms-empty">
+                    <i class="oi" data-icon="science"/>
+                    <p t-if="this.state.showArchived">No archived test types.</p>
+                    <p t-else="">No test types found. Try a different search or category.</p>
+                </div>
+            </t>
+            <t t-else="">
+                <div class="hms-test-grid">
+                    <t t-foreach="this.state.tests" t-as="tt" t-key="tt.id">
+                        <div class="hms-test-card" t-on-click="() => this.select(tt)">
+                            <div t-attf-class="hms-test-icon hms-test-icon-{{ this.categoryColor(tt.category) }}">
+                                <i class="oi" t-att-data-icon="this.categoryIcon(tt.category)"/>
+                            </div>
+                            <div class="hms-test-info">
+                                <div class="hms-test-name">
+                                    <span t-out="tt.name"/>
+                                    <span t-if="tt.code" class="hms-ref-chip" t-out="tt.code"/>
+                                </div>
+                                <div class="hms-test-meta">
+                                    <span t-attf-class="hms-badge hms-badge-{{ this.categoryColor(tt.category) === 'muted' ? 'secondary' : this.categoryColor(tt.category) }}"
+                                          t-out="this.categoryLabel(tt.category)"/>
+                                    <span t-if="this.range(tt)" class="hms-test-range">
+                                        <i class="oi" data-icon="swap_horiz"/> <t t-out="this.range(tt)"/>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="hms-test-price">
+                                <div class="hms-test-price-value" t-out="this.price(tt)"/>
+                                <div class="hms-test-price-label">price</div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </div>
+
+        <!-- ── Detail drawer ──────────────────────────────────────────── -->
+        <t t-if="this.state.selected">
+            <div class="hms-drawer-backdrop" t-on-click="this.closeDrawer"/>
+            <div class="hms-drawer">
+                <div class="hms-drawer-header">
+                    <div t-attf-class="hms-board-icon hms-test-drawer-icon hms-test-icon-{{ this.categoryColor(this.state.selected.category) }}">
+                        <i class="oi" t-att-data-icon="this.categoryIcon(this.state.selected.category)"/>
+                    </div>
+                    <div>
+                        <div class="hms-drawer-name" t-out="this.state.selected.name"/>
+                        <div class="hms-drawer-ref">
+                            <t t-if="this.state.selected.code" t-out="this.state.selected.code"/><t t-else="">No code</t>
+                            <span class="hms-dot">·</span>
+                            <t t-out="this.categoryLabel(this.state.selected.category)"/>
+                            <span t-if="!this.state.selected.active" class="hms-badge hms-badge-secondary ms-2">Archived</span>
+                        </div>
+                    </div>
+                    <button class="hms-drawer-close" t-on-click="this.closeDrawer">
+                        <i class="oi" data-icon="close"/>
+                    </button>
+                </div>
+
+                <div class="hms-drawer-stats">
+                    <div class="hms-drawer-stat">
+                        <div class="hms-drawer-stat-value hms-test-stat-money" t-out="this.price(this.state.selected)"/>
+                        <div class="hms-drawer-stat-label">Price</div>
+                    </div>
+                    <div class="hms-drawer-stat">
+                        <div class="hms-drawer-stat-value" t-out="this.state.selected.unit || '—'"/>
+                        <div class="hms-drawer-stat-label">Unit</div>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section">
+                    <div class="hms-drawer-section-title">Reference Values</div>
+                    <div class="hms-info-row">
+                        <span class="hms-info-label">Normal Range</span>
+                        <span class="hms-info-value" t-out="this.range(this.state.selected) || '—'"/>
+                    </div>
+                    <div class="hms-info-row" t-if="this.state.selected.normal_low or this.state.selected.normal_high">
+                        <span class="hms-info-label">Low / High</span>
+                        <span class="hms-info-value" t-out="this.lowHigh(this.state.selected)"/>
+                    </div>
+                </div>
+
+                <div class="hms-drawer-section" t-if="this.state.selected.notes">
+                    <div class="hms-drawer-section-title">Notes</div>
+                    <div class="hms-clinical-block"><t t-out="this.state.selected.notes"/></div>
+                </div>
+
+                <div class="hms-drawer-footer hms-drawer-footer-wrap">
+                    <button t-if="this.state.canWrite" class="hms-btn-outline" t-on-click="this.toggleArchive">
+                        <i class="oi" t-attf-data-icon="{{ this.state.selected.active ? 'archive' : 'undo' }}"/>
+                        <t t-if="this.state.selected.active">Archive</t><t t-else="">Restore</t>
+                    </button>
+                    <button class="hms-btn-outline" t-on-click="this.openFullRecord">Open Full Record</button>
+                    <button class="hms-btn-primary" t-on-click="this.viewRequests">View Lab Requests</button>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

@@ -1,0 +1,856 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared design tokens + primitives for medico_hospital_management's custom board
+// client actions (Patients, Appointments, and more to follow) - kept
+// separate from hospital_dashboard.scss's own "--hd-*" system since these
+// mount independently, but reusing the exact same palette so every
+// medico_hospital_management screen reads as one consistent app. Any element with
+// class "hms-ui" as an ancestor gets this whole system - give each new
+// board component's root element that class.
+// ─────────────────────────────────────────────────────────────────────────────
+
+.hms-ui {
+    // Palette follows medico_hospital_theme (its --ht-* properties, which also track
+    // the Settings > Hospital Theme accent); the literals are fallbacks.
+    // "teal" is the deep, text-safe shade of the accent (AA on every surface
+    // here); --hu-brand is the bright accent for icons/borders without text.
+    --hu-teal:     var(--ht-action, #187a54);
+    --hu-teal-lt:  var(--ht-brand-tint, #e4f3ed);
+    --hu-brand:    var(--ht-brand, #1f9d6c);
+    --hu-action:   var(--ht-action, #187a54);
+    // Solid fills under white text (primary buttons, active chips/steps):
+    // the same green here, kept deep in dark mode where --hu-action lightens.
+    --hu-action-fill: var(--ht-action-fill, var(--hu-action));
+    --hu-link:     var(--ht-link, #1e6fd9);
+    // Segmented tab bar background (one step darker than the page).
+    --hu-segment:  var(--ht-segment, #e8eaed);
+    --hu-blue:     #2563EB;
+    --hu-blue-lt:  #EFF4FF;
+    --hu-amber:    #D97706;
+    --hu-amber-lt: #FEF9EC;
+    --hu-rose:     #E11D48;
+    --hu-rose-lt:  #FFF1F4;
+    --hu-violet:   #7C3AED;
+    --hu-violet-lt:#F5F1FF;
+    --hu-green:    #16A34A;
+    --hu-green-lt: #F0FDF4;
+
+    --hu-ground:  var(--ht-page, #f1f3f4);
+    --hu-surface: #FFFFFF;
+    --hu-border:  var(--ht-hairline, #d5d8dc);
+    --hu-text:    var(--ht-text, #2b2b2b);
+    --hu-muted:   var(--ht-muted, #6e6e6e);
+    // Washes for a count inside a tab: on the segment strip, and on the
+    // action green of the active segment.
+    --hu-chip-count:    rgba(127, 127, 127, .14);
+    --hu-chip-count-on: rgba(255, 255, 255, .22);
+    --hu-radius:    8px;
+    --hu-radius-lg: 8px;
+    // Cards sit on the page with a hairline, not a lift.
+    --hu-shadow: 0 0 0 1px var(--hu-border);
+
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: var(--hu-ground);
+    font-family: var(--ht-font, "Roboto", -apple-system, "Segoe UI", system-ui, Arial, sans-serif);
+    color: var(--hu-text);
+
+    // The screen title is now the navbar heading (ControlPanel portals its
+    // breadcrumbs there - see medico_hospital_theme's control_panel_patch.xml), so
+    // boards render a ControlPanel only for that side effect and hide its
+    // otherwise-empty row, and drop the duplicate title from their header.
+    > .o_control_panel {
+        display: none !important;
+    }
+
+    .hms-board-title-text {
+        display: none;
+    }
+
+    // ── Board header ──────────────────────────────────────────────────── //
+    .hms-board-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 20px 28px 4px;
+        flex-shrink: 0;
+        flex-wrap: wrap;
+    }
+
+    .hms-board-title {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .hms-board-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: var(--hu-teal-lt);
+        color: var(--hu-teal);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+
+    .hms-board-title-text {
+        font-size: 22.5px;
+        font-weight: 500;
+        letter-spacing: normal;
+        line-height: 1.1;
+    }
+
+    .hms-board-subtitle {
+        font-size: 16.8px;
+        color: var(--hu-muted);
+        font-weight: 400;
+        margin-top: 1px;
+    }
+
+    .hms-board-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    // ── Buttons ───────────────────────────────────────────────────────── //
+    .hms-btn-primary,
+    .hms-btn-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 4px;
+        padding: 8px 16px;
+        font-size: 15.5px;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        white-space: nowrap;
+        transition: background .12s, color .12s, border-color .12s;
+
+        i { font-size: 14.5px; }
+    }
+
+    .hms-btn-primary {
+        background: var(--hu-action-fill);
+        color: #fff;
+
+        &:hover { background: color-mix(in srgb, var(--hu-action-fill) 85%, #000); }
+    }
+
+    // Outline: white with an accent border and label (the console's
+    // secondary action, e.g. "Speed Test").
+    .hms-btn-outline {
+        background: var(--hu-surface);
+        color: var(--hu-action);
+        box-shadow: inset 0 0 0 1px var(--hu-action);
+
+        &:hover { background: var(--hu-teal-lt); }
+    }
+
+    // ── Toolbar: search + filter chips ───────────────────────────────── //
+    .hms-board-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 28px;
+        flex-shrink: 0;
+    }
+
+    .hms-search-wrap {
+        position: relative;
+        flex: 1 1 314px;
+        max-width: 403px;
+
+        i {
+            position: absolute;
+            top: 50%;
+            left: 14px;
+            transform: translateY(-50%);
+            color: var(--hu-muted);
+            font-size: 15.5px;
+            pointer-events: none;
+        }
+
+        input {
+            width: 100%;
+            border: 1px solid var(--hu-border);
+            background: var(--hu-surface);
+            border-radius: 4px;
+            padding: 9px 14px 9px 36px;
+            font-size: 15.5px;
+            outline: none;
+            transition: border-color .12s;
+
+            &:focus { border-color: var(--hu-teal); }
+        }
+    }
+
+    // Inline dropdown for a filter with too many values to show as chips
+    // (e.g. the doctor board's specializations). Sits in the board toolbar
+    // next to the search field.
+    .hms-select-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        flex: 0 1 269px;
+        min-width: 190px;
+
+        > i {
+            position: absolute;
+            left: 13px;
+            font-size: 14.5px;
+            color: var(--hu-muted);
+            pointer-events: none;
+        }
+
+        &::after {
+            content: "";
+            position: absolute;
+            right: 14px;
+            width: 7px;
+            height: 7px;
+            border-right: 1.5px solid var(--hu-muted);
+            border-bottom: 1.5px solid var(--hu-muted);
+            transform: translateY(-2px) rotate(45deg);
+            pointer-events: none;
+        }
+    }
+
+    .hms-select {
+        width: 100%;
+        height: 36px;
+        padding: 0 32px 0 32px;
+        border: 1px solid var(--hu-border);
+        border-radius: 4px;
+        background: var(--hu-surface);
+        color: var(--hu-text);
+        font: inherit;
+        font-size: 15.5px;
+        font-weight: 500;
+        outline: none;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        text-overflow: ellipsis;
+        transition: border-color .12s;
+
+        &:focus { border-color: var(--hu-teal); }
+        &:hover { border-color: rgba(0, 0, 0, .18); }
+    }
+
+    // Filter chips render as a segmented tab bar: a tinted strip with the
+    // active segment filled in the action color.
+    .hms-filter-chips {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 2px;
+        padding: 3px;
+        background: var(--hu-segment);
+        border-radius: 4px;
+    }
+
+    .hms-filter-chip {
+        border: none;
+        background: transparent;
+        color: var(--hu-text);
+        border-radius: 3px;
+        padding: 6px 14px;
+        font-size: 15.5px;
+        font-weight: 400;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background .12s, color .12s;
+
+        &:hover { background: rgba(0, 0, 0, .04); }
+
+        &:focus-visible { outline: 2px solid var(--hu-brand); outline-offset: 1px; }
+
+        &.hms-filter-chip-active {
+            background: var(--hu-action-fill);
+            color: #fff;
+        }
+    }
+
+    // A count carried inside a tab ("Unpaid 12", "Nurses 4"): a neutral
+    // wash of the ink so it reads on the segment strip, and a white wash on
+    // the active segment, where the ground is the action green.
+    .hms-chip-count {
+        margin-inline-start: 6px;
+        padding: 0 6px;
+        border-radius: 4px;
+        background: var(--hu-chip-count);
+        font-size: 13.5px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hms-filter-chip-active .hms-chip-count {
+        background: var(--hu-chip-count-on);
+    }
+
+    .hms-date-nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--hu-surface);
+        border: 1px solid var(--hu-border);
+        border-radius: 4px;
+        padding: 4px 6px;
+
+        button {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: var(--hu-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14.5px;
+
+            &:hover { background: var(--hu-ground); color: var(--hu-text); }
+        }
+
+        input[type="date"] {
+            border: none;
+            background: transparent;
+            font-size: 15.5px;
+            font-weight: 500;
+            color: var(--hu-text);
+            outline: none;
+        }
+    }
+
+    // ── Body / scroll area ────────────────────────────────────────────── //
+    // Also the measuring container for the tile grid below - the theme's
+    // sidebar means viewport widths would lie about the space available.
+    .hms-board-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 28px 32px;
+        position: relative;
+        container-type: inline-size;
+        container-name: board;
+    }
+
+    .hms-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: var(--hu-muted);
+        padding: 60px 20px;
+        text-align: center;
+
+        i { font-size: 42.5px; opacity: .35; }
+        p { margin: 0; font-size: 15.5px; }
+    }
+
+    .hms-loading-inline {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: var(--hu-teal);
+        padding: 60px 0;
+        font-weight: 500;
+        font-size: 15.5px;
+    }
+
+    .hms-hint {
+        text-align: center;
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        padding: 14px 0 0;
+    }
+
+    // ── Badges / chips (shared color language with the dashboard) ──────── //
+    .hms-badge {
+        display: inline-block;
+        font-size: 12.5px;
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: normal;
+        padding: 3px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+
+        &.hms-badge-secondary { background: #F0F0F0;          color: var(--hu-muted); }
+        &.hms-badge-blue      { background: var(--hu-blue-lt);   color: var(--hu-blue); }
+        &.hms-badge-amber     { background: var(--hu-amber-lt);  color: var(--hu-amber); }
+        &.hms-badge-green     { background: var(--hu-green-lt);  color: var(--hu-green); }
+        &.hms-badge-rose      { background: var(--hu-rose-lt);   color: var(--hu-rose); }
+        &.hms-badge-teal      { background: var(--hu-teal-lt);   color: var(--hu-teal); }
+        &.hms-badge-violet    { background: var(--hu-violet-lt); color: var(--hu-violet); }
+    }
+
+    .hms-ref-chip {
+        font-size: 13.5px;
+        font-weight: 500;
+        font-family: ui-monospace, monospace;
+        color: var(--hu-teal);
+        background: var(--hu-teal-lt);
+        padding: 2px 8px;
+        border-radius: 4px;
+    }
+
+    .hms-dot { margin: 0 5px; }
+
+    // ── Tile grid (square cards for record boards) ───────────────────── //
+    // Five per row at most, and never stretched edge to edge: auto-fill packed
+    // in as many small squares as would fit, which read as a congested wall.
+    // The column count steps down with the board's own width.
+    .hms-tile-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 20px;
+        max-width: 1400px;
+    }
+
+    @container board (max-width: 1389px) {
+        .hms-tile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @container board (max-width: 1120px) {
+        .hms-tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @container board (max-width: 851px) {
+        .hms-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    }
+
+    @container board (max-width: 582px) {
+        .hms-tile-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    // Height follows the content (with a floor), rather than a locked square:
+    // at five per row a strict 1:1 left a dead band between the text and the
+    // actions on every card.
+    .hms-tile {
+        min-height: 196px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: var(--hu-surface);
+        border-radius: var(--hu-radius);
+        box-shadow: var(--hu-shadow);
+        padding: 18px;
+        min-width: 0;
+        transition: box-shadow .15s, transform .1s;
+
+        &:hover { box-shadow: 0 4px 14px rgba(0, 0, 0, .1); transform: translateY(-1px); }
+    }
+
+    .hms-tile-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .hms-tile-time {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .hms-tile-clock {
+        font-size: 15.5px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--hu-teal);
+    }
+
+    .hms-tile-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        cursor: pointer;
+    }
+
+    .hms-tile-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 18.5px;
+        font-weight: 500;
+        line-height: 1.3;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .hms-tile-meta {
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+
+        i { margin-right: 4px; width: 12px; text-align: center; }
+    }
+
+    .hms-tile-note {
+        font-size: 15px;
+        color: var(--hu-muted);
+        line-height: 1.4;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        margin-top: 2px;
+    }
+
+    .hms-tile-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid var(--hu-border);
+    }
+
+    .hms-tile-spacer { flex: 1 1 auto; }
+
+    // ── Pager ────────────────────────────────────────────────────────── //
+    .hms-pager {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 16px;
+        padding: 8px 12px;
+        background: var(--hu-surface);
+        border-radius: 4px;
+        box-shadow: var(--hu-shadow);
+        font-size: 15px;
+        color: var(--hu-muted);
+
+        b { color: var(--hu-text); font-weight: 500; font-variant-numeric: tabular-nums; }
+    }
+
+    .hms-pager-nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        button[disabled] { opacity: .4; cursor: not-allowed; }
+    }
+
+    .hms-pager-page { white-space: nowrap; }
+
+    // Date shown on each row when a board lists every date (no date filter).
+    .hms-row-date {
+        display: inline-block;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--hu-muted);
+        white-space: nowrap;
+        margin-bottom: 2px;
+    }
+
+    .hms-urgent-flag {
+        color: var(--hu-rose);
+        font-size: 14.5px;
+    }
+
+    .hms-tag-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    // Small variants of the header buttons, and a plain icon-only round
+    // button - for inline row actions (state transitions, cancel, open).
+    .hms-btn-sm {
+        padding: 5px 12px !important;
+        font-size: 14.5px !important;
+    }
+
+    .hms-icon-btn-sm {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: none;
+        background: var(--hu-ground);
+        color: var(--hu-muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14.5px;
+        flex-shrink: 0;
+        transition: background .12s, color .12s;
+
+        &:hover { background: #eee; color: var(--hu-text); }
+    }
+
+    // Labelled key/value blocks of free text (clinical notes, summaries).
+    .hms-clinical-block {
+        margin-bottom: 12px;
+        font-size: 15.5px;
+        line-height: 1.4;
+
+        &:last-child { margin-bottom: 0; }
+
+        strong {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 500;
+            text-transform: none;
+            letter-spacing: normal;
+            color: var(--hu-muted);
+            margin-bottom: 2px;
+        }
+    }
+
+    // Vitals / small metric tiles.
+    .hms-vitals-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .hms-vital {
+        background: var(--hu-ground);
+        border-radius: 6px;
+        padding: 10px 8px;
+        text-align: center;
+    }
+
+    .hms-vital-value { font-size: 18px; font-weight: 500; }
+    .hms-vital-label { font-size: 12.5px; color: var(--hu-muted); margin-top: 2px; }
+
+    .hms-drawer-footer-wrap {
+        flex-wrap: wrap;
+    }
+
+    // ── Detail drawer shell (shared by every board's detail panel) ─────── //
+    .hms-drawer-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 20, 20, .35);
+        z-index: 1060;
+    }
+
+    .hms-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 420px;
+        max-width: 92vw;
+        background: var(--hu-surface);
+        z-index: 1061;
+        box-shadow: -12px 0 40px rgba(0, 0, 0, .18);
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        animation: hms-drawer-in .18s ease-out;
+    }
+
+    @keyframes hms-drawer-in {
+        from { transform: translateX(16px); opacity: 0; }
+        to   { transform: none; opacity: 1; }
+    }
+
+    .hms-drawer-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 22px 22px 16px;
+        border-bottom: 1px solid var(--hu-border);
+        flex-shrink: 0;
+    }
+
+    .hms-drawer-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 8px;
+        object-fit: cover;
+        flex-shrink: 0;
+        background: var(--hu-ground);
+    }
+
+    .hms-drawer-name { font-size: 19px; font-weight: 500; }
+    .hms-drawer-ref  { font-size: 14.5px; color: var(--hu-muted); margin-top: 2px; }
+
+    .hms-drawer-close {
+        margin-left: auto;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        border: none;
+        background: var(--hu-ground);
+        color: var(--hu-muted);
+        cursor: pointer;
+        flex-shrink: 0;
+
+        &:hover { background: #eee; color: var(--hu-text); }
+    }
+
+    .hms-alert {
+        margin: 16px 22px 0;
+        padding: 12px 14px;
+        border-radius: 8px;
+        display: flex;
+        gap: 10px;
+        font-size: 15px;
+        line-height: 1.4;
+
+        i { margin-top: 1px; }
+        strong { display: block; margin-bottom: 2px; font-size: 14.5px; }
+
+        &.hms-alert-warning { background: var(--hu-rose-lt); color: var(--hu-rose); }
+    }
+
+    .hms-drawer-stats {
+        display: flex;
+        gap: 8px;
+        padding: 16px 22px;
+    }
+
+    .hms-drawer-stat {
+        flex: 1;
+        background: var(--hu-ground);
+        border: none;
+        border-radius: 8px;
+        padding: 12px 8px;
+        cursor: pointer;
+        text-align: center;
+        transition: background .12s;
+
+        &:hover { background: var(--hu-teal-lt); }
+
+        // A count the user may see but not open (e.g. invoices for
+        // clinical staff without accounting rights).
+        &:disabled {
+            cursor: default;
+            color: inherit;
+            &:hover { background: var(--hu-ground); }
+        }
+    }
+
+    .hms-drawer-stat-value { font-size: 21.5px; font-weight: 500; }
+    .hms-drawer-stat-label { font-size: 13px; color: var(--hu-muted); margin-top: 2px; }
+
+    .hms-drawer-section { padding: 6px 22px 18px; }
+
+    // Section heading inside a drawer: a console card heading - regular
+    // weight at reading size, not a small muted label.
+    .hms-drawer-section-title {
+        font-size: 19px;
+        font-weight: 400;
+        color: var(--hu-text);
+        margin-bottom: 10px;
+    }
+
+    .hms-info-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        font-size: 15.5px;
+        border-bottom: 1px solid var(--hu-ground);
+
+        &:last-child { border-bottom: none; }
+    }
+
+    .hms-info-label { color: var(--hu-muted); flex-shrink: 0; }
+    .hms-info-value { font-weight: 500; text-align: right; }
+
+    .hms-link {
+        color: var(--hu-teal);
+        text-decoration: none;
+
+        &:hover { text-decoration: underline; }
+    }
+
+    .hms-drawer-footer {
+        margin-top: auto;
+        display: flex;
+        gap: 8px;
+        padding: 16px 22px;
+        border-top: 1px solid var(--hu-border);
+        flex-shrink: 0;
+
+        .hms-btn-outline, .hms-btn-primary { flex: 1; justify-content: center; }
+    }
+
+    // ── Responsive: chrome around the board ───────────────────────────── //
+    // Anything that can CLIP content - the tile grid, each board's own row
+    // layout - is a `@container board` query, because the theme's sidebar
+    // makes window widths lie about the space a board has. The rules below
+    // only trim the shell's own spacing, which cannot be a container query:
+    // .hms-board-body IS the `board` container, so changing its padding would
+    // change the width that container is measured on.
+    @media (max-width: 1200px) {
+        .hms-board-header  { padding: 16px 20px 4px; }
+        .hms-board-toolbar { padding: 12px 20px; }
+        .hms-board-body    { padding: 8px 20px 24px; }
+    }
+
+    // Below "md" the theme drops its sidebar entirely (backend_theme.scss), so
+    // from here down the window width and the board width are the same thing.
+    @media (max-width: 768px) {
+        .hms-board-header  { padding: 14px 14px 2px; }
+        .hms-board-toolbar { padding: 10px 14px; gap: 8px; }
+        .hms-board-body    { padding: 6px 14px 20px; }
+
+        .hms-board-icon { width: 34px; height: 34px; font-size: 18px; }
+
+        // The search field takes the full first line and the filters wrap
+        // under it, instead of three controls fighting over one row.
+        .hms-search-wrap { flex: 1 1 100%; max-width: none; }
+        .hms-select-wrap { flex: 1 1 100%; }
+        .hms-date-nav    { flex: 1 1 100%; justify-content: center; }
+
+        .hms-board-actions { flex-wrap: wrap; }
+
+        // The drawer is the whole screen's width at this size - a 420px panel
+        // over a 400px phone left no visible page behind it to tap to close.
+        .hms-drawer { width: 100%; max-width: 100%; }
+        .hms-drawer-header { padding: 16px 16px 12px; }
+        .hms-drawer-stats  { padding-left: 16px; padding-right: 16px; }
+        .hms-drawer-section { padding: 6px 16px 16px; }
+        .hms-drawer-footer { padding: 12px 16px; }
+    }
+
+    // Tiles lose their generous padding before they lose a column.
+    @container board (max-width: 851px) {
+        .hms-tile { padding: 14px; min-height: 170px; gap: 10px; }
+    }
+
+    @container board (max-width: 582px) {
+        .hms-tile { min-height: 0; }
+        .hms-tile-actions { flex-wrap: wrap; }
+    }
+}
+
+// Number runs such as "3 / 8", "1–20" or "+12%" must keep left-to-right
+// order inside RTL text; otherwise the bidi algorithm swaps the numbers
+// around the neutral separator. "rtl:ignore" stops rtlcss flipping it.
+.hms-ltr {
+    display: inline-block;
+    direction: ltr #{"/*rtl:ignore*/"};
+    unicode-bidi: isolate;
+}
+
+// Notifications must float above the detail drawer (1061) and its backdrop (1060)
+.o_notification_manager {
+    z-index: 2000 !important;
+}

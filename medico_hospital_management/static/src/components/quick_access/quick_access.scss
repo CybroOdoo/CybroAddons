@@ -1,0 +1,187 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Quick Access — app-launcher grid modelled on Odoo's home menu: square white
+// hairline tiles with an outline glyph, label beneath, on the page ground.
+// Monochrome at rest; the action green marks the hovered/selected tile.
+// ─────────────────────────────────────────────────────────────────────────────
+
+.o_hms_quick_access {
+    background: var(--hu-ground);
+
+    // ── Type-to-filter chip (only visible while a query exists) ──────── //
+    .hms-qa-typing {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px auto -24px;
+        padding: 8px 8px 8px 14px;
+        border-radius: 4px;
+        background: var(--hu-surface);
+        border: 1px solid var(--hu-border);
+        font-size: 16.8px;
+        color: var(--hu-text);
+        animation: hms-qa-chip-in .15s ease-out;
+
+        > i { color: var(--hu-muted); font-size: 15.5px; }
+    }
+
+    .hms-qa-typing-text {
+        font-weight: 500;
+        white-space: pre;
+        min-width: 1ch;
+
+        &::after {   // caret, so it reads as "you are typing"
+            content: "";
+            display: inline-block;
+            width: 1.5px;
+            height: 1em;
+            margin-left: 2px;
+            vertical-align: -2px;
+            background: var(--hu-teal);
+            animation: hms-qa-caret 1s steps(1, end) infinite;
+        }
+    }
+
+    .hms-qa-typing-count {
+        font-size: 14.5px;
+        color: var(--hu-muted);
+        white-space: nowrap;
+    }
+
+    .hms-qa-typing-clear {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: none;
+        background: var(--hu-ground);
+        color: var(--hu-muted);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13.5px;
+
+        &:hover { background: #eee; color: var(--hu-text); }
+    }
+
+    @keyframes hms-qa-chip-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    @keyframes hms-qa-caret { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    // ── Tile grid ────────────────────────────────────────────────────── //
+    // Fixed-width columns centred as a block (auto-fit collapses the unused
+    // tracks, justify-content centres what remains), so the grid is always
+    // centred whatever the viewport width; a partial last row starts at the
+    // grid's left edge, exactly like Odoo's home menu.
+    // Two classes on the body: the shared .hms-ui .hms-board-body rule
+    // (hospital_common.scss, loaded after this file) would otherwise win
+    // with its tighter padding and tuck the grid under the filter chip.
+    .hms-board-body.hms-qa-body {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 48px 24px 56px;
+    }
+
+    .hms-qa-apps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, 150px);
+        justify-content: center;
+        gap: 40px 24px;
+        width: 100%;
+        max-width: 1044px;   // 6 columns: 6 × 150 + 5 × 24
+        margin: 0 auto;
+
+        @media (max-width: 560px) {
+            grid-template-columns: repeat(auto-fit, 110px);
+            gap: 28px 12px;
+        }
+    }
+
+    .hms-qa-app {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 12px;
+        width: 150px;
+        margin: 0 auto;
+        background: transparent;
+        border: none;
+        padding: 0;
+        cursor: pointer;
+        color: var(--hu-text);
+        text-align: center;
+
+        // Hover, keyboard focus and the keyboard-highlighted tile while
+        // filtering (Enter opens it) all read the same: tint + action green.
+        &:hover,
+        &:focus-visible,
+        &.hms-qa-app-active {
+            .hms-qa-app-icon {
+                background: var(--hu-teal-lt);
+                border-color: var(--hu-action);
+                color: var(--hu-action);
+            }
+            .hms-qa-app-label { color: var(--hu-action); }
+        }
+
+        &:focus-visible { outline: none; }
+
+        &:focus-visible .hms-qa-app-icon {
+            box-shadow: 0 0 0 2px var(--hu-brand);
+        }
+    }
+
+    // The square: white with the hairline, an outline glyph in ink.
+    .hms-qa-app-icon {
+        width: 82px;
+        height: 82px;
+        border-radius: 8px;
+        background: var(--hu-surface);
+        border: 1px solid var(--hu-border);
+        color: var(--hu-text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background .12s ease, border-color .12s ease, color .12s ease;
+
+        i {
+            font-size: 38px;
+            line-height: 1;
+        }
+    }
+
+    .hms-qa-app-label {
+        display: block;
+        width: 100%;
+        padding: 0 4px;
+        font-size: 16.8px;
+        font-weight: 400;
+        line-height: 1.25;
+        text-align: center;
+        color: var(--hu-text);
+        overflow-wrap: anywhere;
+        transition: color .12s ease;
+
+        mark {
+            background: var(--hu-teal-lt);
+            color: var(--hu-action);
+            border-radius: 3px;
+            padding: 0 1px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hms-qa-app-icon,
+        .hms-qa-app-label { transition: none; }
+        .hms-qa-typing { animation: none; }
+        .hms-qa-typing-text::after { animation: none; }
+    }
+
+    .hms-qa-empty {
+        strong { color: var(--hu-text); }
+    }
+}
