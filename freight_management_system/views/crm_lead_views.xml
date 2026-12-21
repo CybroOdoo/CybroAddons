@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Lead detail with one-click convert (wireframe 2d) -->
+    <record id="crm_lead_view_form_freight" model="ir.ui.view">
+        <field name="name">crm.lead.form.freight</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_freight_convert_to_shipment" type="object" string="Convert to Shipment"
+                        class="oe_highlight" invisible="not active or freight_shipment_count" data-hotkey="f"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_freight_view_shipments" type="object" class="oe_stat_button" icon="local_shipping"
+                        invisible="not freight_shipment_count">
+                    <field name="freight_shipment_count" widget="statinfo" string="Shipments"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook/page[1]" position="before">
+                <page string="Freight Request" name="freight_request">
+                    <group>
+                        <group>
+                            <field name="freight_mode" readonly="freight_shipment_count"/>
+                            <field name="freight_direction" readonly="freight_shipment_count"/>
+                        </group>
+                        <group>
+                            <field name="freight_origin" widget="freight_place" options="{'place_field': 'freight_origin_place'}"
+                                   placeholder="City, port, airport or address" readonly="freight_shipment_count"/>
+                            <field name="freight_destination" widget="freight_place" options="{'place_field': 'freight_destination_place'}"
+                                   placeholder="City, port, airport or address" readonly="freight_shipment_count"/>
+                        </group>
+                    </group>
+                    <label for="freight_cargo" class="fw-bold"/>
+                    <field name="freight_cargo" placeholder="2 pallets of auto parts, 1,200 kg" readonly="freight_shipment_count"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Pipeline card shows the lane & mode (wireframe 2c) -->
+    <record id="crm_lead_kanban_freight" model="ir.ui.view">
+        <field name="name">crm.lead.kanban.freight</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='tag_ids']" position="before">
+                <div class="o_freight_lead_lane small" invisible="not freight_origin and not freight_destination and not freight_mode">
+                    <field name="freight_mode" class="o_freight_mode_chip me-1"/>
+                    <field name="freight_origin"/>
+                    <span invisible="not freight_destination"> → </span>
+                    <field name="freight_destination"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="crm_lead_list_freight" model="ir.ui.view">
+        <field name="name">crm.lead.list.freight</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="arch" type="xml">
+            <field name="email_from" position="before">
+                <field name="freight_mode" optional="show"/>
+                <field name="freight_direction" optional="show"/>
+                <field name="freight_origin" optional="show"/>
+                <field name="freight_destination" optional="show"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_freight_leads" model="ir.actions.act_window">
+        <field name="name">Inquiries</field>
+        <field name="res_model">crm.lead</field>
+        <field name="path">freight-leads</field>
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+        <field name="domain">[('type', '=', 'opportunity')]</field>
+        <field name="context">{'default_type': 'opportunity', 'search_default_assigned_to_me': 1}</field>
+        <field name="search_view_id" ref="crm.view_crm_case_opportunities_filter"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No freight inquiries yet</p>
+            <p>Capture quote requests here, then convert them to shipments in one click.</p>
+        </field>
+    </record>
+    <record id="action_freight_leads_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="crm.crm_case_kanban_view_leads"/>
+        <field name="act_window_id" ref="action_freight_leads"/>
+    </record>
+    <record id="action_freight_leads_list" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="crm.crm_case_tree_view_oppor"/>
+        <field name="act_window_id" ref="action_freight_leads"/>
+    </record>
+    <record id="action_freight_leads_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="crm.crm_lead_view_form"/>
+        <field name="act_window_id" ref="action_freight_leads"/>
+    </record>
+    <record id="action_freight_leads_calendar" model="ir.actions.act_window.view">
+        <field name="sequence">4</field>
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="crm.crm_case_calendar_view_leads"/>
+        <field name="act_window_id" ref="action_freight_leads"/>
+    </record>
+    <record id="action_freight_leads_pivot" model="ir.actions.act_window.view">
+        <field name="sequence">5</field>
+        <field name="view_mode">pivot</field>
+        <field name="view_id" ref="crm.crm_lead_view_pivot"/>
+        <field name="act_window_id" ref="action_freight_leads"/>
+    </record>
+    <record id="action_freight_leads_graph" model="ir.actions.act_window.view">
+        <field name="sequence">6</field>
+        <field name="view_mode">graph</field>
+        <field name="view_id" ref="crm.crm_lead_view_graph"/>
+        <field name="act_window_id" ref="action_freight_leads"/>
+    </record>
+</odoo>

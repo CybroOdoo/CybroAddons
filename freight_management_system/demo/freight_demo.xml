@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Currencies used by the demo shipments, with sample rates against the company currency (US dollar). -->
+    <record id="base.INR" model="res.currency"><field name="active" eval="True"/></record>
+    <record id="base.EUR" model="res.currency"><field name="active" eval="True"/></record>
+    <record id="base.AED" model="res.currency"><field name="active" eval="True"/></record>
+    <record id="base.USD" model="res.currency"><field name="active" eval="True"/></record>
+
+    <record id="demo_rate_inr" model="res.currency.rate">
+        <field name="currency_id" ref="base.INR"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="name" eval="(DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+        <field name="company_rate">83.5</field>
+    </record>
+    <record id="demo_rate_eur" model="res.currency.rate">
+        <field name="currency_id" ref="base.EUR"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="name" eval="(DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+        <field name="company_rate">0.92</field>
+    </record>
+    <record id="demo_rate_aed" model="res.currency.rate">
+        <field name="currency_id" ref="base.AED"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="name" eval="(DateTime.today() - relativedelta(months=1)).strftime('%Y-%m-%d')"/>
+        <field name="company_rate">3.6725</field>
+    </record>
+
+    <!-- Customers -->
+    <record id="demo_customer_india" model="res.partner">
+        <field name="name">Sahyadri Engineering Pvt Ltd</field>
+        <field name="is_company" eval="True"/>
+        <field name="city">Pune</field>
+        <field name="country_id" ref="base.in"/>
+        <field name="email">accounts@sahyadri-demo.example.com</field>
+    </record>
+    <record id="demo_customer_uae" model="res.partner">
+        <field name="name">Desert Textile Trading LLC</field>
+        <field name="is_company" eval="True"/>
+        <field name="city">Dubai</field>
+        <field name="country_id" ref="base.ae"/>
+        <field name="email">orders@desert-textile-demo.example.com</field>
+    </record>
+
+    <!-- Addresses used as pickup, port and delivery points -->
+    <record id="demo_site_pune" model="res.partner">
+        <field name="name">Sahyadri Plant, Chakan</field>
+        <field name="city">Pune</field>
+        <field name="country_id" ref="base.in"/>
+    </record>
+    <record id="demo_site_delhi" model="res.partner">
+        <field name="name">Delhi Distribution Centre</field>
+        <field name="city">Delhi</field>
+        <field name="country_id" ref="base.in"/>
+    </record>
+    <record id="demo_site_mumbai_port" model="res.partner">
+        <field name="name">Nhava Sheva Port (JNPT)</field>
+        <field name="city">Mumbai</field>
+        <field name="country_id" ref="base.in"/>
+    </record>
+    <record id="demo_site_hamburg_port" model="res.partner">
+        <field name="name">Hamburg Container Terminal</field>
+        <field name="city">Hamburg</field>
+        <field name="country_id" ref="base.de"/>
+    </record>
+    <record id="demo_site_berlin" model="res.partner">
+        <field name="name">Berlin Retail Warehouse</field>
+        <field name="city">Berlin</field>
+        <field name="country_id" ref="base.de"/>
+    </record>
+
+    <!-- Carriers: each one quotes in its own currency -->
+    <record id="demo_carrier_india" model="res.partner">
+        <field name="name">Bharat Road Carriers</field>
+        <field name="is_company" eval="True"/>
+        <field name="is_freight_carrier" eval="True"/>
+        <field name="country_id" ref="base.in"/>
+        <field name="property_purchase_currency_id" ref="base.INR"/>
+        <field name="freight_mode_ids" eval="[Command.set([ref('freight_management_system.transport_mode_ftl')])]"/>
+        <field name="freight_rating">4.3</field>
+    </record>
+    <record id="demo_carrier_ocean" model="res.partner">
+        <field name="name">Nordic Sea Lines</field>
+        <field name="is_company" eval="True"/>
+        <field name="is_freight_carrier" eval="True"/>
+        <field name="country_id" ref="base.de"/>
+        <field name="property_purchase_currency_id" ref="base.USD"/>
+        <field name="freight_mode_ids" eval="[Command.set([ref('freight_management_system.transport_mode_ocean')])]"/>
+        <field name="freight_rating">4.6</field>
+    </record>
+    <record id="demo_carrier_germany" model="res.partner">
+        <field name="name">Hamburg Haulage GmbH</field>
+        <field name="is_company" eval="True"/>
+        <field name="is_freight_carrier" eval="True"/>
+        <field name="country_id" ref="base.de"/>
+        <field name="property_purchase_currency_id" ref="base.EUR"/>
+        <field name="freight_mode_ids" eval="[Command.set([ref('freight_management_system.transport_mode_ftl')])]"/>
+        <field name="freight_rating">4.1</field>
+    </record>
+
+    <!-- The customs broker (CHA) bills in rupees -->
+    <record id="demo_broker_india" model="res.partner">
+        <field name="name">Mumbai Customs House Agents</field>
+        <field name="is_company" eval="True"/>
+        <field name="freight_is_broker" eval="True"/>
+        <field name="country_id" ref="base.in"/>
+        <field name="property_purchase_currency_id" ref="base.INR"/>
+    </record>
+
+    <!-- The sample shipments (created through the same code the console uses) -->
+    <function model="stock.picking" name="_freight_load_demo"/>
+</odoo>

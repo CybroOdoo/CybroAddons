@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="freight_management_system.Dashboard">
+    <t t-set="data" t-value="this.state.data"/>
+    <div class="o_fc o_fd o_action">
+
+        <div class="o_fd_body">
+            <div class="o_fd_page" t-att-class="{'o_fd_stale': this.state.loading and data}">
+                <t t-if="!data">
+                    <div class="o_fd_card o_fd_skel"/>
+                    <div class="o_fd_main"><div class="o_fd_card o_fd_skel o_fd_skel_tall"/><div class="o_fd_card o_fd_skel o_fd_skel_tall"/></div>
+                </t>
+                <t t-else="">
+                    <!-- filters: narrow every figure on the page -->
+                    <div t-if="this.scopeButtons.length > 1" class="btn-group btn-group-sm mb-2" role="group" aria-label="Scope">
+                        <t t-foreach="this.scopeButtons" t-as="sc" t-key="sc.key">
+                            <button type="button" class="btn" t-att-class="this.state.data.scope === sc.key ? 'btn-primary' : 'btn-light'"
+                                    t-on-click="() => this.setScope(sc.key)" t-out="sc.label"/>
+                        </t>
+                    </div>
+                    <div class="o_fd_filters" role="group" aria-label="Filters">
+                        <i class="oi o_fd_filters_icon" data-icon="filter_list"/>
+                        <t t-foreach="this.filterDefs" t-as="def" t-key="def.key">
+                            <t t-set="count" t-value="this.state.filters[def.key].length"/>
+                            <Dropdown menuClass="'o_fd_filter_menu'">
+                                <button class="o_fd_filter" t-att-class="{'o_active': count}">
+                                    <i class="oi o_fd_filter_icon" t-att-data-icon="def.icon"/>
+                                    <span class="text-truncate" t-out="this.filterButtonLabel(def)"/>
+                                    <span t-if="count > 1" class="o_fd_filter_count o_fc_num" t-out="count"/>
+                                    <i class="oi" data-icon="expand_more"/>
+                                </button>
+                                <t t-set-slot="content">
+                                    <div t-if="def.key !== 'modes'" class="o_fd_filter_search">
+                                        <input type="search" class="form-control form-control-sm" placeholder="Search…"
+                                               t-att-value="this.state.filterSearch[def.key]"
+                                               t-on-input="(ev) => this.state.filterSearch[def.key] = ev.target.value"/>
+                                    </div>
+                                    <t t-set="options" t-value="this.filterOptions(def)"/>
+                                    <DropdownItem t-foreach="options" t-as="o" t-key="o.id" closingMode="'none'"
+                                                  class="'o_fd_filter_item'"
+                                                  onSelected="() => this.toggleFilter(def.key, o.id)">
+                                        <span class="o_fd_check" t-att-class="{'o_on': this.isFiltered(def.key, o.id)}"><i class="oi" data-icon="check"/></span>
+                                        <span class="text-truncate flex-grow-1" t-out="o.name"/>
+                                        <span t-if="o.count" class="o_fd_filter_n o_fc_num" t-out="o.count"/>
+                                    </DropdownItem>
+                                    <div t-if="!options.length" class="o_fd_filter_none">No match</div>
+                                    <DropdownItem t-if="count" class="'o_fd_filter_clear'" onSelected="() => this.clearFilter(def.key)">
+                                        Clear <t t-out="def.label"/>
+                                    </DropdownItem>
+                                </t>
+                            </Dropdown>
+                        </t>
+                        <t t-set="chips" t-value="this.activeFilters"/>
+                        <span t-if="chips.length" class="o_fd_filters_sep"/>
+                        <span t-foreach="chips" t-as="chip" t-key="chip.key + chip.id" class="o_fd_chip">
+                            <span class="o_fd_chip_group" t-out="chip.group"/>
+                            <span class="text-truncate" t-out="chip.name"/>
+                            <button t-att-title="'Remove ' + chip.name" t-on-click="() => this.toggleFilter(chip.key, chip.id)">
+                                <i class="oi" data-icon="close"/>
+                            </button>
+                        </span>
+                        <button t-if="chips.length" class="o_fd_link o_fd_clear_all" t-on-click="() => this.clearFilters()">Clear all</button>
+                        <span class="o_fd_toolbar_end">
+                            <button t-if="this.state.updatedAt" class="o_fd_live" t-att-title="this.prevRange" t-on-click="() => this.load()">
+                                <span class="o_fd_live_dot"/>Updated <t t-out="this.state.updatedAt"/>
+                            </button>
+                            <div class="o_fd_seg" role="tablist" aria-label="Period">
+                                <button t-foreach="this.periods" t-as="p" t-key="p.key" role="tab"
+                                        t-att-aria-selected="this.state.period === p.key ? 'true' : 'false'"
+                                        t-att-class="{'o_selected': this.state.period === p.key}"
+                                        t-on-click="() => this.setPeriod(p.key)" t-out="p.label"/>
+                            </div>
+                        </span>
+                    </div>
+
+                    <!-- ===================== KPI strip: one card, tiles drive the chart ===================== -->
+                    <section class="o_fd_card o_fd_kpis" role="group" aria-label="Headline numbers">
+                        <button t-foreach="this.tiles" t-as="tile" t-key="tile.key" type="button" class="o_fd_kpi"
+                                t-att-class="{'o_selected': this.state.metric === tile.key, 'o_money': tile.money, 'o_problem': tile.problem}"
+                                t-att-aria-pressed="this.state.metric === tile.key ? 'true' : 'false'"
+                                t-att-title="tile.hint" t-on-click="() => this.selectMetric(tile.key)">
+                            <span class="o_fd_kpi_in">
+                                <span class="o_fd_kpi_label"><t t-out="tile.label"/><i class="oi" t-att-data-icon="tile.icon"/></span>
+                                <span class="o_fd_kpi_value o_fc_num"><t t-out="tile.display"/><small t-if="tile.fact" t-out="tile.fact"/></span>
+                                <span t-if="tile.goal" class="o_fd_tickbar" t-att-style="'--v:' + tile.fill + '%;--g:' + tile.goal + '%'"><i/></span>
+                                <span class="o_fd_kpi_delta">
+                                    <t t-if="tile.delta">
+                                        <span class="o_fd_delta" t-att-class="'o_' + tile.delta.tone" t-out="tile.delta.text"/>
+                                        <span t-if="!tile.delta.text.startsWith('was')">vs <t t-out="this.prevLabel"/></span>
+                                    </t>
+                                    <span t-if="tile.goal" class="o_fd_kpi_goal">goal <t t-out="tile.goal"/>%</span>
+                                </span>
+                            </span>
+                        </button>
+                    </section>
+
+                    <!-- ===================== main chart + needs attention ===================== -->
+                    <div class="o_fd_main">
+                        <section class="o_fd_card o_fd_trend" t-att-class="{'o_fd_money_metric': this.metric.money}">
+                            <t t-set="chart" t-value="this.chart"/>
+                            <header class="o_fd_card_head">
+                                <h3 t-out="this.metric.label"/>
+                                <div class="o_fd_legend">
+                                    <span><i class="o_fd_key"/><t t-out="this.periodLabel"/></span>
+                                    <span><i class="o_fd_key o_fd_key_prev"/><t t-out="this.prevLabel"/></span>
+                                    <span t-if="chart.goal !== null"><i class="o_fd_key o_fd_key_goal"/>Goal</span>
+                                </div>
+                            </header>
+                            <div class="o_fd_chart" t-on-mouseleave="() => this.state.hover = null">
+                                <div class="o_fd_grid">
+                                    <div t-foreach="chart.grid" t-as="g" t-key="g_index" class="o_fd_gridline">
+                                        <span class="o_fc_num" t-out="g.label"/>
+                                    </div>
+                                </div>
+                                <div class="o_fd_plot">
+                                    <div t-if="chart.goal !== null" class="o_fd_goalline" t-att-style="'top:' + chart.goal + '%'"/>
+                                    <div class="o_fd_bars">
+                                        <div t-foreach="chart.bars" t-as="bar" t-key="bar.index" class="o_fd_col"
+                                             t-att-class="{'o_hover': this.state.hover === bar.index, 'o_future': bar.bucket.future, 'o_partial': bar.bucket.partial, 'o_low': bar.low}"
+                                             t-on-mouseenter="() => this.state.hover = bar.index">
+                                            <span class="o_fd_bar" t-att-class="{'o_zero': !bar.height}" t-att-style="'height:' + bar.height + '%'"/>
+                                        </div>
+                                    </div>
+                                    <svg class="o_fd_prev" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                                        <polyline t-if="chart.points" t-att-points="chart.points"/>
+                                    </svg>
+                                    <div t-if="this.tip" class="o_fd_tip" t-att-style="'left:' + this.tip.left + '%;bottom:calc(' + this.tip.bottom + '% + 10px)'">
+                                        <span class="o_fd_tip_title" t-out="this.tip.title"/>
+                                        <span class="o_fd_tip_value o_fc_num" t-out="this.tip.value"/>
+                                        <span t-if="this.tip.prev !== null" class="o_fc_num"><t t-out="this.prevLabel"/>: <t t-out="this.tip.prev"/></span>
+                                        <span class="o_fc_num"><t t-out="this.tip.loads"/> loads</span>
+                                    </div>
+                                    <div t-if="chart.empty" class="o_fd_chart_empty">No delivered loads yet in <t t-out="this.periodLabel"/>.</div>
+                                </div>
+                                <div class="o_fd_ticks">
+                                    <span t-foreach="chart.bars" t-as="bar" t-key="bar.index" t-out="bar.label"/>
+                                </div>
+                            </div>
+                            <div class="o_fd_facts">
+                                <span t-foreach="this.chartFacts" t-as="f" t-key="f.label"><t t-out="f.label"/> <b class="o_fc_num" t-out="f.value"/></span>
+                            </div>
+                        </section>
+
+                        <div class="o_fd_side">
+                        <aside class="o_fd_card o_fd_attn">
+                            <t t-set="attn" t-value="this.attention"/>
+                            <header class="o_fd_card_head">
+                                <h3>Needs attention</h3>
+                                <span t-if="attn.length" class="o_fd_attn_count o_fc_num" t-out="attn.length"/>
+                            </header>
+                            <ul t-if="attn.length" class="o_fd_attn_list">
+                                <li t-foreach="attn" t-as="item" t-key="item.key" t-att-class="'o_tone_' + item.tone">
+                                    <span class="o_fd_attn_icon"><i class="oi" t-att-data-icon="item.icon"/></span>
+                                    <span class="o_fd_attn_main">
+                                        <b class="text-truncate" t-out="item.label"/>
+                                        <small class="text-truncate" t-out="item.detail"/>
+                                    </span>
+                                    <b class="o_fd_attn_value o_fc_num" t-out="item.value"/>
+                                    <button t-if="item.action" type="button" class="o_fd_attn_btn" t-on-click="item.run" t-out="item.action"/>
+                                    <span t-else=""/>
+                                </li>
+                            </ul>
+                            <div t-else="" class="o_fd_attn_clear">
+                                <i class="oi" data-icon="task_alt"/>
+                                <span>Nothing needs you</span>
+                            </div>
+                        </aside>
+                        <section class="o_fd_card o_fd_recv">
+                            <t t-set="recv" t-value="data.receivables"/>
+                            <header class="o_fd_card_head">
+                                <h3>Unpaid</h3>
+                                <button t-if="recv.count" class="o_fd_link o_fd_head_note" t-on-click="() => this.open('invoices', recv.ids)">All <t t-out="recv.count"/></button>
+                                <i class="oi o_fd_card_icon" data-icon="receipt_long"/>
+                            </header>
+                            <div class="o_fd_bigline"><b class="o_fc_num" t-out="this.money(recv.total)"/></div>
+                            <div class="o_fd_delta_line">
+                                <span t-if="recv.overdue_count" class="o_fd_overdue o_fc_num"><t t-out="this.money(recv.overdue)"/> overdue</span>
+                                <span t-else="">none overdue</span>
+                            </div>
+                            <ul class="o_fd_invoices" t-if="recv.rows.length">
+                                <li t-foreach="recv.rows" t-as="inv" t-key="inv.id" role="button" tabindex="0"
+                                    t-att-class="{'o_overdue': inv.days > 0}"
+                                    t-on-click="() => this.open('invoice', inv.id)">
+                                    <span class="o_fd_inv_main">
+                                        <span class="text-truncate" t-out="inv.customer"/>
+                                        <small class="o_fc_num"><t t-out="inv.name"/> · <t t-out="inv.shipment"/></small>
+                                    </span>
+                                    <span class="o_fd_inv_due" t-out="this.dueLabel(inv)"/>
+                                    <span class="o_fc_num o_fd_inv_amt" t-out="this.money(inv.amount, {exact: true})"/>
+                                </li>
+                            </ul>
+                            <div t-else="" class="o_fc_tempty">Invoices awaiting payment appear here.</div>
+                        </section>
+                        </div>
+                    </div>
+
+                    <!-- ===================== open loads by stage ===================== -->
+                    <t t-set="pipe" t-value="this.pipeline"/>
+                        <section class="o_fd_card o_fd_stages_card">
+                            <header class="o_fd_card_head">
+                                <h3>Open loads</h3>
+                                <span class="o_fd_head_note o_fc_num"><b t-out="pipe.total"/> open · <b t-out="this.money(pipe.value, {compact: true})"/> booked value</span>
+                            </header>
+                            <div class="o_fd_stagebar" aria-hidden="true">
+                                <i t-foreach="pipe.rows" t-as="row" t-key="row.stage" t-if="row.loads"
+                                   t-att-class="'o_st_' + row.stage" t-att-style="'flex:' + row.loads"/>
+                            </div>
+                            <ol class="o_fd_stages">
+                                <li t-foreach="pipe.rows" t-as="row" t-key="row.stage">
+                                    <button type="button" t-att-class="'o_st_' + row.stage + (row.loads ? '' : ' o_empty')"
+                                            t-att-disabled="!row.loads" t-att-title="row.label + ': ' + row.loads + ' · ' + this.money(row.value)"
+                                            t-on-click="() => this.open('stage', row.stage)">
+                                        <span class="o_fd_stage_label"><i class="o_fd_dot"/><t t-out="row.label"/></span>
+                                        <b class="o_fc_num" t-out="row.loads"/>
+                                        <span t-if="row.late" class="o_fd_late_n o_fc_num"><t t-out="row.late"/> late</span>
+                                    </button>
+                                </li>
+                            </ol>
+                        </section>
+
+                    <!-- ===================== rankings ===================== -->
+                    <div class="o_fd_grid3">
+                        <section class="o_fd_card">
+                            <header class="o_fd_card_head">
+                                <h3>Lanes</h3>
+                                <span class="o_fd_head_note">revenue · margin</span>
+                            </header>
+                            <ul class="o_fd_rank o_fd_money_rank" t-if="data.lanes.length">
+                                <li t-foreach="data.lanes" t-as="lane" t-key="lane.origin + lane.destination">
+                                    <span class="o_fd_rank_name text-truncate"><t t-out="lane.origin"/> → <t t-out="lane.destination"/></span>
+                                    <b class="o_fc_num" t-out="this.money(lane.revenue)"/>
+                                    <span class="o_fc_num o_fd_muted" t-out="lane.margin_pct === null ? '—' : lane.margin_pct + '%'"/>
+                                    <span class="o_fd_track"><i t-att-style="this.share(lane, data.lanes, 'revenue')"/></span>
+                                </li>
+                            </ul>
+                            <div t-else="" class="o_fd_empty">Delivered lanes appear here.</div>
+                        </section>
+                        <section class="o_fd_card">
+                            <header class="o_fd_card_head">
+                                <h3>Customers</h3>
+                                <span class="o_fd_head_note">revenue · loads</span>
+                            </header>
+                            <ul class="o_fd_rank o_fd_money_rank" t-if="data.customers.length">
+                                <li t-foreach="data.customers" t-as="c" t-key="c.name">
+                                    <span class="o_fd_rank_name text-truncate" t-out="c.name"/>
+                                    <b class="o_fc_num" t-out="this.money(c.revenue)"/>
+                                    <span class="o_fc_num o_fd_muted" t-out="c.loads"/>
+                                    <span class="o_fd_track"><i t-att-style="this.share(c, data.customers, 'revenue')"/></span>
+                                </li>
+                            </ul>
+                            <div t-else="" class="o_fd_empty">Your top customers appear here.</div>
+                        </section>
+                        <section class="o_fd_card">
+                            <header class="o_fd_card_head">
+                                <h3>Carriers</h3>
+                                <span class="o_fd_head_note">loads · on time</span>
+                            </header>
+                            <ul class="o_fd_rank o_fd_carrier_rank" t-if="data.carriers.length">
+                                <li t-foreach="data.carriers" t-as="c" t-key="c.id" t-att-class="{'o_low': c.low}">
+                                    <span class="o_fd_rank_name text-truncate" t-out="c.name"/>
+                                    <span class="o_fc_num o_fd_muted" t-out="c.loads"/>
+                                    <b class="o_fc_num" t-att-title="c.timed ? 'Loads with an ETA: ' + c.timed : 'No ETA set'"
+                                       t-out="c.on_time === null ? '—' : c.on_time + '%'"/>
+                                    <span class="o_fd_bullet" t-att-style="this.onTimeBar(c)"><i/></span>
+                                </li>
+                            </ul>
+                            <div t-else="" class="o_fd_empty">Carriers that delivered appear here.</div>
+                        </section>
+                    </div>
+
+                    <!-- ===================== schedule (month + day agenda) ===================== -->
+                    <section class="o_fd_card o_fd_cal">
+                        <t t-set="cal" t-value="this.calendar"/>
+                        <header class="o_fd_card_head o_fd_cal_head">
+                            <h3>Schedule</h3>
+                            <span class="o_fd_cal_month" t-out="cal.label"/>
+                            <span class="o_fd_cal_nav">
+                                <button class="btn btn-light btn-sm" title="Previous month" t-on-click="() => this.shiftMonth(-1)"><i class="oi" data-icon="chevron_left"/></button>
+                                <button class="btn btn-light btn-sm" t-att-disabled="cal.isCurrent" t-on-click="() => this.shiftMonth(0)">Today</button>
+                                <button class="btn btn-light btn-sm" title="Next month" t-on-click="() => this.shiftMonth(1)"><i class="oi" data-icon="chevron_right"/></button>
+                            </span>
+                        </header>
+                        <div class="o_fd_cal_kinds" role="tablist">
+                            <button t-foreach="this.calKinds" t-as="k" t-key="k.key" type="button" role="tab"
+                                    class="o_fd_cal_kind" t-att-class="'o_k_' + k.key + (this.state.calKind === k.key ? ' o_active' : '')"
+                                    t-att-aria-selected="this.state.calKind === k.key ? 'true' : 'false'"
+                                    t-on-click="() => this.setCalKind(k.key)">
+                                <i t-if="k.key !== 'all'" class="o_fd_dot"/>
+                                <t t-out="k.label"/>
+                                <b class="o_fc_num" t-out="this.calKindCount(k.key)"/>
+                            </button>
+                            <span t-if="cal.totals.late" class="o_fd_cal_latechip"><i class="oi" data-icon="schedule"/><b class="o_fc_num" t-out="cal.totals.late"/> late</span>
+                        </div>
+                        <div class="o_fd_cal_body">
+                            <div class="o_fd_cal_grid">
+                                <span t-foreach="this.weekdayLabels" t-as="wd" t-key="wd_index" class="o_fd_cal_wd" t-out="wd"/>
+                                <t t-foreach="cal.cells" t-as="cell" t-key="cell.key">
+                                    <span t-if="cell.pad" class="o_fd_cal_pad"/>
+                                    <button t-else="" type="button" class="o_fd_cal_day"
+                                            t-att-class="{'o_today': cell.today, 'o_selected': cell.selected, 'o_past': cell.past,
+                                                          'o_weekend': cell.weekend, 'o_empty': !cell.total}"
+                                            t-att-title="this.dayTitle(cell)" t-att-aria-pressed="cell.selected ? 'true' : 'false'"
+                                            t-on-click="() => this.selectDay(cell)">
+                                        <span class="o_fd_cal_num o_fc_num" t-out="cell.day"/>
+                                        <span class="o_fd_cal_marks">
+                                            <span t-if="cell.show.pickups" class="o_fd_cal_m o_k_pickups"><t t-out="cell.pickups"/></span>
+                                            <span t-if="cell.show.delivered" class="o_fd_cal_m o_k_delivered"><t t-out="cell.delivered"/></span>
+                                            <span t-if="cell.show.due and cell.due > cell.late" class="o_fd_cal_m o_k_due"><t t-out="cell.due - cell.late"/></span>
+                                            <span t-if="cell.show.due and cell.late" class="o_fd_cal_m o_k_late"><t t-out="cell.late"/></span>
+                                        </span>
+                                        <span t-if="cell.load" class="o_fd_cal_load"><i t-att-style="'width:' + cell.load + '%'"/></span>
+                                    </button>
+                                </t>
+                            </div>
+
+                            <aside class="o_fd_agenda">
+                                <t t-set="dl" t-value="this.dayLabel"/>
+                                <header class="o_fd_agenda_head">
+                                    <div class="min-w-0">
+                                        <div class="o_fd_agenda_rel" t-if="dl.rel" t-out="dl.rel"/>
+                                        <div class="o_fd_agenda_title" t-out="dl.title"/>
+                                    </div>
+                                    <button t-if="this.dayAgenda.length" class="o_fd_link" t-on-click="() => this.openDay()">Open list</button>
+                                </header>
+                                <div t-if="this.state.dayRows === null" class="o_fd_agenda_empty">Loading…</div>
+                                <div t-elif="!this.dayAgenda.length" class="o_fd_agenda_empty">
+                                    <i class="oi" data-icon="event_available"/>
+                                    <span>Nothing scheduled</span>
+                                </div>
+                                <ol t-else="" class="o_fd_agenda_list">
+                                    <li t-foreach="this.dayAgenda" t-as="row" t-key="row.kind + row.id">
+                                        <button type="button" class="o_fd_agenda_row" t-on-click="() => this.openShipment(row)">
+                                            <span class="o_fd_agenda_time o_fc_num" t-out="row.time"/>
+                                            <span class="o_fd_agenda_main">
+                                                <span class="o_fd_agenda_top">
+                                                    <b class="o_fc_num" t-out="row.name"/>
+                                                    <span class="o_fd_kind" t-att-class="this.kindClass(row)">
+                                                        <t t-out="row.late ? 'Late' : this.kindLabels[row.kind]"/></span>
+                                                </span>
+                                                <span class="o_fd_agenda_route text-truncate" t-out="row.route or '—'"/>
+                                                <span class="o_fd_agenda_meta text-truncate">
+                                                    <t t-out="row.customer"/><t t-if="row.carrier"> · <t t-out="row.carrier"/></t>
+                                                </span>
+                                            </span>
+                                        </button>
+                                    </li>
+                                </ol>
+                            </aside>
+                        </div>
+                    </section>
+
+                </t>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>

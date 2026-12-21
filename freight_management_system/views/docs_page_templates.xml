@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================
+         /freight/docs/<id>/<token>: the customer uploads the documents we asked for, sees which ones
+         were accepted and, for a document we could not accept, why. The token is the only access.
+         ============================================================ -->
+    <template id="docs_page" name="Freight documents">
+        <t t-call="portal.frontend_layout">
+            <t t-set="no_footer" t-value="True"/>
+            <div id="wrap" class="o_freight_docs container py-4" style="max-width: 820px;">
+                <h2 class="mb-1">Documents for your shipment</h2>
+                <div class="text-muted mb-3">
+                    <span t-out="shipment.freight_route"/><t t-if="shipment.freight_route"> · </t><span t-out="shipment.name"/>
+                </div>
+
+                <div t-if="error" class="alert alert-danger" t-out="error"/>
+                <div t-if="done == 'upload'" class="alert alert-success">
+                    <i class="fa fa-check-circle me-1"/>Thank you, we received your document and will check it.</div>
+                <div t-if="done == 'declare'" class="alert alert-success">
+                    <i class="fa fa-check-circle me-1"/>Thank you, we saved the declaration details.</div>
+                <div t-if="closed" class="alert alert-secondary">This shipment is cancelled.</div>
+
+                <p t-if="due" class="mb-3">Please send the documents before <strong t-out="due"/>.</p>
+                <p t-if="due" class="text-muted small mb-3" t-out="shipment._freight_docs_rule_text()"/>
+                <p t-if="not rows and not declaration" class="text-muted">No documents are needed from you for this shipment.</p>
+
+                <div t-foreach="rows" t-as="row" t-key="row['kind']" class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                            <div>
+                                <h5 class="mb-0" t-out="row['label']"/>
+                                <div class="text-muted small" t-if="row['description']" t-out="row['description']"/>
+                            </div>
+                            <span t-if="row['status'] == 'verified'" class="badge text-bg-success">Accepted</span>
+                            <span t-elif="row['status'] == 'pending'" class="badge text-bg-info">Received, we are checking it</span>
+                            <span t-elif="row['status'] == 'rejected'" class="badge text-bg-danger">Not accepted</span>
+                            <span t-else="" class="badge text-bg-warning">Waiting for your file</span>
+                        </div>
+                        <div t-if="row['filename']" class="small mt-2"><i class="fa fa-paperclip me-1"/><span t-out="row['filename']"/></div>
+                        <div t-if="row['status'] == 'rejected'" class="alert alert-danger mt-2 mb-0">
+                            <strong>Why it was not accepted:</strong> <span t-out="row['reason']"/><br/>
+                            <span class="small">Please upload a corrected document below.</span>
+                        </div>
+                        <form t-if="not row['locked'] and not closed" method="post" enctype="multipart/form-data"
+                              t-attf-action="/freight/docs/#{shipment.id}/#{token}/upload" class="row g-2 mt-2 align-items-center">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="kind" t-att-value="row['kind']"/>
+                            <div class="col-md">
+                                <input type="file" name="document" class="form-control" required="required"
+                                       accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff"/>
+                            </div>
+                            <div class="col-md-auto">
+                                <button type="submit" class="btn btn-primary">
+                                    <t t-if="row['filename']">Replace</t><t t-else="">Upload</t>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div t-if="declaration and not closed" class="card mb-3">
+                    <div class="card-body">
+                        <h5 class="mb-1">Dangerous goods declaration</h5>
+                        <div class="text-muted small mb-2">Who signed the declaration, their dangerous goods training certificate and the date.
+                            <span t-if="shipment.freight_dg_declaration_status == 'done'" class="badge text-bg-success ms-1">Complete</span>
+                            <span t-if="shipment.freight_dg_declaration_status == 'expired'" class="badge text-bg-danger ms-1">Training certificate expired</span></div>
+                        <form method="post" t-attf-action="/freight/docs/#{shipment.id}/#{token}/declare" class="row g-2">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div class="col-md-6"><label class="form-label small" for="fd_signer">Signed by</label>
+                                <input id="fd_signer" name="signer" class="form-control" required="required" maxlength="120"
+                                       t-att-value="shipment.freight_dg_signer"/></div>
+                            <div class="col-md-6"><label class="form-label small" for="fd_cert">Training certificate number</label>
+                                <input id="fd_cert" name="cert" class="form-control" required="required" maxlength="120"
+                                       t-att-value="shipment.freight_dg_signer_cert"/></div>
+                            <div class="col-md-6"><label class="form-label small" for="fd_exp">Certificate valid until</label>
+                                <input id="fd_exp" type="date" name="cert_expiry" class="form-control" required="required"
+                                       t-att-value="shipment.freight_dg_signer_cert_expiry"/></div>
+                            <div class="col-md-6"><label class="form-label small" for="fd_date">Declaration date</label>
+                                <input id="fd_date" type="date" name="declaration_date" class="form-control" required="required"
+                                       t-att-value="shipment.freight_dg_declaration_date"/></div>
+                            <div class="col-12"><button type="submit" class="btn btn-primary">Save declaration</button></div>
+                        </form>
+                    </div>
+                </div>
+
+                <a t-if="options_link" t-att-href="options_link" class="btn btn-link ps-0">Back to my shipping options</a>
+            </div>
+        </t>
+    </template>
+</odoo>

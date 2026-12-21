@@ -1,0 +1,1633 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="freight_management_system.Console">
+    <div class="o_fc o_action" t-att-class="{'o_fc_busy': this.state.busy}">
+        <t t-if="this.state.panel"><t t-call="freight_management_system.ConsolePanel"/></t>
+        <!-- ============================ top bar ============================ -->
+        <header t-if="!this.isBoard" class="o_fc_topbar">
+            <button t-if="!this.isBoard" class="o_fc_sidebar_toggle"
+                    t-att-title="this.state.sidebarCollapsed ? 'Show the list' : 'Hide the list'"
+                    t-att-aria-expanded="this.state.sidebarCollapsed ? 'false' : 'true'"
+                    t-on-click="() => this.toggleSidebar()">
+                <i class="oi" t-att-data-icon="this.state.sidebarCollapsed ? 'left_panel_open' : 'left_panel_close'"/>
+            </button>
+            <button class="o_fc_brand" t-on-click="() => this.goHome()" title="Back to the board">
+                <span class="o_fc_brand_mark"><i class="oi" data-icon="local_shipping"/></span>
+                <span class="o_fc_brand_title">Freight Operations</span>
+            </button>
+            <nav class="o_fc_crumbs" t-if="this.state.view !== 'empty'">
+                <i class="oi" data-icon="chevron_right"/>
+                <span t-if="this.state.view === 'lead'">New inquiry</span>
+                <span t-elif="this.isNew">New shipment</span>
+                <span t-else="" class="o_fc_num" t-out="this.current.name"/>
+            </nav>
+            <div class="o_fc_top_actions">
+                <div class="o_fc_newmenu">
+                    <button class="btn btn-sm btn-primary" t-on-click="() => this.state.createMenu = !this.state.createMenu">
+                        <i class="oi" data-icon="add"/> New</button>
+                    <div t-if="this.state.createMenu" class="o_fc_newmenu_list" t-on-mouseleave="() => this.state.createMenu = false">
+                        <button t-on-click="() => this.create('customer')"><i class="oi" data-icon="business_center"/>Customer</button>
+                        <button t-on-click="() => this.create('carrier')"><i class="oi" data-icon="local_shipping"/>Carrier</button>
+                        <button t-on-click="() => this.create('broker')"><i class="oi" data-icon="verified_user"/>Customs broker (CHA)</button>
+                    </div>
+                </div>
+                <button t-if="this.isBoard and this.state.updatedAt" class="o_fc_updated" title="Refresh the board"
+                        t-on-click="() => this.refreshBoard()">
+                    <span class="o_fc_live"/>Updated <t t-out="this.state.updatedAt"/>
+                </button>
+            </div>
+        </header>
+
+        <div class="o_fc_body" t-att-class="{'o_fc_board_mode': this.isBoard, 'o_fc_sidebar_collapsed': !this.isBoard and this.state.sidebarCollapsed}">
+            <!-- ============================ sidebar ============================ -->
+            <aside class="o_fc_sidebar" t-if="!this.isBoard">
+                <div class="o_fc_tabs" role="tablist">
+                    <button role="tab" t-att-class="{'active': this.state.tab === 'shipments'}" t-on-click="() => this.setTab('shipments')">
+                        Shipments <span class="o_fc_count" t-out="this.state.counts.all or 0"/>
+                    </button>
+                    <button role="tab" t-att-class="{'active': this.state.tab === 'leads'}" t-on-click="() => this.setTab('leads')">
+                        Inquiries <span class="o_fc_count" t-out="this.state.leads.length"/>
+                    </button>
+                </div>
+                <div class="o_fc_contacts" role="group" aria-label="Contacts">
+                    <button t-foreach="this.CONTACT_LISTS" t-as="cl" t-key="cl.action" class="o_fc_chip"
+                            t-on-click="() => this.openContacts(cl.action)">
+                        <i class="oi" t-att-data-icon="cl.icon"/> <t t-out="cl.label"/>
+                    </button>
+                </div>
+                <label class="o_fc_search">
+                    <i class="oi" data-icon="search"/>
+                    <input type="search" placeholder="Shipment, city, customer or carrier"
+                           t-att-value="this.state.search" t-on-input="(ev) => this.onSearch(ev)"/>
+                </label>
+
+                <t t-if="this.state.tab === 'shipments'">
+                    <div class="o_fc_filters">
+                        <t t-foreach="this.LIST_FILTERS" t-as="flt" t-key="flt.key">
+                            <button class="o_fc_chip" t-att-class="{'active': this.state.filter === flt.key, 'o_fc_chip_alert': flt.key === 'late' and this.state.counts.late}"
+                                    t-on-click="() => this.setFilter(flt.key)">
+                                <t t-out="flt.label"/>
+                                <span t-if="this.state.counts[flt.key] and flt.key !== 'all'" class="o_fc_chip_n" t-out="this.state.counts[flt.key]"/>
+                            </button>
+                        </t>
+                    </div>
+                    <div class="o_fc_list">
+                        <t t-foreach="this.state.shipments" t-as="ship" t-key="ship.id">
+                            <button class="o_fc_card" t-att-class="{'active': this.current and this.current.id === ship.id, 'o_fc_card_late': ship.late}"
+                                    t-on-click="() => this.openShipment(ship.id)">
+                                <div class="o_fc_card_top">
+                                    <span class="o_fc_card_id o_fc_num" t-out="ship.name"/>
+                                    <span class="o_fc_status" t-att-class="'o_fc_tone_' + this.stageTone(ship.stage, ship.late)">
+                                        <t t-out="ship.late ? ship.late_label : ship.stage_label"/>
+                                    </span>
+                                    <span t-if="ship.docs_overdue" class="o_fc_status o_fc_tone_late o_fc_docs_late">Documents late</span>
+                                    <span t-if="ship.cancel_requested" class="o_fc_status o_fc_tone_late o_fc_docs_late">Cancel requested</span>
+                                </div>
+                                <t t-call="freight_management_system.ConsoleLaneMini" lane="ship"/>
+                                <div class="o_fc_card_meta">
+                                    <span class="text-truncate" t-out="ship.customer or 'No customer'"/>
+                                    <span t-if="ship.eta and ship.stage !== 'delivered'" class="o_fc_num">ETA <t t-out="this.shortDate(ship.eta)"/></span>
+                                    <span t-elif="ship.carrier" class="text-truncate" t-out="ship.carrier"/>
+                                </div>
+                            </button>
+                        </t>
+                        <div t-if="!this.state.shipments.length" class="o_fc_empty_small">
+                            <div>No shipment matches.</div>
+                            <button class="btn btn-link btn-sm" t-on-click="() => this.setFilter('all')" t-if="this.state.filter !== 'all'">Show all shipments</button>
+                        </div>
+                    </div>
+                </t>
+                <t t-else="">
+                    <div class="o_fc_list">
+                        <t t-foreach="this.state.leads" t-as="lead" t-key="lead.id">
+                            <div class="o_fc_card o_fc_lead">
+                                <div class="o_fc_card_top">
+                                    <span class="o_fc_card_id text-truncate" t-out="lead.customer or lead.name"/>
+                                    <span t-if="lead.mode" class="o_fc_mode_tag" t-out="lead.mode"/>
+                                </div>
+                                <div class="o_fc_lead_route">
+                                    <span t-out="lead.origin or 'Origin?'"/>
+                                    <i class="oi" data-icon="east"/>
+                                    <span t-out="lead.destination or 'Destination?'"/>
+                                </div>
+                                <div class="o_fc_card_meta">
+                                    <span class="text-truncate" t-out="lead.cargo or lead.email or lead.stage"/>
+                                </div>
+                                <div class="o_fc_lead_actions">
+                                    <button class="btn btn-sm btn-primary flex-grow-1" t-on-click="() => this.convertLead(lead)">
+                                        Create shipment</button>
+                                    <button class="btn btn-sm btn-secondary" title="Open in CRM" t-on-click="() => this.openLead(lead)">
+                                        <i class="oi" data-icon="open_in_new"/></button>
+                                </div>
+                            </div>
+                        </t>
+                        <div t-if="!this.state.leads.length" class="o_fc_empty_small">
+                            <div>No open inquiries.</div>
+                            <button class="btn btn-link btn-sm" t-on-click="() => this.newLead()">Log an inquiry</button>
+                        </div>
+                    </div>
+                </t>
+            </aside>
+
+            <!-- ============================ main ============================ -->
+            <main class="o_fc_main" t-att-class="{'o_fc_main_fill': this.state.view === 'lead'}">
+                <!-- operations board -->
+                <t t-if="this.state.view === 'empty'">
+                    <t t-call="freight_management_system.ConsoleBoard"/>
+                </t>
+
+                <!-- new inquiry (crm.lead): form left, live context right -->
+                <t t-elif="this.state.view === 'lead'">
+                    <t t-set="ctx" t-value="this.state.inquiry"/>
+                    <div class="o_fc_inquiry">
+                        <div class="o_fc_box o_fc_inq_form">
+                            <header class="o_fc_box_head">
+                                <h2>Inquiry details</h2>
+                                <span class="o_fc_box_sub">Log the request now, turn it into a shipment once the customer confirms.</span>
+                            </header>
+                            <div class="o_fc_grid2">
+                                <div class="o_fc_field o_fc_span2"><span>Contact</span>
+                                    <PartnerPicker value="this.state.leadForm.partner" kind="'contact'" icon="'person'"
+                                                   placeholder="'Search a contact by name, company, email or phone'"
+                                                   onChange="(p) => this.setLeadContact(p)"/></div>
+                                <label class="o_fc_field"><span>Email</span>
+                                    <input type="email" class="form-control" t-model.proxy="this.state.leadForm.email"/></label>
+                                <label class="o_fc_field"><span>Phone</span>
+                                    <input class="form-control" t-model.proxy="this.state.leadForm.phone"/></label>
+                                <div class="o_fc_field"><span>From</span>
+                                    <PlaceInput value="this.state.leadForm.origin" place="this.state.leadForm.origin_place"
+                                                onChange="(text, place) => this.setLeadPlace('origin', text, place)"/></div>
+                                <div class="o_fc_field"><span>To</span>
+                                    <PlaceInput value="this.state.leadForm.destination" place="this.state.leadForm.destination_place"
+                                                onChange="(text, place) => this.setLeadPlace('destination', text, place)"/></div>
+                                <div class="o_fc_field o_fc_span2 o_fc_inq_modes"><span>Mode</span>
+                                    <t t-call="freight_management_system.ConsoleModes" selected="this.state.leadForm.mode"
+                                       onPick="(m) => this.setLeadMode(m)" locked="false"/>
+                                </div>
+                                <label class="o_fc_field o_fc_span2"><span>Direction</span>
+                                    <select class="form-select" t-model.proxy="this.state.leadForm.direction">
+                                        <option value="">Not set</option>
+                                        <option value="export">Export (leaves our country)</option>
+                                        <option value="import">Import (enters our country)</option>
+                                    </select></label>
+                                <div class="o_fc_field o_fc_span2"><span>What is shipped</span>
+                                    <FreightHtmlInput value="this.state.leadForm.cargo" placeholder="'2 pallets of auto parts, 1,200 kg'"
+                                                      onChange="(html) => this.state.leadForm.cargo = html"/></div>
+                            </div>
+                            <div class="o_fc_actions">
+                                <button class="btn btn-secondary" t-on-click="() => this.goHome()">Discard</button>
+                                <button class="btn btn-primary" t-on-click="() => this.saveLead()">Save inquiry</button>
+                            </div>
+                        </div>
+
+                        <aside class="o_fc_inq_side">
+                            <!-- customer -->
+                            <section class="o_fc_box">
+                                <header class="o_fc_box_head"><h2>Customer</h2></header>
+                                <t t-if="ctx and ctx.customer">
+                                    <t t-set="cust" t-value="ctx.customer"/>
+                                    <div class="o_fc_inq_cust">
+                                        <span class="o_fc_inq_avatar" t-out="cust.name.slice(0, 1).toUpperCase()"/>
+                                        <div class="min-w-0">
+                                            <div class="fw-medium text-truncate" t-out="cust.name"/>
+                                            <small class="o_fc_inq_muted" t-out="this.customerSub(cust)"/>
+                                        </div>
+                                    </div>
+                                    <div class="o_fc_inq_stats o_fc_inq_stats4">
+                                        <div><span>Shipments</span><span class="o_fc_inq_big o_fc_num" t-out="cust.shipments"/></div>
+                                        <div><span>Open</span><span class="o_fc_inq_big o_fc_num" t-out="cust.open"/></div>
+                                        <div><span>Revenue</span><span class="o_fc_inq_big o_fc_num" t-out="this.inquiryMoney(cust.revenue)"/></div>
+                                        <div><span>Inquiries</span><span class="o_fc_inq_big o_fc_num" t-out="cust.inquiries"/></div>
+                                    </div>
+                                    <div t-if="cust.last" class="o_fc_inq_last">
+                                        <span class="o_fc_inq_muted">Last</span>
+                                        <span class="o_fc_num fw-medium" t-out="cust.last.name"/>
+                                        <span class="text-truncate" t-out="cust.last.route"/>
+                                        <span class="o_fc_inq_muted o_fc_num" t-out="this.shortDate(cust.last.date)"/>
+                                    </div>
+                                </t>
+                                <div t-else="" class="o_fc_tempty">Choose a contact to see their company's shipments and revenue.</div>
+                            </section>
+
+                            <!-- route -->
+                            <section class="o_fc_box o_fc_inq_route">
+                                <RouteMap from="this.mapPoint('origin')" to="this.mapPoint('destination')"/>
+                                <dl class="o_fc_inq_facts">
+                                    <div><dt>Distance</dt>
+                                        <dd class="o_fc_num" title="Straight line between the two places; road or sea distance is longer"
+                                            t-out="this.kmText(ctx and ctx.distance_km)"/></div>
+                                    <div><dt>Mode</dt><dd t-out="this.modeLabel(this.state.leadForm.mode)"/></div>
+                                    <div t-if="this.state.leadForm.direction"><dt>Direction</dt><dd class="text-capitalize" t-out="this.state.leadForm.direction"/></div>
+                                    <div><dt>Loads on lane</dt><dd class="o_fc_num" t-out="ctx and ctx.lane ? ctx.lane.loads : '—'"/></div>
+                                </dl>
+                            </section>
+                        </aside>
+                    </div>
+                </t>
+
+                <!-- shipment workspace -->
+                <t t-else="">
+                    <t t-if="this.isNew">
+                        <div class="o_fc_newhead">
+                            <h2>New shipment</h2>
+                            <p>Who ships, where it goes and what is on board. You can request carrier quotes right after.</p>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <t t-call="freight_management_system.ConsoleLaneHero"/>
+                    </t>
+
+                    <!-- stepper -->
+                    <nav class="o_fc_stepper" t-if="!this.isNew">
+                        <t t-foreach="this.steps" t-as="step" t-key="step.key">
+                            <button class="o_fc_step" t-att-class="this.stepClass(step)" t-on-click="() => this.goStep(step.key)">
+                                <span class="o_fc_step_mark">
+                                    <i t-if="this.current.steps_done[step.key]" class="oi" data-icon="check"/>
+                                    <t t-else="" t-out="step_index + 1"/>
+                                </span>
+                                <span t-out="step.label"/>
+                            </button>
+                        </t>
+                    </nav>
+
+                    <!-- ===== Details ===== -->
+                    <section t-if="this.state.step === 'details'" class="o_fc_panel">
+                        <t t-set="routeLocked" t-value="!this.isNew and (!['draft', 'quoting'].includes(this.current.stage) or ['done', 'cancel'].includes(this.current.state) or this.routeLockedByApproval)"/>
+                        <t t-call="freight_management_system.ConsoleRouteLock"/>
+                        <div class="o_fc_panel_head" t-if="!this.isNew">
+                            <div><h3>Route and schedule</h3>
+                                <div class="text-muted">Who ships, where it is collected and where it goes.</div></div>
+                        </div>
+                        <div class="o_fc_field"><span>Mode</span>
+                            <t t-call="freight_management_system.ConsoleModes" selected="this.state.form.mode"
+                               onPick="(m) => this.setMode(m)"
+                               locked="routeLocked"/>
+                        </div>
+                        <label class="o_fc_field mt-3"><span>Direction</span>
+                            <select class="form-select" t-model.proxy="this.state.form.direction" t-att-disabled="routeLocked">
+                                        <option value="">Not set</option>
+                                        <option value="export">Export (leaves our country)</option>
+                                        <option value="import">Import (enters our country)</option>
+                                    </select></label>
+                        <div class="o_fc_field mt-3"><span>Customer</span>
+                            <PartnerPicker value="this.state.form.customer" kind="'customer'" icon="'business'"
+                                           placeholder="'Search a customer'"
+                                           readonly="routeLocked"
+                                           onChange="(p) => this.setFormPartner('customer', p)"/>
+                        </div>
+                        <div t-if="this.shipmentPlaceWarning" class="o_fc_callout o_fc_callout_warning o_fc_same_place">
+                            <i class="oi" data-icon="info"/><div t-out="this.shipmentPlaceWarning"/></div>
+                        <div class="o_fc_legs">
+                            <div class="o_fc_leg o_fc_leg_from">
+                                <div class="o_fc_leg_title"><i class="oi" data-icon="my_location"/>Pickup</div>
+                                <div class="o_fc_field"><span>Address</span>
+                                    <PartnerPicker value="this.state.form.pickup" icon="'location_on'"
+                                                   placeholder="'Warehouse, City'"
+                                                   readonly="routeLocked"
+                                                   onChange="(p) => this.setFormPartner('pickup', p)"/>
+                                </div>
+                                <div t-if="this.state.form.pickup_mode === 'collect' and this.state.form.pickup" class="o_fc_addr">
+                                    <div class="o_fc_hint mb-1"><b>Exact pickup address</b> · our vehicle goes here
+                                        <span class="text-muted">(saved on <t t-out="this.state.form.pickup.name"/>)</span></div>
+                                    <div class="o_fc_row mb-1">
+                                        <input class="form-control" placeholder="Contact name" t-model.proxy="this.state.form.pickup_contact" t-att-disabled="routeLocked"/>
+                                        <input class="form-control" type="tel" placeholder="Phone" t-model.proxy="this.state.form.pickup_phone" t-att-disabled="routeLocked"/>
+                                    </div>
+                                    <input class="form-control mb-1" placeholder="Street and number" t-model.proxy="this.state.form.pickup_addr.street" t-att-disabled="routeLocked"/>
+                                    <input class="form-control mb-1" placeholder="Building, landmark (optional)" t-model.proxy="this.state.form.pickup_addr.street2" t-att-disabled="routeLocked"/>
+                                    <div class="o_fc_row">
+                                        <input class="form-control" placeholder="City" t-model.proxy="this.state.form.pickup_addr.city" t-att-disabled="routeLocked"/>
+                                        <input class="form-control" placeholder="ZIP" t-model.proxy="this.state.form.pickup_addr.zip" t-att-disabled="routeLocked"/>
+                                    </div>
+                                    <select class="form-select mt-1" t-model.proxy="this.state.form.pickup_addr.country_id" t-att-disabled="routeLocked">
+                                        <option value="">Country</option>
+                                        <t t-foreach="this.state.boot.countries" t-as="c" t-key="c.id">
+                                            <option t-att-value="c.id" t-out="c.name"/>
+                                        </t>
+                                    </select>
+                                </div>
+                                <label class="o_fc_field"><span>Date and time</span>
+                                    <input type="datetime-local" class="form-control" t-model.proxy="this.state.form.pickup_date" t-att-disabled="routeLocked"/></label>
+                            </div>
+                            <div class="o_fc_leg o_fc_leg_to">
+                                <div class="o_fc_leg_title"><i class="oi" data-icon="sports_score"/>Delivery</div>
+                                <div class="o_fc_field"><span>Consignee</span>
+                                    <PartnerPicker value="this.state.form.delivery" icon="'location_on'"
+                                                   placeholder="'Consignee, City'"
+                                                   readonly="routeLocked"
+                                                   onChange="(p) => this.setFormPartner('delivery', p)"/>
+                                </div>
+                                <div t-if="this.state.form.delivery_mode === 'deliver' and this.state.form.delivery" class="o_fc_addr">
+                                    <div class="o_fc_hint mb-1"><b>Exact delivery address</b> · our vehicle goes here
+                                        <span class="text-muted">(saved on <t t-out="this.state.form.delivery.name"/>)</span></div>
+                                    <div class="o_fc_row mb-1">
+                                        <input class="form-control" placeholder="Contact name" t-model.proxy="this.state.form.delivery_contact" t-att-disabled="routeLocked"/>
+                                        <input class="form-control" type="tel" placeholder="Phone" t-model.proxy="this.state.form.delivery_phone" t-att-disabled="routeLocked"/>
+                                    </div>
+                                    <input class="form-control mb-1" placeholder="Street and number" t-model.proxy="this.state.form.delivery_addr.street" t-att-disabled="routeLocked"/>
+                                    <input class="form-control mb-1" placeholder="Building, landmark (optional)" t-model.proxy="this.state.form.delivery_addr.street2" t-att-disabled="routeLocked"/>
+                                    <div class="o_fc_row">
+                                        <input class="form-control" placeholder="City" t-model.proxy="this.state.form.delivery_addr.city" t-att-disabled="routeLocked"/>
+                                        <input class="form-control" placeholder="ZIP" t-model.proxy="this.state.form.delivery_addr.zip" t-att-disabled="routeLocked"/>
+                                    </div>
+                                    <select class="form-select mt-1" t-model.proxy="this.state.form.delivery_addr.country_id" t-att-disabled="routeLocked">
+                                        <option value="">Country</option>
+                                        <t t-foreach="this.state.boot.countries" t-as="c" t-key="c.id">
+                                            <option t-att-value="c.id" t-out="c.name"/>
+                                        </t>
+                                    </select>
+                                </div>
+                                <label class="o_fc_field"><span>Expected arrival</span>
+                                    <input type="datetime-local" class="form-control" t-model.proxy="this.state.form.eta" t-att-disabled="routeLocked"/></label>
+                            </div>
+                        </div>
+                        <!-- customs clearance: who does it, with whom, at what charge -->
+                        <div class="o_fc_inline_form" t-if="this.customsNeeded">
+                            <div class="o_fc_inline_title"><i class="oi" data-icon="verified_user"/>Customs clearance</div>
+                            <div class="o_fc_grid2">
+                                <label class="o_fc_field"><span>Customs by</span>
+                                    <select class="form-select" t-model.proxy="this.state.form.customs_by" t-att-disabled="routeLocked">
+                                        <option value="own">We clear (own licence)</option>
+                                        <option value="broker">Our partner broker (CHA)</option>
+                                        <option value="client">Customer's own broker</option>
+                                    </select></label>
+                                <label class="o_fc_field" t-if="this.state.form.customs_by === 'broker'">
+                                    <span>Customs broker (CHA)</span>
+                                    <select class="form-select" t-model.proxy="this.state.form.broker_id"
+                                            t-on-change="(ev) => this.onBrokerChange(ev.target.value)"
+                                            t-att-disabled="routeLocked">
+                                        <option value="">—</option>
+                                        <t t-foreach="this.state.boot.brokers" t-as="br" t-key="br.id">
+                                            <option t-att-value="br.id" t-out="br.name"/>
+                                        </t>
+                                    </select></label>
+                                <label class="o_fc_field"><span>Cleared at</span>
+                                    <select class="form-select" t-model.proxy="this.state.form.clearance_point"
+                                            t-on-change="() => this.onClearancePointChange()"
+                                            t-att-disabled="routeLocked">
+                                        <option value="">—</option>
+                                        <option value="port">Port</option>
+                                        <option value="airport">Airport</option>
+                                        <option value="icd">ICD (Inland Container Depot)</option>
+                                        <option value="border">Land border</option>
+                                        <option value="other">Other</option>
+                                    </select></label>
+                                <div class="o_fc_field"><span>Clearance place</span>
+                                    <div class="o_fc_picker">
+                                        <div class="o_fc_picker_input">
+                                            <i class="oi o_fc_picker_icon" data-icon="location_on"/>
+                                            <input type="text" class="form-control"
+                                                   placeholder="Search port, airport or code…"
+                                                   t-att-value="this.state.portPicker.open ? this.state.portPicker.term : (this.state.form.clearance_port ? this.state.form.clearance_port.name : '')"
+                                                   t-att-disabled="routeLocked"
+                                                   t-on-focus="() => this.onPortFocus()"
+                                                   t-on-input="(ev) => this.onPortInput(ev)"
+                                                   t-on-blur="() => this.onPortBlur()"/>
+                                            <button t-if="this.state.form.clearance_port and !routeLocked"
+                                                    class="btn btn-link o_fc_picker_clear"
+                                                    t-on-click="() => this.clearClearancePort()" title="Clear" type="button">
+                                                <i class="oi" data-icon="close_small"/>
+                                            </button>
+                                        </div>
+                                        <div t-if="this.state.portPicker.open" class="o_fc_picker_menu">
+                                            <div t-if="this.state.portPicker.loading and !this.clearancePorts.length" class="o_fc_picker_empty">Searching…</div>
+                                            <t t-foreach="this.clearancePorts" t-as="cp" t-key="cp.id">
+                                                <button type="button" class="o_fc_picker_option" t-on-mousedown.prevent="() => this.selectClearancePort(cp)">
+                                                    <span class="fw-medium" t-out="cp.name"/>
+                                                </button>
+                                            </t>
+                                            <div t-if="!this.state.portPicker.loading and !this.clearancePorts.length" class="o_fc_picker_empty">
+                                                No matching ports found
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted d-block mt-1"
+                                           t-if="this.state.form.legacy_clearance_name and !this.state.form.clearance_port_id">
+                                        Clearance Place (Legacy): <t t-out="this.state.form.legacy_clearance_name"/>
+                                    </small>
+                                </div>
+                                <label class="o_fc_field" t-if="this.state.form.customs_by !== 'client'"><span>Clearance charge to the customer</span>
+                                    <div class="input-group">
+                                        <span class="input-group-text" t-out="this.currencySymbol(this.state.form.customs_fee_currency_id)"/>
+                                        <input type="number" min="0" step="0.01" class="form-control" placeholder="Added to every option"
+                                               t-model.proxy="this.state.form.customs_fee"/>
+                                        <select class="form-select flex-grow-0 w-auto" title="The currency of the clearance charge"
+                                                t-model.proxy="this.state.form.customs_fee_currency_id">
+                                            <t t-foreach="this.state.boot.currencies" t-as="cur" t-key="cur.id">
+                                                <option t-att-value="cur.id" t-esc="cur.name"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <small class="text-muted d-block" t-if="this.companyHint(this.state.form.customs_fee, this.state.form.customs_fee_currency_id)" t-out="this.companyHint(this.state.form.customs_fee, this.state.form.customs_fee_currency_id)"/></label>
+                                <label class="o_fc_field" t-if="this.state.form.customs_by === 'broker'"><span>Broker's cost (what we pay the CHA)</span>
+                                    <div class="input-group">
+                                        <span class="input-group-text" t-out="this.currencySymbol(this.state.form.customs_cost_currency_id)"/>
+                                        <input type="number" min="0" step="0.01" class="form-control"
+                                               t-model.proxy="this.state.form.customs_cost"/>
+                                        <select class="form-select flex-grow-0 w-auto" title="The currency the broker bills in"
+                                                t-model.proxy="this.state.form.customs_cost_currency_id">
+                                            <option t-if="!this.state.form.customs_cost_currency_id" value="">Broker's currency</option>
+                                            <t t-foreach="this.state.boot.currencies" t-as="cur" t-key="cur.id">
+                                                <option t-att-value="cur.id" t-esc="cur.name"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                    <small class="text-muted d-block" t-if="this.companyHint(this.state.form.customs_cost, this.state.form.customs_cost_currency_id)" t-out="this.companyHint(this.state.form.customs_cost, this.state.form.customs_cost_currency_id)"/></label>
+                            </div>
+                            <div class="o_fc_hint" t-if="this.state.form.customs_by === 'client'">
+                                The customer's own broker clears the cargo and is paid directly: just note where it is cleared. No clearance
+                                charge is added and the customs file is not needed from us.</div>
+                        </div>
+                        <div class="o_fc_grid2">
+                            <label class="o_fc_field"><span>Customer budget (optional)</span>
+                                <div class="input-group">
+                                    <input type="number" min="0" step="0.01" class="form-control"
+                                           placeholder="If the customer mentioned one"
+                                           t-model.proxy="this.state.form.customer_budget"/>
+                                    <select class="form-select flex-grow-0 w-auto"
+                                            t-model.proxy="this.state.form.budget_currency_id"
+                                            t-att-disabled="this.state.boot.currencies.length &lt; 2">
+                                        <option t-if="!this.state.form.budget_currency_id" value="">Customer's currency</option>
+                                        <t t-foreach="this.state.boot.currencies" t-as="cur" t-key="cur.id">
+                                            <option t-att-value="cur.id" t-esc="cur.name"/>
+                                        </t>
+                                    </select>
+                                </div>
+                                <small class="text-muted d-block" t-if="this.companyHint(this.state.form.customer_budget, this.state.form.budget_currency_id)" t-out="this.companyHint(this.state.form.customer_budget, this.state.form.budget_currency_id)"/></label>
+                            <div class="o_fc_field o_fc_span2"><span>Instructions for the carrier</span>
+                                <FreightHtmlInput t-key="this.state.current?.id or 'new'" value="this.state.form.instructions"
+                                                  placeholder="'Dock hours, appointment, liftgate, hazmat class'"
+                                                  onChange="(html) => this.state.form.instructions = html"/></div>
+                        </div>
+
+                        <t t-if="this.isNew">
+                            <div class="o_fc_panel_head mt-4">
+                                <div><h3>Cargo</h3><div class="text-muted">Pick a commodity; weight and volume fill in from it.</div></div>
+                            </div>
+                            <t t-call="freight_management_system.ConsoleCargoTable"/>
+                        </t>
+
+                        <div class="o_fc_actions">
+                            <t t-if="this.isNew">
+                                <button class="btn btn-secondary" t-on-click="() => this.goHome()">Discard</button>
+                                <button class="btn btn-primary" t-on-click="() => this.createShipment()">Create shipment</button>
+                            </t>
+                            <t t-else="">
+                                <button class="btn btn-secondary" t-on-click="() => this.nextStep()">Continue to cargo</button>
+                                <button class="btn btn-primary" t-on-click="() => this.saveDetails()">Save details</button>
+                            </t>
+                        </div>
+                    </section>
+
+                    <!-- ===== Cargo ===== -->
+                    <section t-elif="this.state.step === 'cargo'" class="o_fc_panel">
+                        <div class="o_fc_panel_head">
+                            <div><h3>Cargo</h3><div class="text-muted">What is on board, packed how, and how heavy.</div></div>
+                        </div>
+                        <div t-if="this.cargoLock.locked" class="o_fc_callout o_fc_cargo_lock">
+                            <i class="oi" data-icon="lock"/>
+                            <div>
+                                <span class="o_fc_cargo_badge">Locked</span>
+                                by <b t-out="this.cargoLock.by"/> on <t t-out="this.dayTime(this.cargoLock.date)"/>.
+                                <t t-if="this.cargoLock.hard_stop">The order or booking is confirmed: cancel it before changing the cargo.</t>
+                                <t t-else="">Changing the cargo needs the sales manager's approval.</t>
+                                <div t-if="this.cargoLock.pending" class="small mt-1">
+                                    Unlock requested by <b t-out="this.cargoLock.pending.by"/> (<t t-out="this.cargoLock.pending.reason"/>):
+                                    <t t-out="this.cargoLock.pending.note"/>
+                                </div>
+                            </div>
+                            <div class="o_fc_cargo_lock_btns">
+                                <button t-if="this.cargoLock.can_request" class="btn btn-sm btn-secondary" t-on-click="() => this.cargoUnlockForm('request')">
+                                    <i class="oi me-1" data-icon="lock_open"/>Request unlock</button>
+                                <t t-if="this.cargoLock.pending and this.cargoLock.manager">
+                                    <button class="btn btn-sm btn-primary" t-on-click="() => this.approveCargoUnlock()">Approve unlock</button>
+                                    <button class="btn btn-sm btn-light" t-on-click="() => this.cargoUnlockForm('reject')">Reject</button>
+                                </t>
+                            </div>
+                        </div>
+                        <div t-elif="this.cargoLock.open" class="o_fc_callout">
+                            <i class="oi" data-icon="lock_open"/>
+                            <div>The cargo is unlocked for one edit. Save it to lock it again (it also locks after 30 minutes).</div>
+                        </div>
+                        <div t-if="this.cargoLock.changed" class="o_fc_callout o_fc_callout_warning">
+                            <i class="oi" data-icon="warning"/>
+                            <div>Cargo changed after quotes were issued, so check the prices.</div>
+                        </div>
+                        <t t-call="freight_management_system.ConsoleCargoTable"/>
+                        <div class="o_fc_actions">
+                            <button class="btn" t-att-class="this.cargoLocked ? 'btn-primary' : 'btn-secondary'" t-on-click="() => this.continueFromCargo()">
+                                Continue to <t t-out="this.cargoContinueStep?.label || 'the next step'"/></button>
+                            <button t-if="!this.cargoLocked" class="btn btn-primary" t-on-click="() => this.saveCargo()">Save cargo</button>
+                        </div>
+                    </section>
+
+                    <!-- ===== Legs (intermodal) ===== -->
+                    <section t-elif="this.state.step === 'legs'" class="o_fc_panel">
+                        <t t-call="freight_management_system.ConsoleLegs"/>
+                    </section>
+
+                    <!-- ===== Quotes ===== -->
+                    <section t-elif="this.state.step === 'quotes'" class="o_fc_panel">
+                        <div class="o_fc_panel_head">
+                            <div>
+                                <h3><span class="o_fc_stepnum">1</span>Book a carrier</h3>
+                                <div class="text-muted">Collect prices from your carriers and book the one that fits. Then quote your customer below.</div>
+                            </div>
+                            <button t-if="this.current.quotes.length and this.current.stage !== 'booked'" class="btn btn-light me-2"
+                                    title="E-mail the priced options to the customer before booking a carrier"
+                                    t-on-click="() => this.sendOptions()">
+                                <i class="oi" data-icon="send"/>Send options</button>
+                            <button t-if="this.current.quotes.length and this.current.stage !== 'booked'" class="btn btn-light me-2"
+                                    title="Copy the link of the page where the customer chooses an option"
+                                    t-on-click="() => this.copyOptionsLink()">
+                                <i class="oi" data-icon="link"/>Copy link</button>
+                            <button t-if="this.current.quotes.length" class="btn btn-light me-2"
+                                    title="Print the priced options for the customer to choose from"
+                                    t-on-click="() => this.printOptions()">
+                                <i class="oi" data-icon="print"/>Print options</button>
+                            <button t-if="this.quotesOpen and (this.hasLegs or this.current.stage !== 'booked')" class="btn btn-secondary"
+                                    t-on-click="() => this.requestQuotes()">
+                                <i class="oi" data-icon="send"/><t t-out="this.hasLegs ? 'Choose carriers for the open legs' : 'Choose carriers'"/>
+                            </button>
+                        </div>
+
+                        <t t-if="this.state.picker"><t t-call="freight_management_system.ConsoleCarrierPicker"/></t>
+
+                        <div t-if="this.current.required_docs.docs" class="o_fc_callout mb-2">
+                            <i class="oi" data-icon="description"/>
+                            <div><b>Documents required from the customer</b>
+                                <span class="text-muted"> · shown with the options</span>
+                                <ul class="mb-0 ps-3">
+                                    <li t-foreach="this.current.required_docs.docs" t-as="doc" t-key="doc_index" t-out="doc.label"/>
+                                </ul>
+                                <div t-if="this.current.required_docs.due" class="text-muted">To be sent before <b t-out="this.current.required_docs.due"/></div></div>
+                        </div>
+
+                        <div t-if="this.current.options_choice" class="o_fc_callout o_fc_callout_ok mb-2">
+                            <i class="oi" data-icon="how_to_reg"/>
+                            <div><b t-out="this.current.options_choice.by or 'The customer'"/> chose
+                                <b>Option <t t-out="this.current.options_choice.letter"/></b>
+                                (<t t-out="this.current.options_choice.carrier"/>) on the options page
+                                <span t-if="this.current.options_choice.date" class="text-muted"> · <t t-out="this.date(this.current.options_choice.date)"/></span>
+                                <div t-if="this.current.options_choice.note" class="text-muted">“<t t-out="this.current.options_choice.note"/>”</div>
+                                <div t-if="this.current.options_choice.still_open" class="text-muted">Book that carrier below to confirm.</div>
+                                <button t-if="this.current.options_choice.can_select" type="button" class="btn btn-sm btn-primary mt-2"
+                                        t-att-disabled="this.state.busy" t-on-click="() => this.selectChosenCarrier()">
+                                    <i class="fa fa-check me-1"/>Select <t t-out="this.current.options_choice.carrier"/></button></div>
+                        </div>
+
+                        <!-- intermodal: every leg is priced and booked on its own -->
+                        <t t-if="this.hasLegs">
+                            <t t-call="freight_management_system.ConsoleLegQuotes"/>
+                        </t>
+                        <t t-else="">
+
+                        <div t-if="this.current.quote_min" class="o_fc_figures">
+                            <div><span>Lowest</span><b class="o_fc_num" t-out="this.money(this.current.quote_min)"/></div>
+                            <div><span>Highest</span><b class="o_fc_num" t-out="this.money(this.current.quote_max)"/></div>
+                            <div><span>Spread</span><b class="o_fc_num" t-out="this.money(this.current.quote_max - this.current.quote_min)"/></div>
+                            <div><span>Quotes</span><b class="o_fc_num" t-out="this.current.quotes.length"/></div>
+                        </div>
+
+                        <div class="o_fc_quotes">
+                            <t t-foreach="this.current.quotes" t-as="quote" t-key="quote.id">
+                                <t t-call="freight_management_system.ConsoleQuoteCard" quote="quote"/>
+                            </t>
+                            <div t-if="!this.current.quotes.length" class="o_fc_empty_small">
+                                No quotes yet. Request them from your carriers, or record one you got by phone below.
+                            </div>
+                        </div>
+
+                        <div t-if="this.quotesOpen and this.current.stage !== 'booked'" class="o_fc_inline_form">
+                            <div class="o_fc_inline_title">Record a quote</div>
+                            <div class="o_fc_quote_add">
+                                <PartnerPicker value="this.state.quoteForm.carrier" kind="'carrier'" icon="'local_shipping'"
+                                               scope="this.quoteScope()" placeholder="'Carrier'" onChange="(p) => this.setQuoteCarrier(p)"/>
+                                <input type="number" min="0" step="0.01" class="form-control" placeholder="Price"
+                                       t-model.proxy="this.state.quoteForm.amount"/>
+                                <input type="number" min="0" class="form-control" placeholder="Transit days"
+                                       t-model.proxy="this.state.quoteForm.transit"/>
+                                <button class="btn btn-secondary" t-on-click="() => this.addQuote()">Add quote</button>
+                            </div>
+                        </div>
+                        </t>
+
+                        <!-- surcharges for the customer: one list, added to the price of every carrier offer -->
+                        <div class="o_fc_inline_form">
+                            <div class="o_fc_inline_title">Surcharges for the customer
+                                <span class="text-muted fw-normal" t-if="!this.hasLegs">· added to every carrier's price</span>
+                                <span class="text-muted fw-normal" t-else="">· added once to the customer's quotation, on top of the legs</span></div>
+                            <div class="o_fc_quote_meta" t-if="this.current.surcharges.length">
+                                <span t-foreach="this.current.surcharges" t-as="sc" t-key="sc.id" t-att-title="sc.basis">
+                                    <t t-out="sc.name"/> <b t-out="this.moneyIn(sc.amount, sc.currency_id)"/>
+                                    <small class="text-muted" t-if="this.companyHint(sc.amount, sc.currency_id)"
+                                           t-out="'(' + this.companyHint(sc.amount, sc.currency_id) + ')'"/>
+                                    <a t-if="sc.source === 'manual'" href="#" title="Remove" t-on-click.prevent="() => this.removeSurcharge(sc)"><i class="oi" data-icon="close"/></a></span>
+                                <span>Total <b t-out="this.moneyIn(this.current.surcharge_total, this.current.budget_currency_id)"/>
+                                    <small class="text-muted" t-if="this.companyHint(this.current.surcharge_total, this.current.budget_currency_id)"
+                                           t-out="'(' + this.companyHint(this.current.surcharge_total, this.current.budget_currency_id) + ')'"/></span>
+                            </div>
+                            <div class="o_fc_surcharge_add">
+                                <select class="form-select form-select-sm">
+                                    <option value="">Add a surcharge (fuel, customs…)</option>
+                                    <t t-foreach="this.state.boot.surcharge_products" t-as="sp" t-key="sp.id">
+                                        <option t-att-value="sp.id" t-out="sp.name"/>
+                                    </t>
+                                </select>
+                                <input type="number" min="0" step="0.01" class="form-control form-control-sm" placeholder="Amount"/>
+                                <select class="form-select form-select-sm o_fc_surcharge_cur" title="Currency of the surcharge">
+                                    <t t-foreach="this.state.boot.currencies" t-as="cur" t-key="cur.id">
+                                        <option t-att-value="cur.id" t-esc="cur.name"
+                                                t-att-selected="cur.id === (this.current.budget_currency_id || this.state.boot.currency_id)"/>
+                                    </t>
+                                </select>
+                                <button class="btn btn-sm btn-secondary" title="Add surcharge" t-on-click="(ev) => this.addSurcharge(ev)">
+                                    <i class="oi" data-icon="add"/></button>
+                            </div>
+                        </div>
+
+                        <!-- when the customer pays: shown on every offer, on the print and in the e-mail -->
+                        <div class="o_fc_inline_form o_fc_payment">
+                            <div class="o_fc_inline_title">Payment terms
+                                <span class="text-muted fw-normal">· when the customer pays</span></div>
+                            <div class="o_fc_surcharge_add">
+                                <select class="form-select form-select-sm" t-on-change="(ev) => this.savePayment(ev)">
+                                    <option value="now" t-att-selected="this.current.payment_option === 'now'">Pay now (before shipping)</option>
+                                    <option value="partial" t-att-selected="this.current.payment_option === 'partial'">Pay partial (advance + balance on delivery)</option>
+                                    <option value="delivery" t-att-selected="this.current.payment_option === 'delivery'">Pay after delivery</option>
+                                </select>
+                                <input t-if="this.current.payment_option === 'partial'" type="number" min="0" max="100" step="1"
+                                       class="form-control form-control-sm" placeholder="Advance %"
+                                       t-att-value="this.current.advance_percent"
+                                       t-on-change="(ev) => this.savePayment(ev)"/>
+                            </div>
+                        </div>
+
+                        <!-- 2. customer quotation, built from the booked carrier cost -->
+                        <t t-set="order" t-value="this.current.billing.order"/>
+                        <div class="o_fc_custquote" t-att-class="{'o_fc_locked': !this.carrierBooked}">
+                            <div class="o_fc_panel_head">
+                                <div>
+                                    <h3><span class="o_fc_stepnum">2</span>Quote the customer
+                                        <span t-if="order" class="o_fc_status ms-2" t-att-class="'o_fc_tone_' + this.orderTone"
+                                              t-out="this.orderStatusLabel"/></h3>
+                                    <div class="text-muted">The carrier's price plus your margin, sent to the customer for approval.</div>
+                                </div>
+                                <a t-if="order" href="#" t-on-click.prevent="() => this.openRecord('sale.order', order.id)" t-out="order.name"/>
+                            </div>
+
+                            <div t-if="!this.carrierBooked" class="o_fc_empty_small">
+                                <i class="oi" data-icon="lock"/>
+                                <t t-if="this.hasLegs"> Select a carrier rate on every leg first. The customer gets one quotation for the whole shipment, built from the cost of all legs.</t>
+                                <t t-else=""> Select a carrier rate first. The quotation starts from the carrier's price.</t>
+                            </div>
+                            <t t-else="">
+                                <label t-if="order and ['draft', 'sent'].includes(order.state)" class="o_fc_field mb-2">
+                                    <span>Quotation currency <small class="text-muted">· what the customer sees and pays in</small></span>
+                                    <select class="form-select" t-on-change="(ev) => this.setQuoteCurrency(ev.target.value)">
+                                        <t t-foreach="this.state.boot.currencies" t-as="cur" t-key="cur.id">
+                                            <option t-att-value="cur.id" t-esc="cur.name" t-att-selected="cur.id === order.currency_id"/>
+                                        </t>
+                                    </select></label>
+                                <table t-if="order" class="o_fc_table mb-2">
+                                    <tbody>
+                                        <t t-foreach="order.lines" t-as="line" t-key="line.id">
+                                            <tr>
+                                                <td t-out="line.product"/>
+                                                <td class="text-end o_fc_num" t-out="this.moneyIn(line.subtotal, order.currency_id)"/>
+                                                <td class="o_fc_table_x">
+                                                    <button t-if="this.orderEditable and line_index > 0" class="btn btn-link btn-sm p-0 o_fc_danger_link"
+                                                            title="Remove charge" t-on-click="() => this.removeCharge(line)"><i class="oi" data-icon="close_small"/></button>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                    <tfoot><tr>
+                                        <td>Total before tax <small t-if="this.current.can_see_cost" class="text-muted">· carrier cost <t t-out="this.money(this.current.billing.cost)"/>,
+                                            margin <t t-out="this.money(this.current.billing.margin)"/> (company currency)</small></td>
+                                        <td class="text-end o_fc_num fw-semibold" t-out="this.moneyIn(order.amount, order.currency_id)"/><td/>
+                                    </tr></tfoot>
+                                </table>
+
+                                <t t-if="this.orderEditable">
+                                    <div class="o_fc_pricecalc">
+                                        <div class="o_fc_field"><span>Carrier cost</span>
+                                            <b class="o_fc_num" t-out="this.money(this.current.billing.cost)"/></div>
+                                        <span class="o_fc_calc_op">+</span>
+                                        <label class="o_fc_field"><span>Margin %</span>
+                                            <input type="number" step="0.1" class="form-control" t-att-value="this.state.marginInput"
+                                                   t-on-input="(ev) => this.setMargin(ev.target.value)"/></label>
+                                        <span class="o_fc_calc_op">=</span>
+                                        <label class="o_fc_field"><span>Line-haul price to customer</span>
+                                            <input type="number" min="0" step="0.01" class="form-control" t-att-value="this.state.priceInput"
+                                                   t-on-input="(ev) => this.setPrice(ev.target.value)"/></label>
+                                        <button class="btn" t-att-class="order ? 'btn-secondary' : 'btn-primary'" t-on-click="() => this.saveCustomerPrice()">
+                                            <t t-out="order ? 'Update price' : 'Create quotation'"/></button>
+                                    </div>
+                                    <div class="o_fc_row" t-if="order">
+                                        <select class="form-select" t-model.proxy="this.state.chargeForm.product_id">
+                                            <option value="">Add a charge (fuel, detention, liftgate…)</option>
+                                            <t t-foreach="this.state.boot.charges" t-as="charge" t-key="charge.id">
+                                                <option t-att-value="charge.id" t-out="charge.name"/>
+                                            </t>
+                                        </select>
+                                        <input type="number" min="0" step="0.01" class="form-control o_fc_w120" placeholder="Price"
+                                               t-model.proxy="this.state.chargeForm.price"/>
+                                        <button class="btn btn-secondary" title="Add charge" t-on-click="() => this.addCharge()"><i class="oi" data-icon="add"/></button>
+                                    </div>
+                                    <t t-call="freight_management_system.ConsoleCustomerDocs" editable="true"/>
+                                    <div t-if="order" class="o_fc_actions">
+                                        <button class="btn" t-att-class="order.state === 'draft' ? 'btn-primary' : 'btn-secondary'"
+                                                t-on-click="() => this.sendCustomerQuote()">
+                                            <i class="oi" data-icon="send"/><t t-out="order.state === 'draft' ? 'Send to customer' : 'Send again'"/></button>
+                                        <button class="btn" t-att-class="order.state === 'sent' ? 'btn-primary' : 'btn-secondary'"
+                                                t-on-click="() => this.confirmOrder()">
+                                            <i class="oi" data-icon="check"/>Customer accepted</button>
+                                    </div>
+                                </t>
+                                <div t-if="order and !this.orderEditable" class="o_fc_callout o_fc_callout_ok mt-2">
+                                    <i class="oi" data-icon="check_circle"/>
+                                    <div>Customer accepted <b class="o_fc_num" t-out="this.moneyIn(order.amount, order.currency_id)"/>
+                                        <t t-if="this.current.billing.cost"> · margin <b class="o_fc_num" t-out="this.money(this.current.billing.margin)"/></t></div>
+                                </div>
+                                <t t-if="order and !this.orderEditable">
+                                    <t t-call="freight_management_system.ConsoleCustomerDocs" editable="true"/>
+                                </t>
+                            </t>
+                        </div>
+                    </section>
+
+                    <!-- ===== Dispatch ===== -->
+                    <section t-elif="this.state.step === 'dispatch'" class="o_fc_panel">
+                        <div class="o_fc_panel_head">
+                            <div><h3>Dispatch and tracking</h3>
+                                <div class="text-muted">Move the load along as the carrier reports in. Each update is time-stamped.</div></div>
+                        </div>
+                        <div t-if="this.current.prepayment_blocker and !['picked_up', 'in_transit', 'out_for_delivery', 'delivered'].includes(this.current.stage)"
+                             class="o_fc_callout">
+                            <i class="oi" data-icon="payments"/>
+                            <div><t t-out="this.current.prepayment_blocker"/>
+                                <a t-if="this.state.boot.is_finance" href="#" t-on-click.prevent="() => this.goStep('billing')">Go to Billing</a>
+                                <t t-if="this.state.boot.is_stock_manager"> ·
+                                    <a href="#" t-on-click.prevent="() => this.prepayOverride()">Dispatch without payment (manager)</a></t></div>
+                        </div>
+                        <div t-if="this.current.prepay_override" class="o_fc_callout">
+                            <i class="oi" data-icon="info"/>
+                            <div>Dispatch allowed without payment by <b t-out="this.current.prepay_override.by"/>:
+                                <span t-out="this.current.prepay_override.reason"/></div>
+                        </div>
+                        <t t-if="this.hasLegs">
+                            <t t-call="freight_management_system.ConsoleLegDispatch"/>
+                        </t>
+                        <t t-else="">
+                        <div t-if="!this.current.carrier" class="o_fc_callout">
+                            <i class="oi" data-icon="info"/>
+                            <div>Book a carrier in <a href="#" t-on-click.prevent="() => this.goStep('quotes')">Quotes</a> before dispatching.</div>
+                        </div>
+                        <ol class="o_fc_dispatch">
+                            <t t-foreach="this.DISPATCH_FLOW" t-as="item" t-key="item.stage">
+                                <li class="o_fc_dispatch_item" t-att-class="this.dispatchClass(item)">
+                                    <span class="o_fc_dispatch_dot">
+                                        <i t-if="this.dispatchClass(item).o_done" class="oi" data-icon="check"/>
+                                    </span>
+                                    <div class="o_fc_dispatch_body">
+                                        <div class="o_fc_dispatch_label" t-out="item.label"/>
+                                        <div class="o_fc_dispatch_hint">
+                                            <t t-if="this.current.milestones[item.stage]" t-out="this.dayTime(this.current.milestones[item.stage])"/>
+                                            <t t-else="" t-out="item.hint"/>
+                                        </div>
+                                    </div>
+                                    <button t-if="this.nextDispatch and this.nextDispatch.stage === item.stage and this.current.carrier and this.current.state !== 'cancel'"
+                                            class="btn btn-sm btn-primary" t-on-click="() => this.setStage(item.stage)">
+                                        Mark <t t-out="item.label.toLowerCase()"/>
+                                    </button>
+                                </li>
+                            </t>
+                        </ol>
+                        <!-- the carrier's own number for the load: they usually enter it on their portal -->
+                        <div t-if="this.current.carrier" class="o_fc_proref">
+                            <label class="o_fc_field mb-0"><span t-out="this.modeInfo.ref"/>
+                                <input class="form-control" t-att-value="this.current.tracking_ref or ''"
+                                       placeholder="The carrier enters it on their portal, or type it here"
+                                       t-att-title="this.modeInfo.refHint"
+                                       t-on-change="(ev) => this.saveTrackingRef(ev.target.value)"/></label>
+                            <small class="text-muted" t-out="this.modeInfo.refHint"/>
+                        </div>
+                        </t>
+                    </section>
+
+                    <!-- ===== Documents ===== -->
+                    <section t-elif="this.state.step === 'documents'" class="o_fc_panel">
+                        <div class="o_fc_panel_head">
+                            <div><h3>Documents</h3><div class="text-muted">The paperwork that travels with the load.</div></div>
+                        </div>
+                        <div class="o_fc_docs">
+                            <t t-foreach="this.docCards" t-as="doc" t-key="doc.key">
+                                <t t-set="info" t-value="this.current.documents[doc.key]"/>
+                                <div class="o_fc_doc" t-att-class="'o_fc_doc_' + info.status">
+                                    <div class="o_fc_doc_head">
+                                        <span class="o_fc_doc_icon"><i class="oi" t-att-data-icon="info.has_file ? 'check_circle' : doc.icon"/></span>
+                                        <b t-out="doc.label"/>
+                                        <span class="o_fc_doc_state" t-out="this.docStatusLabel(info.status)"/>
+                                    </div>
+                                    <div class="o_fc_doc_file" t-out="info.filename or doc.hint"/>
+                                    <div class="o_fc_doc_btns" t-if="info.status !== 'na'">
+                                        <t t-if="info.has_file">
+                                            <button class="btn btn-sm btn-light" t-on-click="() => this.downloadFile(doc.key)">
+                                                <i class="oi" data-icon="download"/>Download</button>
+                                            <button class="btn btn-sm btn-light" t-on-click="() => this.pickFile(doc.key)">Replace</button>
+                                            <button class="btn btn-sm btn-link o_fc_danger_link" t-on-click="() => this.removeFile(doc.key)">Remove</button>
+                                        </t>
+                                        <button t-elif="info.can_upload" class="btn btn-sm btn-secondary" t-on-click="() => this.pickFile(doc.key)">
+                                            <i class="oi" data-icon="upload"/>Upload</button>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+
+                        <!-- what the customer uploaded (checklist, upload page): open, verify or reject it here -->
+                        <t t-call="freight_management_system.ConsoleCustomerDocs" editable="true"/>
+
+                        <!-- dangerous goods: regulation, signed declaration, permits -->
+                        <div t-if="this.current.dg.hazardous" class="o_fc_inline_form mt-3">
+                            <div class="o_fc_inline_title"><i class="oi" data-icon="warning"/>Dangerous goods</div>
+                            <div class="o_fc_callout o_fc_callout_warning">
+                                <i class="oi" data-icon="gavel"/>
+                                <div>Rules that apply: <b t-out="this.current.dg.regulation"/>. All follow the UN Recommendations
+                                    (UN number, class and packing group on every line).</div></div>
+                            <div class="o_fc_inline_title mt-3">Shipper's declaration
+                                <span class="o_fc_status ms-2" t-att-class="this.current.dg.status === 'done' ? 'o_fc_tone_delivered' : 'o_fc_tone_late'"
+                                      t-out="{done: 'Complete', missing: 'Missing', expired: 'Certificate expired'}[this.current.dg.status]"/></div>
+                            <div class="o_fc_grid2">
+                                <label class="o_fc_field"><span>Signed by</span>
+                                    <input class="form-control" t-model.proxy="this.dgForm.signer"/></label>
+                                <label class="o_fc_field"><span>Declaration date</span>
+                                    <input type="date" class="form-control" t-model.proxy="this.dgForm.date"/></label>
+                                <label class="o_fc_field"><span>Signer's DG training certificate no.</span>
+                                    <input class="form-control" t-model.proxy="this.dgForm.cert"/></label>
+                                <label class="o_fc_field"><span>Certificate valid until</span>
+                                    <input type="date" class="form-control" t-model.proxy="this.dgForm.cert_expiry"/></label>
+                            </div>
+                            <button class="btn btn-secondary mt-2" t-on-click="() => this.saveDeclaration()">Save declaration</button>
+
+                            <div class="o_fc_inline_title mt-3">Permits
+                                <span class="text-muted fw-normal" t-if="this.current.dg.permit_hint">· check: <t t-out="this.current.dg.permit_hint"/></span></div>
+                            <div class="o_fc_quote_meta" t-if="this.current.dg.permits.length">
+                                <span t-foreach="this.current.dg.permits" t-as="pm" t-key="pm.id"
+                                      t-att-class="{'o_fc_over': pm.status === 'expired'}">
+                                    <t t-out="pm.label"/> <b t-out="pm.number"/>
+                                    <t t-if="pm.expiry"> · until <t t-out="pm.expiry"/></t>
+                                    <t t-if="pm.status !== 'valid'"> · <t t-out="pm.status"/></t>
+                                    <a href="#" title="Remove" t-on-click.prevent="() => this.removePermit(pm)"><i class="oi" data-icon="close"/></a></span>
+                            </div>
+                            <div class="o_fc_surcharge_add">
+                                <select class="form-select form-select-sm" t-model.proxy="this.state.permitForm.kind">
+                                    <option value="peso">PESO licence</option>
+                                    <option value="aerb">AERB approval</option>
+                                    <option value="dgft">DGFT authorisation</option>
+                                    <option value="other">Other permit</option>
+                                </select>
+                                <input class="form-control form-control-sm" placeholder="Permit number" t-model.proxy="this.state.permitForm.number"/>
+                                <input type="date" class="form-control form-control-sm" t-model.proxy="this.state.permitForm.expiry"/>
+                                <button class="btn btn-sm btn-secondary" title="Add permit" t-on-click="() => this.addPermit()"><i class="oi" data-icon="add"/></button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ===== Billing ===== -->
+                    <section t-elif="this.state.step === 'billing'" class="o_fc_panel">
+                        <div class="o_fc_panel_head">
+                            <div><h3>Billing</h3><div class="text-muted">Invoice the customer, settle the carrier, keep the margin.</div></div>
+                        </div>
+                        <div class="o_fc_figures o_fc_figures_money">
+                            <div><span>Customer price</span><b class="o_fc_num" t-out="this.money(this.current.billing.price)"/></div>
+                            <div t-if="this.current.can_see_cost"><span>Carrier cost</span><b class="o_fc_num" t-out="this.money(this.current.billing.cost)"/></div>
+                            <div t-if="this.current.can_see_cost" t-att-class="{'o_neg': this.current.billing.margin &lt; 0, 'o_pos': this.current.billing.margin &gt; 0}">
+                                <span>Margin</span><b class="o_fc_num" t-out="this.money(this.current.billing.margin)"/></div>
+                        </div>
+
+                        <div class="o_fc_bill_cols">
+                            <div class="o_fc_bill_col">
+                                <div class="o_fc_inline_title">
+                                    Customer
+                                    <a t-if="this.current.billing.order" href="#" class="ms-auto"
+                                       t-on-click.prevent="() => this.openRecord('sale.order', this.current.billing.order.id)"
+                                       t-out="this.current.billing.order.name"/>
+                                </div>
+                                <t t-if="this.current.billing.order">
+                                    <table class="o_fc_table">
+                                        <tbody>
+                                            <t t-foreach="this.current.billing.order.lines" t-as="line" t-key="line.id">
+                                                <tr>
+                                                    <td t-out="line.product"/>
+                                                    <td class="text-end o_fc_num" t-out="this.moneyIn(line.subtotal, this.current.billing.order.currency_id)"/>
+                                                    <td class="o_fc_table_x">
+                                                        <button t-if="this.orderEditable and line_index > 0" class="btn btn-link btn-sm p-0 o_fc_danger_link"
+                                                                title="Remove charge" t-on-click="() => this.removeCharge(line)"><i class="oi" data-icon="close_small"/></button>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                                <div class="mt-3">
+                                    <t t-foreach="this.current.billing.invoices" t-as="move" t-key="move.id">
+                                        <t t-call="freight_management_system.ConsoleMoveRow"/>
+                                    </t>
+                                </div>
+                                <t t-if="['to_quote', 'to_invoice'].includes(this.current.billing.status)">
+                                    <button class="btn btn-primary w-100 mt-2" t-att-disabled="!!this.current.billing.invoice_blocker"
+                                            t-on-click="() => this.createInvoice()">
+                                        <t t-if="this.current.billing.invoice_kind === 'advance'">Invoice advance (<t t-out="this.current.payment_option === 'partial' and this.current.advance_percent"/>%)</t>
+                                        <t t-elif="this.current.billing.invoice_kind === 'balance'">Invoice balance</t>
+                                        <t t-else="">Create and post invoice</t></button>
+                                    <div class="o_fc_hint">
+                                        <b t-out="this.current.billing.payment_label"/>.
+                                        <t t-if="this.current.billing.advance_amount"> Advance <b t-out="this.money(this.current.billing.advance_amount)"/><t t-if="this.current.billing.advance_invoiced"> (invoiced)</t>.</t>
+                                        <t t-if="this.current.billing.invoice_blocker" t-out="this.current.billing.invoice_blocker"/>
+                                    </div>
+                                </t>
+                            </div>
+
+                            <div class="o_fc_bill_col">
+                                <div class="o_fc_inline_title">Carrier</div>
+                                <t t-if="this.hasLegs">
+                                    <t t-call="freight_management_system.ConsoleLegBills"/>
+                                </t>
+                                <t t-else="">
+                                <t t-foreach="this.current.billing.bills" t-as="move" t-key="move.id">
+                                    <t t-call="freight_management_system.ConsoleMoveRow"/>
+                                    <div t-if="move.variance" class="o_fc_callout o_fc_callout_warning mt-2">
+                                        <i class="oi" data-icon="warning"/>
+                                        <div>Billed <t t-out="this.money(move.variance)"/> above the quote. Check detention and extras before paying.</div>
+                                    </div>
+                                </t>
+                                <t t-if="this.current.billing.can_bill_carrier">
+                                    <div class="o_fc_row">
+                                        <label class="o_fc_field flex-grow-1"><span>Amount on the carrier's bill, before tax</span>
+                                            <input type="number" min="0" step="0.01" class="form-control" t-model.proxy="this.state.billAmount"/></label>
+                                        <button class="btn btn-secondary" t-on-click="() => this.createBill()">Record bill</button>
+                                    </div>
+                                </t>
+                                <div t-elif="!this.current.billing.bills.length" class="o_fc_hint">
+                                    Book a carrier to record its bill.</div>
+                                </t>
+                                <t t-if="this.current.customs.by === 'broker'">
+                                    <div class="o_fc_inline_title mt-3">Customs broker<span class="text-muted fw-normal" t-if="this.current.customs.broker"> · <t t-out="this.current.customs.broker"/></span></div>
+                                    <t t-foreach="this.current.billing.customs_bills" t-as="move" t-key="move.id">
+                                        <t t-call="freight_management_system.ConsoleMoveRow"/>
+                                    </t>
+                                    <div t-if="this.current.customs.fee or this.current.customs.cost" class="o_fc_hint">
+                                        Charged to the customer <b t-out="this.moneyIn(this.current.customs.fee, this.current.customs.fee_currency_id)"/> · broker <b t-out="this.moneyIn(this.current.customs.cost, this.current.customs.cost_currency_id)"/>
+                                        · margin <b t-out="this.moneyIn(this.current.customs.margin, this.current.customs.margin_currency_id)"/></div>
+                                    <button t-if="this.current.billing.can_bill_broker" class="btn btn-secondary w-100 mt-2"
+                                            t-on-click="() => this.createBrokerBill()">Record broker bill</button>
+                                    <div t-elif="!this.current.billing.customs_bills.length" class="o_fc_hint">
+                                        Choose the broker and enter their cost to record the bill.</div>
+                                </t>
+                            </div>
+                        </div>
+                    </section>
+                </t>
+            </main>
+
+        </div>
+    </div>
+</t>
+
+<!-- ======================= home =======================
+     Question: "what do I do next?"  Create in one click, then work through the
+     queues; every row carries the button for its next step. Charts live on the
+     Dashboard. -->
+<t t-name="freight_management_system.ConsoleBoard">
+    <t t-set="home" t-value="this.state.home"/>
+    <div class="o_fc_board o_fc_home">
+        <header class="o_fc_home_head">
+            <div class="o_fc_home_title">
+                <h1 t-out="this.todayLabel"/>
+                <button t-if="this.state.updatedAt" class="o_fc_updated" title="Refresh" t-on-click="() => this.refreshBoard()">
+                    <span class="o_fc_live"/>Updated <t t-out="this.state.updatedAt"/>
+                </button>
+            </div>
+            <div t-if="home" class="o_fc_homefacts">
+                <button t-foreach="this.homeFacts" t-as="f" t-key="f.key" type="button" class="o_fc_fact"
+                        t-att-class="{'o_down': f.tone === 'down', 'o_zero': !f.n, 'o_selected': f.queue === this.queue.key}"
+                        t-att-title="f.title" t-on-click="() => this.selectTile(f.queue)">
+                    <b class="o_fc_num" t-out="f.n"/>
+                    <span t-out="f.label"/>
+                </button>
+            </div>
+        </header>
+
+        <!-- create / go to -->
+        <div class="o_fc_create">
+            <div t-foreach="this.createGroups" t-as="group" t-key="group.key" class="o_fc_create_group" t-att-class="'o_cg_' + group.key">
+                <div class="o_fc_create_label" t-out="group.label"/>
+                <div class="o_fc_create_strip">
+                    <button t-foreach="group.tiles" t-as="tile" t-key="tile.key" type="button"
+                            class="o_fc_create_tile" t-att-class="'o_ct_' + tile.key" t-on-click="() => this.create(tile.key)">
+                        <i class="oi o_fc_create_icon" t-att-data-icon="tile.icon"/>
+                        <span class="o_fc_create_text">
+                            <b t-out="tile.label"/>
+                            <small t-out="tile.desc"/>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <t t-if="!home">
+            <div class="o_fc_box o_fc_skel_card"/>
+        </t>
+        <section t-else="" class="o_fc_box o_fc_inbox">
+            <!-- queues -->
+            <nav class="o_fc_queues" role="tablist" aria-label="Work queues">
+                <div class="o_fc_queues_title">To do</div>
+                <t t-foreach="this.queues" t-as="q" t-key="q.key">
+                    <div t-if="q.key === 'open'" class="o_fc_queues_sep"/>
+                    <button type="button" role="tab" class="o_fc_queue"
+                            t-att-class="{'o_selected': this.queue.key === q.key, 'o_zero': !q.count, 'o_down': q.tone === 'down' and q.count}"
+                            t-att-aria-selected="this.queue.key === q.key ? 'true' : 'false'"
+                            t-on-click="() => this.selectTile(q.key)">
+                        <i class="oi" t-att-data-icon="q.icon"/>
+                        <span class="o_fc_queue_label" t-out="q.label"/>
+                        <span t-if="q.count" class="o_fc_queue_n o_fc_num" t-out="q.count"/>
+                    </button>
+                </t>
+            </nav>
+
+            <!-- the selected queue -->
+            <div class="o_fc_queue_body">
+                <header class="o_fc_box_head">
+                    <h2 t-out="this.queue.label"/>
+                    <span class="o_fc_box_count o_fc_num" t-out="this.boardRows.length"/>
+                    <label class="o_fc_find">
+                        <i class="oi" data-icon="search"/>
+                        <input type="search" t-att-placeholder="this.queue.partners ? 'Find a partner' : 'Find a load'"
+                               t-att-aria-label="this.queue.partners ? 'Find a partner' : 'Find a load'"
+                               t-att-value="this.state.boardSearch" t-on-input="(ev) => { this.state.boardSearch = ev.target.value; }"/>
+                    </label>
+                </header>
+
+                <div t-if="this.boardRows.length" class="o_fc_trow o_fc_thead"
+                     t-att-class="this.queue.key === 'inquiries' ? 'o_fc_leadrow' : this.queue.key === 'partners' ? 'o_fc_partnerrow' : 'o_fc_workrow'">
+                    <t t-if="this.queue.key === 'partners'"><span>Name</span><span>Type</span><span>Phone</span><span>Email</span><span>City</span></t>
+                    <t t-elif="this.queue.key === 'inquiries'"><span>Customer</span><span>Route</span><span>Cargo</span><span/></t>
+                    <t t-else=""><span>Load</span><span>Customer and carrier</span><span>Route and progress</span><span>Date</span><span class="text-end">Next step</span></t>
+                </div>
+                <t t-if="this.queue.key === 'partners'">
+                    <t t-foreach="this.boardRows" t-as="partner" t-key="partner.id">
+                        <div class="o_fc_trow o_fc_partnerrow" role="button" tabindex="0"
+                             t-on-click="() => this.openPartner(partner)" t-on-keydown="(ev) => ev.key === 'Enter' and this.openPartner(partner)">
+                            <b class="text-truncate" t-out="partner.name"/>
+                            <span class="o_fc_dim" t-out="partner.kind_label"/>
+                            <span class="text-truncate o_fc_num" t-out="partner.phone or '—'"/>
+                            <span class="text-truncate" t-out="partner.email or '—'"/>
+                            <span class="text-truncate" t-out="partner.city or '—'"/>
+                        </div>
+                    </t>
+                </t>
+                <t t-elif="this.queue.key === 'inquiries'">
+                    <t t-foreach="this.boardRows" t-as="lead" t-key="lead.id">
+                        <div class="o_fc_trow o_fc_leadrow">
+                            <span class="o_fc_cell_main">
+                                <b class="text-truncate" t-out="lead.customer or lead.name"/>
+                                <small class="text-truncate" t-out="lead.email or lead.phone"/>
+                            </span>
+                            <span class="o_fc_lane o_fc_lane_plan" t-att-title="lead.mode">
+                                <span class="o_fc_lane_end" t-out="lead.origin or 'Origin?'"/>
+                                <span class="o_fc_lane_track"/>
+                                <span class="o_fc_lane_end" t-out="lead.destination or 'Destination?'"/>
+                            </span>
+                            <span class="text-truncate o_fc_dim" t-out="lead.cargo or '—'"/>
+                            <span class="o_fc_rowact">
+                                <button class="o_fc_nextbtn" t-on-click="() => this.convertLead(lead)">Create shipment</button>
+                                <button class="o_fc_iconbtn" title="Open in CRM" t-on-click="() => this.openLead(lead)"><i class="oi" data-icon="open_in_new"/></button>
+                            </span>
+                        </div>
+                    </t>
+                </t>
+                <t t-else="">
+                    <t t-foreach="this.boardRows" t-as="row" t-key="row.id">
+                        <t t-set="act" t-value="this.rowAction(row)"/>
+                        <div class="o_fc_trow o_fc_workrow" role="button" tabindex="0" t-att-class="{'o_flag_down': row.late}"
+                             t-on-click="() => this.openAt(row.id)" t-on-keydown="(ev) => ev.key === 'Enter' and this.openAt(row.id)">
+                            <span class="o_fc_cell_load o_fc_num" t-out="row.name"/>
+                            <span class="o_fc_party">
+                                <b class="text-truncate" t-out="row.customer or '—'"/>
+                                <small class="text-truncate" t-if="this.queue.key === 'verify' and row.docs_waiting" t-out="row.docs_waiting"/>
+                                <small class="text-truncate" t-else="" t-out="row.leg_label ? row.leg_label + ' · ' + (row.carrier or '—') : (row.carrier or 'No carrier booked')"/>
+                            </span>
+                            <span class="o_fc_lane" t-att-class="{'o_late': row.late}" t-att-style="'--p:' + this.laneProgress(row) + '%'"
+                                  t-att-title="row.stage_label + (row.mode ? ' · ' + row.mode : '')">
+                                <span class="o_fc_lane_end" t-out="row.origin or '—'"/>
+                                <span class="o_fc_lane_track">
+                                    <i class="oi o_fc_lane_unit" t-att-data-icon="this.modeIcon(row.mode_key)"/>
+                                </span>
+                                <span class="o_fc_lane_end" t-out="row.destination or '—'"/>
+                            </span>
+                            <span class="o_fc_when" t-att-title="this.relative(row.when)">
+                                <small t-out="this.whenLabel(row.when_kind)"/>
+                                <span class="o_fc_num" t-out="this.shortDay(row.when)"/>
+                            </span>
+                            <span class="o_fc_rowact">
+                                <span t-if="row.late and this.queue.key !== 'late'" class="o_fc_flagchip o_tone_down">
+                                    <i class="oi" data-icon="warning"/>Late</span>
+                                <span t-if="row.docs_overdue" class="o_fc_flagchip o_tone_down">
+                                    <i class="oi" data-icon="description"/>Documents late</span>
+                                <button t-if="act" class="o_fc_nextbtn" t-on-click.stop="() => this.runRowAction(row)" t-out="act.label"/>
+                                <i class="oi o_fc_go" data-icon="chevron_right"/>
+                            </span>
+                        </div>
+                    </t>
+                </t>
+                <div t-if="this.state.homeStatus === 'error'" class="o_fc_tempty o_fc_terror" role="alert">
+                    <i class="oi" data-icon="warning"/>
+                    <span>Could not load this list: <t t-out="this.state.homeError"/></span>
+                    <button type="button" class="btn btn-secondary" t-on-click="() => this.retryHome()">Retry</button>
+                </div>
+                <div t-elif="this.state.homeStatus === 'loading' and !this.state.home" class="o_fc_tempty" role="status">
+                    <i class="fa fa-circle-o-notch fa-spin"/>
+                    <span>Loading…</span>
+                </div>
+                <div t-elif="!this.boardRows.length" class="o_fc_tempty">
+                    <t t-if="this.state.boardSearch"><t t-out="this.queue.partners ? 'No partner matches' : 'No load matches'"/> "<t t-out="this.state.boardSearch"/>".</t>
+                    <!-- an empty queue that can be filled from here: one dashed box, click anywhere in it -->
+                    <button t-elif="this.queue.create" type="button" class="o_fc_dropzone"
+                            t-on-click="() => this.create(this.queue.create)">
+                        <span class="o_fc_dropzone_icon"><i class="oi" data-icon="add"/></span>
+                        <b t-out="this.queue.create === 'inquiry' ? 'New inquiry' : 'New shipment'"/>
+                        <small t-out="this.queue.empty"/>
+                    </button>
+                    <t t-else="">
+                        <i class="oi" t-att-data-icon="this.queue.icon"/>
+                        <span t-out="this.queue.empty"/>
+                    </t>
+                </div>
+            </div>
+
+            <!-- the next seven days: pickups and deliveries, soonest first -->
+            <aside class="o_fc_upcoming" aria-label="Coming up">
+                <header class="o_fc_upcoming_head">
+                    <h2>Coming up</h2>
+                    <span>next 7 days</span>
+                </header>
+                <t t-set="updays" t-value="this.upcomingDays"/>
+                <div t-if="!updays.length" class="o_fc_upcoming_none">
+                    <i class="oi" data-icon="event_available"/>
+                    <span>Nothing scheduled this week.</span>
+                </div>
+                <section t-foreach="updays" t-as="day" t-key="day.label" class="o_fc_upday">
+                    <h3 t-out="day.label"/>
+                    <button t-foreach="day.events" t-as="ev" t-key="ev.kind + ev.id" type="button"
+                            class="o_fc_upev" t-att-class="'o_k_' + ev.kind" t-on-click="() => this.openAt(ev.id)">
+                        <span class="o_fc_upev_time o_fc_num" t-out="ev.time"/>
+                        <span class="o_fc_upev_main">
+                            <span class="o_fc_upev_top"><b class="o_fc_num" t-out="ev.name"/><span class="o_fc_upev_kind" t-out="ev.kindLabel"/></span>
+                            <span class="text-truncate"><t t-out="ev.origin or '—'"/> → <t t-out="ev.destination or '—'"/></span>
+                            <small class="text-truncate" t-out="ev.customer"/>
+                        </span>
+                    </button>
+                </section>
+            </aside>
+        </section>
+    </div>
+</t>
+
+<!-- big lane header of an open shipment -->
+<t t-name="freight_management_system.ConsoleLaneHero">
+    <t t-set="cur" t-value="this.current"/>
+    <section class="o_fc_hero" t-att-class="'o_fc_lane_' + this.laneState(cur.stage, cur.late) + (cur.state === 'cancel' ? ' o_fc_hero_cancel' : '')">
+        <div class="o_fc_hero_top">
+            <span class="o_fc_hero_id o_fc_num" t-out="cur.name"/>
+            <span class="o_fc_status" t-att-class="'o_fc_tone_' + this.stageTone(cur.stage, cur.late)" t-out="cur.stage_label"/>
+            <span t-if="cur.late" class="o_fc_status o_fc_tone_late" t-out="cur.late_label"/>
+            <span t-if="cur.docs_overdue" class="o_fc_status o_fc_tone_late o_fc_docs_late">Documents late</span>
+            <span t-if="cur.cancel_requested" class="o_fc_status o_fc_tone_late o_fc_docs_late" t-att-title="cur.cancel_reason">Cancellation requested</span>
+            <span t-if="cur.dates_confirm === 'pending'" class="o_fc_status o_fc_tone_planning o_fc_docs_late">Waiting for the customer's OK on the new dates</span>
+            <span t-if="cur.state === 'cancel'" class="o_fc_status o_fc_tone_planning">Cancelled</span>
+            <span class="o_fc_hero_mode"><i class="oi" t-att-data-icon="this.modeIcon(cur.mode)"/><t t-out="this.modeLabel(cur.mode)"/></span>
+            <span class="o_fc_hero_actions">
+                <button class="btn btn-light btn-sm" title="Print the shipment summary (PDF)" t-on-click="() => this.printShipment()">
+                    <i class="oi" data-icon="print"/><span class="d-none d-xl-inline">Print</span></button>
+                <button t-if="cur.can_replan" class="btn btn-light btn-sm" title="Move the pickup date; the arrival is worked out again and the customer is told"
+                        t-on-click="() => this.replanDates()">
+                    <i class="oi" data-icon="event_repeat"/><span class="d-none d-xl-inline">Re-plan dates</span></button>
+                <button class="btn btn-light btn-sm" title="Open the full record (chatter, all fields)" t-on-click="() => this.openBackend()">
+                    <i class="oi" data-icon="open_in_new"/><span class="d-none d-xl-inline">Full record</span></button>
+                <button t-if="cur.state !== 'cancel' and cur.state !== 'done' and ['draft', 'quoting', 'booked', 'confirmed'].includes(cur.stage)"
+                        class="btn btn-light btn-sm o_fc_danger_link"
+                        title="Cancel shipment" t-on-click="() => this.cancelShipment()">
+                    <i class="oi" data-icon="block"/></button>
+            </span>
+        </div>
+        <div class="o_fc_hero_ends">
+            <div>
+                <div class="o_fc_hero_city" t-out="this.cityOf(cur.pickup) or 'Pickup not set'"/>
+                <div class="o_fc_hero_place" t-out="cur.pickup ? cur.pickup.name : ''"/>
+            </div>
+            <div class="text-end">
+                <div class="o_fc_hero_city" t-out="this.cityOf(cur.delivery) or 'Delivery not set'"/>
+                <div class="o_fc_hero_place" t-out="cur.delivery ? cur.delivery.name : ''"/>
+            </div>
+        </div>
+        <div class="o_fc_track" t-att-style="'--fc-pos:' + this.lanePos(cur.stage) + '%'">
+            <span class="o_fc_track_fill"/>
+            <t t-foreach="this.DISPATCH_FLOW" t-as="item" t-key="item.stage">
+                <span class="o_fc_tick" t-att-class="this.dispatchClass(item)"
+                      t-att-style="'left:' + (item_index / (this.DISPATCH_FLOW.length - 1) * 100) + '%'">
+                    <span class="o_fc_tick_label" t-out="item.short"/>
+                </span>
+            </t>
+            <span class="o_fc_vehicle" t-if="cur.stage !== 'delivered'"><i class="oi" t-att-data-icon="this.modeIcon(cur.mode)"/></span>
+        </div>
+        <div t-if="cur.legs.length" class="o_fc_ichain">
+            <t t-foreach="cur.legs" t-as="leg" t-key="leg.id">
+                <i t-if="leg_index" class="oi o_fc_ichain_sep" data-icon="chevron_right"/>
+                <span class="o_fc_ichain_leg" t-att-class="{'o_current': leg.is_current and leg.stage !== 'delivered', 'o_done': leg.stage === 'delivered'}"
+                      t-att-title="leg.name + ' · ' + leg.stage_label">
+                    <i class="oi" t-att-data-icon="leg.stage === 'delivered' ? 'check_circle' : this.modeIcon(leg.mode)"/>
+                    <span t-out="leg.mode_label"/>
+                    <small t-out="leg.stage_label"/>
+                </span>
+            </t>
+        </div>
+        <div class="o_fc_hero_foot">
+            <div><span>Pickup</span><b class="o_fc_num" t-out="cur.pickup_date ? this.dayTime(cur.pickup_date) : 'Not scheduled'"/></div>
+            <div><span t-out="cur.legs.length ? 'Carriers' : 'Carrier'"/><b t-out="cur.carriers_involved or (cur.carrier ? cur.carrier.name : 'Not booked')"/></div>
+            <div t-if="cur.stage === 'delivered'"><span>Delivered</span><b class="o_fc_num" t-out="this.dayTime(cur.milestones.delivered)"/></div>
+            <div t-else=""><span>ETA</span><b class="o_fc_num" t-out="cur.eta ? this.dayTime(cur.eta) : 'Not set'"/></div>
+        </div>
+    </section>
+</t>
+
+<!-- compact lane used in the shipment list -->
+<t t-name="freight_management_system.ConsoleLaneMini">
+    <div class="o_fc_mini" t-att-class="'o_fc_lane_' + this.laneState(lane.stage, lane.late)">
+        <span class="o_fc_mini_city" t-out="lane.origin or '?'"/>
+        <span class="o_fc_mini_track" t-att-style="'--fc-pos:' + this.lanePos(lane.stage) + '%'">
+            <span class="o_fc_mini_fill"/>
+            <span class="o_fc_mini_dot"/>
+        </span>
+        <span class="o_fc_mini_city text-end" t-out="lane.destination or '?'"/>
+    </div>
+</t>
+
+<!-- transport mode picker -->
+<t t-name="freight_management_system.ConsoleModes">
+    <div class="o_fc_modes" role="radiogroup">
+        <t t-foreach="this.state.boot.modes" t-as="m" t-key="m.value">
+            <button type="button" role="radio" class="o_fc_modebtn" t-att-class="{'active': selected === m.value}"
+                    t-att-aria-checked="selected === m.value ? 'true' : 'false'"
+                    t-att-disabled="locked and selected !== m.value" t-on-click="() => onPick(m.value)">
+                <i class="oi" t-att-data-icon="this.modeIcon(m.value)"/>
+                <span t-out="m.label"/>
+            </button>
+        </t>
+    </div>
+</t>
+
+<!-- editable cargo table (used on create and in the Cargo step) -->
+<t t-name="freight_management_system.ConsoleCargoTable">
+    <div class="o_fc_cargo" t-att-class="{'o_fc_cargo_readonly': this.cargoLocked}">
+        <div class="o_fc_cargo_head">
+            <span class="text-end">How many</span><span>Packed as</span><span>Commodity</span>
+            <span class="text-end">Total weight kg</span>
+            <span class="text-end">Total volume m³<small t-if="this.volumeOptional"> · optional</small></span>
+            <span>Notes</span><span/>
+        </div>
+        <t t-foreach="this.state.cargo" t-as="line" t-key="line_index">
+            <div class="o_fc_cargo_row">
+                <input type="number" min="0" class="form-control text-end" aria-label="How many" t-att-value="line.qty" t-att-disabled="this.cargoLocked"
+                       t-on-change="(ev) => this.updateCargo(line, 'qty', ev)"/>
+                <t t-set="pack" t-value="this.packageOf(line)"/>
+                <t t-set="commodity" t-value="this.commodityOf(line)"/>
+                <select class="form-select" aria-label="Packed as" t-att-disabled="this.cargoLocked"
+                        t-att-title="pack ? pack.hint : 'Not packed: single items, machines or vehicles'"
+                        t-on-change="(ev) => this.updateCargo(line, 'package_type_id', ev)">
+                    <option value="" title="Not packed: single items, machines or vehicles">Loose pieces</option>
+                    <option t-if="!pack and line.package_type_id" t-att-value="line.package_type_id" selected="selected" t-out="line.package_type_name"/>
+                    <t t-foreach="this.state.boot.package_types" t-as="pt" t-key="pt.id">
+                        <option t-att-value="pt.id" t-att-title="pt.hint" t-att-selected="this.sameId(line.package_type_id, pt.id)" t-out="pt.name"/>
+                    </t>
+                </select>
+                <select class="form-select" aria-label="Commodity" t-att-disabled="this.cargoLocked"
+                        t-att-title="commodity ? commodity.hint : ''"
+                        t-on-change="(ev) => this.updateCargo(line, 'product_id', ev)">
+                    <option value="">What is it?</option>
+                    <t t-foreach="this.commodityGroups" t-as="group" t-key="group.category">
+                        <optgroup t-att-label="group.category">
+                            <t t-foreach="group.items" t-as="p" t-key="p.id">
+                                <option t-att-value="p.id" t-att-title="p.hint" t-att-selected="this.sameId(line.product_id, p.id)" t-out="p.name"/>
+                            </t>
+                        </optgroup>
+                    </t>
+                </select>
+                <input type="number" min="0" step="0.01" class="form-control text-end" aria-label="Total weight"
+                       t-att-class="{'o_fc_auto': !line._manual}" t-att-title="line._manual ? 'Measured weight' : 'From the commodity: type the measured weight to override'"
+                       t-att-value="line.weight" t-att-disabled="this.cargoLocked"
+                       t-on-change="(ev) => this.updateCargo(line, 'weight', ev)"/>
+                <input type="number" min="0" step="0.001" class="form-control text-end" aria-label="Total volume"
+                       t-att-class="{'o_fc_auto': !line._manual}" t-att-title="line._manual ? 'Measured volume' : 'From the commodity: type the measured volume to override'"
+                       t-att-value="line.volume" t-att-disabled="this.cargoLocked"
+                       t-on-change="(ev) => this.updateCargo(line, 'volume', ev)"/>
+                <input class="form-control" aria-label="Notes" placeholder="Marks, contents" t-att-value="line.description" t-att-disabled="this.cargoLocked"
+                       t-on-change="(ev) => this.updateCargo(line, 'description', ev)"/>
+                <button t-if="!this.cargoLocked" class="btn btn-link p-0 o_fc_danger_link" title="Remove line"
+                        t-on-click="() => this.removeCargoLine(line_index)"><i class="oi" data-icon="delete"/></button>
+                <div t-if="(commodity and commodity.hint) or (pack and pack.hint)" class="o_fc_cargo_rowhint">
+                    <span t-if="pack and pack.hint"><b t-out="pack.name"/>: <t t-out="pack.hint"/></span>
+                    <span t-if="commodity and commodity.hint"><b t-out="commodity.name"/>: <t t-out="commodity.hint"/></span>
+                </div>
+            </div>
+        </t>
+        <div class="o_fc_cargo_foot">
+            <button t-if="!this.cargoLocked" class="btn btn-link btn-sm" t-on-click="() => this.addCargoLine()">
+                <i class="oi" data-icon="add"/>Add line</button>
+            <div class="o_fc_cargo_totals">
+                <span><b class="o_fc_num" t-out="this.num(this.cargoTotals.qty, 0)"/> pieces</span>
+                <span><b class="o_fc_num" t-out="this.num(this.cargoTotals.weight)"/> kg</span>
+                <span><b class="o_fc_num" t-out="this.num(this.cargoTotals.volume, 3)"/> m³</span>
+                <span t-if="this.chargeableWeight" title="Airlines bill the higher of actual weight and volume × 167 kg/m³">
+                    chargeable <b class="o_fc_num" t-out="this.num(this.chargeableWeight)"/> kg</span>
+            </div>
+        </div>
+        <div class="o_fc_cargo_hint">
+            <i class="oi" data-icon="info"/>
+            <span class="flex-grow-1">Weight and volume are totals for the line. Grey figures come from the commodity; type the measured figures to replace them.</span>
+            <button type="button" class="btn btn-link btn-sm p-0 text-nowrap" t-att-aria-expanded="this.state.cargoGuide ? 'true' : 'false'"
+                    t-on-click="() => this.state.cargoGuide = !this.state.cargoGuide">
+                <i class="oi" t-att-data-icon="this.state.cargoGuide ? 'expand_less' : 'help'"/>
+                <t t-if="this.state.cargoGuide">Hide the guide</t><t t-else="">Not sure what to pick?</t>
+            </button>
+        </div>
+        <div t-if="this.state.cargoGuide" class="o_fc_cargo_guide">
+            <section>
+                <h4>Commodity <small>what are you moving?</small></h4>
+                <t t-foreach="this.commodityGroups" t-as="group" t-key="group.category">
+                    <div class="o_fc_guide_class" t-out="group.category"/>
+                    <dl>
+                        <t t-foreach="group.items" t-as="p" t-key="p.id">
+                            <div class="o_fc_guide_item"><dt t-out="p.name"/><dd t-out="p.hint or '—'"/></div>
+                        </t>
+                    </dl>
+                </t>
+            </section>
+            <section>
+                <h4>Packed as <small>how is it packed?</small></h4>
+                <dl>
+                    <div class="o_fc_guide_item"><dt>Loose pieces</dt><dd>Not packed: single items, machines on their own feet, vehicles.</dd></div>
+                    <t t-foreach="this.state.boot.package_types" t-as="pt" t-key="pt.id">
+                        <div class="o_fc_guide_item"><dt t-out="pt.name"/><dd t-out="pt.hint or '—'"/></div>
+                    </t>
+                </dl>
+                <div class="o_fc_guide_tips">
+                    <div class="o_fc_guide_class">Examples</div>
+                    <ul>
+                        <li><b>10 × Pallet</b> of <b>Palletized Goods</b>: a truckload of packaged food on pallets.</li>
+                        <li><b>40 × Carton</b> of <b>Textiles &amp; Apparel</b>: a clothing order shipped in boxes.</li>
+                        <li><b>4 × Drum</b> of <b>Flammable Liquids (Class 3)</b>: paint in drums (dangerous goods).</li>
+                        <li><b>1 × Loose pieces</b> of <b>Vehicles</b>: a car driven onto a car carrier.</li>
+                        <li><b>2 × Crate</b> of <b>Machinery &amp; Equipment</b>: an export machine in wooden crates.</li>
+                    </ul>
+                    <div class="text-muted">Different goods in one shipment? Add one line per commodity.</div>
+                </div>
+            </section>
+        </div>
+    </div>
+</t>
+
+<!-- invoice / bill row -->
+<t t-name="freight_management_system.ConsoleMoveRow">
+    <t t-set="status" t-value="this.moveStatus(move)"/>
+    <div class="o_fc_move">
+        <div class="min-w-0">
+            <a href="#" class="fw-medium" t-on-click.prevent="() => this.openRecord('account.move', move.id)" t-out="move.name"/>
+            <div class="o_fc_move_amt">
+                <span class="o_fc_num" t-out="this.money(move.amount)"/>
+                <span t-if="move.residual and move.state === 'posted'">due <t t-out="this.money(move.residual)"/></span>
+            </div>
+        </div>
+        <span class="o_fc_status ms-auto" t-att-class="'o_fc_tone_' + status.tone" t-out="status.label"/>
+        <button t-if="move.state === 'draft'" class="btn btn-sm btn-secondary" t-on-click="() => this.postMove(move)">Post</button>
+        <button t-if="move.state === 'posted' and !['paid', 'in_payment', 'reversed'].includes(move.payment_state)"
+                class="btn btn-sm btn-primary" t-on-click="() => this.registerPayment(move)">Register payment</button>
+    </div>
+</t>
+
+<!-- ======================= panel: create a contact / register a payment, inside the console ======================= -->
+<t t-name="freight_management_system.ConsolePanel">
+    <t t-set="p" t-value="this.state.panel"/>
+    <div class="o_fc_overlay" t-on-click.self="() => this.closePanel()">
+        <div class="o_fc_panel" role="dialog">
+            <header class="o_fc_panel_head">
+                <h2 t-out="p.title"/>
+                <button class="btn btn-sm btn-light" t-on-click="() => this.closePanel()"><i class="oi" data-icon="close"/></button>
+            </header>
+
+            <t t-if="p.type === 'partner'">
+                <div class="o_fc_grid2">
+                    <label class="o_fc_field o_fc_span2"><span>Name</span>
+                        <input class="form-control" placeholder="Company name" t-model.proxy="p.form.name"/></label>
+                    <label class="o_fc_field"><span>Email</span>
+                        <input type="email" class="form-control" t-model.proxy="p.form.email"/></label>
+                    <label class="o_fc_field"><span>Phone</span>
+                        <input class="form-control" t-model.proxy="p.form.phone"/></label>
+                    <label class="o_fc_field o_fc_span2"><span>Street</span>
+                        <input class="form-control" t-model.proxy="p.form.street"/></label>
+                    <label class="o_fc_field"><span>City</span>
+                        <input class="form-control" t-model.proxy="p.form.city"/></label>
+                    <label class="o_fc_field"><span>ZIP</span>
+                        <input class="form-control" t-model.proxy="p.form.zip"/></label>
+                    <label class="o_fc_field" t-if="p.kind !== 'customer'"><span>Quotes and bills in</span>
+                        <select class="form-select" t-model.proxy="p.form.currency_id">
+                            <option value="">Country's currency</option>
+                            <t t-foreach="this.state.boot.currencies" t-as="cur" t-key="cur.id">
+                                <option t-att-value="cur.id" t-esc="cur.name"/>
+                            </t>
+                        </select></label>
+                    <label class="o_fc_field"><span>Country</span>
+                        <select class="form-select" t-model.proxy="p.form.country_id">
+                            <option value="">—</option>
+                            <t t-foreach="this.state.boot.countries" t-as="c" t-key="c.id">
+                                <option t-att-value="c.id" t-out="c.name"/>
+                            </t>
+                        </select></label>
+                    <label class="o_fc_field"><span>Tax ID (GSTIN / VAT)</span>
+                        <input class="form-control" t-model.proxy="p.form.vat"/></label>
+                </div>
+                <div t-if="p.kind === 'carrier'" class="o_fc_inline_form mt-3">
+                    <div class="o_fc_inline_title">Carrier details</div>
+                    <div class="o_fc_grid2">
+                        <label class="o_fc_field"><span>Rating (0 to 5)</span>
+                            <input type="number" min="0" max="5" step="0.1" class="form-control" t-model.proxy="p.form.rating"/></label>
+                        <label class="o_fc_field o_fc_span2">
+                            <span><input type="checkbox" t-model.proxy="p.form.preferred"/> Preferred carrier: listed first when asking for quotes</span></label>
+                        <div class="o_fc_field o_fc_span2"><span>Transport modes served</span>
+                            <div class="o_fc_quote_meta">
+                                <label t-foreach="this.state.boot.transport_modes" t-as="m" t-key="m.id" class="me-3">
+                                    <input type="checkbox" t-att-checked="p.form.mode_ids.includes(m.id)"
+                                           t-on-change="() => this.toggleFormList(p.form.mode_ids, m.id)"/> <t t-out="m.name"/></label>
+                            </div></div>
+                        <div class="o_fc_field o_fc_span2"><span>Countries covered <small class="text-muted">(empty: no restriction)</small></span>
+                            <div class="o_fc_quote_meta" t-if="p.form.country_ids.length">
+                                <span t-foreach="p.form.country_ids" t-as="cid" t-key="cid"><t t-out="this.countryName(cid)"/>
+                                    <a href="#" title="Remove" t-on-click.prevent="() => this.toggleFormList(p.form.country_ids, cid)"><i class="oi" data-icon="close"/></a></span>
+                            </div>
+                            <select class="form-select" t-on-change="(ev) => this.addCoveredCountry(ev)">
+                                <option value="">Add a country…</option>
+                                <t t-foreach="this.state.boot.countries" t-as="c" t-key="c.id">
+                                    <option t-att-value="c.id" t-out="c.name"/>
+                                </t>
+                            </select></div>
+                        <t t-if="this.state.boot.is_dg_manager">
+                            <label class="o_fc_field o_fc_span2">
+                                <span><input type="checkbox" t-model.proxy="p.form.dg_approved"/> Approved for dangerous goods</span></label>
+                            <label class="o_fc_field" t-if="p.form.dg_approved"><span>DG licence no. (required)</span>
+                                <input class="form-control" t-model.proxy="p.form.dg_license_number"/></label>
+                            <label class="o_fc_field" t-if="p.form.dg_approved"><span>DG licence expiry (required)</span>
+                                <input type="date" class="form-control" t-model.proxy="p.form.dg_license_expiry"/></label>
+                            <label class="o_fc_field o_fc_span2" t-if="p.form.dg_approved"><span>Copy of the licence (required)
+                                <b t-if="p.form.dg_license_filename" t-out="' · ' + p.form.dg_license_filename"/></span>
+                                <input type="file" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.webp"
+                                       t-on-change="(ev) => this.pickLicenseFile(ev)"/></label>
+                        </t>
+                    </div>
+                </div>
+                <div class="o_fc_hint" t-if="p.kind === 'carrier'">Marked as a freight carrier: it can be asked for quotes.</div>
+                <div class="o_fc_hint" t-if="p.kind === 'broker'">Marked as a customs broker (CHA): it can be chosen under Customs by.</div>
+            </t>
+
+            <t t-else="">
+                <div class="o_fc_hint mb-2">
+                    <b t-out="p.data.name"/> · <t t-out="p.data.partner"/> · open
+                    <b class="o_fc_num" t-out="p.data.currency + ' ' + p.data.residual"/>
+                    <span t-out="p.data.inbound ? '(received from the customer)' : '(paid to the supplier)'"/>
+                </div>
+                <div class="o_fc_grid2">
+                    <label class="o_fc_field"><span>Journal</span>
+                        <select class="form-select" t-model.proxy="p.form.journal_id">
+                            <t t-foreach="p.data.journals" t-as="j" t-key="j.id">
+                                <option t-att-value="j.id" t-out="j.name"/>
+                            </t>
+                        </select></label>
+                    <label class="o_fc_field"><span>Amount</span>
+                        <input type="number" min="0" step="0.01" class="form-control" t-model.proxy="p.form.amount"/></label>
+                    <label class="o_fc_field"><span>Payment date</span>
+                        <input type="date" class="form-control" t-model.proxy="p.form.date"/></label>
+                    <label class="o_fc_field"><span>Memo</span>
+                        <input class="form-control" t-model.proxy="p.form.memo"/></label>
+                </div>
+                <div class="o_fc_hint" t-if="!p.data.journals.length">No bank or cash journal found: create one in Accounting first.</div>
+            </t>
+
+            <footer class="o_fc_panel_foot">
+                <button class="btn btn-light" t-on-click="() => this.closePanel()">Cancel</button>
+                <button class="btn btn-primary" t-att-disabled="this.state.busy or (p.type === 'payment' and !p.data.journals.length)"
+                        t-on-click="() => this.savePanel()">
+                    <t t-out="p.type === 'partner' ? 'Create' : 'Register payment'"/></button>
+            </footer>
+        </div>
+    </div>
+</t>
+
+<t t-name="freight_management_system.ConsoleRouteLock">
+    <t t-if="!this.isNew">
+        <div t-if="this.routeLock.locked" class="o_fc_callout o_fc_cargo_lock">
+            <i class="oi" data-icon="lock"/>
+            <div>
+                <span class="o_fc_cargo_badge">Route locked</span>
+                by <b t-out="this.routeLock.by"/> on <t t-out="this.dayTime(this.routeLock.date)"/>.
+                <t t-if="this.routeLock.hard_stop">The order or booking is confirmed: cancel it before changing the route.</t>
+                <t t-else="">Changing the route (pickup, delivery, mode and legs) needs the sales manager's approval.</t>
+                <div t-if="this.routeLock.pending" class="small mt-1">
+                    Unlock requested by <b t-out="this.routeLock.pending.by"/> (<t t-out="this.routeLock.pending.reason"/>):
+                    <t t-out="this.routeLock.pending.note"/>
+                </div>
+            </div>
+            <div class="o_fc_cargo_lock_btns">
+                <button t-if="this.routeLock.can_request" class="btn btn-sm btn-secondary" t-on-click="() => this.routeUnlockForm('request')">
+                    <i class="oi me-1" data-icon="lock_open"/>Request unlock</button>
+                <t t-if="this.routeLock.pending and this.routeLock.manager">
+                    <button class="btn btn-sm btn-primary" t-on-click="() => this.approveRouteUnlock()">Approve unlock</button>
+                    <button class="btn btn-sm btn-light" t-on-click="() => this.routeUnlockForm('reject')">Reject</button>
+                </t>
+            </div>
+        </div>
+        <div t-elif="this.routeLock.open" class="o_fc_callout">
+            <i class="oi" data-icon="lock_open"/>
+            <div>The route is unlocked for one edit. Save your change and lock it again (it also locks after 30 minutes).</div>
+            <div class="o_fc_cargo_lock_btns">
+                <button class="btn btn-sm btn-primary" t-on-click="() => this.lockRoute()">
+                    <i class="oi me-1" data-icon="lock"/>Lock route</button>
+            </div>
+        </div>
+        <div t-elif="this.routeLock.can_lock and ['draft', 'quoting'].includes(this.current.stage)" class="o_fc_actions o_fc_route_lock_row">
+            <button class="btn btn-sm btn-light" title="Lock the route: it then changes only with the sales manager's approval"
+                    t-on-click="() => this.lockRoute()"><i class="oi me-1" data-icon="lock"/>Lock route</button>
+        </div>
+    </t>
+</t>
+
+<t t-name="freight_management_system.ConsoleCustomerDocs">
+    <div t-if="this.current.customer_docs?.length" class="o_fc_cdocs">
+        <div class="o_fc_cdocs_head">
+            <span>Documents required from the customer</span>
+            <span t-if="editable" class="o_fc_cdocs_share">
+                <button class="btn btn-sm btn-secondary" t-on-click="() => this.sendDocsRequest()">
+                    <i class="oi" data-icon="send"/>Send upload link</button>
+                <button class="btn btn-sm btn-light" title="Copy the upload page link" t-on-click="() => this.copyDocsLink()">
+                    <i class="oi" data-icon="content_copy"/>Copy link</button>
+            </span>
+            <label class="o_fc_cdocs_due">
+                <span class="text-muted">Submit by</span>
+                <input t-if="this.orderEditable" type="date" class="form-control form-control-sm"
+                       t-att-value="this.current.docs_due_date || ''"
+                       t-on-change="(ev) => this.saveDocsDueDate(ev.target.value)"/>
+                <span t-else="" t-out="this.current.docs_due_date || '—'"/>
+            </label>
+        </div>
+        <div t-foreach="this.current.customer_docs" t-as="doc" t-key="doc.kind"
+             class="o_fc_cdoc" t-att-class="'o_fc_cdoc_' + doc.status">
+            <div class="o_fc_cdoc_row">
+                <div class="o_fc_cdoc_info">
+                    <div class="o_fc_cdoc_title">
+                        <b t-out="doc.label"/>
+                        <span class="o_fc_cdoc_state" t-out="doc.status_label"/>
+                    </div>
+                    <div class="text-muted small" t-out="doc.description"/>
+                    <div t-if="doc.has_file" class="o_fc_cdoc_file">
+                        <a href="#" t-on-click.prevent="() => this.downloadCustomerDoc(doc)" t-out="doc.filename"/>
+                    </div>
+                    <div t-if="doc.status === 'rejected' and doc.reason" class="o_fc_cdoc_reason">
+                        <span t-out="doc.reason"/>
+                        <span t-if="doc.reviewer" class="text-muted"> — <t t-out="doc.reviewer"/></span>
+                    </div>
+                </div>
+                <div t-if="editable and doc.status !== 'verified'" class="o_fc_cdoc_btns">
+                    <button class="btn btn-sm btn-secondary" t-on-click="() => this.uploadCustomerDoc(doc.kind)">
+                        <i class="oi" data-icon="upload"/>
+                        <t t-out="doc.has_file ? 'Replace' : 'Upload'"/>
+                    </button>
+                    <button t-if="doc.has_file" class="btn btn-sm btn-secondary"
+                            t-on-click="() => this.verifyCustomerDoc(doc.kind)">Verify</button>
+                    <button t-if="doc.status === 'pending'" class="btn btn-sm btn-link o_fc_danger_link"
+                            t-on-click="() => this.startRejectCustomerDoc(doc)">Reject</button>
+                </div>
+            </div>
+            <div t-if="editable and doc.status === 'pending' and this.state.rejectingCustomerDoc.kind === doc.kind" class="o_fc_cdoc_reject">
+                <input type="text" class="form-control form-control-sm"
+                       placeholder="Why is this document not verified?"
+                       t-model.proxy="this.state.rejectingCustomerDoc.reason"/>
+                <button class="btn btn-sm btn-light" t-on-click="() => this.cancelRejectCustomerDoc()">Cancel</button>
+                <button class="btn btn-sm btn-primary"
+                        t-att-disabled="!(this.state.rejectingCustomerDoc.reason || '').trim()"
+                        t-on-click="() => this.saveRejectCustomerDoc(doc.kind)">Save reason</button>
+            </div>
+        </div>
+    </div>
+</t>
+
+
+</templates>

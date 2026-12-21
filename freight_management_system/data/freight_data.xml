@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Reference of every leg of an intermodal shipment (LEG/0001...) -->
+        <record id="seq_freight_leg" model="ir.sequence">
+            <field name="name">Freight Leg</field>
+            <field name="code">freight.leg</field>
+            <field name="prefix">LEG/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Where cargo is collected: a partner location, so non-storable cargo never hits our valuation -->
+        <record id="stock_location_freight_pickup" model="stock.location">
+            <field name="name">Freight Pickup</field>
+            <field name="usage">supplier</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- The freight operation type: every transfer of this type is a shipment -->
+        <record id="picking_type_freight" model="stock.picking.type">
+            <field name="name">Freight Shipments</field>
+            <field name="code">outgoing</field>
+            <field name="sequence_code">FRT/</field>
+            <field name="is_freight" eval="True"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="warehouse_id" eval="False"/>
+            <field name="default_location_src_id" ref="stock_location_freight_pickup"/>
+            <field name="default_location_dest_id" ref="stock.stock_location_customers"/>
+            <field name="reservation_method">at_confirm</field>
+            <field name="create_backorder">never</field>
+        </record>
+
+        <!-- Cargo classes = product categories -->
+        <record id="product_category_cargo" model="product.category">
+            <field name="name">Freight Cargo</field>
+        </record>
+        <record id="product_category_cargo_general" model="product.category">
+            <field name="name">General Cargo</field>
+            <field name="parent_id" ref="product_category_cargo"/>
+        </record>
+        <record id="product_category_cargo_dangerous" model="product.category">
+            <field name="name">Dangerous Goods</field>
+            <field name="parent_id" ref="product_category_cargo"/>
+        </record>
+        <record id="product_category_cargo_perishable" model="product.category">
+            <field name="name">Perishable / Reefer</field>
+            <field name="parent_id" ref="product_category_cargo"/>
+        </record>
+        <record id="product_category_cargo_oversized" model="product.category">
+            <field name="name">Oversized</field>
+            <field name="parent_id" ref="product_category_cargo"/>
+        </record>
+        <record id="product_category_charges" model="product.category">
+            <field name="name">Freight Charges</field>
+        </record>
+
+        <!-- Generic commodities = non-storable goods products -->
+        <record id="product_cargo_general" model="product.product">
+            <field name="name">General Cargo</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="False"/>
+            <field name="sale_ok" eval="False"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="categ_id" ref="product_category_cargo_general"/>
+        </record>
+        <record id="product_cargo_palletized" model="product.product">
+            <field name="name">Palletized Goods</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="False"/>
+            <field name="sale_ok" eval="False"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="weight">400</field>
+            <field name="volume">1.5</field>
+            <field name="categ_id" ref="product_category_cargo_general"/>
+        </record>
+        <record id="product_cargo_dangerous" model="product.product">
+            <field name="name">Dangerous Goods (Hazmat)</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="False"/>
+            <field name="sale_ok" eval="False"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="categ_id" ref="product_category_cargo_dangerous"/>
+        </record>
+        <record id="product_cargo_perishable" model="product.product">
+            <field name="name">Perishable Goods</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="False"/>
+            <field name="sale_ok" eval="False"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="categ_id" ref="product_category_cargo_perishable"/>
+        </record>
+
+        <!-- Charges = service products, sold to customers and bought from carriers -->
+        <record id="product_charge_line_haul" model="product.product">
+            <field name="name">Line Haul</field>
+            <field name="type">service</field>
+            <field name="list_price">0</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+            <field name="invoice_policy">order</field>
+            <field name="purchase_method">purchase</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+        <record id="product_charge_fuel" model="product.product">
+            <field name="name">Fuel Surcharge</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+            <field name="invoice_policy">order</field>
+            <field name="purchase_method">purchase</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+        <record id="product_charge_dg" model="product.product">
+            <field name="name">Dangerous Goods Handling</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+            <field name="invoice_policy">order</field>
+            <field name="purchase_method">purchase</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+        <record id="product_charge_customs" model="product.product">
+            <field name="name">Customs Clearance</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+            <field name="invoice_policy">order</field>
+            <field name="purchase_method">purchase</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+        <record id="product_charge_collection" model="product.product">
+            <field name="name">Collection (our vehicle)</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="invoice_policy">order</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+        <record id="product_charge_outbound" model="product.product">
+            <field name="name">Delivery (our vehicle)</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="False"/>
+            <field name="invoice_policy">order</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+        <record id="product_charge_detention" model="product.product">
+            <field name="name">Detention</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+            <field name="invoice_policy">order</field>
+            <field name="purchase_method">purchase</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+        <record id="product_charge_accessorial" model="product.product">
+            <field name="name">Accessorial (liftgate, inside delivery)</field>
+            <field name="type">service</field>
+            <field name="sale_ok" eval="True"/>
+            <field name="purchase_ok" eval="True"/>
+            <field name="invoice_policy">order</field>
+            <field name="purchase_method">purchase</field>
+            <field name="categ_id" ref="product_category_charges"/>
+        </record>
+
+        <!-- Handling units = standard package types -->
+        <record id="package_type_pallet" model="stock.package.type">
+            <field name="name">Pallet</field>
+        </record>
+        <record id="package_type_carton" model="stock.package.type">
+            <field name="name">Carton</field>
+        </record>
+        <record id="package_type_crate" model="stock.package.type">
+            <field name="name">Crate</field>
+        </record>
+        <record id="package_type_drum" model="stock.package.type">
+            <field name="name">Drum</field>
+        </record>
+    </data>
+</odoo>

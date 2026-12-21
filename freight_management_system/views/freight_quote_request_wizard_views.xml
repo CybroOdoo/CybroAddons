@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_freight_quote_request_wizard_form" model="ir.ui.view">
+        <field name="name">freight.quote.request.wizard.form</field>
+        <field name="model">freight.quote.request.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Choose carriers">
+                <field name="can_override" invisible="1"/>
+                <field name="picking_id" invisible="1"/>
+                <field name="leg_id" invisible="1"/>
+                <div class="text-muted mb-2">
+                    Carriers that serve the mode and the countries, are ticked.
+                    You can tick others. Carriers without the dangerous goods approval need an override.
+                    <span invisible="not min_rating">Minimum rating: <field name="min_rating" class="oe_inline"/></span>
+                </div>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="0" delete="0" default_group_by="section"
+                          decoration-muted="status in ('excluded', 'asked')" decoration-bf="preferred">
+                        <!-- sent back on save: the lines are built by default_get, not typed in -->
+                        <field name="section" column_invisible="1" force_save="1"/>
+                        <field name="section_sequence" column_invisible="1" force_save="1"/>
+                        <field name="leg_id" column_invisible="1" force_save="1"/>
+                        <field name="through" column_invisible="1" force_save="1"/>
+                        <field name="locked" column_invisible="1" force_save="1"/>
+                        <field name="no_mode" column_invisible="1" force_save="1"/>
+                        <field name="selected" readonly="status == 'asked' or (locked and not override_lock)"/>
+                        <field name="carrier_id" force_save="1"/>
+                        <field name="preferred" widget="boolean_favorite" readonly="1" force_save="1" nolabel="1"/>
+                        <field name="rating" widget="float" digits="[2, 1]"/>
+                        <field name="status" force_save="1" widget="badge" decoration-success="status == 'eligible'"
+                               decoration-warning="status == 'excluded'" decoration-muted="status == 'asked'"/>
+                        <field name="reasons" force_save="1"/>
+                        <field name="warnings" force_save="1" decoration-warning="1"/>
+                        <field name="can_override" column_invisible="True"/>
+                        <field name="override_lock" column_invisible="not parent.can_override"
+                               readonly="not locked or not can_override"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_send" type="object" string="Send Quote Requests" class="btn-primary"
+                            data-hotkey="q"/>
+                    <button special="cancel" string="Cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

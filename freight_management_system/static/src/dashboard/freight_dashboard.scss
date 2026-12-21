@@ -1,0 +1,1048 @@
+// Freight performance dashboard: a grid of equal cards (title + muted icon
+// top-right), in the brand palette. Charts are plain CSS / SVG on the console
+// tokens (.o_fc root), so they follow light and Enterprise dark mode.
+
+.o_fd {
+    // quieter page than the console: cards carry the content
+    --fd-gap: 20px;
+    --fd-radius: 12px;
+    --fd-pad: 22px 24px;
+}
+
+// ----------------------------------------------------------------- frame
+.o_fd .o_fd_body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--fd-gap) 24px 40px;
+
+    @media (max-width: 767.98px) { padding: 14px; }
+}
+.o_fd .o_fd_page {
+    max-width: 1720px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--fd-gap);
+    transition: opacity 0.15s;
+}
+.o_fd .o_fd_stale { opacity: 0.55; pointer-events: none; }
+
+// live indicator + period switch, top right
+.o_fd .o_fd_live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: var(--fc-accent-ink);
+    white-space: nowrap;
+
+    &:hover { text-decoration: underline; }
+    @media (max-width: 767.98px) { display: none; }
+}
+.o_fd .o_fd_live_dot { width: 7px; height: 7px; border-radius: 50%; background: var(--fc-live); }
+.o_fd .o_fd_seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 9px;
+    background: var(--fc-soft);
+
+    button {
+        height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 7px;
+        background: none;
+        color: var(--fc-ink-2);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+
+        &:hover { color: var(--fc-ink); }
+        &.o_selected { background: var(--fc-card); color: var(--fc-ink); box-shadow: 0 0 0 1px var(--fc-line), var(--fc-shadow); }
+    }
+}
+
+// ----------------------------------------------------------------- grids
+.o_fd .o_fd_grid3 {
+    display: grid;
+    gap: var(--fd-gap);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    @media (max-width: 1199.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 991.98px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+// ----------------------------------------------------------------- card
+.o_fd .o_fd_card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--fd-pad);
+    background: var(--fc-card);
+    border: 1px solid var(--fc-line-strong);
+    border-radius: var(--fd-radius);
+}
+.o_fd .o_fd_card_head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 28px;
+    margin-bottom: 16px;
+
+    h3 { flex: none; margin: 0; font-size: 17px; font-weight: 500; color: var(--fc-ink); white-space: nowrap; }
+    > :nth-child(2):not(.o_fd_card_icon) { margin-left: auto; }
+}
+.o_fd .o_fd_card_icon { margin-left: auto; font-size: 20px; color: var(--fc-muted); }
+.o_fd .o_fd_card_head > :nth-child(2):not(.o_fd_card_icon) + .o_fd_card_icon { margin-left: 4px; }
+.o_fd .o_fd_head_note { font-size: 12.5px; color: var(--fc-muted); white-space: nowrap; b { color: var(--fc-ink); font-weight: 600; } }
+.o_fd .o_fd_muted { color: var(--fc-muted); }
+.o_fd .o_fd_empty {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    min-height: 120px;
+    color: var(--fc-muted);
+    font-size: 13px;
+    text-align: center;
+}
+.o_fd .o_fd_skel { min-height: 170px; background: linear-gradient(90deg, var(--fc-card), var(--fc-soft), var(--fc-card)); background-size: 200% 100%; animation: o_fd_skel 1.2s infinite linear; }
+.o_fd .o_fd_skel_tall { min-height: 280px; }
+@keyframes o_fd_skel { to { background-position: -200% 0; } }
+
+// big number line: "131 MiB  of 10 GB"
+.o_fd .o_fd_bigline {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+
+    b { font-family: var(--fc-display); font-size: 32px; font-weight: 600; line-height: 1.1; color: var(--fc-ink); }
+    span { font-size: 14px; color: var(--fc-muted); }
+}
+.o_fd .o_fd_delta_line { display: flex; gap: 6px; align-items: center; margin-top: 4px; font-size: 12.5px; color: var(--fc-muted); min-height: 18px; }
+.o_fd .o_fd_overdue { color: var(--fc-down); font-weight: 500; }
+
+.o_fd .o_fd_dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; }
+
+// ----------------------------------------------------------------- trend and line charts (shared)
+.o_fd .o_fd_legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--fc-muted);
+
+    > span { display: inline-flex; align-items: center; gap: 6px; }
+}
+.o_fd .o_fd_key {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--fc-accent);
+
+    &.o_fd_key_prev { height: 0; border-top: 1.5px dashed var(--fc-muted); border-radius: 0; background: none; width: 14px; }
+    &.o_fd_key_goal { height: 0; border-top: 1px solid var(--fc-up); border-radius: 0; background: none; width: 14px; }
+}
+
+// trend chart: CSS bars, SVG polyline for the previous period
+.o_fd .o_fd_chart {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    grid-template-rows: 240px auto;
+    margin-top: 8px;
+
+    @media (max-width: 767.98px) { grid-template-rows: 180px auto; grid-template-columns: 44px minmax(0, 1fr); }
+}
+.o_fd .o_fd_grid {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+}
+.o_fd .o_fd_gridline {
+    height: 0;
+    border-top: 1px solid var(--fc-line);
+
+    &:last-child { border-top-color: var(--fc-line-strong); }
+    span {
+        display: block;
+        width: 48px;
+        transform: translateY(-50%);
+        background: var(--fc-card);
+        font-size: 11.5px;
+        color: var(--fc-muted);
+        white-space: nowrap;
+    }
+}
+.o_fd .o_fd_plot {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative;
+}
+.o_fd .o_fd_bars {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+}
+.o_fd .o_fd_col {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    min-width: 0;
+    border-radius: 6px 6px 0 0;
+
+    &.o_hover { background: color-mix(in srgb, var(--fc-soft) 70%, transparent); }
+}
+// trend bars take the colour of what they measure: money metrics green, counts blue
+.o_fd .o_fd_trend { --bar: var(--fc-accent); }
+.o_fd .o_fd_trend.o_fd_money_metric { --bar: var(--fc-money); }
+.o_fd .o_fd_trend .o_fd_key:not(.o_fd_key_prev):not(.o_fd_key_goal) { background: var(--bar); }
+.o_fd .o_fd_bar {
+    width: 64%;
+    max-width: 44px;
+    border-radius: 4px 4px 0 0;
+    // pastel bar with a solid cap
+    background: color-mix(in srgb, var(--bar, var(--fc-accent)) 22%, transparent);
+    border-top: 2.5px solid var(--bar, var(--fc-accent));
+
+    transition: height 0.25s ease;
+}
+.o_fd .o_fd_bar.o_zero { border-top: 0; }
+.o_fd .o_fd_col.o_hover .o_fd_bar { background: color-mix(in srgb, var(--bar, var(--fc-accent)) 34%, transparent); }
+// below the on-time goal: the problem is flagged on the bar itself
+.o_fd .o_fd_col.o_low .o_fd_bar { background: color-mix(in srgb, var(--fc-down) 20%, transparent); border-top-color: var(--fc-down); }
+// the unfinished bucket reads as "so far"
+.o_fd .o_fd_col.o_partial .o_fd_bar {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bar, var(--fc-accent)) 22%, transparent) 0 4px, transparent 4px 8px);
+    border-top-style: dashed;
+}
+.o_fd .o_fd_col.o_partial.o_low .o_fd_bar {
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--fc-down) 26%, transparent) 0 4px, transparent 4px 8px);
+}
+.o_fd .o_fd_prev {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+
+    polyline {
+        fill: none;
+        stroke: var(--fc-muted);
+        stroke-width: 1.5;
+        stroke-dasharray: 4 4;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+        opacity: 0.8;
+    }
+}
+.o_fd .o_fd_goalline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--fc-up);
+    opacity: 0.7;
+    pointer-events: none;
+}
+.o_fd .o_fd_ticks {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    padding-top: 6px;
+
+    span {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--fc-muted);
+        white-space: nowrap;
+        overflow: visible;
+    }
+}
+.o_fd .o_fd_chart_empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--fc-muted);
+    font-size: 13px;
+}
+
+// dark tooltip with one big value
+.o_fd .o_fd_tip {
+    position: absolute;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 132px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--fc-tip);
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 12px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.o_fd .o_fd_tip_title { color: rgba(255, 255, 255, 0.6); }
+.o_fd .o_fd_tip_value { font-family: var(--fc-display); font-size: 20px; font-weight: 600; color: #fff; line-height: 1.2; }
+
+
+.o_fd .o_fd_trend .o_fd_legend { margin: -6px 0 4px; }
+.o_fd .o_fd_trend .o_fd_card_head { flex-wrap: wrap; }
+.o_fd .o_fd_chart { flex: 1; }
+
+// ----------------------------------------------------------------- unpaid
+.o_fd .o_fd_recv .o_fd_invoices { margin: 14px -24px 0; }
+.o_fd .o_fd_invoices {
+    list-style: none;
+    margin: 14px -20px 0;
+    padding: 0;
+
+    li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 24px;
+        border-top: 1px solid var(--fc-line);
+        cursor: pointer;
+
+        &:hover { background: color-mix(in srgb, var(--fc-soft) 60%, transparent); }
+        &:focus-visible { outline: 2px solid var(--fc-ink); outline-offset: -2px; }
+    }
+}
+.o_fd .o_fd_inv_main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    > span { font-weight: 500; }
+    small { font-size: 12px; color: var(--fc-muted); }
+}
+.o_fd .o_fd_inv_due {
+    font-size: 12px;
+    color: var(--fc-muted);
+
+    .o_overdue & {
+        padding: 2px 8px;
+        border-radius: 999px;
+        color: var(--fc-down);
+        background: color-mix(in srgb, var(--fc-down) 11%, transparent);
+        font-weight: 500;
+    }
+}
+.o_fd .o_fd_inv_amt { min-width: 86px; text-align: right; }
+
+
+// ----------------------------------------------------------------- full-width bars (stages) and rankings
+.o_fd .o_fd_track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--fc-soft);
+    overflow: hidden;
+
+    i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--fc-accent); transition: width 0.3s ease; }
+}
+.o_fd .o_fd_late_n { font-size: 12.5px; color: var(--fc-down); font-weight: 500; white-space: nowrap; }
+.o_fd .o_fd_rank {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto 48px;
+        align-items: center;
+        gap: 4px 12px;
+        font-size: 13.5px;
+    }
+    li > b { font-weight: 600; text-align: right; }
+    li > .o_fd_muted { text-align: right; }
+    .o_fd_track { grid-column: 1 / -1; height: 6px; }
+}
+.o_fd .o_fd_rank_name { font-weight: 500; }
+
+// ----------------------------------------------------------------- filter bar
+.o_fd .o_fd_filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--fc-card);
+    border: 1px solid var(--fc-line-strong);
+    border-radius: var(--fd-radius);
+}
+.o_fd .o_fd_filters_icon { color: var(--fc-muted); font-size: 20px; margin-right: 2px; }
+.o_fd .o_fd_filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 220px;
+    height: 32px;
+    padding: 0 10px 0 12px;
+    border: 1px solid var(--fc-line-strong);
+    border-radius: 999px;
+    background: var(--fc-card);
+    color: var(--fc-ink-2);
+    font-size: 13px;
+    font-weight: 500;
+
+    .oi { font-size: 18px; color: var(--fc-muted); }
+    &:hover { border-color: var(--fc-ink-2); color: var(--fc-ink); }
+    // a narrowed filter reads as selected: soft accent tint with a faint ring
+    &.o_active {
+        background: color-mix(in srgb, var(--fc-accent) 8%, var(--fc-card));
+        border-color: color-mix(in srgb, var(--fc-accent) 45%, transparent);
+        color: var(--fc-accent-ink);
+    }
+}
+.o_fd .o_fd_filter_count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--fc-accent);
+    color: var(--fc-on-accent);
+    font-size: 11px;
+    line-height: 18px;
+    text-align: center;
+}
+.o_fd .o_fd_filters_sep { width: 1px; height: 22px; margin: 0 4px; background: var(--fc-line-strong); }
+.o_fd .o_fd_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 240px;
+    height: 28px;
+    padding: 0 4px 0 10px;
+    border-radius: 999px;
+    background: var(--fc-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+
+    .o_fd_chip_group { color: var(--fc-muted); font-weight: 400; }
+    button {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: var(--fc-muted);
+
+        .oi { font-size: 15px; }
+        &:hover { background: var(--fc-line-strong); color: var(--fc-ink); }
+    }
+}
+.o_fd .o_fd_clear_all { margin-left: 4px; }
+
+// the menu renders in Odoo's overlay (outside .o_fd), so it uses Odoo's own themed colours
+.o_fd_filter_menu {
+    min-width: 240px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-top: 0;
+
+    .o_fd_filter_search {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 8px 8px 6px;
+        background: inherit;
+    }
+    .o_fd_filter_item { display: flex !important; align-items: center; gap: 8px; }
+    .o_fd_check {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border: 1.5px solid $o-gray-400;
+        border-radius: 4px;
+
+        .oi { font-size: 13px; visibility: hidden; }
+        &.o_on {
+            background: if($o-webclient-color-scheme == dark, $freight-accent-dark, $freight-accent);
+            border-color: if($o-webclient-color-scheme == dark, $freight-accent-dark, $freight-accent);
+            color: if($o-webclient-color-scheme == dark, #0b0b0d, #fff);
+            .oi { visibility: visible; }
+        }
+    }
+    .o_fd_filter_n { color: $o-gray-600; font-size: 12px; }
+    .o_fd_filter_none { padding: 6px 16px; color: $o-gray-600; font-size: 13px; }
+    .o_fd_filter_clear { border-top: 1px solid $o-gray-200; margin-top: 4px; color: $o-gray-700; }
+}
+
+// ----------------------------------------------------------------- calendar (schedule)
+// one colour per kind of event; red only for loads past their ETA
+.o_fd .o_fd_cal {
+    --k-pickups: var(--fc-accent);
+    --k-delivered: var(--fc-money);
+    --k-due: var(--fc-ink-2);
+    --k-late: var(--fc-down);
+
+    .o_k_pickups { --k: var(--k-pickups); }
+    .o_k_delivered { --k: var(--k-delivered); }
+    .o_k_due { --k: var(--k-due); }
+    .o_k_late { --k: var(--k-late); }
+    .o_k_all { --k: var(--fc-ink); }
+}
+.o_fd .o_fd_cal_head {
+    flex-wrap: wrap;
+    .o_fd_cal_month { margin-left: 0 !important; font-size: 17px; color: var(--fc-muted); white-space: nowrap; }
+}
+.o_fd .o_fd_cal_nav { margin-left: auto; display: inline-flex; gap: 4px; }
+
+// kind switch: segmented pills with month counts
+.o_fd .o_fd_cal_kinds {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: -4px 0 16px;
+}
+.o_fd .o_fd_cal_kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--fc-line-strong);
+    border-radius: 999px;
+    background: var(--fc-card);
+    font-size: 13px;
+    color: var(--fc-ink-2);
+
+    b { font-weight: 600; color: var(--fc-ink); font-variant-numeric: tabular-nums; }
+    .o_fd_dot { width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+    &:hover { border-color: var(--fc-ink-2); }
+    &.o_active {
+        background: color-mix(in srgb, var(--k) 10%, var(--fc-card));
+        border-color: color-mix(in srgb, var(--k) 45%, transparent);
+        color: var(--fc-ink);
+    }
+}
+.o_fd .o_fd_cal_latechip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--fc-down);
+    b { font-weight: 600; }
+}
+
+// month grid + agenda side by side; agenda drops below on narrow screens
+.o_fd .o_fd_cal_body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    gap: 24px;
+
+    @media (max-width: 991.98px) { grid-template-columns: minmax(0, 1fr); }
+}
+.o_fd .o_fd_cal_grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    align-content: start;
+}
+.o_fd .o_fd_cal_wd {
+    padding: 0 8px 2px;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--fc-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.o_fd .o_fd_cal_pad { min-height: 1px; }
+.o_fd .o_fd_cal_day {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 74px;
+    padding: 8px 8px 10px;
+    overflow: hidden;
+    border: 1px solid var(--fc-line);
+    border-radius: 10px;
+    background: var(--fc-card);
+    text-align: left;
+    color: var(--fc-ink);
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+
+    &:hover { border-color: var(--fc-line-strong); background: var(--fc-soft); }
+    &.o_weekend { background: color-mix(in srgb, var(--fc-soft) 60%, var(--fc-card)); }
+    &.o_empty .o_fd_cal_num { color: var(--fc-muted); font-weight: 500; }
+    &.o_past.o_empty { opacity: 0.6; }
+    &.o_today .o_fd_cal_num {
+        display: inline-grid;
+        place-items: center;
+        min-width: 24px;
+        height: 24px;
+        margin: -3px 0 0 -3px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: var(--fc-accent);
+        color: var(--fc-on-accent);
+    }
+    // selection: soft tint with a faint ring
+    &.o_selected {
+        background: color-mix(in srgb, var(--fc-accent) 8%, var(--fc-card));
+        border-color: color-mix(in srgb, var(--fc-accent) 55%, transparent);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--fc-accent) 55%, transparent);
+    }
+    &:focus-visible { outline: 2px solid var(--fc-accent); outline-offset: 1px; }
+
+    @media (max-width: 767.98px) { min-height: 52px; padding: 5px; gap: 3px; }
+}
+.o_fd .o_fd_cal_num { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.o_fd .o_fd_cal_marks { display: flex; flex-wrap: wrap; gap: 3px; }
+// count pill: tinted with its kind's colour
+.o_fd .o_fd_cal_m {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--k) 13%, transparent);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--k) 85%, var(--fc-ink));
+
+    &.o_k_late { background: color-mix(in srgb, var(--k) 16%, transparent); }
+}
+// how busy the day is: slim 3px track along the bottom edge
+.o_fd .o_fd_cal_load {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 4px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--fc-line);
+
+    i { display: block; height: 100%; border-radius: 3px; background: color-mix(in srgb, var(--fc-accent) 55%, transparent); }
+}
+
+// agenda of the selected day
+.o_fd .o_fd_agenda {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px 4px 4px 20px;
+    border-left: 1px solid var(--fc-line);
+
+    @media (max-width: 991.98px) { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--fc-line); }
+}
+.o_fd .o_fd_agenda_head {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 12px;
+
+    .o_fd_link { margin-left: auto; white-space: nowrap; }
+}
+.o_fd .o_fd_agenda_rel { font-size: 12px; font-weight: 500; color: var(--fc-accent-ink); text-transform: uppercase; letter-spacing: 0.04em; }
+.o_fd .o_fd_agenda_title { font-size: 16px; font-weight: 500; color: var(--fc-ink); }
+.o_fd .o_fd_agenda_empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 1;
+    min-height: 160px;
+    border: 1px dashed var(--fc-line-strong);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--fc-muted);
+
+    .oi { font-size: 24px; }
+}
+.o_fd .o_fd_agenda_list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 420px;
+    overflow-y: auto;
+}
+.o_fd .o_fd_agenda_row {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px;
+    width: 100%;
+    padding: 9px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    text-align: left;
+    color: var(--fc-ink);
+
+    &:hover { background: var(--fc-soft); }
+}
+.o_fd .o_fd_agenda_list li + li .o_fd_agenda_row { border-top: 1px solid var(--fc-line); border-radius: 0; }
+.o_fd .o_fd_agenda_list li + li .o_fd_agenda_row:hover { border-radius: 8px; }
+.o_fd .o_fd_agenda_time { padding-top: 1px; font-size: 13px; font-weight: 600; color: var(--fc-ink-2); }
+.o_fd .o_fd_agenda_main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.o_fd .o_fd_agenda_top { display: flex; align-items: center; gap: 8px; b { font-weight: 600; font-size: 13.5px; } }
+.o_fd .o_fd_agenda_route { font-size: 13px; color: var(--fc-ink); }
+.o_fd .o_fd_agenda_meta { font-size: 12px; color: var(--fc-muted); }
+.o_fd .o_fd_kind {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--k) 12%, transparent);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: color-mix(in srgb, var(--k) 85%, var(--fc-ink));
+}
+
+
+// text link (Unpaid "All", late counts, clear all)
+.o_fd .o_fd_link {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fc-accent-ink) !important;
+
+    &:hover { text-decoration: underline; }
+}
+
+// money lists are green, counts stay blue
+.o_fd .o_fd_rank.o_fd_money_rank .o_fd_track i { background: var(--fc-money); }
+
+// ================================================================= redesign: strip + attention
+// Base text 14px, values tabular. Colour: accent = volume/time, money green =
+// revenue/margin, warn amber = a carrier or lane under its bar, red = late/overdue.
+
+// ----------------------------------------------------------------- KPI strip (one card, hairline-divided tiles)
+.o_fd .o_fd_kpis {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 6px;
+
+    @media (max-width: 1199.98px) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 767.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.o_fd .o_fd_kpi {
+    --t: var(--fc-accent);
+    position: relative;
+    min-width: 0;
+    padding: 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+    color: var(--fc-ink);
+
+    // hairline divider between tiles
+    & + .o_fd_kpi::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; border-left: 1px solid var(--fc-line); }
+    &.o_money { --t: var(--fc-money); }
+    &:hover .o_fd_kpi_in { background: color-mix(in srgb, var(--fc-soft) 70%, transparent); }
+    &:focus-visible { outline: none; .o_fd_kpi_in { box-shadow: inset 0 0 0 2px var(--t); } }
+    &.o_selected {
+        &::before, & + .o_fd_kpi::before { display: none; }
+        .o_fd_kpi_in {
+            background: color-mix(in srgb, var(--t) 7%, var(--fc-card));
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 25%, transparent);
+        }
+        .o_fd_kpi_label { color: var(--fc-ink); }
+        .oi { color: var(--t); }
+    }
+}
+.o_fd .o_fd_kpi_in {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    padding: 14px 16px;
+    border-radius: 10px;
+    transition: background-color 0.12s ease;
+}
+.o_fd .o_fd_kpi_label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--fc-ink-2);
+    .oi { font-size: 18px; color: var(--fc-muted); }
+}
+.o_fd .o_fd_kpi_value {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    small { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--fc-ink-2); }
+}
+.o_fd .o_fd_kpi.o_problem .o_fd_kpi_value { color: var(--fc-down); }
+.o_fd .o_fd_kpi_delta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: auto;
+    font-size: 13px;
+    color: var(--fc-muted);
+}
+.o_fd .o_fd_delta {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--fc-soft);
+    font-weight: 600;
+    color: var(--fc-ink-2);
+    &.o_up { background: color-mix(in srgb, var(--fc-money) 14%, transparent); color: var(--fc-money); }
+    &.o_down { background: color-mix(in srgb, var(--fc-down) 12%, transparent); color: var(--fc-down); }
+}
+.o_fd .o_fd_kpi_goal { margin-left: auto; }
+// on time: tick bar with the goal marked
+.o_fd .o_fd_tickbar {
+    position: relative;
+    height: 14px;
+    background: repeating-linear-gradient(90deg, var(--fc-line-strong) 0 2px, transparent 2px 5px);
+
+    i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: var(--v);
+        background: repeating-linear-gradient(90deg, var(--t) 0 2px, transparent 2px 5px);
+    }
+    &::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: var(--g); width: 2px; border-radius: 1px; background: var(--fc-ink); }
+}
+.o_fd .o_fd_kpi.o_problem .o_fd_tickbar i { background: repeating-linear-gradient(90deg, var(--fc-down) 0 2px, transparent 2px 5px); }
+
+// ----------------------------------------------------------------- main chart beside "needs attention"
+.o_fd .o_fd_main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    gap: var(--fd-gap);
+
+    @media (max-width: 1199.98px) { grid-template-columns: minmax(0, 1fr); }
+}
+.o_fd .o_fd_trend {
+    .o_fd_card_head { flex-wrap: wrap; }
+    .o_fd_legend { margin: 0 0 0 auto; }
+    .o_fd_chart { min-height: 260px; }
+}
+.o_fd .o_fd_facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+
+    span {
+        padding: 5px 12px;
+        border: 1px solid var(--fc-line);
+        border-radius: 999px;
+        font-size: 13px;
+        color: var(--fc-ink-2);
+        b { margin-left: 4px; font-weight: 600; color: var(--fc-ink); }
+    }
+}
+.o_fd .o_fd_attn_count {
+    margin-left: 0 !important;
+    min-width: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--fc-down);
+    color: #fff;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+}
+.o_fd .o_fd_attn_list {
+    list-style: none;
+    margin: -4px -10px 0;
+    padding: 0;
+
+    li {
+        --tone: var(--fc-warn);
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+        border-radius: 10px;
+
+        & + li { border-top: 1px solid var(--fc-line); }
+        &.o_tone_down { --tone: var(--fc-down); }
+    }
+}
+.o_fd .o_fd_attn_icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--tone) 12%, var(--fc-card));
+    color: var(--tone);
+    .oi { font-size: 18px; }
+}
+.o_fd .o_fd_attn_main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    b { font-size: 14px; font-weight: 600; }
+    small { font-size: 12.5px; color: var(--fc-muted); }
+}
+.o_fd .o_fd_attn_value { font-size: 16px; font-weight: 600; color: var(--tone); white-space: nowrap; }
+.o_fd .o_fd_attn_btn {
+    padding: 4px 12px;
+    border: 1px solid var(--fc-line-strong);
+    border-radius: 7px;
+    background: var(--fc-card);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fc-ink);
+    &:hover { border-color: var(--fc-ink-2); background: var(--fc-soft); }
+    &:focus-visible { outline: 2px solid var(--fc-accent); outline-offset: 2px; }
+}
+.o_fd .o_fd_attn_clear {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 160px;
+    color: var(--fc-muted);
+    font-size: 14px;
+    .oi { font-size: 28px; color: var(--fc-money); }
+}
+
+// ----------------------------------------------------------------- open loads: one segmented bar + stage columns
+// intensity follows progress: planning grey, booked pale accent, moving accent
+.o_fd .o_st_draft, .o_fd .o_st_quoting { --st: var(--fc-line-strong); }
+.o_fd .o_st_booked, .o_fd .o_st_confirmed { --st: color-mix(in srgb, var(--fc-accent) 45%, var(--fc-card)); }
+.o_fd .o_st_picked_up, .o_fd .o_st_in_transit, .o_fd .o_st_out_for_delivery { --st: var(--fc-accent); }
+.o_fd .o_fd_stagebar {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+    margin-bottom: 14px;
+    i { min-width: 6px; border-radius: 999px; background: var(--st); }
+}
+.o_fd .o_fd_stages {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    margin: 0 -6px;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 767.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    button {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        width: 100%;
+        height: 100%;
+        padding: 10px;
+        border: 0;
+        border-radius: 9px;
+        background: none;
+        text-align: left;
+        color: var(--fc-ink);
+        &:hover:not(:disabled) { background: color-mix(in srgb, var(--fc-soft) 70%, transparent); }
+        &:focus-visible { outline: 2px solid var(--fc-accent); outline-offset: -2px; }
+        &.o_empty { color: var(--fc-muted); cursor: default; b { color: var(--fc-muted); font-weight: 500; } }
+        > b { font-size: 24px; font-weight: 600; line-height: 1.1; }
+    }
+}
+.o_fd .o_fd_stage_label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--fc-ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    .o_fd_dot { width: 8px; height: 8px; background: var(--st); }
+}
+
+// ----------------------------------------------------------------- carriers: on-time bullet against the goal
+.o_fd .o_fd_carrier_rank {
+    li { grid-template-columns: minmax(0, 1fr) 40px 52px; }
+    li.o_low > b { color: var(--fc-warn); }
+}
+.o_fd .o_fd_bullet {
+    grid-column: 1 / -1;
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--fc-soft);
+
+    i { position: absolute; inset: 0 auto 0 0; width: var(--v); border-radius: 999px; background: var(--fc-accent); }
+    &::after { content: ""; position: absolute; top: -3px; bottom: -3px; left: var(--g); width: 2px; border-radius: 1px; background: var(--fc-ink); }
+}
+.o_fd .o_low .o_fd_bullet i { background: var(--fc-warn); }
+
+// rankings and unpaid read at 14px
+.o_fd .o_fd_rank li { font-size: 14px; }
+.o_fd .o_fd_head_note { font-size: 13px; }
+
+// right column: attention on top, unpaid under it; each sized to its content
+.o_fd .o_fd_side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--fd-gap);
+    min-width: 0;
+    .o_fd_attn { flex: none; }
+    .o_fd_recv { flex: 1; }
+    .o_fd_attn_clear { min-height: 90px; }
+}
+.o_fd .o_fd_stages_card .o_fd_stages button { padding: 8px 10px; }
+
+// the main chart grows with its row (the side column sets the height): no blank band
+.o_fd .o_fd_trend .o_fd_chart {
+    flex: 1;
+    grid-template-rows: minmax(240px, 1fr) auto;
+    @media (max-width: 767.98px) { grid-template-rows: minmax(180px, 1fr) auto; }
+}
+// the previous period is context, not data: lighter dashes
+.o_fd .o_fd_trend .o_fd_prev polyline { opacity: 0.7; }
+
+// one toolbar: filters on the left, "updated" and the period on the right
+.o_fd .o_fd_filters { row-gap: 10px; }
+.o_fd .o_fd_toolbar_end {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+.o_fd .o_fd_filter .o_fd_filter_icon { font-size: 17px; color: var(--fc-muted); }
+.o_fd .o_fd_filter.o_active .o_fd_filter_icon { color: inherit; }
+.o_fd .o_fd_filter { font-size: 14px; height: 34px; }
+@media (max-width: 1599.98px) { .o_fd .o_fd_filter .o_fd_filter_icon { display: none; } .o_fd .o_fd_filter { padding-left: 14px; } }

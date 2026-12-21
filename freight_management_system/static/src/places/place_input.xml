@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="freight_management_system.PlaceInput">
+    <div class="o_fc_picker o_fp" t-att-class="{'o_fp_linked': this.props.place}">
+        <div class="o_fc_picker_input">
+            <i class="oi o_fc_picker_icon" t-att-data-icon="this.props.place ? this.kindIcon(this.props.place.kind) : 'location_on'"
+               t-att-title="this.props.place ? 'Linked to a map place' : 'Typed text'"/>
+            <input type="text" t-att-class="this.props.inputClass or 'form-control'" autocomplete="off"
+                   t-att-placeholder="this.props.placeholder or 'City, port, airport or address'"
+                   t-att-value="this.text"
+                   t-att-disabled="this.props.readonly"
+                   t-on-focus="() => this.onFocus()"
+                   t-on-input="(ev) => this.onInput(ev)"
+                   t-on-keydown="(ev) => this.onKeydown(ev)"
+                   t-on-blur="() => this.onBlur()"/>
+        </div>
+        <div t-if="this.props.place and this.props.place.detail" class="o_fp_detail text-truncate" t-out="this.props.place.detail"/>
+        <div t-if="this.state.open and this.searchable" class="o_fc_picker_menu o_fp_menu" role="listbox">
+            <t t-foreach="this.state.results" t-as="place" t-key="place.key + '_' + place_index">
+                <button type="button" class="o_fc_picker_option o_fp_option" role="option"
+                        t-att-class="{'o_active': this.state.active === place_index}"
+                        t-on-mouseenter="() => this.state.active = place_index"
+                        t-on-mousedown.prevent="() => this.select(place)">
+                    <i class="oi o_fp_kind" t-att-data-icon="this.kindIcon(place.kind)"/>
+                    <span class="o_fp_text">
+                        <span class="o_fp_name" t-out="place.name"/>
+                        <span class="o_fp_sub" t-out="place.detail"/>
+                    </span>
+                </button>
+            </t>
+            <div t-if="this.state.loading and !this.state.results.length" class="o_fc_picker_empty">Searching…</div>
+            <div t-elif="this.state.error" class="o_fc_picker_empty">Place search is unavailable. The text is kept as typed.</div>
+            <div t-elif="!this.state.loading and !this.state.results.length" class="o_fc_picker_empty">No place found. The text is kept as typed.</div>
+            <div class="o_fp_credit">
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" tabindex="-1">© OpenStreetMap</a>
+            </div>
+        </div>
+    </div>
+</t>
+
+<t t-name="freight_management_system.FreightPlaceField">
+    <span t-if="this.props.readonly" t-out="this.value"/>
+    <PlaceInput t-else="" value="this.value" place="this.place" inputClass="'o_input'"
+                placeholder="this.props.placeholder" onChange="(text, place) => this.onChange(text, place)"/>
+</t>
+
+</templates>

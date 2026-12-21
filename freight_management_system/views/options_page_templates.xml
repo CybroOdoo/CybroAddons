@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================
+         /freight/options/<id>/<token>: the customer sees the priced options, picks one and sends it back.
+         The token in the link is the only access: no login. Carrier names and costs are never shown.
+         ============================================================ -->
+    <template id="options_page" name="Freight shipping options">
+        <t t-call="portal.frontend_layout">
+            <t t-set="no_footer" t-value="True"/>
+            <div id="wrap" class="o_freight_options container py-4" style="max-width: 920px;">
+                <h2 class="mb-1">Your shipping options</h2>
+                <div class="text-muted mb-3">
+                    <span t-out="shipment.freight_route"/><t t-if="shipment.freight_route"> · </t><span t-field="shipment.freight_mode"/>
+                    · <span t-out="shipment.name"/>
+                </div>
+
+                <div t-if="error" class="alert alert-danger" t-out="error"/>
+                <div t-if="done" class="alert alert-success">
+                    <i class="fa fa-check-circle me-1"/>Thank you. We received your choice and will confirm your booking shortly.
+                    You can still change it on this page until we confirm.
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="text-muted small">Prepared for</div>
+                        <div t-field="shipment.owner_id" t-options="{'widget': 'contact', 'fields': ['name', 'address'], 'no_marker': True}"/>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-muted small">Pickup</div>
+                        <div t-if="shipment.scheduled_date" t-field="shipment.scheduled_date" t-options="{'widget': 'date'}"/>
+                        <div t-else="">—</div>
+                        <div t-if="shipment.freight_eta" class="mt-1"><span class="text-muted small">Needed by</span>
+                            <strong t-field="shipment.freight_eta" t-options="{'widget': 'date'}"/></div>
+                    </div>
+                </div>
+
+                <div t-if="state == 'confirmed'" class="alert alert-info">
+                    <i class="fa fa-info-circle me-1"/>Your shipment is already confirmed with us. Contact us if you need a change.
+                </div>
+                <div t-elif="state == 'closed'" class="alert alert-secondary">
+                    These options are no longer available. Please contact us.
+                </div>
+
+                <form t-if="state == 'open'" method="post" t-attf-action="/freight/options/#{shipment.id}/#{token}/choose">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <p t-if="len(options) &gt; 1" class="mb-3">Choose the delivery time and price that suit you. Prices are for the whole shipment.</p>
+                    <p t-else="" class="mb-3">Here is our offer for your shipment. The price is for the whole shipment.</p>
+                    <div class="row g-3">
+                        <t t-foreach="options" t-as="q">
+                            <div t-attf-class="col-md-#{12 // min(len(options), 3)}">
+                                <label t-attf-class="card h-100 o_freight_option #{'border-primary border-2' if chosen == q.key else ''}"
+                                       style="cursor: pointer;">
+                                    <div class="card-body text-center">
+                                        <div class="text-muted small" t-out="'Option %s' % chr(65 + q_index) if len(options) &gt; 1 else 'Our offer'"/>
+                                        <div class="display-6 fw-bold">
+                                            <t t-if="q.freight_lead_time"><t t-out="q.freight_lead_time"/> <small class="fs-6"><t t-out="'day' if q.freight_lead_time == 1 else 'days'"/></small></t>
+                                            <t t-else="">—</t>
+                                        </div>
+                                        <div class="fs-3 my-2" t-out="q.freight_customer_price"
+                                             t-options="{'widget': 'monetary', 'display_currency': q.freight_budget_currency_id}"/>
+                                        <div t-if="shipment.freight_payment_option != 'now'" class="small text-start mb-2">
+                                            Pay now <b t-out="q.freight_pay_now" t-options="{'widget': 'monetary', 'display_currency': q.freight_budget_currency_id}"/><br/>
+                                            On delivery <b t-out="q.freight_pay_delivery" t-options="{'widget': 'monetary', 'display_currency': q.freight_budget_currency_id}"/>
+                                        </div>
+                                        <div t-if="q.freight_surcharge_total" class="small text-muted text-start">
+                                            <div class="d-flex justify-content-between"><span>Freight</span>
+                                                <span t-out="q.freight_customer_price - q.freight_surcharge_total"
+                                                      t-options="{'widget': 'monetary', 'display_currency': q.freight_budget_currency_id}"/></div>
+                                            <div class="d-flex justify-content-between"><span>Surcharges</span>
+                                                <span t-out="q.freight_surcharge_total"
+                                                      t-options="{'widget': 'monetary', 'display_currency': q.freight_budget_currency_id}"/></div>
+                                            <div t-foreach="shipment.freight_surcharge_ids" t-as="sc" t-key="sc.id"
+                                                 class="d-flex justify-content-between ps-3" style="font-size: 0.85em;">
+                                                <span t-out="sc.name"/>
+                                                <span t-out="sc.amount" t-options="{'widget': 'monetary', 'display_currency': sc.currency_id}"/></div>
+                                        </div>
+                                        <div class="small text-muted" t-if="q.summary" t-out="q.summary"/>
+                                        <div class="small mt-1" t-if="q.freight_quote_arrival">Arrives by
+                                            <strong t-out="q.freight_quote_arrival" t-options="{'widget': 'date'}"/></div>
+                                        <div class="mt-2">
+                                            <span t-if="q.lowest" class="badge text-bg-light">Lowest price</span>
+                                            <span t-if="q.fastest" class="badge text-bg-light">Fastest</span>
+                                        </div>
+                                        <input t-if="len(options) == 1" type="hidden" name="quote_id" t-att-value="q.key"/>
+                                        <div t-else="" class="form-check d-inline-block mt-3">
+                                            <input type="radio" class="form-check-input" name="quote_id" required="required"
+                                                   t-att-value="q.key" t-att-checked="chosen == q.key"/>
+                                            <span class="form-check-label">Choose this</span>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </t>
+                    </div>
+
+                    <div t-if="shipment.freight_surcharge_ids" class="mt-3 small">
+                        <strong>Surcharges included in every option:</strong>
+                        <t t-foreach="shipment.freight_surcharge_ids" t-as="sc">
+                            <span t-out="sc.name"/> <span t-out="sc.amount" t-options="{'widget': 'monetary', 'display_currency': sc.currency_id}"/><t t-if="not sc_last"> · </t>
+                        </t>
+                    </div>
+                    <div class="mt-3"><strong t-out="shipment._freight_payment_label()"/></div>
+                    <div class="small" t-out="shipment._freight_customs_label()"/>
+                    <div class="small" t-if="shipment.freight_is_hazardous">Dangerous goods: <t t-out="shipment.freight_dg_regulation"/></div>
+
+                    <t t-call="freight_management_system.sale_order_freight_docs_block"/>
+
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-5">
+                            <label class="form-label" for="fo_name">Your name</label>
+                            <input id="fo_name" type="text" name="name" class="form-control" maxlength="120"
+                                   t-att-value="shipment.freight_options_choice_by or shipment.owner_id.name"/>
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label" for="fo_note">Note for us (optional)</label>
+                            <input id="fo_note" type="text" name="note" class="form-control" maxlength="1000"
+                                   t-att-value="shipment.freight_options_choice_note"/>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-lg mt-3">
+                        <t t-if="len(options) == 1"><t t-if="chosen">Offer accepted: send again</t><t t-else="">Accept this offer</t></t>
+                        <t t-elif="chosen">Change my choice</t><t t-else="">Send my choice</t>
+                    </button>
+                </form>
+            </div>
+        </t>
+    </template>
+</odoo>

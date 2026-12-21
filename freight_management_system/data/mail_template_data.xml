@@ -1,134 +1,301 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Carrier e-mails: one button to the job in the carrier portal (works without an account: tokenised link).
+         They never name the customer or its price. -->
     <data noupdate="1">
-        <!-- Freight Order: Submitted Email Template -->
-        <record id="mail_template_freight_order_submitted" model="mail.template">
-            <field name="name">Freight Order: Submitted</field>
-            <field name="model_id" ref="freight_management_system.model_freight_order"/>
-            <field name="subject">Freight Order {{ object.name }} has been Submitted</field>
-            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
-            <field name="description">Sent to stakeholders when freight order is submitted</field>
-            <field name="email_layout_xmlid" eval="False"/>
+        <!-- the customer's choice of delivery time and price, sent before any carrier is booked -->
+        <record id="mail_template_freight_options" model="mail.template">
+            <field name="name">Freight: shipping options to customer</field>
+            <field name="model_id" ref="stock.model_stock_picking"/>
+            <field name="subject">Your shipping options: {{ object.freight_route or object.name }}</field>
+            <field name="partner_to">{{ object.owner_id.id }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the customer with the priced options to choose from</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
             <field name="body_html" type="html">
-<div style="margin: 0px; padding: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827 !important; font-size: 13px; line-height: 1.6; background-color: #ffffff;">
-    <p style="margin: 0px; padding: 0px; color: #111827 !important;">
-        Hello,
-        <br/><br/>
-        The Freight Order <strong style="color: #000000 !important;" t-out="object.name">FO/0001</strong> has been successfully Submitted.
-        <br/><br/>
-        <strong style="color: #000000 !important;">Shipment Details:</strong>
-        <ul style="margin: 8px 0; padding-left: 20px; color: #111827 !important;">
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Shipper:</strong> <t t-out="object.shipper_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Consignee:</strong> <t t-out="object.consignee_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Transport Mode:</strong> <t t-out="object.transport_type and object.transport_type.capitalize() or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Loading Port:</strong> <t t-out="object.loading_port_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Discharging Port:</strong> <t t-out="object.discharging_port_id.name or 'N/A'"/></li>
-            <t t-if="object.expected_date">
-                <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Expected Date:</strong> <t t-out="object.expected_date"/></li>
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.owner_id.name or ''">Customer</t>,</p>
+    <p>Here are the options for your shipment <b t-out="object.freight_route or ''">Chicago → Dallas</b>.
+        Please choose the delivery time and price that suit you and reply to this email with your choice.</p>
+    <table style="border-collapse: collapse; margin: 12px 0; font-size: 13px;">
+        <thead>
+            <tr style="background-color: #f1f3f5;">
+                <th style="padding: 6px 12px; text-align: left;">Option</th>
+                <th style="padding: 6px 12px; text-align: left;">Lead time</th>
+                <th style="padding: 6px 12px; text-align: left;">Price</th>
+            </tr>
+        </thead>
+        <tbody>
+            <t t-foreach="object._freight_option_cards()" t-as="quote">
+                <tr style="border-top: 1px solid #dee2e6;">
+                    <td style="padding: 6px 12px; vertical-align: top;"><b t-out="'Option %s' % chr(64 + quote_index + 1)">Option A</b></td>
+                    <td style="padding: 6px 12px; vertical-align: top;"><t t-out="quote.freight_lead_time or '—'">4</t> day(s)</td>
+                    <td style="padding: 6px 12px; vertical-align: top;">
+                        <b t-out="format_amount(quote.freight_customer_price, quote.freight_budget_currency_id)">$ 615.00</b>
+                        <t t-if="object.freight_payment_option != 'now'">
+                            <div style="font-size: 12px;">Pay now <t t-out="format_amount(quote.freight_pay_now, quote.freight_budget_currency_id)">$ 300.00</t>
+                                · on delivery <t t-out="format_amount(quote.freight_pay_delivery, quote.freight_budget_currency_id)">$ 315.00</t></div>
+                        </t>
+                        <t t-if="quote.freight_surcharge_total">
+                            <div style="color: #6c757d; font-size: 12px;">
+                                Freight <t t-out="format_amount(quote.freight_customer_price - quote.freight_surcharge_total, quote.freight_budget_currency_id)">$ 550.00</t>
+                                + surcharges <t t-out="format_amount(quote.freight_surcharge_total, quote.freight_budget_currency_id)">$ 65.00</t>
+                            </div>
+                        </t>
+                    </td>
+                </tr>
             </t>
-        </ul>
-        <br/>
-        Please review the order and proceed with the necessary custom clearance and shipment arrangements.
-        <br/><br/>
-        Best regards,<br/>
-        <strong style="color: #000000 !important;" t-out="object.company_id.name or ''"/>
-    </p>
-</div>
-            </field>
+        </tbody>
+    </table>
+    <t t-if="object.freight_surcharge_ids">
+        <p style="font-size: 12px;">Surcharges included in every option:
+            <t t-foreach="object.freight_surcharge_ids" t-as="sc"><t t-out="sc.name">Fuel Surcharge</t>
+                <t t-out="format_amount(sc.amount, sc.currency_id)">$ 40.00</t><t t-if="not sc_last"> · </t></t>.</p>
+    </t>
+    <p><b t-out="object._freight_payment_label()">Payment: all before shipping</b><br/>
+        <span style="font-size: 12px;" t-out="object._freight_customs_label()">Customs clearance: handled by us</span>
+        <t t-if="object.freight_is_hazardous"><br/><span style="font-size: 12px;">Dangerous goods: <t t-out="object.freight_dg_regulation">IMDG Code</t></span></t></p>
+    <t t-set="fdocs" t-value="object.freight_docs_data"/>
+    <div t-if="fdocs and fdocs.get('docs')" style="margin: 12px 0; font-size: 13px;">
+        <div><strong>Documents we need from you:</strong></div>
+        <ol style="margin: 4px 0; padding-left: 20px;">
+            <li t-foreach="fdocs['docs']" t-as="fdoc"><span t-out="fdoc['label']"/></li>
+        </ol>
+        <div t-if="fdocs.get('due')"><strong>Please send them before:</strong> <span t-out="fdocs['due']"/></div>
+        <div style="margin-top: 6px;"><a t-att-href="object._freight_docs_link()">Upload them here</a></div>
+    </div>
+    <p style="margin: 16px 0;">
+        <a t-att-href="object._freight_options_link()"
+           style="background-color: #3e63dd; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            View the options and choose</a></p>
+    <p style="font-size: 12px;">Open the page, pick the option you want and send it back to us: no need to print anything.</p>
+    <p>Thank you,<br/><t t-out="object.company_id.name or ''">YourCompany</t></p>
+</div></field>
             <field name="auto_delete" eval="True"/>
         </record>
 
-        <!-- Freight Order: Confirmed Email Template -->
-        <record id="mail_template_freight_order_confirmed" model="mail.template">
-            <field name="name">Freight Order: Confirmed</field>
-            <field name="model_id" ref="freight_management_system.model_freight_order"/>
-            <field name="subject">Freight Order {{ object.name }} is Confirmed</field>
-            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
-            <field name="description">Sent to stakeholders when freight order is confirmed</field>
-            <field name="email_layout_xmlid" eval="False"/>
+        <record id="mail_template_freight_docs_request" model="mail.template">
+            <field name="name">Freight: ask the customer for the documents</field>
+            <field name="model_id" ref="stock.model_stock_picking"/>
+            <field name="subject">Documents we need for your shipment {{ object.name }}</field>
+            <field name="partner_to">{{ object.owner_id.id }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the customer on its own: the page where they upload the documents we need</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
             <field name="body_html" type="html">
-<div style="margin: 0px; padding: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827 !important; font-size: 13px; line-height: 1.6; background-color: #ffffff;">
-    <p style="margin: 0px; padding: 0px; color: #111827 !important;">
-        Hello,
-        <br/><br/>
-        The Freight Order <strong style="color: #000000 !important;" t-out="object.name">FO/0001</strong> has been Confirmed. All necessary clearances have been verified and containers have been reserved.
-        <br/><br/>
-        <strong style="color: #000000 !important;">Order Summary:</strong>
-        <ul style="margin: 8px 0; padding-left: 20px; color: #111827 !important;">
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Shipper:</strong> <t t-out="object.shipper_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Consignee:</strong> <t t-out="object.consignee_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Loading Port:</strong> <t t-out="object.loading_port_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Discharging Port:</strong> <t t-out="object.discharging_port_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Total Weight:</strong> <t t-out="object.total_weight"/> kg</li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Total Volume:</strong> <t t-out="object.total_volume"/> m³</li>
-        </ul>
-        <br/>
-        Shipment operations can now proceed according to schedule.
-        <br/><br/>
-        Best regards,<br/>
-        <strong style="color: #000000 !important;" t-out="object.company_id.name or ''"/>
-    </p>
-</div>
-            </field>
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.owner_id.name or ''">Customer</t>,</p>
+    <p>To move your shipment <b t-out="object.freight_route or object.name or ''">Chicago → Dallas</b> we need these documents from you:</p>
+    <t t-set="fdocs" t-value="object.freight_docs_data"/>
+    <ol t-if="fdocs and fdocs.get('docs')" style="margin: 4px 0; padding-left: 20px;">
+        <li t-foreach="fdocs['docs']" t-as="fdoc"><b t-out="fdoc['label']"/><span t-if="fdoc.get('description')"> - <t t-out="fdoc['description']"/></span></li>
+    </ol>
+    <p t-if="fdocs and fdocs.get('due')">Please send them before <b t-out="fdocs['due']">8 Dec 2026</b>.</p>
+    <p style="margin: 16px 0;">
+        <a t-att-href="object._freight_docs_link()"
+           style="background-color: #3e63dd; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            Upload the documents</a></p>
+    <p>You can also reply to this e-mail with the files and we will add them for you.</p>
+    <p>Thank you,<br/><t t-out="object.company_id.name or ''">YourCompany</t></p>
+</div></field>
             <field name="auto_delete" eval="True"/>
         </record>
 
-        <!-- Freight Order: Done Email Template -->
-        <record id="mail_template_freight_order_done" model="mail.template">
-            <field name="name">Freight Order: Completed</field>
-            <field name="model_id" ref="freight_management_system.model_freight_order"/>
-            <field name="subject">Freight Order {{ object.name }} is Completed</field>
-            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
-            <field name="description">Sent to stakeholders when freight order is completed</field>
-            <field name="email_layout_xmlid" eval="False"/>
+        <record id="mail_template_freight_doc_rejected" model="mail.template">
+            <field name="name">Freight: customer document not accepted</field>
+            <field name="model_id" ref="freight_management_system.model_freight_document_check"/>
+            <field name="subject">Please send a new {{ object.doc_label }}: {{ object.picking_id.name }}</field>
+            <field name="partner_to">{{ object.picking_id.owner_id.id }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the customer when a document they uploaded is not accepted, with the reason</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
             <field name="body_html" type="html">
-<div style="margin: 0px; padding: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827 !important; font-size: 13px; line-height: 1.6; background-color: #ffffff;">
-    <p style="margin: 0px; padding: 0px; color: #111827 !important;">
-        Hello,
-        <br/><br/>
-        We are pleased to inform you that Freight Order <strong style="color: #000000 !important;" t-out="object.name">FO/0001</strong> has been successfully Completed and Delivered
-        <br/><br/>
-        Thank you for your business.
-        <br/><br/>
-        Best regards,<br/>
-        <strong style="color: #000000 !important;" t-out="object.company_id.name or ''"/>
-    </p>
-</div>
-            </field>
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.picking_id.owner_id.name or ''">Customer</t>,</p>
+    <p>We checked the <b t-out="object.doc_label or ''">Commercial Invoice</b> you sent for your shipment
+        <b t-out="object.picking_id.freight_route or object.picking_id.name or ''">Chicago → Dallas</b>
+        and could not accept it.</p>
+    <div style="margin: 12px 0; padding: 10px 14px; border-left: 4px solid #dc2626; background-color: #fef2f2;">
+        <b>Reason:</b> <t t-out="object.reason or ''">The invoice is not signed.</t>
+    </div>
+    <p>Please upload a corrected document on this page:</p>
+    <p style="margin: 16px 0;">
+        <a t-att-href="object.picking_id._freight_docs_link()"
+           style="background-color: #3e63dd; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            Upload the document</a></p>
+    <t t-set="fdocs" t-value="object.picking_id.freight_docs_data"/>
+    <p t-if="fdocs and fdocs.get('due')" style="font-size: 12px;">Please send it before <b t-out="fdocs['due']">8 Dec 2026</b>.</p>
+    <p>Thank you,<br/><t t-out="object.picking_id.company_id.name or ''">YourCompany</t></p>
+</div></field>
             <field name="auto_delete" eval="True"/>
         </record>
 
-        <!-- Custom Clearance: Confirmed Email Template -->
-        <record id="mail_template_custom_clearance_confirmed" model="mail.template">
-            <field name="name">Custom Clearance: Confirmed</field>
-            <field name="model_id" ref="freight_management_system.model_custom_clearance"/>
-            <field name="subject">Custom Clearance for {{ object.freight_id.name or object.name }} is Confirmed</field>
-            <field name="email_from">{{ (object.company_id.email_formatted or user.email_formatted) }}</field>
-            <field name="description">Sent to agent when custom clearance is confirmed</field>
-            <field name="email_layout_xmlid" eval="False"/>
+        <record id="mail_template_freight_dg_upload" model="mail.template">
+            <field name="name">Freight: papers of the dangerous goods requested from the customer</field>
+            <field name="model_id" ref="freight_management_system.model_freight_dg_upload_link"/>
+            <field name="subject">Papers needed for your dangerous goods: {{ object.picking_id.name }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the customer with the secure link where they upload the papers of their dangerous goods</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
             <field name="body_html" type="html">
-<div style="margin: 0px; padding: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827 !important; font-size: 13px; line-height: 1.6; background-color: #ffffff;">
-    <p style="margin: 0px; padding: 0px; color: #111827 !important;">
-        Dear <t t-out="object.agent_id.name or 'Agent'">Agent</t>,
-        <br/><br/>
-        The Custom Clearance <strong style="color: #000000 !important;" t-out="object.name">CC - 0001</strong> for Freight Order <strong style="color: #000000 !important;" t-out="object.freight_id.name or ''">FO/0001</strong> has been Confirmed.
-        <br/><br/>
-        <strong style="color: #000000 !important;">Clearance Details:</strong>
-        <ul style="margin: 8px 0; padding-left: 20px; color: #111827 !important;">
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Freight Order:</strong> <t t-out="object.freight_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Date:</strong> <t t-out="object.date or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Loading Port:</strong> <t t-out="object.loading_port_id.name or 'N/A'"/></li>
-            <li style="color: #111827 !important;"><strong style="color: #000000 !important;">Discharging Port:</strong> <t t-out="object.discharging_port_id.name or 'N/A'"/></li>
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.picking_id.owner_id.name or ''">Customer</t>,</p>
+    <p>To go on with your shipment <b t-out="object.picking_id.name or ''">FRT/00001</b> we need these papers for your dangerous goods:</p>
+    <ul>
+        <li t-foreach="object.sudo().paper_ids" t-as="paper"><b t-out="paper.label or ''">Safety data sheet</b>
+            <t t-if="paper.state == 'rejected' and paper.reason"><br/>
+                <span style="color: #b91c1c;">We could not accept the last file: <t t-out="paper.reason or ''">Illegible</t></span></t>
+        </li>
+    </ul>
+    <p t-if="object.message" style="margin: 12px 0; padding: 10px 14px; border-left: 4px solid #3e63dd; background-color: #f3f6ff;" t-out="object.message or ''">A message</p>
+    <p style="margin: 16px 0;">
+        <a t-att-href="ctx.get('upload_url') or '#'"
+           style="background-color: #3e63dd; color: #ffffff; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            Send the documents</a></p>
+    <p style="font-size: 12px;">You do not need an account. The link works until <b t-out="object.expires_at or ''">the date</b> and only for this request: please do not share it. Files can be PDF, JPG or PNG, up to 20 MB each.</p>
+    <p>Thank you,<br/><t t-out="object.picking_id.company_id.name or ''">YourCompany</t></p>
+</div></field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_freight_quote_request" model="mail.template">
+            <field name="name">Freight: quote request to carrier</field>
+            <field name="model_id" ref="purchase.model_purchase_order"/>
+            <field name="subject">Price request: {{ object.freight_shipment_id.freight_route or object.name }} ({{ object.name }})</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent to each carrier when quotes are requested for a shipment</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.partner_id.name or ''">RoadCo</t>,</p>
+    <p>We have a load for you. Can you send us your price?</p>
+    <t t-set="ship" t-value="object.freight_shipment_id"/>
+    <table style="border-collapse: collapse; margin: 12px 0;">
+        <tr><td style="padding: 3px 16px 3px 0; color: #6b7280;">Lane</td>
+            <td style="padding: 3px 0; font-weight: bold;" t-out="ship.freight_route or ''">Chicago → Dallas</td></tr>
+        <tr><td style="padding: 3px 16px 3px 0; color: #6b7280;">Mode</td>
+            <td style="padding: 3px 0;"><t t-out="dict(ship._fields['freight_mode']._description_selection(ship.env)).get(ship.freight_mode, '')">Truck FTL</t></td></tr>
+        <tr t-if="ship.scheduled_date"><td style="padding: 3px 16px 3px 0; color: #6b7280;">Pickup</td>
+            <td style="padding: 3px 0;" t-out="format_datetime(ship.scheduled_date, dt_format='medium')">Dec 4, 2026, 9:00 AM</td></tr>
+        <tr><td style="padding: 3px 16px 3px 0; color: #6b7280;">Cargo</td>
+            <td style="padding: 3px 0;"><t t-out="'%g' % ship.freight_total_packages">6</t> pieces ·
+                <t t-out="'%g' % ship.freight_total_weight">2000</t> kg ·
+                <t t-out="'%g' % ship.freight_total_volume">7.5</t> m³</td></tr>
+    </table>
+    <div t-if="ship.freight_cargo_type in ('dangerous', 'mixed')"
+         style="margin: 12px 0; padding: 10px 14px; border-left: 4px solid #dc2626; background-color: #fef2f2;">
+        <b><t t-out="'Mixed cargo: normal and dangerous goods' if ship.freight_cargo_type == 'mixed' else 'Dangerous goods'">Dangerous goods</t></b>
+        <span>. Please quote only if you are approved to carry them.</span>
+        <t t-if="ship.freight_cargo_type == 'mixed'">
+            <div style="margin-top: 6px;">Normal cargo: <t t-out="'; '.join(ship.freight_normal_lines_text())">Furniture 500 kg</t></div>
+        </t>
+        <ul style="margin: 6px 0 0 0; padding-left: 18px;">
+            <li t-foreach="ship.freight_dg_lines_text()" t-as="line" t-out="line">UN1263 Paint · class 3 · 300 kg</li>
         </ul>
-        <br/>
-        All attached clearance documents have been approved.
-        <br/><br/>
-        Best regards,<br/>
-        <strong style="color: #000000 !important;" t-out="object.company_id.name or ''"/>
-    </p>
-</div>
-            </field>
+    </div>
+    <div style="margin: 18px 0;">
+        <a t-att-href="object.get_base_url() + object.get_portal_url()"
+           style="background-color: #3e63dd; padding: 10px 18px; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            Send your price</a>
+    </div>
+    <p style="color: #6b7280;">The link opens the request; you can send a price or decline it there.</p>
+    <p>Thank you,<br/><t t-out="object.company_id.name or ''">YourCompany</t></p>
+</div></field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+
+        <record id="mail_template_freight_booked" model="mail.template">
+            <field name="name">Freight: load booked with carrier</field>
+            <field name="model_id" ref="purchase.model_purchase_order"/>
+            <field name="subject">Booked: {{ object.freight_shipment_id.freight_route or object.name }} ({{ object.name }})</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent to the carrier when its quote is booked</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.partner_id.name or ''">RoadCo</t>,</p>
+    <p>Good news: the load <b t-out="object.freight_shipment_id.freight_route or ''">Chicago → Dallas</b> is booked with you
+        at <b t-out="format_amount(object.amount_untaxed, object.currency_id)">$ 1,200.00</b>.</p>
+    <p>Please confirm the booking, then use the same page to report pickup, transit and delivery,
+        upload the bill of lading and proof of delivery, and send your invoice.</p>
+    <div style="margin: 18px 0;">
+        <a t-att-href="object.get_base_url() + object.get_portal_url()"
+           style="background-color: #3e63dd; padding: 10px 18px; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            Open the load</a>
+    </div>
+    <p>Thank you,<br/><t t-out="object.company_id.name or ''">YourCompany</t></p>
+</div></field>
             <field name="auto_delete" eval="True"/>
         </record>
     </data>
+
+    <record id="sale.email_template_edi_sale" model="mail.template">
+        <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px;">
+    <p style="margin: 0px; padding: 0px; font-size: 13px;">
+        Hello,
+        <br/><br/>
+        <t t-if="object.state in ('draft', 'sent')">
+            Your quotation <span style="font-weight: bold;" t-out="object.name or ''"></span>
+            <t t-if="object.origin">
+                (with reference: <t t-out="object.origin or ''">S00052</t> )
+            </t>
+            <t t-if="object.client_order_ref">
+                (<t t-out="object.client_order_ref or ''">CUSTOMER REF</t>)
+            </t>
+            amounting in <span style="font-weight: bold;" t-out="format_amount(object.amount_total, object.currency_id) or ''">$ 10.00</span> is ready for review.
+        </t>
+        <t t-else="">
+            Your order <span style="font-weight: bold;" t-out="object.name or ''"></span>
+            <t t-if="object.origin">
+                (with reference: <t t-out="object.origin or ''">S00052</t> )
+            </t>
+            <t t-if="object.client_order_ref">
+                (<t t-out="object.client_order_ref or ''">CUSTOMER REF</t>)
+            </t>
+            amounting in <span style="font-weight: bold;" t-out="format_amount(object.amount_total, object.currency_id) or ''">$ 10.00</span> is ready for review.
+        </t>
+        <br/>
+        <t t-set="documents" t-value="object._get_product_documents()"/>
+        <t t-if="documents">
+            <br/>
+            <t t-if="len(documents)>1">
+                Here are some additional documents that may interest you:
+            </t>
+            <t t-else="">
+                Here is an additional document that may interest you:
+            </t>
+            <ul style="margin-bottom: 0;">
+                <t t-foreach="documents" t-as="document">
+                    <li style="font-size: 13px;">
+                        <a t-out="document.ir_attachment_id.name"
+                            t-att-href="object.get_portal_url('/document/' + str(document.id))"
+                            t-att-target="target"/>
+                    </li>
+                </t>
+            </ul>
+        </t>
+        <t t-set="fdocs" t-value="object.freight_docs_data"/>
+        <div t-if="fdocs and fdocs.get('docs')" style="margin: 12px 0; font-size: 13px;">
+            <div><strong>Required documents:</strong></div>
+            <ol style="margin: 4px 0; padding-left: 20px;">
+                <li t-foreach="fdocs['docs']" t-as="fdoc">
+                    <span t-out="fdoc['label']"/>
+                </li>
+            </ol>
+            <div t-if="fdocs.get('due')">
+                <strong>Submitted before:</strong> <span t-out="fdocs['due']"/>
+            </div>
+        </div>
+        <br/>
+        Do not hesitate to contact us if you have any questions.
+        <t t-if="not is_html_empty(object.user_id.signature)">
+            <div>--<br/><t t-out="object.user_id.signature or ''">Mitchell Admin</t></div>
+        </t>
+    </p>
+</div>
+        </field>
+    </record>
 </odoo>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="sale_order_freight_docs_block" name="Freight Required Documents Block">
+        <div t-if="docs_data and docs_data.get('docs')"
+             name="freight_docs_block"
+             style="margin: 12px 0; font-size: 13px; page-break-inside: avoid;">
+            <div><strong>Required documents:</strong></div>
+            <ol style="margin: 4px 0; padding-left: 20px;">
+                <li t-foreach="docs_data['docs']" t-as="fdoc">
+                    <span t-out="fdoc['label']"/>
+                </li>
+            </ol>
+            <div t-if="docs_data.get('due')">
+                <strong>Submitted before:</strong> <span t-out="docs_data['due']"/>
+            </div>
+            <div t-if="docs_data.get('rule')" class="mt-2" style="color: #6c757d;" t-out="docs_data['rule']"/>
+            <div t-if="docs_link" class="mt-2">
+                <a t-att-href="docs_link" class="btn btn-sm btn-outline-primary">Upload the documents</a>
+            </div>
+        </div>
+    </template>
+
+    <template id="report_saleorder_document_freight_docs"
+              inherit_id="sale.report_saleorder_document"
+              name="Sale Order Report Freight Required Documents">
+        <xpath expr="//span[@name='order_note']/.." position="before">
+            <t t-set="docs_data" t-value="doc.freight_docs_data"/>
+            <t t-call="freight_management_system.sale_order_freight_docs_block"/>
+        </xpath>
+    </template>
+</odoo>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The daily follow-up of the customer's documents: the "Documents late" flag, the salesperson's activity and
+         the reminders (2 days before, on the due date, once when late). -->
+    <data noupdate="1">
+        <record id="cron_freight_docs_follow_up" model="ir.cron">
+            <field name="name">Freight: customer documents follow-up</field>
+            <field name="model_id" ref="stock.model_stock_picking"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_freight_docs_follow_up()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+    </data>
+
+    <!-- the e-mails are plain text of ours: they follow the module when it is updated -->
+    <data noupdate="0">
+        <record id="mail_template_freight_docs_reminder" model="mail.template">
+            <field name="name">Freight: documents reminder to customer</field>
+            <field name="model_id" ref="stock.model_stock_picking"/>
+            <field name="subject">{{ 'Your documents are due today' if ctx.get('freight_reminder') == 'due' else 'Your documents are due soon' }}: {{ object.freight_route or object.name }}</field>
+            <field name="partner_to">{{ object.owner_id.id }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Reminder to the customer before and on the day the documents are due</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.owner_id.name or ''">Customer</t>,</p>
+    <p t-if="ctx.get('freight_reminder') == 'due'">We still need some documents for your shipment
+        <b t-out="object.freight_route or object.name">Chicago → Dallas</b>. They are due <b>today</b>.</p>
+    <p t-else="">We still need some documents for your shipment
+        <b t-out="object.freight_route or object.name">Chicago → Dallas</b>. They are due on
+        <b t-out="format_date(object.freight_docs_due_date)">1 Jan 2027</b>.</p>
+    <p>What we are still waiting for:</p>
+    <ul>
+        <li t-foreach="object._freight_outstanding_customer_docs()" t-as="doc"><t t-out="doc">Commercial Invoice (missing)</t></li>
+    </ul>
+    <p style="margin: 16px 0;">
+        <a t-att-href="object._freight_docs_link()" style="background-color: #1951fc; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px;">Upload your documents</a>
+    </p>
+    <p style="color: #6c757d; font-size: 12px;" t-out="object._freight_docs_rule_text()"/>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_freight_docs_overdue" model="mail.template">
+            <field name="name">Freight: documents are late (to customer)</field>
+            <field name="model_id" ref="stock.model_stock_picking"/>
+            <field name="subject">Your documents are late: {{ object.freight_route or object.name }}</field>
+            <field name="partner_to">{{ object.owner_id.id }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent once to the customer the day after the documents were due</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.owner_id.name or ''">Customer</t>,</p>
+    <p>The documents for your shipment <b t-out="object.freight_route or object.name">Chicago → Dallas</b> were due on
+        <b t-out="format_date(object.freight_docs_due_date)">1 Jan 2027</b> and we have not received all of them.
+        Until they arrive we cannot collect the cargo, so the pickup and arrival dates may move.</p>
+    <p>What we are still waiting for:</p>
+    <ul>
+        <li t-foreach="object._freight_outstanding_customer_docs()" t-as="doc"><t t-out="doc">Commercial Invoice (missing)</t></li>
+    </ul>
+    <p style="margin: 16px 0;">
+        <a t-att-href="object._freight_docs_link()" style="background-color: #1951fc; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px;">Upload your documents now</a>
+    </p>
+    <p style="color: #6c757d; font-size: 12px;" t-out="object._freight_docs_rule_text()"/>
+</div>
+            </field>
+        </record>
+
+        <record id="mail_template_freight_replanned" model="mail.template">
+            <field name="name">Freight: new dates to customer</field>
+            <field name="model_id" ref="stock.model_stock_picking"/>
+            <field name="subject">New dates for your shipment: {{ object.freight_route or object.name }}</field>
+            <field name="partner_to">{{ object.owner_id.id }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to the customer when the pickup and arrival dates are re-planned</field>
+            <field name="email_layout_xmlid">mail.mail_notification_light</field>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-size: 13px;">
+    <p>Hello <t t-out="object.owner_id.name or ''">Customer</t>,</p>
+    <p>The dates of your shipment <b t-out="object.freight_route or object.name">Chicago → Dallas</b> have changed because
+        <t t-out="ctx.get('freight_delay_text') or 'the plan had to change'">some of the documents were not received in time</t>.</p>
+    <table style="border-collapse: collapse; margin: 12px 0;">
+        <tr><td style="padding: 4px 16px 4px 0;">New pickup date</td>
+            <td><b t-out="format_datetime(object.scheduled_date, dt_format='medium') if object.scheduled_date else '—'">1 Jan 2027</b></td></tr>
+        <tr><td style="padding: 4px 16px 4px 0;">New arrival date</td>
+            <td><b t-out="format_datetime(object.freight_eta, dt_format='medium') if object.freight_eta else 'to be confirmed'">5 Jan 2027</b></td></tr>
+        <tr t-if="object.freight_docs_due_date"><td style="padding: 4px 16px 4px 0;">Documents needed by</td>
+            <td><b t-out="format_date(object.freight_docs_due_date)">30 Dec 2026</b></td></tr>
+    </table>
+    <p t-if="object._freight_outstanding_customer_docs()" style="margin: 16px 0;">
+        <a t-att-href="object._freight_docs_link()" style="background-color: #1951fc; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px;">Upload your documents</a>
+    </p>
+    <p t-if="object.freight_dates_confirm == 'pending'" style="margin: 16px 0;">
+        <a t-att-href="object._freight_dates_link()" style="background-color: #1951fc; color: #ffffff; padding: 8px 16px; text-decoration: none; border-radius: 4px;">Accept the new dates</a>
+    </p>
+    <p>If these dates do not work for you, use the same page to tell us you want to cancel, or reply to this e-mail.</p>
+</div>
+            </field>
+        </record>
+    </data>
+</odoo>
