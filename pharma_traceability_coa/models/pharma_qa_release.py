@@ -571,9 +571,49 @@ class PharmaQaRelease(models.Model):
 
             if rec.lot_id:
                 rec.lot_id.write({'lot_status': 'released'})
+                rec._pharma_move_released_stock()
 
             bmr.message_post(
                 body=self.env._(
                     "Batch released by QA. Certificate of Analysis %s has been generated.", coa.name
                 )
             )
+
+    def _pharma_release_location(self):
+        """Where released stock is stored: a location of the product's Storage
+        Class (preferring the batch's own warehouse), else the warehouse stock."""
+        self.ensure_one()
+        production = self.production_id
+        company = production.company_id or self.env.company
+        warehouse = production.picking_type_id.warehouse_id or self.env['stock.warehouse'].search(
+            [('company_id', '=', company.id)], limit=1)
+        storage_class = self.product_id.storage_category_id
+        if storage_class:
+            Location = self.env['stock.location']
+            domain = [
+                ('usage', '=', 'internal'),
+                ('storage_category_id', '=', storage_class.id),
+                ('company_id', 'in', (company.id, False)),
+            ]
+            area = warehouse and Location.search(
+                domain + [('id', 'child_of', warehouse.view_location_id.id)],
+                limit=1, order='complete_name')
+            area = area or Location.search(domain, limit=1, order='complete_name')
+            if area:
+                return area
+        return warehouse.lot_stock_id
+
+    def _pharma_move_released_stock(self):
+        """Move the released lot to its storage location and log it on the order."""
+        self.ensure_one()
+        destination = self._pharma_release_location()
+        if not destination:
+            return False
+        picking = self.lot_id._pharma_create_disposition_transfer(
+            destination, origin=self.env._('QA Release: %s', self.name), keep_inside=True)
+        if picking:
+            self.production_id.message_post(body=self.env._(
+                "Released lot %(lot)s moved to %(location)s (%(picking)s).",
+                lot=self.lot_id.name, location=destination.complete_name, picking=picking.name))
+        return picking
+

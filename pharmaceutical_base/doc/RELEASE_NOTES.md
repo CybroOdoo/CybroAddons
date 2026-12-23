@@ -2,7 +2,10 @@
 
 #### 03.11.2026
 #### Version 20.0.1.0.0
-#### ADD
+##### ADD
+- Initial Commit for Pharmaceutical ERP
 
-- Initial release of Pharmaceutical ERP.
-- Make medicines and manage their quality, all in one place.
+#### 19.11.2026
+#### Version 20.0.1.0.1
+##### UPDT
+- Updated the app description page design.

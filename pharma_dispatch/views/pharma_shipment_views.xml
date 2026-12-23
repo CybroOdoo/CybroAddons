@@ -1,0 +1,516 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="pharma_shipment_view_list" model="ir.ui.view">
+        <field name="name">pharma.shipment.list</field>
+        <field name="model">pharma.shipment</field>
+        <field name="arch" type="xml">
+            <list string="Shipments">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="origin" optional="show"/>
+                <field name="delivery_count" optional="show"/>
+                <field name="temperature_summary" optional="show"/>
+                <field name="transporter_id"/>
+                <field name="vehicle_number" optional="show"/>
+                <field name="driver_ids" widget="many2many_tags" optional="hide"/>
+                <field name="scheduled_date" optional="show"/>
+                <field name="dispatch_date" optional="show"/>
+                <field name="expected_delivery_date" optional="hide"/>
+                <field name="transport_doc_number" optional="show"/>
+                <field name="vehicle_seal_no" optional="hide"/>
+                <field name="checklist_state" optional="show" widget="badge"
+                       decoration-info="checklist_state == 'in_progress'"
+                       decoration-success="checklist_state == 'passed'"
+                       decoration-warning="checklist_state == 'failed'"
+                       decoration-danger="checklist_state == 'rejected'"
+                       decoration-muted="checklist_state == 'cancelled'"/>
+                <field name="temperature_controlled" optional="show"/>
+                <field name="package_count" optional="hide"/>
+                <field name="excursion_decision" optional="show" widget="badge"
+                       decoration-danger="excursion_decision in ('pending', 'rejected')"
+                       decoration-success="excursion_decision == 'accepted'"/>
+                <field name="has_discrepancy" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state in ('draft', 'cancel')"
+                       decoration-info="state in ('ready', 'dispatched', 'in_transit')"
+                       decoration-warning="state == 'on_hold'"
+                       decoration-success="state == 'delivered'"
+                       decoration-danger="state == 'returned'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="pharma_shipment_view_form" model="ir.ui.view">
+        <field name="name">pharma.shipment.form</field>
+        <field name="model">pharma.shipment</field>
+        <field name="arch" type="xml">
+            <form string="Shipment">
+                <header>
+                    <button name="action_add_deliveries" string="Add Deliveries" type="object"
+                            invisible="state != 'draft'"/>
+                    <button name="action_ready" string="Mark Ready" type="object"
+                            class="oe_highlight" invisible="state != 'draft' or not delivery_ids"/>
+                    <button name="action_start_checklist" string="Start Checklist" type="object"
+                            class="oe_highlight"
+                            invisible="state != 'ready' or not temperature_controlled or checklist_state in ('in_progress', 'passed')"/>
+                    <button name="action_view_checklists" string="Continue Checklist" type="object"
+                            class="oe_highlight"
+                            invisible="state != 'ready' or not temperature_controlled or checklist_state not in ('in_progress', 'failed')"/>
+                    <button name="action_dispatch" string="Dispatch" type="object"
+                            class="oe_highlight" invisible="state != 'ready'"/>
+                    <button name="action_in_transit" string="In Transit" type="object"
+                            class="oe_highlight" invisible="state != 'dispatched'"/>
+                    <button name="action_mark_delivered" string="Mark as Delivered" type="object"
+                            class="oe_highlight" invisible="state not in ('dispatched', 'in_transit', 'on_hold') or excursion_decision == 'pending'"/>
+                    <button name="action_accept_excursion" string="Accept Excursion" type="object"
+                            groups="pharmaceutical_base.group_pharma_role_qa"
+                            invisible="excursion_decision != 'pending'"
+                            confirm="Release the goods despite the temperature excursion?"/>
+                    <button name="action_reject_excursion" string="Reject Excursion" type="object"
+                            groups="pharmaceutical_base.group_pharma_role_qa"
+                            invisible="excursion_decision != 'pending'"/>
+                    <button name="action_open_split" string="Split Shipment" type="object"
+                            invisible="state not in ('draft', 'ready') or delivery_count &lt; 2"/>
+                    <button name="action_split_cold_chain" string="Split Cold Chain" type="object"
+                            invisible="not can_split_cold_chain"
+                            confirm="Move all cold-chain deliveries to a new shipment? The other deliveries stay on this one."/>
+                    <button name="action_reset_draft" string="Back to Draft" type="object"
+                            invisible="state != 'ready' and (state != 'cancel' or dispatch_date)"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state not in ('draft', 'ready')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,ready,dispatched,in_transit,delivered"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert"
+                     invisible="excursion_decision != 'pending'">
+                    Temperature excursion recorded: QA must accept or reject the products on hold
+                    (<field name="held_line_ids" widget="many2many_tags" readonly="1" class="d-inline"/>).
+                </div>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="state != 'draft' or not ready_issues">
+                    <strong>Cannot be marked ready yet:</strong>
+                    <field name="ready_issues" class="d-block"/>
+                </div>
+                <div class="alert alert-info mb-0" role="alert"
+                     invisible="state != 'ready' or not temperature_controlled or checklist_state == 'passed'">
+                    Complete the pre-loading checklist of the vehicle, then Dispatch.
+                    Splitting the shipment is optional: cold-chain and ambient deliveries
+                    can travel together.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not transporter_id or transport_contract_id or state != 'ready'">
+                    This transporter has no active transport contract today; the shipment
+                    cannot be dispatched with it.
+                </div>
+                <div class="alert alert-danger mb-0" role="alert"
+                     invisible="not crew_issues or state != 'ready'">
+                    <strong>Crew not qualified for this consignment:</strong>
+                    <field name="crew_issues" class="d-block"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert"
+                     invisible="not eway_bill_expected or eway_bill_number or state in ('delivered', 'returned', 'cancel')">
+                    Consignment value is above Rs 50,000: an e-way bill is normally required
+                    before the vehicle leaves. Enter its number under Transport Documents.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not has_discrepancy">
+                    Delivered with a shortage, or a delivery that did not arrive intact.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_returns" type="object"
+                                class="oe_stat_button" icon="undo"
+                                invisible="not return_count">
+                            <field name="return_count" widget="statinfo" string="Returns"/>
+                        </button>
+                        <button name="action_view_checklists" type="object"
+                                class="oe_stat_button" icon="checklist"
+                                invisible="not checklist_count">
+                            <field name="checklist_count" string="Checklists" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_split_shipments" type="object" class="oe_stat_button"
+                                icon="call_split" invisible="not split_count">
+                            <field name="split_count" widget="statinfo" string="Split Shipments"/>
+                        </button>
+                        <button name="action_view_pickings" type="object"
+                                class="oe_stat_button" icon="local_shipping" invisible="not delivery_count">
+                            <field name="delivery_count" string="Delivery Orders" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Cold Chain" bg_color="text-bg-info"
+                            invisible="not temperature_controlled"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <div invisible="not challan_number">
+                            Delivery Challan <field name="challan_number" class="oe_inline"/>
+                        </div>
+                    </div>
+                    <field name="can_split_cold_chain" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="eway_bill_expected" invisible="1"/>
+                    <field name="dispatch_date" invisible="1"/>
+                    <group>
+                        <group string="Customer and Deliveries">
+                            <field name="picking_ids" string="Deliveries" widget="many2many_tags"
+                                   readonly="state != 'draft'" required="not partner_id"
+                                   domain="[('picking_type_code', '=', 'outgoing'), ('pharma_selectable', '=', True), ('company_id', '=', company_id)] + ([('partner_id', '=', partner_id)] if partner_id else [])"
+                                   options="{'no_create': True}"
+                                   placeholder="Select packed deliveries..."/>
+                            <field name="partner_id" widget="res_partner_many2one"
+                                   readonly="1" force_save="1"
+                                   context="{'show_address': 1, 'show_vat': True}"/>
+                            <field name="origin" invisible="not origin"/>
+                            <field name="temperature_summary" invisible="not temperature_summary"/>
+                            <field name="split_from_id" invisible="not split_from_id"/>
+                        </group>
+                        <group string="Dates">
+                            <field name="scheduled_date" readonly="state not in ('draft', 'ready')"/>
+                            <field name="dispatch_date" invisible="not dispatch_date"/>
+                            <field name="expected_delivery_date"
+                                   readonly="state in ('delivered', 'returned', 'cancel')"/>
+                            <field name="delivered_date" invisible="not delivered_date"/>
+                        </group>
+                        <group string="Vehicle and Crew">
+                            <field name="transporter_id" readonly="state not in ('draft', 'ready')"
+                                   required="state == 'ready'"
+                                   context="{'default_transport_role': 'transporter', 'default_is_company': True}"
+                                   options="{'no_quick_create': True}"/>
+                            <field name="driver_ids" widget="many2many_tags"
+                                   readonly="state not in ('draft', 'ready')" invisible="not transporter_id"
+                                   required="state == 'ready'"
+                                   context="{'default_parent_id': transporter_id, 'default_is_company': False, 'default_transport_role': 'driver'}"/>
+                            <field name="transport_contract_id" invisible="not transporter_id"
+                                   readonly="state not in ('draft', 'ready')"
+                                   domain="[('transporter_id', '=', transporter_id), ('company_id', '=', company_id), ('state', '=', 'active'), ('date_start', '&lt;=', context_today().strftime('%Y-%m-%d')), ('date_end', '&gt;=', context_today().strftime('%Y-%m-%d'))]"
+                                   options="{'no_create': True}"
+                                   decoration-danger="not transport_contract_id"/>
+                            <field name="high_security" readonly="state not in ('draft', 'ready')"/>
+                            <field name="vehicle_number" readonly="state not in ('draft', 'ready')"/>
+                            <field name="checklist_template_id"
+                                   invisible="not temperature_controlled"
+                                   readonly="state not in ('draft', 'ready') or checklist_count"
+                                   options="{'no_create': True}"/>
+                            <field name="checklist_state" invisible="not checklist_state"
+                                   widget="badge"
+                                   decoration-info="checklist_state == 'in_progress'"
+                                   decoration-success="checklist_state == 'passed'"
+                                   decoration-warning="checklist_state == 'failed'"
+                                   decoration-danger="checklist_state == 'rejected'"
+                       decoration-muted="checklist_state == 'cancelled'"/>
+                        </group>
+                        <group string="Consignment">
+                            <field name="transport_reason" readonly="state not in ('draft', 'ready')"
+                                   placeholder="e.g. Supply to Customer, Job Work"/>
+                            <field name="amount_untaxed"/>
+                            <field name="amount_tax"/>
+                            <field name="amount_total"/>
+                            <field name="package_count"/>
+                            <field name="total_weight"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="order_lines" string="Order Lines">
+                            <field name="order_line_ids" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="picking_id" optional="show"/>
+                                    <field name="partner_id" string="Customer" optional="show"/>
+                                    <field name="origin" string="Order"/>
+                                    <field name="product_id"/>
+                                    <field name="lot_ids" string="Batches" widget="many2many_tags" optional="show"/>
+                                    <field name="product_uom_qty" string="Ordered"/>
+                                    <field name="quantity" string="Reserved"/>
+                                    <field name="uom_id" groups="uom.group_uom"/>
+                                    <field name="state" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="deliveries" string="Packages and Loggers" invisible="not delivery_ids">
+                            <field name="delivery_ids" invisible="not delivery_ids"
+                                   readonly="state not in ('draft', 'ready')">
+                                <list editable="bottom" create="0" delete="0"
+                                      decoration-warning="not is_packed">
+                                    <field name="state" column_invisible="1"/>
+                                    <field name="picking_id" readonly="1"/>
+                                    <field name="partner_id" string="Customer" optional="show"/>
+                                    <field name="origin" string="Order" optional="show"/>
+                                    <field name="storage_class_id"/>
+                                    <field name="range_display"/>
+                                    <field name="is_cold_chain" optional="show"/>
+                                    <field name="package_ids" widget="many2many_tags"/>
+                                    <field name="logger_ids" widget="many2many_tags"
+                                           readonly="not is_cold_chain or state not in ('draft', 'ready')"
+                                           options="{'no_create': True}"/>
+                                    <field name="is_packed" widget="boolean_toggle" readonly="1"/>
+                                    <field name="arrived_intact" readonly="1"
+                                           column_invisible="parent.state != 'delivered'"/>
+                                    <field name="arrival_reason" readonly="1" optional="show"
+                                           column_invisible="parent.state != 'delivered'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="checklist" string="Pre-Loading Checklist"
+                              invisible="not temperature_controlled and not checklist_ids">
+                            <div class="alert alert-info mb-2" role="alert"
+                                 invisible="checklist_ids or state not in ('draft', 'ready')">
+                                The vehicle must pass the pre-loading checklist before dispatch.
+                                It starts when the shipment is marked ready (with vehicle number
+                                and template), or with Start Checklist.
+                            </div>
+                            <field name="checklist_ids" readonly="1">
+                                <list create="0" delete="0"
+                                      decoration-info="state == 'in_progress'"
+                                      decoration-success="state == 'passed'"
+                                      decoration-warning="state == 'failed'"
+                                      decoration-danger="state == 'rejected'">
+                                    <field name="name"/>
+                                    <field name="template_id"/>
+                                    <field name="vehicle_number"/>
+                                    <field name="checked_by"/>
+                                    <field name="checked_on"/>
+                                    <field name="overridden" optional="show"/>
+                                    <field name="state" widget="badge"
+                                           decoration-info="state == 'in_progress'"
+                                           decoration-success="state == 'passed'"
+                                           decoration-warning="state == 'failed'"
+                                           decoration-danger="state == 'rejected'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="lines" string="Batches">
+                            <field name="line_ids" readonly="state not in ('dispatched', 'in_transit', 'on_hold')">
+                                <list editable="bottom" create="0" delete="0" decoration-danger="excursion_hold">
+                                    <field name="state" column_invisible="1"/>
+                                    <field name="delivery_id" readonly="1"/>
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="lot_id" readonly="1"/>
+                                    <field name="lot_status" widget="badge" optional="show"
+                                           decoration-success="lot_status == 'released'"
+                                           decoration-danger="lot_status != 'released'"/>
+                                    <field name="manufacture_date" optional="hide"/>
+                                    <field name="expiration_date" optional="show"/>
+                                    <field name="package_id" optional="show" readonly="1"/>
+                                    <field name="quantity"/>
+                                    <field name="excursion_hold" optional="show"
+                                           column_invisible="parent.state not in ('dispatched', 'in_transit', 'on_hold', 'delivered')"/>
+                                    <field name="received_qty" readonly="1"
+                                           column_invisible="parent.state not in ('dispatched', 'in_transit', 'on_hold', 'delivered')"/>
+                                    <field name="damaged_qty" readonly="1"
+                                           column_invisible="parent.state not in ('dispatched', 'in_transit', 'on_hold', 'delivered')"/>
+                                    <field name="uom_id" groups="uom.group_uom" readonly="1"/>
+                                    <field name="hsn_code" optional="hide"/>
+                                    <field name="price_unit" optional="hide" readonly="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="tax_ids" widget="many2many_tags" optional="hide"
+                                           readonly="1"/>
+                                    <field name="value" optional="hide"/>
+                                    <field name="receipt_note" optional="show"
+                                           column_invisible="parent.state not in ('dispatched', 'in_transit', 'on_hold', 'delivered')"
+                                           readonly="state not in ('dispatched', 'in_transit', 'on_hold')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="packages" string="Packages" invisible="not package_count">
+                            <field name="package_ids">
+                                <list>
+                                    <field name="complete_name" string="Package"/>
+                                    <field name="package_type_id"/>
+                                    <field name="parent_package_id" optional="show"/>
+                                    <field name="shipping_weight"/>
+                                    <field name="pack_date"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="transport_documents" string="Transport Documents">
+                            <group>
+                                <group string="Consignment Note">
+                                    <field name="transport_mode" readonly="state not in ('draft', 'ready')"/>
+                                    <field name="transport_doc_type" readonly="state not in ('draft', 'ready')"/>
+                                    <field name="transport_doc_other" invisible="transport_doc_type != 'other'"
+                                           readonly="state not in ('draft', 'ready')"/>
+                                    <field name="transport_doc_number" readonly="state not in ('draft', 'ready')"/>
+                                    <field name="transport_doc_date" readonly="state not in ('draft', 'ready')"/>
+                                    <field name="vehicle_seal_no" readonly="state not in ('draft', 'ready')"/>
+                                </group>
+                                <group string="E-way Bill">
+                                    <field name="eway_bill_number"
+                                           readonly="state in ('delivered', 'returned', 'cancel')"/>
+                                    <field name="eway_bill_date"
+                                           readonly="state in ('delivered', 'returned', 'cancel')"/>
+                                    <field name="eway_bill_valid_until" invisible="not eway_bill_number"
+                                           readonly="state in ('delivered', 'returned', 'cancel')"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page name="cold_chain" string="Temperature" invisible="not temperature_controlled and not temperature_ids">
+                            <group>
+                                <group string="Equipment">
+                                    <field name="temperature_summary"/>
+                                    <field name="logger_ids" widget="many2many_tags"/>
+                                    <field name="cold_box_ids" widget="many2many_tags"/>
+                                </group>
+                                <group string="Readings" invisible="not temperature_ids">
+                                    <field name="recorded_min"/>
+                                    <field name="recorded_max"/>
+                                    <field name="alert_count"/>
+                                    <field name="excursion_count"/>
+                                </group>
+                                <group string="QA Review" invisible="not excursion_decision">
+                                    <field name="excursion_decision"/>
+                                    <field name="held_line_ids" widget="many2many_tags" readonly="1"/>
+                                    <field name="excursion_reviewed_by" invisible="not excursion_reviewed_by"/>
+                                    <field name="excursion_review_note"
+                                           readonly="excursion_decision != 'pending'"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info mb-2" role="alert" invisible="temperature_ids">
+                                No readings yet. Temperatures are recorded by cold storage
+                                monitoring and shown here.
+                            </div>
+                            <field name="temperature_ids" readonly="1" invisible="not temperature_ids">
+                                <list create="0" delete="0" decoration-danger="is_hold"
+                                      decoration-warning="is_excursion and not is_hold">
+                                    <field name="shipment_id" column_invisible="1"/>
+                                    <field name="reading_time"/>
+                                    <field name="logger_id"/>
+                                    <field name="delivery_id"/>
+                                    <field name="temperature"/>
+                                    <field name="source"/>
+                                    <field name="location" optional="show"/>
+                                    <field name="is_excursion"/>
+                                    <field name="is_hold"/>
+                                    <field name="held_products" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="pod" string="Proof of Delivery"
+                              invisible="state not in ('dispatched', 'in_transit', 'on_hold', 'delivered')">
+                            <group>
+                                <group>
+                                    <field name="received_by" readonly="state not in ('dispatched', 'in_transit', 'on_hold')"
+                                           placeholder="Name and designation"/>
+                                    <field name="received_date" readonly="state not in ('dispatched', 'in_transit', 'on_hold')"/>
+                                    <field name="arrived_intact" widget="radio"
+                                           options="{'horizontal': true}"
+                                           readonly="state not in ('dispatched', 'in_transit', 'on_hold')"/>
+                                    <field name="pod_attachment_ids" widget="many2many_binary"
+                                           readonly="state not in ('dispatched', 'in_transit', 'on_hold')"/>
+                                </group>
+                                <group>
+                                    <field name="receiver_signature" widget="signature"
+                                           readonly="state not in ('dispatched', 'in_transit', 'on_hold')"/>
+                                </group>
+                            </group>
+                            <div invisible="arrived_intact != 'no'">
+                                <div class="alert alert-warning mb-2" role="alert">
+                                    Which delivery did not arrive intact? Tick the affected
+                                    deliveries, give the reason and the damaged quantity; the
+                                    received quantity is the shipped quantity less the damaged one,
+                                    and the others are recorded as intact. Marking the shipment as
+                                    delivered creates a draft return of the damaged quantity for
+                                    each affected delivery.
+                                </div>
+                                <field name="arrival_delivery_ids" readonly="state not in ('dispatched', 'in_transit', 'on_hold')">
+                                    <list editable="bottom" create="0" delete="0"
+                                          decoration-danger="arrival_damaged">
+                                        <field name="state" column_invisible="1"/>
+                                        <field name="arrival_damaged"/>
+                                        <field name="picking_id" string="Delivery" readonly="1"/>
+                                        <field name="storage_class_id" readonly="1"/>
+                                        <field name="range_display" readonly="1"/>
+                                        <field name="package_ids" widget="many2many_tags" readonly="1"/>
+                                        <field name="arrival_reason" required="arrival_damaged"
+                                               readonly="not arrival_damaged"
+                                               placeholder="e.g. Cold box lid cracked, wet cartons"/>
+                                        <field name="shipped_qty" readonly="1"/>
+                                        <field name="damaged_qty" required="arrival_damaged"
+                                               readonly="not arrival_damaged"
+                                               decoration-danger="damaged_qty &gt; 0"/>
+                                        <field name="received_qty" readonly="1"/>
+                                        <field name="return_picking_id" readonly="1"
+                                               column_invisible="parent.state != 'delivered'"/>
+                                    </list>
+                                </field>
+                            </div>
+                            <field name="receipt_note" readonly="state not in ('dispatched', 'in_transit', 'on_hold')"
+                                   placeholder="Condition of cartons and goods on arrival"/>
+                        </page>
+                        <page name="notes" string="Notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="pharma_shipment_view_search" model="ir.ui.view">
+        <field name="name">pharma.shipment.search</field>
+        <field name="model">pharma.shipment</field>
+        <field name="arch" type="xml">
+            <search string="Shipments">
+                <field name="name"/>
+                <field name="picking_ids" string="Delivery Order"
+                       filter_domain="[('picking_ids.name', 'ilike', self)]"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="transporter_id"/>
+                <field name="driver_ids"/>
+                <field name="vehicle_number"/>
+                <field name="transport_doc_number"/>
+                <field name="vehicle_seal_no"/>
+                <field name="line_ids" string="Product" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <field name="line_ids" string="Batch" filter_domain="[('line_ids.lot_id.name', 'ilike', self)]"/>
+                <filter name="to_dispatch" string="To Dispatch" domain="[('state', 'in', ('draft', 'ready'))]"/>
+                <filter name="on_the_road" string="On the Road" domain="[('state', 'in', ('dispatched', 'in_transit'))]"/>
+                <filter name="on_hold" string="On Hold" domain="[('state', '=', 'on_hold')]"/>
+                <filter name="delivered" string="Delivered" domain="[('state', '=', 'delivered')]"/>
+                <filter name="returned" string="Returned" domain="[('state', '=', 'returned')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+                <separator/>
+                <filter name="cold_chain" string="Cold Chain" domain="[('temperature_controlled', '=', True)]"/>
+                <filter name="excursion_pending" string="Excursion to Review"
+                        domain="[('excursion_decision', '=', 'pending')]"/>
+                <filter name="discrepancy" string="Delivery Discrepancy"
+                        domain="[('has_discrepancy', '=', True)]"/>
+                <separator/>
+                <filter name="dispatch_date" string="Dispatch Date" date="dispatch_date"/>
+                <filter name="scheduled_date" string="Scheduled Date" date="scheduled_date"/>
+                <filter name="expected_delivery_date" string="Expected Delivery" date="expected_delivery_date"/>
+                <filter name="delivered_date" string="Delivered On" date="delivered_date"/>
+                <separator/>
+                <filter name="late" string="Late" domain="[('state', 'in', ('draft', 'ready', 'dispatched', 'in_transit', 'on_hold')), ('expected_delivery_date', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="no_transporter" string="No Transporter" domain="[('transporter_id', '=', False)]"/>
+                <separator/>
+                <filter name="high_security" string="High Security" domain="[('high_security', '=', True)]"/>
+                <group>
+                    <filter name="group_transporter" string="Transporter" context="{'group_by': 'transporter_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_driver" string="Driver" context="{'group_by': 'driver_ids'}"/>
+                    <filter name="group_transport_mode" string="Transport Mode" context="{'group_by': 'transport_mode'}"/>
+                    <filter name="group_contract" string="Transport Contract" context="{'group_by': 'transport_contract_id'}"/>
+                    <filter name="group_dispatch_date" string="Dispatch Date" context="{'group_by': 'dispatch_date:month'}"/>
+                    <filter name="group_expected_delivery" string="Expected Delivery" context="{'group_by': 'expected_delivery_date:day'}"/>
+                </group>
+                <searchpanel>
+                    <field name="transporter_id" string="Transporter" icon="fa-truck" select="multi" enable_counters="1"/>
+                    <field name="state" string="Status" icon="fa-tasks" select="multi" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="pharma_shipment_action" model="ir.actions.act_window">
+        <field name="name">Shipments</field>
+        <field name="res_model">pharma.shipment</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="pharma_shipment_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No shipments yet</p>
+            <p>A delivery gets its own draft shipment when it is packed. Other packed
+                deliveries of the same customer are selected on the shipment by hand
+                (Deliveries field, Add Deliveries, or Create / Add to Shipment).</p>
+        </field>
+    </record>
+</odoo>

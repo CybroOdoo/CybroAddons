@@ -1,0 +1,34 @@
+# -*- coding: utf-8 -*-
+#############################################################################
+#
+#    Cybrosys Technologies Pvt. Ltd.
+#
+#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
+#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
+#
+#    You can modify it under the terms of the GNU LESSER
+#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
+#
+#############################################################################
+"""Models package for Pharmaceutical Distribution."""
+from . import pharma_license_scope
+from . import survey_question
+from . import res_config_settings
+from . import customer
+from . import res_partner
+from . import sale_order
+from . import product_template
+from . import stock_warehouse
+from . import stock_lot
+from . import stock_move_line
+from . import stock_package
+from . import stock_storage_category
+from . import stock_picking
+from . import account_move
+from . import pharma_dashboard
+from . import res_company

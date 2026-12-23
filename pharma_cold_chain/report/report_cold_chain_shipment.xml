@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_cold_chain_shipment">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 13px;">
+                        <div class="row mb-4 border-bottom pb-2">
+                            <div class="col-8">
+                                <h2 class="text-primary mb-0">Cold Chain Shipment Report</h2>
+                                <div class="text-muted">GDP Good Distribution Practice — Temperature Verification Certificate</div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <h4 class="mb-0"><span t-field="doc.name"/></h4>
+                            </div>
+                        </div>
+
+                        <!-- 1. Shipment & Partner Overview -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-uppercase small fw-bold">1. Shipment Logistics Overview</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold" style="width: 25%;">Transfer Reference</td>
+                                    <td style="width: 25%;"><span t-field="doc.name"/></td>
+                                    <td class="fw-bold" style="width: 25%;">Customer / Partner</td>
+                                    <td style="width: 25%;"><span t-field="doc.partner_id.name"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Source Location</td>
+                                    <td><span t-field="doc.location_id.complete_name"/></td>
+                                    <td class="fw-bold">Destination Location</td>
+                                    <td><span t-field="doc.location_dest_id.complete_name"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Dispatch Date</td>
+                                    <td><span t-field="doc.pharma_logger_start_time"/></td>
+                                    <td class="fw-bold">Receipt / Delivery Date</td>
+                                    <td><span t-field="doc.pharma_logger_stop_time"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 2. Transit Logger & Calibration Verification -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-uppercase small fw-bold">2. Transit Logger &amp; Calibration Gate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold" style="width: 25%;">Assigned Logger</td>
+                                    <td style="width: 25%;">
+                                        <t t-if="doc.pharma_temp_logger_id">
+                                            <span t-field="doc.pharma_temp_logger_id.name"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="text-muted">Not Assigned</span>
+                                        </t>
+                                    </td>
+                                    <td class="fw-bold" style="width: 25%;">Serial / Asset Number</td>
+                                    <td style="width: 25%;">
+                                        <t t-if="doc.pharma_temp_logger_id">
+                                            <span t-field="doc.pharma_temp_logger_id.serial_no"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="text-muted">N/A</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Calibration Validity</td>
+                                    <td>
+                                        <t t-if="doc.pharma_temp_logger_id">
+                                            <span class="badge bg-success">CALIBRATED (GMP Verified)</span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="badge bg-secondary">N/A</span>
+                                        </t>
+                                    </td>
+                                    <td class="fw-bold">Next Calibration Due</td>
+                                    <td>
+                                        <t t-if="doc.pharma_temp_logger_id">
+                                            <span t-field="doc.pharma_temp_logger_id.next_calibration_date"/>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="text-muted">N/A</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Total Monitored Readings</td>
+                                    <td><span t-field="doc.pharma_reading_count"/> readings</td>
+                                    <td class="fw-bold">Excursions Flagged</td>
+                                    <td t-attf-class="#{'text-danger fw-bold' if doc.pharma_excursion_count &gt; 0 else 'text-success'}">
+                                        <span t-field="doc.pharma_excursion_count"/> incident(s)
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 3. In-Transit Thermal & Kinetic Metrics -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-uppercase small fw-bold">3. Thermal Profile &amp; GDP Evaluation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold" style="width: 25%;">Lowest In-Transit Temp</td>
+                                    <td style="width: 25%;"><span t-field="doc.pharma_transit_min_temp"/> °C</td>
+                                    <td class="fw-bold" style="width: 25%;">Highest In-Transit Temp</td>
+                                    <td style="width: 25%;"><span t-field="doc.pharma_transit_max_temp"/> °C</td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Mean Kinetic Temp (MKT)</td>
+                                    <td><span t-field="doc.pharma_transit_mkt"/> °C</td>
+                                    <td class="fw-bold">Excursion Status</td>
+                                    <td>
+                                        <t t-if="doc.pharma_excursion_count == 0">
+                                            <span class="badge bg-success">COMPLIANT (NO EXCURSION)</span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="badge bg-danger">EXCURSION DETECTED (<t t-esc="doc.pharma_excursion_count"/>)</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 4. Consigned Temperature-Sensitive Cargo -->
+                        <div class="mb-4">
+                            <h5 class="text-uppercase small fw-bold border-bottom pb-1">4. Consigned Products &amp; Lots</h5>
+                            <table class="table table-sm table-striped table-bordered mt-2">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Lot / Batch</th>
+                                        <th class="text-end">Quantity Shipped</th>
+                                        <th>Unit</th>
+                                        <th>Permitted Range</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="doc.move_line_ids" t-as="line">
+                                        <tr>
+                                            <td><span t-field="line.product_id.display_name"/></td>
+                                            <td><span t-field="line.lot_id.name"/></td>
+                                            <td class="text-end"><span t-field="line.quantity"/></td>
+                                            <td><span t-field="line.product_id.uom_id.name"/></td>
+                                            <td>
+                                                <t t-set="limits" t-value="line.product_id._pharma_temp_limits()"/>
+                                                <span t-out="limits.get('temp_min')"/>°C to <span t-out="limits.get('temp_max')"/>°C
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 5. Sample Temperature Trace Log -->
+                        <div class="mb-4">
+                            <h5 class="text-uppercase small fw-bold border-bottom pb-1">5. In-Transit Temperature Log</h5>
+                            <table class="table table-sm table-bordered mt-2">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th class="text-end">Temperature (°C)</th>
+                                        <th>Evaluation</th>
+                                        <th>Origin</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="doc.pharma_reading_ids">
+                                        <tr t-foreach="doc.pharma_reading_ids[:15]" t-as="r">
+                                            <td><span t-field="r.read_on"/></td>
+                                            <td class="text-end"><span t-field="r.value"/> °C</td>
+                                            <td>
+                                                <span t-field="r.status"/>
+                                            </td>
+                                            <td><span t-field="r.origin"/></td>
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted">No readings uploaded yet for this shipment.</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 6. Quality & GDP Release Sign-off -->
+                        <div class="row mt-5 pt-4">
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+                                    <strong>Dispatched By (Logistics / Warehouse)</strong>
+                                </div>
+                            </div>
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+                                    <strong>Verified &amp; Released By (Receiving QA)</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
+

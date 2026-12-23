@@ -21,7 +21,7 @@
 #############################################################################
 {
     'name': 'Pharmaceutical ERP — SOP & Training',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Standard Operating Procedure lifecycle and employee training '
                'compliance for the Pharmaceutical ERP suite.',
@@ -49,11 +49,9 @@
         'views/menus.xml',
         'views/pharma_reporting_views.xml',
     ],
+    # 'demo': ['demo/pharma_sop_training_demo.xml'],
     'post_init_hook': 'post_init_hook',
     'uninstall_hook': 'uninstall_hook',
     'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }

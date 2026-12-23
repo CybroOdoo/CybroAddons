@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_pharma_cold_chain" model="ir.ui.view">
+        <field name="name">stock.picking.form.pharma.cold.chain</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_start_transit_logger" type="object"
+                        string="Start Transit Logger" class="btn-primary"
+                        invisible="not pharma_is_cold_chain or pharma_logger_start_time or state in ('done', 'cancel')"/>
+                <button name="action_stop_transit_logger" type="object"
+                        string="Upload Logger Data" class="btn-success"
+                        invisible="not pharma_is_cold_chain or not pharma_logger_start_time or pharma_logger_stop_time or state in ('done', 'cancel')"/>
+                <button name="action_print_shipment_cold_chain_report" type="object"
+                        string="Cold Chain Report" class="btn-secondary"
+                        invisible="not pharma_is_cold_chain"/>
+            </xpath>
+
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_transit_readings" type="object" class="oe_stat_button"
+                        icon="device_thermostat" invisible="not pharma_is_cold_chain or (not pharma_logger_start_time and pharma_reading_count == 0)">
+                    <field name="pharma_reading_count" widget="statinfo" string="Transit Readings"/>
+                </button>
+                <button name="action_view_transit_excursions" type="object" class="oe_stat_button"
+                        icon="warning" invisible="not pharma_is_cold_chain or pharma_excursion_count == 0">
+                    <field name="pharma_excursion_count" widget="statinfo" string="Transit Excursions"/>
+                </button>
+                <button name="action_view_batch_cold_chain_history" type="object" class="oe_stat_button"
+                        icon="history" invisible="not pharma_is_cold_chain or picking_type_code != 'incoming'">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Batch Thermal</span>
+                        <span class="o_stat_text">History</span>
+                    </div>
+                </button>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Cold Chain Transit" name="cold_chain_transit" invisible="not pharma_is_cold_chain">
+                    <field name="pharma_is_cold_chain" invisible="1"/>
+                    <group>
+                        <group string="Transit Logger &amp; Dispatch Gate">
+                            <field name="pharma_temp_logger_id" options="{'no_create': True}"
+                                   readonly="state in ('done', 'cancel')"/>
+                            <field name="pharma_logger_start_time" readonly="1"/>
+                            <field name="pharma_logger_stop_time" readonly="1"/>
+                        </group>
+                        <group string="In-Transit Thermal Profile">
+                            <field name="pharma_transit_min_temp"/>
+                            <field name="pharma_transit_max_temp"/>
+                            <field name="pharma_transit_mkt"/>
+                        </group>
+                    </group>
+                    <group string="Recorded In-Transit Trace">
+                        <field name="pharma_reading_ids"
+                               nolabel="1"
+                               colspan="2"
+                               readonly="pharma_logger_stop_time or state in ('done', 'cancel')"
+                               context="{'default_picking_id': id, 'default_logger_id': pharma_temp_logger_id, 'default_origin': 'manual'}">
+                            <list string="Transit Readings" limit="10" editable="bottom" delete="0">
+                                <field name="read_on" readonly="id"/>
+                                <field name="value" string="Temp (°C)" readonly="id"/>
+                                <field name="status" widget="badge" readonly="1"
+                                       decoration-success="status == 'in_range'"
+                                       decoration-warning="status == 'alert'"
+                                       decoration-danger="status == 'out_of_range'"/>
+                                <field name="origin" readonly="1"/>
+                                <field name="logger_id" readonly="id"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

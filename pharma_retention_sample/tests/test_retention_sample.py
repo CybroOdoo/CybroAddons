@@ -65,6 +65,20 @@ class TestRetentionSample(PharmaRetentionCommon):
         with self.assertRaises(UserError):
             sample.lot_id.action_create_retention_sample()
 
+    def test_recalled_batch_can_still_record_its_sample(self):
+        """A recalled batch was released: its reserve sample can be recorded
+        late; a batch rejected or still in quarantine cannot get one."""
+        lot = self.released_lot(name='RS-RECALLED')
+        lot.lot_status = 'recalled'
+        self.assertTrue(lot.show_retain_sample)
+        lot.with_user(self.operator).action_create_retention_sample()
+        self.assertEqual(len(lot.retention_sample_ids), 1)
+        rejected = self.released_lot(name='RS-REJECTED')
+        rejected.lot_status = 'rejected'
+        self.assertFalse(rejected.show_retain_sample)
+        with self.assertRaises(UserError):
+            rejected.action_create_retention_sample()
+
     def test_company_default_location(self):
         """Without a product location, the company default is proposed."""
         self.product_tmpl.retention_location_id = False

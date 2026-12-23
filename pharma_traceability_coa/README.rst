@@ -31,7 +31,9 @@ Key Features
 
 Installation
 ------------
-No external dependencies.
+Requires the Pharmaceutical ERP base module (pharmaceutical_base), the CAPA &
+Deviation module (pharma_capa_deviation), and the Odoo Inventory, Manufacturing
+and Purchase apps. No external Python libraries are required.
 
 Configuration
 -------------

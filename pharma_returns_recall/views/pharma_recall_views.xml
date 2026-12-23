@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Product Recall List View -->
+    <record id="view_pharma_recall_list" model="ir.ui.view">
+        <field name="name">pharma.recall.list</field>
+        <field name="model">pharma.recall</field>
+        <field name="arch" type="xml">
+            <list string="Product Recalls" decoration-danger="recall_class == 'class_1'" decoration-warning="recall_class == 'class_2'">
+                <field name="name"/>
+                <field name="recall_class" widget="badge"/>
+                <field name="cause" optional="show"/>
+                <field name="location_dest_id" optional="show"/>
+                <field name="mock_reconciled_percentage" string="Recovery (%)" widget="progressbar"/>
+                <field name="state" widget="badge" decoration-success="state in ('closed', 'not_required')" decoration-warning="state in ('under_evaluation', 'initiated', 'recovery')" decoration-danger="state == 'qa_decision'" decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Product Recall Form View -->
+    <record id="view_pharma_recall_form" model="ir.ui.view">
+        <field name="name">pharma.recall.form</field>
+        <field name="model">pharma.recall</field>
+        <field name="arch" type="xml">
+            <form string="Product Recall">
+                <header>
+                    <button name="action_suggest_related_batches" string="Search Batch Genealogy" type="object" class="btn-info" invisible="state != 'draft'"/>
+                    <button name="action_start_evaluation" string="Start Evaluation" type="object" class="oe_highlight"
+                            invisible="state != 'draft' or cause != 'manufacturing_defect'" groups="pharmaceutical_base.group_pharma_role_qa"/>
+                    <button name="action_initiate" string="Initiate Recall" type="object" class="btn-danger"
+                            invisible="not (state == 'draft' and cause != 'manufacturing_defect' or state == 'under_evaluation')" groups="pharmaceutical_base.group_pharma_role_qa"
+                            confirm="The batches are marked Recalled (for a manufacturing defect: the CoA check of the reserve sample decides it first). Continue?"/>
+                    <button name="action_send_notifications" string="Notify Customers" type="object" class="oe_highlight" invisible="state != 'initiated' or customers_notified"/>
+                    <button name="action_send_notifications" string="Notify Customers Again" type="object" class="btn-secondary" invisible="state != 'initiated' or not customers_notified or not customer_ids"/>
+                    <button name="action_start_recovery" string="Start Recovery" type="object" class="oe_highlight" invisible="state != 'initiated' or not customers_notified"/>
+                    <button name="action_move_to_recalled_location" string="Recall" type="object" class="btn-danger" invisible="state != 'recovery'"
+                            confirm="The recovered stock (and, for a manufacturing defect, our own stock of the batches) is moved to the recall location and a deviation is opened for the QA decision. Continue?"/>
+                    <button name="action_view_deviation" string="Open Deviation" type="object" class="oe_highlight" invisible="state != 'qa_decision' or deviation_status == 'closed'"/>
+                    <button name="action_close_recall" string="Close Recall" type="object" class="btn-success" invisible="state != 'qa_decision' or deviation_status != 'closed'" groups="pharmaceutical_base.group_pharma_role_qa"/>
+                    <field name="destroyed" invisible="1"/>
+                    <button name="action_open_destruction_wizard" string="Destruction" type="object" class="btn-danger"
+                            invisible="state != 'closed' or deviation_disposition != 'reject' or destroyed"
+                            groups="pharmaceutical_base.group_pharma_role_qa"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'under_evaluation', 'initiated')" groups="pharmaceutical_base.group_pharma_role_qa"
+                            confirm="Cancel this recall (created by mistake)? Recalled batches are released again."/>
+                    <field name="state" widget="statusbar" class="ms-auto" invisible="cause == 'manufacturing_defect'" statusbar_visible="draft,initiated,recovery,qa_decision,closed"/>
+                    <field name="state" widget="statusbar" class="ms-auto" invisible="cause != 'manufacturing_defect'" statusbar_visible="draft,under_evaluation,initiated,recovery,qa_decision,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_deviation" type="object" class="oe_stat_button" icon="warning" invisible="not deviation_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Deviation</span>
+                            </div>
+                        </button>
+                        <button name="action_view_withdrawal" type="object" class="oe_stat_button" icon="science" invisible="not withdrawal_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Sample</span>
+                            </div>
+                        </button>
+                        <button name="action_view_complaints" type="object" class="oe_stat_button" icon="forum" invisible="not complaint_count">
+                            <field name="complaint_count" widget="statinfo" string="Complaints"/>
+                        </button>
+                        <button name="action_view_recovery_pickings" type="object" class="oe_stat_button" icon="local_shipping" invisible="recovery_picking_count == 0">
+                            <field name="recovery_picking_count" widget="statinfo" string="Transfers"/>
+                        </button>
+                        <button name="action_view_stock_moves" type="object" class="oe_stat_button" icon="history" invisible="stock_move_count == 0">
+                            <field name="stock_move_count" widget="statinfo" string="Stock Moves"/>
+                        </button>
+                    </div>
+                    <field name="customers_notified" invisible="1"/>
+                    <field name="deviation_status" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name" string="Recall Reference"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Classification &amp; Scope">
+                            <field name="recall_class" readonly="state != 'draft'"/>
+                            <field name="cause" readonly="state != 'draft'" required="1"/>
+                            <field name="other_cause" invisible="cause != 'other'" required="cause == 'other'" readonly="state != 'draft'"
+                                   placeholder="What the cause is..."/>
+                            <field name="location_dest_id" string="Recall Location" readonly="state not in ('draft', 'under_evaluation', 'initiated', 'recovery')"
+                                   placeholder="From the Pharmaceutical settings"/>
+                            <field name="mock_reconciled_percentage" widget="progressbar"/>
+                        </group>
+                        <group string="Quality &amp; Closure">
+                            <field name="deviation_id" readonly="1" invisible="not deviation_id"/>
+                            <field name="deviation_disposition" invisible="not deviation_id" widget="badge" decoration-success="deviation_disposition == 'release'" decoration-danger="deviation_disposition == 'reject'"/>
+                            <field name="qa_closed_by" readonly="1"/>
+                            <field name="qa_closed_on" readonly="1"/>
+                        </group>
+                        <group string="Controlled Destruction" invisible="not destroyed">
+                            <field name="destruction_date" readonly="1"/>
+                            <field name="destruction_method" readonly="1"/>
+                            <field name="destruction_witness_id" readonly="1"/>
+                            <field name="destruction_certificate" filename="destruction_certificate_filename" readonly="1"/>
+                            <field name="destruction_certificate_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert" invisible="not retention_steps">
+                        <strong>Before the batch can be recalled (manufacturing defect):</strong>
+                        <field name="retention_steps" readonly="1" class="d-block" style="white-space: pre-line;"/>
+                    </div>
+                    <group string="Retention Check (CoA)" invisible="cause != 'manufacturing_defect'">
+                        <field name="retention_verdict" widget="badge" decoration-danger="retention_verdict == 'genuine'" decoration-success="retention_verdict == 'not_genuine'"/>
+                    </group>
+                    <group string="Recall Reason">
+                        <field name="reason" readonly="state in ('closed', 'not_required', 'cancelled')" placeholder="Technical, clinical or analytical reason for recall..."/>
+                        <field name="recover_stock" invisible="cause == 'manufacturing_defect' and retention_verdict != 'genuine'"
+                               readonly="state not in ('draft', 'under_evaluation', 'initiated', 'recovery')"/>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="not suggested_batches_note">
+                        <field name="suggested_batches_note" readonly="1"/>
+                    </div>
+                    <notebook>
+                        <page string="Batches in Scope" name="batches">
+                            <field name="batch_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="lot_id"/>
+                                    <field name="product_id"/>
+                                    <field name="total_produced_qty"/>
+                                    <field name="total_delivered_qty"/>
+                                    <field name="withdrawal_id" optional="show" column_invisible="parent.cause != 'manufacturing_defect'"/>
+                                    <field name="retention_verdict" widget="badge" decoration-danger="retention_verdict == 'genuine'" decoration-success="retention_verdict == 'not_genuine'" column_invisible="parent.cause != 'manufacturing_defect'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Customer Traceability" name="customers">
+                            <field name="customer_ids" readonly="state in ('qa_decision', 'closed', 'not_required', 'cancelled')">
+                                <list editable="bottom" create="0" delete="0" decoration-muted="acknowledgement_status == 'already_reconciled'">
+                                    <field name="partner_id" readonly="1" force_save="1"/>
+                                    <field name="lot_id" readonly="1" force_save="1"/>
+                                    <field name="gross_delivered_qty" optional="show" readonly="1" force_save="1"/>
+                                    <field name="previously_recovered_qty" optional="show" readonly="1" force_save="1"/>
+                                    <field name="delivered_qty" readonly="1" force_save="1" string="Net in Market"/>
+                                    <field name="notified_date" readonly="1"/>
+                                    <field name="acknowledgement_status" widget="badge" decoration-info="acknowledgement_status == 'pending'" decoration-success="acknowledgement_status == 'acknowledged'" decoration-warning="acknowledgement_status == 'disputed'" decoration-muted="acknowledgement_status == 'already_reconciled'"/>
+                                    <field name="recovered_qty" readonly="parent.state != 'recovery'" column_invisible="not parent.recover_stock"/>
+                                    <field name="returned_qty" optional="hide" column_invisible="not parent.recover_stock"/>
+                                    <field name="unaccounted_qty" column_invisible="not parent.recover_stock"/>
+                                    <field name="unaccounted_explanation" placeholder="Mandatory explanation for unaccounted stock" column_invisible="not parent.recover_stock"/>
+                                    <button name="action_mark_acknowledged" type="object" string="Acknowledge" class="btn-link" invisible="acknowledgement_status in ('acknowledged', 'already_reconciled')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="CoA Check" name="coa_check" invisible="cause != 'manufacturing_defect' or not withdrawal_id">
+                            <div class="alert alert-info mb-2" role="alert" invisible="retention_verdict">
+                                Enter the re-test value of every CoA parameter on the withdrawn reserve sample, then click
+                                Initiate Recall: any parameter out of its limits makes the defect Genuine and the batch is
+                                recalled; all within limits makes it Not Genuine and the recall is Not Required.
+                            </div>
+                            <button name="action_load_coa_lines" string="Load CoA Parameters" type="object" class="btn-secondary mb-2"
+                                    invisible="retention_verdict or retention_check_line_ids" groups="pharmaceutical_base.group_pharma_role_qa"/>
+                            <field name="retention_check_line_ids" readonly="retention_verdict or state != 'under_evaluation'">
+                                <list editable="bottom" decoration-danger="status == 'fail'" decoration-success="status == 'pass'" delete="0">
+                                    <field name="coa_line_id" column_invisible="1"/>
+                                    <field name="lot_id" readonly="coa_line_id" optional="show"/>
+                                    <field name="parameter" readonly="coa_line_id"/>
+                                    <field name="expected_min" readonly="coa_line_id"/>
+                                    <field name="expected_max" readonly="coa_line_id"/>
+                                    <field name="uom" readonly="coa_line_id"/>
+                                    <field name="coa_value" optional="show"/>
+                                    <field name="retest_value"/>
+                                    <field name="measured" column_invisible="1"/>
+                                    <field name="status" widget="badge" decoration-danger="status == 'fail'" decoration-success="status == 'pass'" decoration-muted="status == 'pending'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Quality System Links" name="links">
+                            <group>
+                                <field name="deviation_id" readonly="1"/>
+                                <field name="withdrawal_id" readonly="1" invisible="cause != 'manufacturing_defect' and not withdrawal_id"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Product Recall Pivot View -->
+    <record id="view_pharma_recall_pivot" model="ir.ui.view">
+        <field name="name">pharma.recall.pivot</field>
+        <field name="model">pharma.recall</field>
+        <field name="arch" type="xml">
+            <pivot string="Recall Recovery">
+                <field name="recall_class" type="row"/>
+                <field name="mock_reconciled_percentage" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_pharma_recall_search" model="ir.ui.view">
+        <field name="name">pharma.recall.search</field>
+        <field name="model">pharma.recall</field>
+        <field name="arch" type="xml">
+            <search string="Search Recalls">
+                <field name="name"/>
+                <field name="batch_ids" string="Batch" filter_domain="[('batch_ids.lot_id', 'ilike', self)]"/>
+                <field name="customer_ids" string="Customer" filter_domain="[('customer_ids.partner_id', 'ilike', self)]"/>
+                <field name="deviation_id"/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_evaluation" string="Under Evaluation" domain="[('state', '=', 'under_evaluation')]"/>
+                <filter name="filter_ongoing" string="Ongoing" domain="[('state', 'in', ('initiated', 'recovery'))]"/>
+                <filter name="filter_qa_decision" string="QA Decision" domain="[('state', '=', 'qa_decision')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <filter name="filter_not_required" string="Not Required" domain="[('state', '=', 'not_required')]"/>
+                <separator/>
+                <filter name="filter_class_1" string="Class I" domain="[('recall_class', '=', 'class_1')]"/>
+                <filter name="filter_class_2" string="Class II" domain="[('recall_class', '=', 'class_2')]"/>
+                <filter name="filter_class_3" string="Class III" domain="[('recall_class', '=', 'class_3')]"/>
+                <separator/>
+                <filter name="filter_create_date" string="Created On" date="create_date"/>
+                <filter name="filter_closed_on" string="Closed On" date="qa_closed_on"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_class" string="Recall Class" context="{'group_by': 'recall_class'}"/>
+                    <filter name="group_cause" string="Cause" context="{'group_by': 'cause'}"/>
+                    <filter name="group_location" string="Recall Location" context="{'group_by': 'location_dest_id'}"/>
+                    <filter name="group_create_date" string="Created On" context="{'group_by': 'create_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Product Recall Action -->
+    <record id="pharma_recall_action" model="ir.actions.act_window">
+        <field name="name">Product Recalls</field>
+        <field name="res_model">pharma.recall</field>
+        <field name="view_mode">list,form,pivot</field>
+    </record>
+</odoo>
+

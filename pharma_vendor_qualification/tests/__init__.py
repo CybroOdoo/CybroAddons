@@ -24,3 +24,4 @@ from . import test_qualification
 from . import test_avl
 from . import test_purchase
 from . import test_portal
+from . import test_vendor_ai_verification

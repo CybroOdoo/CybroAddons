@@ -20,6 +20,7 @@
 #
 #############################################################################
 from . import pharma_workflow_mixin
+from . import pharma_ai_verification
 from . import pharma_measured_value_mixin
 from . import pharma_value_source
 from . import pharma_premium_feature
@@ -43,3 +44,5 @@ from . import stock_move
 from . import stock_move_line
 from . import stock_picking
 from . import stock_quant
+from . import stock_storage_category
+from . import pharma_dashboard

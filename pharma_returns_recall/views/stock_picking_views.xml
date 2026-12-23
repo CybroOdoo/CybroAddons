@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_picking_form_inherit_pharma_delivery" model="ir.ui.view">
+        <field name="name">stock.picking.form.inherit.pharma.delivery</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="pharma_destroyed" invisible="1"/>
+                <button name="action_open_destruction_wizard" string="Destruction" type="object"
+                        class="btn-danger" groups="pharmaceutical_base.group_pharma_role_qa"
+                        invisible="not return_id or picking_type_code != 'incoming' or pharma_qa_decision != 'dispose' or pharma_destroyed"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_pharma_credit_note" type="object"
+                        class="oe_stat_button" icon="receipt_long"
+                        invisible="not pharma_credit_note_id">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Credit Note</span>
+                    </div>
+                </button>
+                <button name="action_view_pharma_deviation" type="object"
+                        class="oe_stat_button" icon="warning"
+                        invisible="not pharma_deviation_id">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Deviation</span>
+                    </div>
+                </button>
+                <button name="action_view_pharma_destruction_pickings" type="object"
+                        class="oe_stat_button" icon="delete_forever"
+                        invisible="not pharma_destruction_picking_count">
+                    <field name="pharma_destruction_picking_count" widget="statinfo" string="Destruction"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Pharma Return QA" name="pharma_return_qa" invisible="not return_id or picking_type_code != 'incoming'">
+                    <group>
+                        <group string="QA Disposition">
+                            <field name="pharma_qa_decision" readonly="1"/>
+                            <field name="pharma_qa_user_id" readonly="1"/>
+                            <field name="pharma_qa_decision_date" readonly="1"/>
+                            <field name="pharma_deviation_id" readonly="1" invisible="not pharma_deviation_id"/>
+                            <field name="pharma_credit_note_id" readonly="1" invisible="not pharma_credit_note_id"/>
+                        </group>
+                        <group string="Cold-Chain Temperature Control">
+                            <field name="pharma_temperature_history_attachment" filename="pharma_temperature_history_filename" readonly="pharma_qa_decision != 'pending'"/>
+                            <field name="pharma_temperature_history_filename" invisible="1"/>
+                        </group>
+                        <group string="Return Details">
+                            <field name="pharma_return_type" readonly="pharma_qa_decision != 'pending'"/>
+                            <field name="pharma_return_reason" readonly="pharma_qa_decision != 'pending'"
+                                   placeholder="Specify reason for returning this product..."/>
+                        </group>
+                        <group string="Controlled Destruction" invisible="not pharma_destroyed">
+                            <field name="pharma_destruction_date" readonly="1"/>
+                            <field name="pharma_destruction_method" readonly="1"/>
+                            <field name="pharma_destruction_witness_id" readonly="1"/>
+                            <field name="pharma_destruction_certificate" filename="pharma_destruction_certificate_filename" readonly="1"/>
+                            <field name="pharma_destruction_certificate_filename" invisible="1"/>
+                            <field name="pharma_destruction_picking_ids" widget="many2many_tags" readonly="1"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

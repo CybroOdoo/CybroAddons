@@ -74,9 +74,21 @@ class TestRetentionConfiguration(PharmaRetentionCommon):
         lot = self.retained_sample().lot_id
         lot.with_user(stock_user).read(['retention_sample_count', 'show_retain_sample'])
         self.location.with_user(stock_user).read(['pharma_is_retention_location'])
-        for model, record in (('stock.lot', lot), ('stock.location', self.location)):
-            views = self.env[model].with_user(stock_user).get_views([(False, 'form')])
+        # Only the fields this module adds to the Inventory forms are read: the
+        # other fields, and their access rules, belong to other modules.
+        lot_form = self.env.ref('stock.view_production_lot_form')
+        location_form = self.env.ref('stock.view_location_form')
+        for record, form, added in (
+            (lot, lot_form, 'show_retain_sample'),
+            (self.location, location_form, 'pharma_is_retention_location'),
+        ):
+            views = record.with_user(stock_user).get_views([(form.id, 'form')])
             arch = etree.fromstring(views['views']['form']['arch'])
             fnames = {node.get('name') for node in arch.iter('field')}
             self.assertNotIn('retention_sample_count', fnames)
-            record.with_user(stock_user).read(list(fnames & set(record._fields)))
+            own_fields = [
+                name for name in fnames & set(record._fields)
+                if 'pharma_retention_sample' in record._fields[name]._modules
+            ]
+            self.assertIn(added, own_fields)
+            record.with_user(stock_user).read(own_fields)

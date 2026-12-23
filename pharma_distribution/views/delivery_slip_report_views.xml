@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Display Batch Number, Manufacturing Date, and Expiry Date on Delivery Slip Report (Same view style as Invoice) -->
+
+    <!-- 1. For transfers prior to 'done' (stock_move_table) -->
+    <template id="stock_report_delivery_document_inherit_pharma_move_dates" inherit_id="stock.report_delivery_document" priority="25">
+        <xpath expr="//table[@name='stock_move_table']//td[1]" position="inside">
+            <t t-set="move_lines_with_lot" t-value="move.move_line_ids.filtered(lambda ml: ml.lot_id or ml.lot_name)"/>
+            <t t-if="move_lines_with_lot">
+                <t t-foreach="move_lines_with_lot" t-as="ml">
+                    <div class="small text-muted mt-1">
+                        <span t-if="ml.lot_id">
+                            <strong>Batch:</strong> <span t-field="ml.lot_id.name"/>
+                        </span>
+                        <span t-elif="ml.lot_name">
+                            <strong>Batch:</strong> <span t-field="ml.lot_name"/>
+                        </span>
+                        <span t-if="ml.lot_manufacture_date or (ml.lot_id and ml.lot_id.manufacture_date)" class="ms-2">
+                            <strong>Manufacturing Date:</strong> <span t-if="ml.lot_manufacture_date" t-field="ml.lot_manufacture_date" t-options="{'widget': 'date'}"/><span t-else="" t-field="ml.lot_id.manufacture_date" t-options="{'widget': 'date'}"/>
+                        </span>
+                        <span t-if="ml.lot_expiry_date or (ml.lot_id and ml.lot_id.expiration_date)" class="ms-2">
+                            <strong>Expiry Date:</strong> <span t-if="ml.lot_expiry_date" t-field="ml.lot_expiry_date" t-options="{'widget': 'date'}"/><span t-else="" t-field="ml.lot_id.expiration_date" t-options="{'widget': 'date'}"/>
+                        </span>
+                    </div>
+                </t>
+            </t>
+            <t t-elif="move.lot_ids">
+                <t t-foreach="move.lot_ids" t-as="lot">
+                    <div class="small text-muted mt-1">
+                        <span>
+                            <strong>Batch:</strong> <span t-field="lot.name"/>
+                        </span>
+                        <span t-if="lot.manufacture_date" class="ms-2">
+                            <strong>Manufacturing Date:</strong> <span t-field="lot.manufacture_date" t-options="{'widget': 'date'}"/>
+                        </span>
+                        <span t-if="lot.expiration_date" class="ms-2">
+                            <strong>Expiry Date:</strong> <span t-field="lot.expiration_date" t-options="{'widget': 'date'}"/>
+                        </span>
+                    </div>
+                </t>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- 2. For done transfers without separate lot lines (aggregated_move_lines) -->
+    <template id="stock_report_delivery_aggregated_move_lines_inherit_pharma_dates" inherit_id="stock.stock_report_delivery_aggregated_move_lines" priority="25">
+        <xpath expr="//tr/td[1]" position="inside">
+            <t t-set="agg_move" t-value="aggregated_lines[line].get('move')"/>
+            <t t-if="agg_move">
+                <t t-set="move_lines_with_lot" t-value="agg_move.move_line_ids.filtered(lambda ml: ml.lot_id or ml.lot_name)"/>
+                <t t-if="move_lines_with_lot">
+                    <t t-foreach="move_lines_with_lot" t-as="ml">
+                        <div class="small text-muted mt-1">
+                            <span t-if="ml.lot_id">
+                                <strong>Batch:</strong> <span t-field="ml.lot_id.name"/>
+                            </span>
+                            <span t-elif="ml.lot_name">
+                                <strong>Batch:</strong> <span t-field="ml.lot_name"/>
+                            </span>
+                            <span t-if="ml.lot_manufacture_date or (ml.lot_id and ml.lot_id.manufacture_date)" class="ms-2">
+                                <strong>Manufacturing Date:</strong> <span t-if="ml.lot_manufacture_date" t-field="ml.lot_manufacture_date" t-options="{'widget': 'date'}"/><span t-else="" t-field="ml.lot_id.manufacture_date" t-options="{'widget': 'date'}"/>
+                            </span>
+                            <span t-if="ml.lot_expiry_date or (ml.lot_id and ml.lot_id.expiration_date)" class="ms-2">
+                                <strong>Expiry Date:</strong> <span t-if="ml.lot_expiry_date" t-field="ml.lot_expiry_date" t-options="{'widget': 'date'}"/><span t-else="" t-field="ml.lot_id.expiration_date" t-options="{'widget': 'date'}"/>
+                            </span>
+                        </div>
+                    </t>
+                </t>
+                <t t-elif="agg_move.lot_ids">
+                    <t t-foreach="agg_move.lot_ids" t-as="lot">
+                        <div class="small text-muted mt-1">
+                            <span>
+                                <strong>Batch:</strong> <span t-field="lot.name"/>
+                            </span>
+                            <span t-if="lot.manufacture_date" class="ms-2">
+                                <strong>Manufacturing Date:</strong> <span t-field="lot.manufacture_date" t-options="{'widget': 'date'}"/>
+                            </span>
+                            <span t-if="lot.expiration_date" class="ms-2">
+                                <strong>Expiry Date:</strong> <span t-field="lot.expiration_date" t-options="{'widget': 'date'}"/>
+                            </span>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- 3. For done transfers with serial / lot lines (stock_report_delivery_has_serial_move_line) -->
+    <template id="stock_report_delivery_has_serial_move_line_inherit_pharma_dates" inherit_id="stock.stock_report_delivery_has_serial_move_line" priority="25">
+        <xpath expr="//span[@t-field='move_line.product_id']" position="after">
+            <div t-if="move_line.product_id.storage_condition_display" class="text-primary small">
+                <span>Storage: </span><span t-field="move_line.product_id.storage_condition_display"/>
+            </div>
+            <div t-if="move_line.lot_id or move_line.lot_name or move_line.lot_manufacture_date or move_line.lot_expiry_date" class="small text-muted mt-1">
+                <span t-if="move_line.lot_id">
+                    <strong>Batch:</strong> <span t-field="move_line.lot_id.name"/>
+                </span>
+                <span t-elif="move_line.lot_name">
+                    <strong>Batch:</strong> <span t-field="move_line.lot_name"/>
+                </span>
+                <span t-if="move_line.lot_manufacture_date or (move_line.lot_id and move_line.lot_id.manufacture_date)" class="ms-2">
+                    <strong>Manufacturing Date:</strong> <span t-if="move_line.lot_manufacture_date" t-field="move_line.lot_manufacture_date" t-options="{'widget': 'date'}"/><span t-else="" t-field="move_line.lot_id.manufacture_date" t-options="{'widget': 'date'}"/>
+                </span>
+                <span t-if="move_line.lot_expiry_date or (move_line.lot_id and move_line.lot_id.expiration_date)" class="ms-2">
+                    <strong>Expiry Date:</strong> <span t-if="move_line.lot_expiry_date" t-field="move_line.lot_expiry_date" t-options="{'widget': 'date'}"/><span t-else="" t-field="move_line.lot_id.expiration_date" t-options="{'widget': 'date'}"/>
+                </span>
+            </div>
+        </xpath>
+    </template>
+</odoo>

@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_cold_chain_batch">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 13px;">
+                        <div class="row mb-4 border-bottom pb-2">
+                            <div class="col-8">
+                                <h2 class="text-primary mb-0">Cold Chain Batch Integrity Report</h2>
+                                <div class="text-muted">GMP Thermal Profile &amp; Cumulative Excursion History</div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <h4 class="mb-0"><span t-field="doc.name"/></h4>
+                                <span class="badge bg-secondary"><span t-field="doc.lot_status"/></span>
+                            </div>
+                        </div>
+
+                        <!-- 1. Product & Batch Identification -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-uppercase small fw-bold">1. Batch &amp; Storage Profile</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold" style="width: 25%;">Product Name</td>
+                                    <td style="width: 25%;"><span t-field="doc.product_id.display_name"/></td>
+                                    <td class="fw-bold" style="width: 25%;">Product Code</td>
+                                    <td style="width: 25%;"><span t-field="doc.product_id.default_code"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Lot / Batch Number</td>
+                                    <td><span t-field="doc.name"/></td>
+                                    <td class="fw-bold">Current Lot Status</td>
+                                    <td><span t-field="doc.lot_status"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Manufacture Date</td>
+                                    <td><span t-field="doc.manufacture_date"/></td>
+                                    <td class="fw-bold">Expiry Date</td>
+                                    <td>
+                                        <span t-if="doc.expiry_date" t-field="doc.expiry_date"/>
+                                        <span t-elif="'expiration_date' in doc._fields and doc.expiration_date" t-field="doc.expiration_date" t-options="{'widget': 'date'}"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Storage Class</td>
+                                    <td><span t-field="doc.product_id.storage_category_id.name"/></td>
+                                    <td class="fw-bold">Permitted Range</td>
+                                    <td>
+                                        <t t-set="limits" t-value="doc.product_id._pharma_temp_limits()"/>
+                                        <span t-out="limits.get('temp_min')"/>°C to <span t-out="limits.get('temp_max')"/>°C
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 2. Cumulative Thermal & Kinetic Summary -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-uppercase small fw-bold">2. Cumulative Excursion Exposure &amp; Kinetics</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold" style="width: 25%;">Total Excursion Incidents</td>
+                                    <td style="width: 25%;"><span t-field="doc.pharma_excursion_count"/></td>
+                                    <td class="fw-bold" style="width: 25%;">Cumulative Excursion Time</td>
+                                    <td style="width: 25%;" t-attf-class="#{'text-danger fw-bold' if doc.pharma_budget_exceeded else 'text-success'}">
+                                        <span t-field="doc.pharma_cumulative_excursion_minutes"/> minutes
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Lifetime Excursion Budget</td>
+                                    <td><span t-field="doc.pharma_excursion_budget_minutes"/> minutes</td>
+                                    <td class="fw-bold">Budget Compliance Status</td>
+                                    <td>
+                                        <t t-if="doc.pharma_budget_exceeded">
+                                            <span class="badge bg-danger">EXCEEDED — QA REVIEW REQUIRED</span>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="badge bg-success">COMPLIANT (Within Budget)</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Cumulative MKT</td>
+                                    <td><span t-field="doc.pharma_cold_mkt"/> °C</td>
+                                    <td class="fw-bold">Calculation Standard</td>
+                                    <td>USP &lt;1079&gt; / EP Haynes Equation (ΔH/R = 10,000 K)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- 3. Excursion Incident Log -->
+                        <div class="mb-4">
+                            <h5 class="text-uppercase small fw-bold border-bottom pb-1">3. Incident &amp; Excursion Log</h5>
+                            <table class="table table-sm table-striped table-bordered mt-2">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Excursion ID</th>
+                                        <th>Location / Point</th>
+                                        <th>Started On</th>
+                                        <th>Ended On</th>
+                                        <th class="text-end">Duration</th>
+                                        <th class="text-end">Min / Max</th>
+                                        <th class="text-end">MKT</th>
+                                        <th>Status</th>
+                                        <th>Linked Deviation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="excursions" t-value="doc.pharma_hold_line_ids.mapped('excursion_id')"/>
+                                    <t t-if="excursions">
+                                        <tr t-foreach="excursions" t-as="exc">
+                                            <td><span t-field="exc.name"/></td>
+                                            <td><span t-field="exc.location_id.name"/></td>
+                                            <td><span t-field="exc.started_on"/></td>
+                                            <td><span t-field="exc.ended_on"/></td>
+                                            <td class="text-end"><span t-field="exc.duration_minutes"/> min</td>
+                                            <td class="text-end"><span t-field="exc.min_temp"/>°C / <span t-field="exc.max_temp"/>°C</td>
+                                            <td class="text-end"><span t-field="exc.mkt_temp"/>°C</td>
+                                            <td><span t-field="exc.state"/></td>
+                                            <td><span t-field="exc.deviation_id.name"/></td>
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td colspan="9" class="text-center text-muted">No temperature excursions recorded for this batch. Full thermal compliance maintained.</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 4. Current Inventory Locations -->
+                        <div class="mb-4">
+                            <h5 class="text-uppercase small fw-bold border-bottom pb-1">4. Current Stock Distribution</h5>
+                            <table class="table table-sm table-bordered mt-2">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Stock Location</th>
+                                        <th class="text-end">Quantity on Hand</th>
+                                        <th>Unit of Measure</th>
+                                        <th>Storage Class</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="quants" t-value="doc.quant_ids.filtered(lambda q: q.quantity &gt; 0 and q.location_id.usage == 'internal')"/>
+                                    <t t-if="quants">
+                                        <tr t-foreach="quants" t-as="q">
+                                            <td><span t-field="q.location_id.complete_name"/></td>
+                                            <td class="text-end"><span t-field="q.quantity"/></td>
+                                            <td><span t-field="doc.product_id.uom_id.name"/></td>
+                                            <td><span t-field="q.location_id.storage_category_id.name"/></td>
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted">No active internal stock recorded for this lot.</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 5. Quality Assurance Sign-Off -->
+                        <div class="row mt-5 pt-4">
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+                                    <strong>Prepared By (Cold Chain Specialist)</strong>
+                                </div>
+                            </div>
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+                                    <strong>Reviewed &amp; Certified By (QA / QP)</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
+

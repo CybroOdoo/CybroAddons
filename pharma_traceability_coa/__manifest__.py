@@ -21,7 +21,7 @@
 #############################################################################
 {
     'name': 'Pharmaceutical ERP — Traceability, CoA & Audit Trail',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.2',
     'category': 'Manufacturing',
     'summary': 'Certificate of Analysis, Batch Genealogy and Audit Trail for '
                'the Pharmaceutical ERP suite.',
@@ -59,6 +59,7 @@
         'views/menus.xml',
         'views/pharma_reporting_views.xml',
     ],
+    # 'demo': ['demo/pharma_traceability_coa_demo.xml'],
     'assets': {
         'web.report_assets_common': [
             'pharma_traceability_coa/static/src/css/pharma_coa_report.css',
@@ -67,7 +68,4 @@
     'images': ['static/description/banner.jpg'],
     'post_init_hook': 'post_init_hook',
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }

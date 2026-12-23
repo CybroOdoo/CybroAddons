@@ -68,4 +68,4 @@ class TestGenealogy(PharmaTraceabilityCommon):
         """A lot that was never produced has no genealogy."""
         lot = self.create_lot(name='LOOSE')
         self.assertFalse(lot.produced_production_ids or lot.consumed_lot_ids)
-        self.assertFalse(lot.purchase_order_ids or lot.vendor_ids)
+        self.assertFalse(lot.genealogy_purchase_order_ids or lot.vendor_ids)

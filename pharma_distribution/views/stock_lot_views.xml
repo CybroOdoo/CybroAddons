@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ribbon and Disposal Action on Lot / Serial Number Form View -->
+    <record id="view_production_lot_form_inherit_expiry_disposal" model="ir.ui.view">
+        <field name="name">stock.lot.form.inherit.expiry.disposal</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <field name="is_expired" invisible="1"/>
+                <field name="has_stock_to_dispose" invisible="1"/>
+                <field name="lot_status" invisible="1"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_move_to_disposal"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="delete"
+                        invisible="not has_stock_to_dispose">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text text-danger">Dispose Stock</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Search view filter for Expired Lots -->
+    <record id="search_product_lot_filter_inherit_expiry_disposal" model="ir.ui.view">
+        <field name="name">stock.lot.search.inherit.expiry.disposal</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.search_product_lot_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='group_by_product']" position="before">
+                <filter string="Expired Lots" name="filter_expired_lots" domain="[('is_expired', '=', True)]"/>
+                <filter string="Disposal State" name="filter_disposal_lots" domain="[('lot_status', '=', 'disposal')]"/>
+                <filter string="Stock to Dispose" name="filter_stock_to_dispose" domain="[('has_stock_to_dispose', '=', True)]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- List view decoration for Expired Lots in default tree -->
+    <record id="view_production_lot_tree_inherit_expiry_disposal" model="ir.ui.view">
+        <field name="name">stock.lot.list.inherit.expiry.disposal</field>
+        <field name="model">stock.lot</field>
+        <field name="inherit_id" ref="stock.view_production_lot_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="is_expired" column_invisible="1"/>
+            </xpath>
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-danger">is_expired</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Dedicated List View for Expired Lots Details -->
+    <record id="view_production_lot_expired_tree" model="ir.ui.view">
+        <field name="name">stock.lot.expired.list</field>
+        <field name="model">stock.lot</field>
+        <field name="arch" type="xml">
+            <list string="Expired Lots Details" create="0" decoration-danger="1">
+                <field name="is_expired" column_invisible="1"/>
+                <field name="has_stock_to_dispose" column_invisible="1"/>
+                <field name="name" string="Lot / Batch Number"/>
+                <field name="product_id" string="Product"/>
+                <field name="expiration_date" string="Expiration Date"/>
+                <field name="product_qty" string="Quantity on Hand"/>
+                <field name="uom_id" string="UoM" groups="uom.group_uom"/>
+                <field name="lot_status" widget="badge" decoration-danger="lot_status in ('rejected', 'disposal')"/>
+                <button name="action_move_to_disposal"
+                        type="object"
+                        string="Move to Disposal"
+                        class="btn-danger"
+                        icon="delete"
+                        invisible="not has_stock_to_dispose"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Window Action for Expired Lots Details -->
+    <record id="action_pharma_expired_lots" model="ir.actions.act_window">
+        <field name="name">Expired Lots Details</field>
+        <field name="res_model">stock.lot</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_expired', '=', True)]</field>
+        <field name="context">{}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_production_lot_expired_tree')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('stock.view_production_lot_form')})
+        ]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No expired lots found.
+            </p>
+            <p>
+                All pharmaceutical batches are currently within their valid shelf-life.
+            </p>
+        </field>
+    </record>
+</odoo>

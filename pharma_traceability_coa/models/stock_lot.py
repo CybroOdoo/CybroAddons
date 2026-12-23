@@ -45,7 +45,7 @@ class StockLot(models.Model):
         string='Vendors',
         help='Vendors who supplied this lot or its raw-material lots.',
     )
-    purchase_order_ids = fields.Many2many(
+    genealogy_purchase_order_ids = fields.Many2many(
         'purchase.order',
         compute='_compute_genealogy',
         string='Purchase Orders',
@@ -178,7 +178,7 @@ class StockLot(models.Model):
                 vendors = self.env['res.partner']
             # Written as superuser so an empty value needs no read right on the
             # comodel; only records the user may read are ever linked.
-            lot.sudo().purchase_order_ids = purchases
+            lot.sudo().genealogy_purchase_order_ids = purchases
             lot.vendor_ids = vendors
             outgoing_sml = self.env['stock.move.line'].search(
                 [

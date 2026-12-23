@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_pharma_shipment" model="ir.sequence">
+        <field name="name">Shipment</field>
+        <field name="code">pharma.shipment</field>
+        <field name="prefix">SHP/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_pharma_dispatch_checklist" model="ir.sequence">
+        <field name="name">Dispatch Checklist</field>
+        <field name="code">pharma.dispatch.checklist</field>
+        <field name="prefix">DCL/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!-- Numbered per Indian financial year (April-March); the DC/YY-YY/
+         prefix is added in code, see pharma.shipment._next_challan_number. -->
+    <record id="seq_pharma_delivery_challan_fy" model="ir.sequence">
+        <field name="name">Delivery Challan (per financial year)</field>
+        <field name="code">pharma.delivery.challan.fy</field>
+        <field name="padding">5</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_pharma_transport_contract" model="ir.sequence">
+        <field name="name">Transport Contract</field>
+        <field name="code">pharma.transport.contract</field>
+        <field name="prefix">TC/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="ir_cron_transport_contract_validity" model="ir.cron" forcecreate="True">
+        <field name="name">Dispatch: transport contract and driver qualification reminders</field>
+        <field name="model_id" ref="model_pharma_transport_contract"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_contract_validity()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+
+    <!-- Short pre-loading checklist: a few vehicle checks for every
+         shipment, the reefer and one probe reading for cold chain, and one
+         reading for ambient vehicles. Add your own SOP checks to it. -->
+    <record id="checklist_template_standard" model="pharma.dispatch.checklist.template">
+        <field name="name">Pre-Loading Checklist</field>
+    </record>
+    <record id="checklist_line_1" model="pharma.dispatch.checklist.template.line">
+        <field name="template_id" ref="checklist_template_standard"/>
+        <field name="sequence">10</field>
+        <field name="section">vehicle</field>
+        <field name="name">Closed body; cargo area clean, dry and odour-free</field>
+        <field name="check_type">yes_no</field>
+        <field name="severity">critical</field>
+        <field name="applies_to">all</field>
+        <field name="photo_required" eval="True"/>
+    </record>
+    <record id="checklist_line_2" model="pharma.dispatch.checklist.template.line">
+        <field name="template_id" ref="checklist_template_standard"/>
+        <field name="sequence">20</field>
+        <field name="section">vehicle</field>
+        <field name="name">No pests or contaminating co-loaded goods</field>
+        <field name="check_type">yes_no</field>
+        <field name="severity">critical</field>
+        <field name="applies_to">all</field>
+    </record>
+    <record id="checklist_line_3" model="pharma.dispatch.checklist.template.line">
+        <field name="template_id" ref="checklist_template_standard"/>
+        <field name="sequence">30</field>
+        <field name="section">vehicle</field>
+        <field name="name">GPS tracker is online</field>
+        <field name="check_type">yes_no</field>
+        <field name="severity">major</field>
+        <field name="applies_to">all</field>
+    </record>
+    <record id="checklist_line_4" model="pharma.dispatch.checklist.template.line">
+        <field name="template_id" ref="checklist_template_standard"/>
+        <field name="sequence">40</field>
+        <field name="section">vehicle</field>
+        <field name="name">Fire extinguisher and first-aid kit are on board</field>
+        <field name="check_type">yes_no</field>
+        <field name="severity">minor</field>
+        <field name="applies_to">all</field>
+    </record>
+    <record id="checklist_line_5" model="pharma.dispatch.checklist.template.line">
+        <field name="template_id" ref="checklist_template_standard"/>
+        <field name="sequence">50</field>
+        <field name="section">temperature</field>
+        <field name="name">Reefer pre-cooled to the set-point</field>
+        <field name="check_type">yes_no</field>
+        <field name="severity">critical</field>
+        <field name="applies_to">cold_chain</field>
+    </record>
+    <record id="checklist_line_6" model="pharma.dispatch.checklist.template.line">
+        <field name="template_id" ref="checklist_template_standard"/>
+        <field name="sequence">60</field>
+        <field name="section">temperature</field>
+        <field name="name">Cargo-space temperature (calibrated probe)</field>
+        <field name="check_type">numeric</field>
+        <field name="severity">critical</field>
+        <field name="applies_to">cold_chain</field>
+        <field name="limit_source">shipment</field>
+        <field name="unit">°C</field>
+        <field name="log_temperature" eval="True"/>
+    </record>
+    <record id="checklist_line_7" model="pharma.dispatch.checklist.template.line">
+        <field name="template_id" ref="checklist_template_standard"/>
+        <field name="sequence">70</field>
+        <field name="section">temperature</field>
+        <field name="name">Cargo-space temperature (ambient vehicle)</field>
+        <field name="check_type">numeric</field>
+        <field name="severity">major</field>
+        <field name="applies_to">ambient</field>
+        <field name="limit_source">fixed</field>
+        <field name="min_value">0.0</field>
+        <field name="max_value">25.0</field>
+        <field name="unit">°C</field>
+        <field name="instructions">Change the limits to the storage condition of your products, e.g. below 30 °C.</field>
+    </record>
+    <!-- Proof of delivery records. -->
+    <data noupdate="1">
+        <record id="seq_pharma_delivery_confirmation" model="ir.sequence">
+            <field name="name">Pharma Delivery Confirmation</field>
+            <field name="code">pharma.delivery.confirmation</field>
+            <field name="prefix">DELC/%(range_year)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>

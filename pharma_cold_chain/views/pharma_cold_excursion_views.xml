@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Excursion Form View -->
+    <record id="pharma_cold_excursion_view_form" model="ir.ui.view">
+        <field name="name">pharma.cold.excursion.form</field>
+        <field name="model">pharma.cold.excursion</field>
+        <field name="arch" type="xml">
+            <form string="Cold Chain Temperature Excursion" create="0">
+                <header>
+                    <button name="action_open_hold_location_wizard"
+                            string="Select / Create Hold Area"
+                            type="object"
+                            class="btn-warning"
+                            invisible="not needs_hold_location"/>
+                    <button name="action_open_destruction_wizard"
+                            string="Destruction"
+                            type="object"
+                            class="btn-danger"
+                            groups="pharmaceutical_base.group_pharma_role_qa"
+                            invisible="destroyed or not has_rejected_stock"/>
+                    <field name="needs_hold_location" invisible="1"/>
+                    <field name="has_rejected_stock" invisible="1"/>
+                    <field name="destroyed" invisible="1"/>
+                    <field name="state" widget="statusbar" statusbar_visible="open,under_investigation,partially_released,released,rejected"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_destruction_pickings"
+                                type="object" class="oe_stat_button" icon="delete_forever"
+                                invisible="destruction_picking_count == 0">
+                            <field name="destruction_picking_count" widget="statinfo" string="Destruction"/>
+                        </button>
+                        <button name="action_view_deviation"
+                                type="object" class="oe_stat_button" icon="warning"
+                                invisible="not deviation_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Deviation</span>
+                                <span class="o_stat_value"><field name="deviation_id" readonly="1"/></span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Excursion ID"/>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Incident Scope &amp; Facility">
+                            <field name="point_id"/>
+                            <field name="location_id"/>
+                            <field name="scope"/>
+                            <field name="picking_id" invisible="not picking_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Exposure Timing &amp; Extent">
+                            <field name="started_on"/>
+                            <field name="ended_on"/>
+                            <field name="duration_minutes"/>
+                            <field name="min_temp" string="Lowest Recorded Temp (°C)"/>
+                            <field name="max_temp" string="Highest Recorded Temp (°C)"/>
+                            <field name="mkt_temp" string="Mean Kinetic Temp (°C)"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Thresholds Breached">
+                            <field name="limit_min"/>
+                            <field name="limit_max"/>
+                            <field name="minutes_allowed"/>
+                        </group>
+                        <group string="Quality Assurance &amp; Stability Evaluation">
+                            <field name="disposition" readonly="1"/>
+                            <field name="stability_note" placeholder="Document stability analysis against product specifications..."/>
+                        </group>
+                    </group>
+                    <group string="Controlled Destruction" invisible="not destroyed and not destruction_date">
+                        <group>
+                            <field name="destruction_date"/>
+                            <field name="destruction_method"/>
+                        </group>
+                        <group>
+                            <field name="destruction_witness_id"/>
+                            <field name="destruction_certificate" filename="destruction_certificate_filename"/>
+                            <field name="destruction_certificate_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Held Stock Units" name="hold_lines">
+                            <field name="hold_line_ids">
+                                <list string="Held Stock Lines" create="0" edit="0" delete="0">
+                                    <field name="product_id"/>
+                                    <field name="lot_id"/>
+                                    <field name="package_id" optional="show"/>
+                                    <field name="owner_id" optional="show"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="source_location_id"/>
+                                    <field name="hold_location_id"/>
+                                    <field name="state" widget="badge"
+                                           decoration-warning="state == 'held'"
+                                           decoration-success="state == 'released'"
+                                           decoration-danger="state == 'rejected'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Recorded Temperature Trace" name="readings">
+                            <field name="reading_ids" readonly="1">
+                                <list string="Excursion Readings">
+                                    <field name="read_on"/>
+                                    <field name="value" string="Temp (°C)"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status == 'in_range'"
+                                           decoration-warning="status == 'alert'"
+                                           decoration-danger="status == 'out_of_range'"/>
+                                    <field name="origin"/>
+                                    <field name="logger_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Excursion List View -->
+    <record id="pharma_cold_excursion_view_list" model="ir.ui.view">
+        <field name="name">pharma.cold.excursion.list</field>
+        <field name="model">pharma.cold.excursion</field>
+        <field name="arch" type="xml">
+            <list string="Cold Chain Excursions" create="0" decoration-danger="state == 'open'" decoration-warning="state == 'under_investigation'">
+                <field name="name"/>
+                <field name="point_id"/>
+                <field name="location_id"/>
+                <field name="scope"/>
+                <field name="started_on"/>
+                <field name="ended_on"/>
+                <field name="duration_minutes"/>
+                <field name="min_temp"/>
+                <field name="max_temp"/>
+                <field name="mkt_temp" optional="show"/>
+                <field name="picking_id" optional="hide"/>
+                <field name="hold_lines_count" string="Lots Held"/>
+                <field name="state" widget="badge"
+                       decoration-danger="state == 'open'"
+                       decoration-warning="state == 'under_investigation'"
+                       decoration-success="state == 'released'"
+                       decoration-muted="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Excursion Search View -->
+    <record id="pharma_cold_excursion_view_search" model="ir.ui.view">
+        <field name="name">pharma.cold.excursion.search</field>
+        <field name="model">pharma.cold.excursion</field>
+        <field name="arch" type="xml">
+            <search string="Search Excursions">
+                <field name="name"/>
+                <field name="point_id"/>
+                <field name="location_id"/>
+                <field name="deviation_id"/>
+                <field name="picking_id"/>
+                <separator/>
+                <filter name="filter_open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="filter_investigating" string="Under Investigation" domain="[('state', '=', 'under_investigation')]"/>
+                <filter name="filter_released" string="Released" domain="[('state', '=', 'released')]"/>
+                <filter name="filter_rejected" string="Rejected" domain="[('state', '=', 'rejected')]"/>
+                <filter name="filter_partial" string="Partially Resolved" domain="[('state', '=', 'partially_released')]"/>
+                <separator/>
+                <filter name="filter_storage" string="Storage" domain="[('scope', '=', 'storage')]"/>
+                <filter name="filter_transit" string="Transit" domain="[('scope', '=', 'transit')]"/>
+                <filter name="filter_receipt" string="Customer Receipt" domain="[('scope', '=', 'receipt')]"/>
+                <separator/>
+                <filter name="filter_needs_hold" string="Needs Hold Area" domain="[('needs_hold_location', '=', True)]"/>
+                <separator/>
+                <filter name="filter_started_on" string="Started On" date="started_on"/>
+                <group name="group_by">
+                    <filter name="group_point" string="Monitoring Point" context="{'group_by': 'point_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_scope" string="Scope" context="{'group_by': 'scope'}"/>
+                    <filter name="group_location" string="Location" context="{'group_by': 'location_id'}"/>
+                    <filter name="group_picking" string="Transfer" context="{'group_by': 'picking_id'}"/>
+                    <filter name="group_disposition" string="QA Disposition" context="{'group_by': 'disposition'}"/>
+                    <filter name="group_started_on" string="Started On" context="{'group_by': 'started_on:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Excursion Action Window -->
+    <record id="pharma_cold_excursion_action" model="ir.actions.act_window">
+        <field name="name">Temperature Excursions</field>
+        <field name="res_model">pharma.cold.excursion</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_open': 1, 'search_default_filter_investigating': 1}</field>
+    </record>
+</odoo>
+

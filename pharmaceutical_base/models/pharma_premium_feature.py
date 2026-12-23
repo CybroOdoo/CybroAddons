@@ -42,7 +42,7 @@ class PharmaPremiumFeature(models.Model):
     name = fields.Char(
         required=True,
         translate=True,
-        help='Specifies the name of the premium feature.',
+        help='Name of the premium feature.',
     )
     code = fields.Char(
         required=True,
@@ -51,7 +51,7 @@ class PharmaPremiumFeature(models.Model):
     )
     sequence = fields.Integer(
         default=10,
-        help='Specifies the display order of the feature.',
+        help='Display order of the feature.',
     )
     module_name = fields.Char(
         string='Add-on Module',
@@ -87,7 +87,7 @@ class PharmaPremiumFeature(models.Model):
     is_installed = fields.Boolean(
         string='Installed',
         compute='_compute_module_state',
-        help='Specifies whether the add-on module is installed.',
+        help='True when the add-on module is installed.',
     )
 
     _code_uniq = models.Constraint(

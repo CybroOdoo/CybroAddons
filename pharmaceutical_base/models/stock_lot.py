@@ -20,6 +20,8 @@
 #
 #############################################################################
 from odoo import api, fields, models
+from .qa_disposition import qa_disposition
+
 
 class StockLot(models.Model):
     """Extends stock.lot with pharma lot status, expiry, and QA traceability."""
@@ -131,8 +133,13 @@ class StockLot(models.Model):
         """Changes the lot status to 'Rejected', blocking it from production and dispatch."""
         self.write({'lot_status': 'rejected'})
 
-    def _pharma_create_disposition_transfer(self, dest_location):
-        """Move the lot's on-hand stock to the QC-disposition destination location."""
+    def _pharma_create_disposition_transfer(self, dest_location, origin=None, keep_inside=False):
+        """Move the lot's on-hand stock to the QC-disposition destination location.
+
+        ``origin`` replaces the default picking origin. With ``keep_inside``,
+        stock already in the destination or any of its sub-locations stays
+        where it is (used by QA release, whose putaway may pick a sub-area).
+        """
         self.ensure_one()
         company = self.company_id or self.env.company
         if not dest_location:
@@ -146,7 +153,7 @@ class StockLot(models.Model):
         quants = self.env['stock.quant'].search([
             ('lot_id', '=', self.id),
             ('location_id.usage', '=', 'internal'),
-            ('location_id', '=', dest_location.id),
+            ('location_id', 'child_of' if keep_inside else '=', dest_location.id),
         ])
         already_at_dest = quants
         quants = self.env['stock.quant'].search([
@@ -201,31 +208,44 @@ class StockLot(models.Model):
             'location_id': source_locations[0].id,
             'location_dest_id': dest_location.id,
             'company_id': company.id,
-            'origin': self.env._('QC Disposition: %s', self.name),
+            'origin': origin or self.env._('QC Disposition: %s', self.name),
             'move_ids': move_vals,
         })
-        # Skip the GMP consume-block check: this move IS the QA disposition.
-        picking = picking.with_context(pharma_qa_disposition=True)
-        picking.action_confirm()
-        for move in picking.move_ids:
-            qty = qty_by_source.get(move.location_id, 0.0)
-            move.move_line_ids.unlink()
-            put_location = dest_location._get_putaway_strategy(
-                self.product_id, quantity=qty) or dest_location
-            self.env['stock.move.line'].create({
-                'move_id': move.id,
-                'picking_id': picking.id,
-                'product_id': self.product_id.id,
-                'uom_id': self.product_id.uom_id.id,
-                'lot_id': self.id,
-                'quantity': qty,
-                'picked': True,
-                'location_id': move.location_id.id,
-                # Only the line drops to the sub-area; the picking and the move
-                # header stay on the configured disposition area.
-                'location_dest_id': put_location.id,
-                'company_id': company.id,
-            })
-            move.picked = True
-        picking._action_done()
+        # Skip the GMP consume-block check: this move IS the QA disposition
+        # (server-only flag: a client cannot set it).
+        with qa_disposition():
+            picking.action_confirm()
+            uom = self.product_id.uom_id
+            MoveLine = self.env['stock.move.line']
+            for move in picking.move_ids:
+                move.move_line_ids.unlink()
+                loc_quants = quants.filtered(lambda q: q.location_id == move.location_id)
+                ml_vals = []
+                for quant in loc_quants:
+                    if uom.compare(quant.quantity, 0.0) <= 0:
+                        continue
+                    put_location = dest_location._get_putaway_strategy(
+                        self.product_id, quantity=quant.quantity) or dest_location
+                    pkg = quant.package_id
+                    ml_vals.append({
+                        'move_id': move.id,
+                        'picking_id': picking.id,
+                        'product_id': self.product_id.id,
+                        'uom_id': uom.id,
+                        'lot_id': self.id,
+                        'package_id': pkg.id if pkg else False,
+                        'result_package_id': pkg.id if pkg else False,
+                        'owner_id': quant.owner_id.id if quant.owner_id else False,
+                        'quantity': quant.quantity,
+                        'picked': True,
+                        'location_id': move.location_id.id,
+                        # Only the line drops to the sub-area; the picking and the move
+                        # header stay on the configured disposition area.
+                        'location_dest_id': put_location.id,
+                        'company_id': company.id,
+                    })
+                if ml_vals:
+                    MoveLine.create(ml_vals)
+                move.picked = True
+            picking._action_done()
         return picking

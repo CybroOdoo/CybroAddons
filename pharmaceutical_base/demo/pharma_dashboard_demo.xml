@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dashboard demo records for core pharmaceutical_base models:
+         Batches (Expiring Today/30/60/90d & varied statuses),
+         Manufacturing Orders, QC Test Orders (Incoming/IPQC/Finished),
+         and an Open OOS Investigation. -->
+    <data noupdate="1">
+        <!-- Lots with near-term expiration_date & varied lot_status -->
+        <record id="demo_lot_exp_today" model="stock.lot">
+            <field name="name">APAP-EXP-00</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="lot_status">released</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-365)).strftime('%Y-%m-%d')"/>
+            <field name="expiration_date" eval="DateTime.today().strftime('%Y-%m-%d 18:00:00')"/>
+        </record>
+
+        <record id="demo_lot_exp_15d" model="stock.lot">
+            <field name="name">IBU-EXP-15</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_ibu_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="lot_status">released</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-350)).strftime('%Y-%m-%d')"/>
+            <field name="expiration_date" eval="(DateTime.today() + relativedelta(days=15)).strftime('%Y-%m-%d 12:00:00')"/>
+        </record>
+
+        <record id="demo_lot_exp_45d" model="stock.lot">
+            <field name="name">APAP-EXP-45</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="lot_status">approved</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-320)).strftime('%Y-%m-%d')"/>
+            <field name="expiration_date" eval="(DateTime.today() + relativedelta(days=45)).strftime('%Y-%m-%d 12:00:00')"/>
+        </record>
+
+        <record id="demo_lot_exp_75d" model="stock.lot">
+            <field name="name">IBU-EXP-75</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_ibuprofen').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="lot_status">quarantine</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-290)).strftime('%Y-%m-%d')"/>
+            <field name="expiration_date" eval="(DateTime.today() + relativedelta(days=75)).strftime('%Y-%m-%d 12:00:00')"/>
+        </record>
+
+        <record id="demo_lot_dash_apap_tab_2" model="stock.lot">
+            <field name="name">APT500-26201</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="lot_status">released</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-5)).strftime('%Y-%m-%d')"/>
+            <field name="expiration_date" eval="(DateTime.today() + relativedelta(days=720)).strftime('%Y-%m-%d 12:00:00')"/>
+        </record>
+
+        <record id="demo_lot_dash_apap_tab_wip" model="stock.lot">
+            <field name="name">APT500-26202</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="lot_status">quarantine</field>
+            <field name="manufacture_date" eval="DateTime.today().strftime('%Y-%m-%d')"/>
+            <field name="expiration_date" eval="(DateTime.today() + relativedelta(days=730)).strftime('%Y-%m-%d 12:00:00')"/>
+        </record>
+
+        <!-- In-Process Manufacturing Orders for Batches Chart -->
+        <record id="demo_mo_dash_wip_1" model="mrp.production">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="product_qty" eval="500"/>
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="lot_producing_ids" eval="[Command.set([ref('demo_lot_dash_apap_tab_wip')])]"/>
+            <field name="origin">Dashboard Demo Batch WIP-1</field>
+            <field name="user_id" ref="demo_user_operator"/>
+        </record>
+        <function model="mrp.production" name="action_confirm" eval="[[ref('demo_mo_dash_wip_1')]]"/>
+
+        <!-- QC Test Orders across Incoming, IPQC & Finished -->
+        <record id="demo_qc_dash_incoming_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_exp_75d"/>
+            <field name="product_id" ref="demo_prod_ibuprofen"/>
+            <field name="spec_id" ref="demo_spec_ibu_in"/>
+            <field name="stage">incoming</field>
+        </record>
+
+        <record id="demo_qc_dash_incoming_2" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_exp_45d"/>
+            <field name="product_id" ref="demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_dash_incoming_2')]]" uid="demo_user_analyst"/>
+
+        <record id="demo_qc_dash_ipqc_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_dash_apap_tab_wip"/>
+            <field name="product_id" ref="demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_ipqc"/>
+            <field name="stage">ipqc</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_dash_ipqc_1')]]" uid="demo_user_analyst"/>
+
+        <!-- Open OOS Investigation (auto-created by out-of-spec Assay result line) -->
+        <record id="demo_qc_dash_oos_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_exp_45d"/>
+            <field name="product_id" ref="demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_dash_oos_1')]]" uid="demo_user_analyst"/>
+        <record id="demo_qc_dash_oos_1_assay" model="pharma.qc.result.line">
+            <field name="test_order_id" ref="demo_qc_dash_oos_1"/>
+            <field name="parameter_id" ref="demo_spec_apap_in_assay"/>
+            <field name="expected_min" eval="98.0"/>
+            <field name="expected_max" eval="102.0"/>
+            <field name="has_min" eval="True"/>
+            <field name="has_max" eval="True"/>
+            <field name="actual_value" eval="94.2"/>
+        </record>
+    </data>
+</odoo>

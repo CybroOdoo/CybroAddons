@@ -37,17 +37,13 @@ class PharmaTestCommon(TransactionCase):
             'name': 'Pharma Operator', 'login': 'pharma_test_operator',
             'group_ids': [(4, ref('pharmaceutical_base.group_pharma_role_user').id)] + stock_mrp,
         })
-        cls.qa_user = cls.env['res.users'].create({
-            'name': 'Pharma QA', 'login': 'pharma_test_qa',
-            'group_ids': [(4, ref('pharmaceutical_base.group_pharma_role_qa').id),
-                          (4, ref('pharmaceutical_base.group_pharma_role_user').id)] + stock_mrp,
-        })
         # QA role and nothing else (no User role, no Stock / Manufacturing
         # rights): the QA-gated actions must work for exactly this user.
-        cls.qa_only_user = cls.env['res.users'].create({
-            'name': 'Pharma QA Only', 'login': 'pharma_test_base_qa_only',
+        cls.qa_user = cls.env['res.users'].create({
+            'name': 'Pharma QA', 'login': 'pharma_test_qa',
             'group_ids': [(4, ref('pharmaceutical_base.group_pharma_role_qa').id)],
         })
+        cls.qa_only_user = cls.qa_user
         cls.product_tmpl = cls.env['product.template'].create({
             'name': 'Paracetamol API', 'is_storable': True, 'tracking': 'lot',
         })

@@ -9,7 +9,7 @@ import { standardActionServiceProps } from "@web/webclient/actions/action_plugin
 // Trend chart of one watched parameter: recent approved results with the
 // QA-approved normal range and the specification limits drawn on it.
 const COLORS = {
-    value: "#5295f8",
+    value: "#0b4650",
     outside: "#dc2626",
     mean: "#1f2937",
     range: "#f59e0b",
@@ -207,7 +207,7 @@ export class PharmaTrendControlChart extends Component {
                         ticks: {color: "#6b7280", maxRotation: 60, autoSkip: true},
                     },
                     y: {
-                        grid: {color: "rgba(82, 149, 248, 0.12)"},
+                        grid: {color: "rgba(11, 70, 80, 0.12)"},
                         ticks: {color: "#6b7280"},
                         title: {display: !!data.uom, text: data.uom},
                     },

@@ -43,7 +43,7 @@ class PharmaValueSource(models.Model):
 
     name = fields.Char(
         required=True,
-        help='Specifies the name of the device, e.g. "Dispensary Balance 2".',
+        help='Name of the device, e.g. "Dispensary Balance 2".',
     )
     code = fields.Char(
         required=True,
@@ -60,7 +60,7 @@ class PharmaValueSource(models.Model):
         string='Type',
         required=True,
         default='other',
-        help='Specifies the kind of device.',
+        help='Kind of device.',
     )
 
     _code_uniq = models.Constraint(

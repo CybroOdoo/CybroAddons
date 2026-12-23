@@ -21,7 +21,7 @@
 #############################################################################
 {
     'name': 'Pharmaceutical ERP — Equipment Qualification & Maintenance',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'GMP equipment register with qualification, calibration, '
                'cleaning and QA-verified maintenance.',
@@ -59,11 +59,9 @@ fitness before use.""",
         'views/menus.xml',
         'views/pharma_reporting_views.xml',
     ],
+    # 'demo': ['demo/pharma_equipment_maintenance_demo.xml'],
     'assets': {
         'web.assets_backend': [
-            'pharma_equipment_maintenance/static/src/dashboard/equipment_tiles.scss',
-            'pharma_equipment_maintenance/static/src/dashboard/equipment_tiles.js',
-            'pharma_equipment_maintenance/static/src/dashboard/equipment_tiles.xml',
             'pharma_equipment_maintenance/static/src/request_kanban/request_kanban.js',
         ],
     },
@@ -71,7 +69,4 @@ fitness before use.""",
     'uninstall_hook': 'uninstall_hook',
     'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }

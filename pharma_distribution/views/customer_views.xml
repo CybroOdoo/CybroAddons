@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Search View -->
+    <record id="view_customer_search" model="ir.ui.view">
+        <field name="name">customer.search</field>
+        <field name="model">customer</field>
+        <field name="arch" type="xml">
+            <search string="Search Customers">
+                <field name="name" string="Customer Name"/>
+                <field name="reference" string="Reference"/>
+                <field name="email" string="Email"/>
+                <field name="primary_license_no" string="License Number"/>
+                <field name="gst_number" string="GST Number"/>
+                <field name="pan_number" string="PAN Details"/>
+                <field name="approved_by"/>
+                <field name="country_id"/>
+
+                <filter string="Draft" name="filter_draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Waiting for Customer Action" name="filter_request_sent" domain="[('state', '=', 'request_sent')]"/>
+                <filter string="Approval Pending" name="filter_docs_received" domain="[('state', '=', 'documents_received')]"/>
+                <filter string="Approved" name="filter_approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Rejected" name="filter_rejected" domain="[('state', '=', 'rejected')]"/>
+                <filter string="Blocked" name="filter_blocked" domain="[('is_blocked', '=', True)]"/>
+                <separator/>
+                <filter string="Renewals" name="filter_renewals" domain="[('is_renewal', '=', True)]"/>
+                <filter string="Initial Registrations" name="filter_initial" domain="[('is_renewal', '=', False)]"/>
+                <separator/>
+                <filter string="Archived" name="filter_archived" domain="[('active', '=', False)]"/>
+
+                <separator/>
+                <separator/>
+                <filter name="filter_license_expired" string="License Expired" domain="[('is_license_expired', '=', True)]"/>
+                <filter name="filter_license_expiring" string="License Expiring Soon" domain="[('is_license_expiring_soon', '=', True)]"/>
+                <separator/>
+                <filter name="filter_submission_date" string="Submission Date" date="submission_date"/>
+                <filter name="filter_approval_date" string="Approval Date" date="approval_date"/>
+                <filter name="filter_license_expiry" string="License Expiry" date="earliest_license_expiry"/>
+                <group name="group_by">
+                    <filter string="Customer Type" name="group_customer_type" context="{'group_by': 'customer_type'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Renewal Of" name="group_renewal_of" context="{'group_by': 'renewal_of_id'}"/>
+                    <filter string="Approval Date" name="group_approval_date" context="{'group_by': 'approval_date'}"/>
+                    <filter name="group_approved_by" string="Approved By" context="{'group_by': 'approved_by'}"/>
+                    <filter name="group_country" string="Country" context="{'group_by': 'country_id'}"/>
+                    <filter name="group_country_state" string="State" context="{'group_by': 'state_id'}"/>
+                    <filter name="group_license_expiry" string="License Expiry" context="{'group_by': 'earliest_license_expiry:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- List / Tree View -->
+    <record id="view_customer_tree" model="ir.ui.view">
+        <field name="name">customer.list</field>
+        <field name="model">customer</field>
+        <field name="arch" type="xml">
+            <list string="Customer Registrations" sample="1">
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="customer_type" widget="badge"/>
+                <field name="is_renewal" string="Renewal" widget="boolean" optional="show"/>
+                <field name="renewal_of_id" string="Renewal Of" optional="show"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <field name="submission_date"/>
+                <field name="earliest_license_expiry" string="Earliest Expiry"/>
+                <field name="approval_date"/>
+                <field name="is_license_expired" column_invisible="1"/>
+                <field name="is_license_expiring_soon" column_invisible="1"/>
+                <field name="is_blocked" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'request_sent'"
+                       decoration-warning="state == 'documents_received'"
+                       decoration-success="state == 'approved' and not is_blocked"
+                       decoration-danger="state == 'rejected' or is_blocked"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action opening customer registration records -->
+    <record id="action_customer_registration" model="ir.actions.act_window">
+        <field name="name">Customer Registrations</field>
+        <field name="res_model">customer</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '!=', 'approved')]</field>
+        <field name="search_view_id" ref="view_customer_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Register a new pharmaceutical customer
+            </p>
+            <p>
+                Manage pharmaceutical customer onboarding, type-based mandatory license criteria, supporting documents, and approval workflow.
+            </p>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_customer_form" model="ir.ui.view">
+        <field name="name">customer.form</field>
+        <field name="model">customer</field>
+        <field name="arch" type="xml">
+            <form string="Customer Registration &amp; License Qualification">
+                <header>
+                    <button name="action_send_request"
+                            string="Send Request Approval"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_receive_documents"
+                            string="Mark Documents Received"
+                            type="object"
+                            invisible="state != 'request_sent'"/>
+
+                    <button name="action_approve"
+                            string="Approve"
+                            type="object"
+                            class="btn-success"
+                            groups="pharmaceutical_base.group_pharma_qa_manager"
+                            invisible="state != 'documents_received'"/>
+
+                    <button name="action_reject"
+                            string="Reject"
+                            type="object"
+                            class="btn-danger"
+                            groups="pharmaceutical_base.group_pharma_qa_manager"
+                            invisible="state not in ('documents_received', 'request_sent')"/>
+
+                    <button name="action_analyze_with_ai"
+                            string="Analyse with AI"
+                            type="object"
+                            class="btn-primary"
+                            invisible="not ai_verification_enabled or state != 'documents_received'"/>
+
+                    <button name="action_create_renewal"
+                            string="Renewal"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="not is_license_expired or not active"/>
+
+                    <button name="action_reset_draft"
+                            string="Reset to Draft"
+                            type="object"
+                            groups="pharmaceutical_base.group_pharma_qa_manager"
+                            invisible="state not in ('rejected', 'approved') or not active"/>
+
+                    <button name="action_block"
+                            string="Block"
+                            type="object"
+                            class="btn-danger"
+                            groups="pharmaceutical_base.group_pharma_qa_manager"
+                            invisible="state != 'approved' or is_blocked or not active"/>
+
+                    <button name="action_unblock"
+                            string="Unblock"
+                            type="object"
+                            class="btn-success"
+                            groups="pharmaceutical_base.group_pharma_qa_manager"
+                            invisible="state != 'approved' or not is_blocked or not active"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="draft,request_sent,documents_received,approved"/>
+                </header>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <field name="is_blocked" invisible="1"/>
+                    <field name="is_license_expired" invisible="1"/>
+                    <field name="is_license_expiring_soon" invisible="1"/>
+                    <field name="expired_license_info" invisible="1"/>
+                    <field name="expiring_soon_license_info" invisible="1"/>
+                    <field name="expired_license_action" invisible="1"/>
+                    <field name="renewal_count" invisible="1"/>
+                    <field name="ai_verification_enabled" invisible="1"/>
+                    <field name="ai_analyzed_at" invisible="1"/>
+
+                    <div class="oe_button_box" name="button_box">
+                        <field name="ai_passing_probability"
+                               widget="pharma_ai_probability_bar"
+                               invisible="not ai_verification_enabled or not ai_analyzed_at"/>
+                        <button name="action_view_renewals" type="object"
+                                class="oe_stat_button" icon="history"
+                                invisible="renewal_count == 0">
+                            <field name="renewal_count" widget="statinfo" string="Renewals"/>
+                        </button>
+                    </div>
+
+                    <!-- Web Ribbons -->
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-secondary" invisible="active"/>
+                    <widget name="web_ribbon" title="Blocked" bg_color="text-bg-danger" invisible="not is_blocked or not active"/>
+                    <widget name="web_ribbon" title="License Expired" bg_color="text-bg-danger" invisible="not is_license_expired or is_blocked or not active"/>
+                    <widget name="web_ribbon" title="License Expiring Soon" bg_color="text-bg-warning" invisible="not is_license_expiring_soon or is_license_expired or is_blocked or not active"/>
+                    <widget name="web_ribbon" title="Waiting for Customer Action" bg_color="text-bg-info" invisible="state != 'request_sent' or is_license_expired or is_blocked or not active"/>
+                    <widget name="web_ribbon" title="Approval Pending" bg_color="text-bg-warning" invisible="state != 'documents_received' or is_license_expired or is_license_expiring_soon or is_blocked or not active"/>
+                    <widget name="web_ribbon" title="Approved" bg_color="text-bg-success" invisible="state != 'approved' or is_license_expired or is_license_expiring_soon or is_blocked or not active"/>
+                    <widget name="web_ribbon" title="Rejected" bg_color="text-bg-danger" invisible="state != 'rejected' or is_license_expired or is_blocked or not active"/>
+
+                    <!-- Prominent License Expiry Alerts -->
+                    <div class="alert alert-danger mb-3" role="alert" invisible="not is_license_expired or not active">
+                        <strong><i class="fa fa-ban me-1"/> STATUTORY PHARMACEUTICAL LICENSE EXPIRED: </strong>
+                        <field name="expired_license_info" readonly="1" class="d-inline"/>
+                        <br/><span invisible="expired_license_action != 'block'">This customer is strictly BLOCKED from sales orders. Updated license certificates must be uploaded and approved.</span>
+                        <span invisible="expired_license_action != 'warning'">Sales to this customer show a warning and are logged (Settings: Warning). Updated license certificates must be uploaded and approved.</span>
+                        <span invisible="expired_license_action != 'none'">The license expiry is not checked on sales (Settings: No Action). Updated license certificates must be uploaded and approved.</span>
+                    </div>
+                    <div class="alert alert-warning mb-3" role="alert" invisible="not is_license_expiring_soon or is_license_expired or not active">
+                        <strong><i class="fa fa-exclamation-triangle me-1"/> STATUTORY LICENSE EXPIRING WITHIN 2 DAYS: </strong>
+                        <field name="expiring_soon_license_info" readonly="1" class="d-inline"/>
+                        <br/>Please request a renewal certificate from the customer promptly to prevent commercial sales blockage.
+                    </div>
+
+                    <div class="oe_title">
+                        <span class="o_form_label">Registration Reference</span>
+                        <h1>
+                            <field name="reference" readonly="1"/>
+                        </h1>
+                        <label for="name" string="Customer Name" class="oe_edit_only"/>
+                        <h2>
+                            <field name="name" placeholder="e.g. Apex Health Pharmacy / City Hospital" readonly="state == 'approved'"/>
+                        </h2>
+                    </div>
+
+                    <group>
+                        <group string="Basic &amp; Contact Details">
+                            <field name="customer_type" readonly="state == 'approved'"/>
+                            <field name="email" widget="email" readonly="state == 'approved'"/>
+                            <field name="phone" widget="phone" readonly="state == 'approved'"/>
+                            <field name="mobile" widget="phone" readonly="state == 'approved'"/>
+                            <field name="partner_id" readonly="1" invisible="not partner_id"/>
+                            <field name="is_renewal" readonly="1" invisible="not is_renewal"/>
+                            <field name="renewal_of_id" readonly="1" invisible="not renewal_of_id"/>
+                        </group>
+                        <group string="Address &amp; Qualification Tracking">
+                            <label for="street" string="Address"/>
+                            <div class="o_address_format">
+                                <field name="street" placeholder="Street..." class="o_address_street" readonly="state == 'approved'"/>
+                                <field name="street2" placeholder="Street 2..." class="o_address_street" readonly="state == 'approved'"/>
+                                <field name="city" placeholder="City" class="o_address_city" readonly="state == 'approved'"/>
+                                <field name="state_id" class="o_address_state" placeholder="State" options="{'no_open': True}" readonly="state == 'approved'"/>
+                                <field name="zip" placeholder="ZIP" class="o_address_zip" readonly="state == 'approved'"/>
+                                <field name="country_id" placeholder="Country" class="o_address_country" options="{'no_open': True}" readonly="state == 'approved'"/>
+                            </div>
+                            <field name="submission_date" readonly="1" invisible="not submission_date"/>
+                            <field name="approval_date" readonly="1" invisible="state != 'approved'"/>
+                            <field name="approved_by" readonly="1" invisible="state != 'approved'"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- TAB 1: Mandatory License Criteria & Documents based on Customer Type -->
+                        <page string="License Criteria &amp; Verification" name="license_criteria">
+                            <!-- Admin Configuration Section -->
+                            <div class="alert alert-info border-0 mb-3" role="alert" style="background-color: #e8f4f8; color: #004b6e;">
+                                <i class="fa fa-info-circle me-1"/>
+                                <strong>Admin Configuration:</strong> Select the required license criteria, certificates, and question requirements below. The customer will receive an email listing these requirements with a secure button to upload files and submit answers via the website portal.
+                            </div>
+
+                            <group string="Select Required Documents &amp; Criteria to Request from Customer">
+                                <field name="document_criterion_ids" readonly="state == 'approved'" nolabel="1" colspan="2">
+                                    <list editable="bottom" create="0" delete="0">
+                                        <field name="is_mandatory_locked" column_invisible="1"/>
+                                        <field name="is_selected" string="Required" readonly="is_mandatory_locked" force_save="1"/>
+                                        <field name="name" readonly="1" force_save="1" string="Document / License Criterion"/>
+                                    </list>
+                                </field>
+                            </group>
+                            <group string="Questions &amp; Instructions to Include in Customer Request">
+                                <field name="question_ids" readonly="state == 'approved'" nolabel="1" colspan="2">
+                                    <list>
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="question"/>
+                                        <field name="question_type"/>
+                                        <field name="is_required" widget="boolean_toggle"/>
+                                        <field name="answer" readonly="1" optional="show"/>
+                                    </list>
+                                </field>
+                            </group>
+
+                            <group string="Product Category &amp; License Scope Authorization">
+                                <field name="license_scope_ids" widget="many2many_tags" readonly="state == 'approved'" options="{'no_create_edit': True}" placeholder="Select authorized regulatory medicine scopes (e.g. Schedule H, General OTC, Cold Chain)..."/>
+                                <field name="allowed_product_category_ids" widget="many2many_tags" readonly="state == 'approved'" options="{'no_create_edit': True}" placeholder="Leave empty to permit all categories, or restrict to specific product categories..."/>
+                            </group>
+                        </page>
+
+                        <!-- TAB 2: Documents -->
+                        <page string="Documents" name="documents">
+                            <div invisible="submission_date" class="alert alert-light border text-muted" role="status">
+                                <i class="fa fa-clock-o me-1"/> Awaiting document upload and submission by the customer via the website portal link.
+                            </div>
+                            <field name="uploaded_document_criterion_ids" readonly="1" nolabel="1" invisible="not submission_date">
+                                <list>
+                                    <field name="name" string="Document / License Criterion"/>
+                                    <field name="document_number"/>
+                                    <field name="expiry_date"/>
+                                    <field name="document_file" filename="document_filename" widget="binary"/>
+                                    <field name="document_filename" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- TAB 3: Supporting Documents (Optional / Non-Mandatory) -->
+                        <page string="Supporting Documents" name="supporting_docs">
+                            <div class="alert alert-light border" role="alert">
+                                <i class="fa fa-info-circle me-1"/>
+                                <strong>Supporting Documents (Uploaded by Customer):</strong> Tax registrations (GST, PAN) and supplementary documentation uploaded by the customer from the portal.
+                            </div>
+                            <group string="Tax &amp; Identification Documents">
+                                <group>
+                                    <field name="gst_number" readonly="1"/>
+                                    <field name="gst_document" filename="gst_document_filename" readonly="1" widget="binary"/>
+                                    <field name="gst_document_filename" invisible="1"/>
+                                </group>
+                                <group>
+                                    <field name="pan_number" readonly="1"/>
+                                    <field name="pan_document" filename="pan_document_filename" readonly="1" widget="binary"/>
+                                    <field name="pan_document_filename" invisible="1"/>
+                                </group>
+                            </group>
+
+                            <separator string="Additional Customer Uploaded Documents"/>
+                            <field name="supporting_document_ids" readonly="1">
+                                <list>
+                                    <field name="document_type"/>
+                                    <field name="document_number"/>
+                                    <field name="expiry_date"/>
+                                    <field name="document_file" filename="document_filename" widget="binary"/>
+                                    <field name="document_filename" column_invisible="1"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- TAB 3: Review & Internal Notes -->
+                        <page string="Review &amp; Notes" name="review_notes">
+                            <group>
+                                <field name="rejection_reason" invisible="state != 'rejected'" readonly="state == 'approved'"/>
+                                <field name="internal_notes" placeholder="Internal remarks, inspection notes, or auditor findings..."/>
+                                <field name="access_token" groups="base.group_no_one" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Popup Form View for Customer Qualification Questions (Survey-style layout) -->
+    <record id="view_customer_question_form" model="ir.ui.view">
+        <field name="name">customer.question.form</field>
+        <field name="model">customer.question</field>
+        <field name="arch" type="xml">
+            <form string="Qualification Question" class="o_survey_question_view_form">
+                <field name="survey_question_id" invisible="1"/>
+                <field name="is_page" invisible="1"/>
+                <field name="is_pharma_customer_question" invisible="1"/>
+                <field name="sequence" invisible="1"/>
+                <field name="question" invisible="1"/>
+                <field name="constr_mandatory" invisible="1"/>
+                <sheet>
+                    <div class="mb-0">
+                        <field name="question_type" nolabel="1" widget="badges_selection" required="1"
+                               options="{'icon_mapping': {
+                                   'simple_choice': 'radio_button_checked',
+                                   'multiple_choice': 'check_box',
+                                   'text_box': 'menu',
+                                   'char_box': 'remove',
+                                   'numerical_box': 'tag',
+                                   'scale': 'sentiment_satisfied',
+                                   'date': 'calendar_today',
+                                   'datetime': 'calendar_today',
+                                   'matrix': 'grid_view',
+                               }}"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="title" string="Question"/>
+                        <h1>
+                            <field name="title"
+                                   placeholder="Ask something..."
+                                   nolabel="1"
+                                   options="{'line_breaks': False}"
+                                   widget="text"
+                                   required="1"/>
+                        </h1>
+                    </div>
+                    <div class="w-100 mw-100">
+                        <field name="description"
+                               options="{'embedded_components': false}"
+                               placeholder="Optional: provide extra guidelines, instructions, pictures... here, to help attendees answer"
+                               nolabel="1"
+                               class="o_survey_description_editor"/>
+                    </div>
+                    <notebook>
+                        <page string="Answers" name="answers"
+                              invisible="question_type not in ['simple_choice', 'multiple_choice', 'scale', 'matrix']">
+                            <group invisible="question_type != 'scale'">
+                                <group>
+                                    <label for="scale_min" string="Scale Range"/>
+                                    <div class="o_row">
+                                        <field name="scale_min" nolabel="1" placeholder="Scale Minimum Value (0 to 10)"/>
+                                        <span class="mx-2 o_form_label">to</span>
+                                        <field name="scale_max" nolabel="1" placeholder="Scale Maximum Value (0 to 10)"/>
+                                    </div>
+                                    <label for="scale_min_label" string="Labels"/>
+                                    <div class="o_row">
+                                        <field name="scale_min_label" nolabel="1" placeholder="Min Label"/>
+                                        <span class="mx-2 o_form_label">to</span>
+                                        <field name="scale_max_label" nolabel="1" placeholder="Max Label"/>
+                                    </div>
+                                </group>
+                            </group>
+                            <field name="suggested_answer_ids"
+                                   context="{'default_question_id': survey_question_id}"
+                                   invisible="question_type not in ['simple_choice', 'multiple_choice', 'matrix']">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="value" string="Choices" required="not value_image" placeholder="Option Name"/>
+                                    <field name="value_image_filename" column_invisible="True"/>
+                                    <field name="value_image" width="200px" widget="binary" filename="value_image_filename"
+                                           options="{'accepted_file_extensions': 'image/*'}"
+                                           column_invisible="parent.question_type in ['matrix', 'scale']"
+                                           required="not value"/>
+                                </list>
+                            </field>
+                            <field name="matrix_row_ids"
+                                   context="{'default_matrix_question_id': survey_question_id}"
+                                   invisible="question_type != 'matrix'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="value" string="Rows" required="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Options" name="options">
+                            <group>
+                                <group string="Constraints">
+                                    <field name="is_required" string="Mandatory"/>
+                                </group>
+                                <group string="Matrix" invisible="question_type != 'matrix'">
+                                    <field name="matrix_subtype" required="question_type == 'matrix'"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Keep Customer Qualification questions out of standard Survey menus -->
+    <record id="survey.action_survey_question_form" model="ir.actions.act_window">
+        <field name="domain">[('is_page', '=', False), ('is_pharma_customer_question', '=', False)]</field>
+    </record>
+    <record id="survey.survey_question_answer_action" model="ir.actions.act_window">
+        <field name="domain">['&amp;', '|', ('question_id', '=', False), ('question_id.is_pharma_customer_question', '=', False), '|', ('matrix_question_id', '=', False), ('matrix_question_id.is_pharma_customer_question', '=', False)]</field>
+    </record>
+</odoo>
+

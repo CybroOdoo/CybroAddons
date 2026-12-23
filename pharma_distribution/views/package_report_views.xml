@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Package Barcode to show Package Storage Condition in header -->
+    <template id="report_package_barcode_inherit_storage" inherit_id="stock.report_package_barcode" priority="25">
+        <xpath expr="//div[hasclass('o_packaging_type')]" position="after">
+            <div t-if="o.storage_condition_display" class="col">
+                <strong>Storage Condition:</strong>
+                <span t-field="o.storage_condition_display" class="text-primary fw-bold"/>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- A package packed on a delivery holds no stock yet: its label lists
+         the packed move lines with batch, expiry and storage condition. -->
+    <template id="report_package_barcode_packed_lines" inherit_id="stock.report_package_barcode" priority="26">
+        <xpath expr="//t[@t-if='o.quant_ids']" position="after">
+            <t t-set="packed_lines" t-value="o.move_line_ids.filtered('quantity') if not o.contained_quant_ids else []"/>
+            <table t-if="packed_lines" class="w-100 table table-sm mt-2 border border-dark o_pharma_packed_lines">
+                <thead><tr>
+                    <th>Product</th>
+                    <th>Storage Condition</th>
+                    <th class="text-center">Batch</th>
+                    <th class="text-center">Expiry</th>
+                    <th class="text-end">Quantity</th>
+                </tr></thead>
+                <tbody>
+                    <tr t-foreach="packed_lines" t-as="line">
+                        <td><span t-field="line.product_id.display_name"/></td>
+                        <td><span t-out="line.product_id.storage_condition_display or line.product_id.storage_category_id.name"/></td>
+                        <td class="text-center"><span t-field="line.lot_id.name"/></td>
+                        <td class="text-center"><span t-if="line.lot_id.expiration_date" t-field="line.lot_id.expiration_date" t-options='{"widget": "date"}'/></td>
+                        <td class="text-end"><span t-field="line.quantity"/> <span t-field="line.uom_id.name"/></td>
+                    </tr>
+                </tbody>
+            </table>
+        </xpath>
+    </template>
+
+    <!-- Inherit Package Barcode with Contents to add Lot/Serial columns and Storage Condition label -->
+    <template id="report_package_barcode_content_inherit_pharma" inherit_id="stock.report_package_barcode_content" priority="25">
+        <!-- Fix table layout so column widths match exactly between header and product tables -->
+        <xpath expr="//table[not(tbody)]" position="attributes">
+            <attribute name="style">table-layout: fixed;</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table" position="attributes">
+            <attribute name="style">table-layout: fixed; border: 1px solid #000 !important;</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr" position="attributes">
+            <attribute name="style">border-bottom: 1px solid #000;</attribute>
+        </xpath>
+
+        <!-- Adjust header table column widths and add Lot & Serial Number columns -->
+        <xpath expr="//table[not(tbody)]/thead/tr/th[@name='th_product_barcode']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 22%;</attribute>
+        </xpath>
+        <xpath expr="//table[not(tbody)]/thead/tr/th[@name='th_product']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 26%;</attribute>
+        </xpath>
+        <xpath expr="//table[not(tbody)]/thead/tr/th[@name='th_product']" position="after">
+            <th name="th_lot" class="text-center align-middle" style="width: 14%;">Lot</th>
+            <th name="th_serial" class="text-center align-middle" style="width: 14%;">Serial Number</th>
+        </xpath>
+        <xpath expr="//table[not(tbody)]/thead/tr/th[@name='th_quantity']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 10%;</attribute>
+        </xpath>
+        <xpath expr="//table[not(tbody)]/thead/tr/th[@name='th_content_barcode']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 14%;</attribute>
+        </xpath>
+
+        <!-- Adjust product table column widths, put QR barcode in Barcode column, add Storage Condition label and Lot/Serial values -->
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr/th[@name='th_product_barcode']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 22%;</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr/th[@name='th_product_barcode']" position="inside">
+            <t t-if="display_content_details">
+                <div t-foreach="product_quants" t-as="quant" class="d-inline-block p-1 text-center">
+                    <t t-set="quant_barcode" t-value="quant.lot_id.name"/>
+                    <t groups="stock.group_stock_lot_print_gs1"
+                        t-set="quant_barcode"
+                        t-value="quant._get_gs1_barcode(gs1_uom_patterns) or quant_barcode"/>
+                    <span t-out="quant_barcode" t-options="{
+                            'widget': 'barcode',
+                            'symbology': 'QR',
+                            'img_style': 'width: 14mm; height: 14mm',
+                        }"/>
+                </div>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr/th[@name='th_product']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 26%;</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr/th[@name='th_product']/span[@t-field='product.display_name']" position="after">
+            <div t-if="product.storage_condition_display" class="text-primary fw-bold mt-1" style="font-size: 0.85em;">
+                <span class="text-dark fw-normal">Storage Condition: </span>
+                <span t-field="product.storage_condition_display"/>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr/th[@name='th_product']" position="after">
+            <th name="th_lot" class="text-center align-middle fw-normal" style="width: 14%;">
+                <t t-if="product.tracking == 'lot'">
+                    <div t-foreach="product_quants.lot_id" t-as="lot">
+                        <span t-field="lot.name"/>
+                        <div t-if="lot.expiration_date" class="text-muted" style="font-size: 0.8em;">
+                            Exp. <span t-field="lot.expiration_date" t-options='{"widget": "date"}'/>
+                        </div>
+                    </div>
+                </t>
+            </th>
+            <th name="th_serial" class="text-center align-middle fw-normal" style="width: 14%;">
+                <t t-if="product.tracking == 'serial'">
+                    <div t-foreach="product_quants.lot_id" t-as="lot">
+                        <span t-field="lot.name"/>
+                        <div t-if="lot.expiration_date" class="text-muted" style="font-size: 0.8em;">
+                            Exp. <span t-field="lot.expiration_date" t-options='{"widget": "date"}'/>
+                        </div>
+                    </div>
+                </t>
+            </th>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr/th[@name='th_quantity']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 10%;</attribute>
+        </xpath>
+        <xpath expr="//t[@t-foreach='package_quants.product_id']/table/thead/tr/th[@name='th_content_barcode']" position="attributes">
+            <attribute name="class">text-center align-middle</attribute>
+            <attribute name="style">width: 14%;</attribute>
+        </xpath>
+
+        <!-- Remove the separate bottom quant details row since barcode, lot/serial, expiry, and qty are on the main row -->
+        <xpath expr="//tr[@t-if='display_content_details']" position="replace"/>
+        <xpath expr="//tbody//td[@colspan='4']" position="attributes">
+            <attribute name="colspan">6</attribute>
+        </xpath>
+    </template>
+</odoo>

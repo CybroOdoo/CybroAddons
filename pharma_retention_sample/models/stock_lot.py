@@ -21,6 +21,8 @@
 #############################################################################
 from odoo import api, fields, models
 
+from .pharma_retention_sample import SAMPLE_LOT_STATUSES
+
 
 class StockLot(models.Model):
     """Links batches to their reserve samples and offers the Retain Sample action."""
@@ -32,7 +34,7 @@ class StockLot(models.Model):
     retention_sample_count = fields.Integer(compute='_compute_retention_sample',
                                             help='Number of reserve samples of this batch.')
     show_retain_sample = fields.Boolean(compute='_compute_retention_sample',
-                                        help='Released and no reserve sample created yet.')
+                                        help='Released (or recalled) and no reserve sample created yet.')
 
     @api.depends('lot_status', 'retention_sample_ids')
     def _compute_retention_sample(self):
@@ -42,7 +44,13 @@ class StockLot(models.Model):
             # Offered on every released batch; the product's retention rule
             # only decides whether a missing sample is chased.
             lot.show_retain_sample = bool(
-                lot.lot_status == 'released' and not lot.retention_sample_ids)
+                lot._pharma_sample_allowed() and not lot.retention_sample_ids)
+
+    def _pharma_sample_allowed(self):
+        """A reserve sample can be recorded for this batch (released, or
+        recalled after its release)."""
+        self.ensure_one()
+        return self.lot_status in SAMPLE_LOT_STATUSES
 
     @api.model
     def _pharma_retention_missing_domain(self):

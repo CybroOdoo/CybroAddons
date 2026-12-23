@@ -24,7 +24,7 @@ from odoo.exceptions import ValidationError
 
 
 class ProductTemplate(models.Model):
-    """Adds pharmaceutical properties such as shelf life and storage conditions to products."""
+    """Adds pharmaceutical properties such as shelf life and storage class to products."""
     _inherit = 'product.template'
 
     product_type_pharma = fields.Selection(
@@ -51,10 +51,6 @@ class ProductTemplate(models.Model):
         help='International standard this product is tested against.',
         tracking=True,
     )
-    storage_conditions = fields.Char(
-        help='Temperature, light, and humidity conditions (e.g. "Store below 25°C, protect from light").',
-        tracking=True,
-    )
     storage_category_id = fields.Many2one(
         comodel_name='stock.storage.category',
         string='Storage Class',
@@ -68,11 +64,6 @@ class ProductTemplate(models.Model):
         string='Enforce Storage Class',
         compute='_compute_pharma_enforce_storage_class',
         help='Indicates whether Storage Class enforcement is enabled in settings.',
-    )
-    drug_license_no = fields.Char(
-        string='Drug License No.',
-        help='Regulatory license number for this product.',
-        tracking=True,
     )
     hsn_code = fields.Char(
         string='HSN Code',

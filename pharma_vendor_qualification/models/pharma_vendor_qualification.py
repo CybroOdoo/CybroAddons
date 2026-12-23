@@ -34,7 +34,7 @@ class PharmaVendorQualification(models.Model):
     """Vendor Qualification — status, audit scores, and validity dates for pharma vendors."""
     _name = 'pharma.vendor.qualification'
     _description = 'Vendor Qualification'
-    _inherit = ['mail.thread', 'mail.activity.mixin', 'pharma.workflow.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'pharma.workflow.mixin', 'pharma.ai.verification.mixin']
     _rec_names_search = ['name', 'vendor_id.name']
     _order = 'audit_date desc, id desc'
 
@@ -426,4 +426,93 @@ class PharmaVendorQualification(models.Model):
             'view_mode': 'list,form',
             'domain': [('id', 'in', new_quals.ids)],
             'target': 'current',
+        }
+
+    def _check_ai_analysis_allowed(self):
+        """Restrict AI verification to Vendor Qualifications in Documents Received or Audit Scheduled stages."""
+        super()._check_ai_analysis_allowed()
+        for rec in self:
+            if rec.status not in ('documents_received', 'audit_scheduled'):
+                raise UserError(self.env._(
+                    'Analyse with AI can only be run in Documents Received or Audit Scheduled stages.'
+                ))
+
+    def _get_ai_wizard_title(self):
+        """Return Vendor Qualification title for the AI Analysis Details popup."""
+        self.ensure_one()
+        return self.env._('AI Verification — %s', self.display_name)
+
+    def _prepare_ai_verification_payload(self):
+        """Collect vendor questionnaire answers, GMP certificate, and uploaded files for AI audit."""
+        self.ensure_one()
+        service = self.env['pharma.ai.verification.service']
+        cfg = service.get_ai_config()
+        today = fields.Date.context_today(self)
+        min_days = cfg['min_expiry_days']
+
+        questions = []
+        documents = []
+        for idx, resp in enumerate(self.response_ids, start=1):
+            answer_val = ''
+            if resp.answer_type == 'yes_no':
+                answer_val = {'yes': 'Yes', 'no': 'No'}.get(resp.answer_yes_no, '')
+            elif resp.answer_type == 'text':
+                answer_val = resp.answer_text or ''
+            elif resp.answer_type == 'number':
+                answer_val = resp.answer_number
+            elif resp.answer_type == 'file':
+                answer_val = resp.answer_file_filename or ('Uploaded file' if resp.answer_file else 'No file uploaded')
+
+            questions.append({
+                'sequence': idx,
+                'section': resp.section or '',
+                'question': resp.question_text or '',
+                'answer_type': resp.answer_type,
+                'vendor_answer': answer_val,
+            })
+
+            if resp.answer_type == 'file' or resp.answer_file:
+                label = f"{resp.section}: {resp.question_text}" if resp.section else (resp.question_text or f"Question #{idx}")
+                documents.append(service.extract_document_payload(
+                    resp.answer_file,
+                    resp.answer_file_filename,
+                    label=label,
+                    is_required=(resp.answer_type == 'file'),
+                    today=today,
+                    min_expiry_days=min_days,
+                ))
+
+        if self.gmp_certificate or self.gmp_certificate_filename:
+            documents.append(service.extract_document_payload(
+                self.gmp_certificate,
+                self.gmp_certificate_filename,
+                label='GMP Certificate',
+                is_required=False,
+                today=today,
+                min_expiry_days=min_days,
+            ))
+
+        status_label = dict(self._fields['status'].selection).get(self.status, self.status)
+        vendor = self.vendor_id
+        return {
+            'record_kind': 'Vendor Qualification',
+            'reference': self.name,
+            'entity_name': vendor.name or '',
+            'stage_label': status_label,
+            'metadata': {
+                'version': self.version,
+                'vendor_email': vendor.email or '',
+                'vendor_address': ', '.join(
+                    p for p in [vendor.street, vendor.city, vendor.state_id.name, vendor.country_id.name] if p
+                ),
+                'products': self.product_ids.mapped('display_name'),
+                'questionnaire_template': self.template_id.display_name if self.template_id else '',
+                'submission_date': str(self.submission_date) if self.submission_date else '',
+                'audit_date': str(self.audit_date) if self.audit_date else '',
+                'total_score': self.total_score,
+                'audit_score': self.audit_score,
+            },
+            'questions': questions,
+            'documents': documents,
+            'additional_expiries': [],
         }

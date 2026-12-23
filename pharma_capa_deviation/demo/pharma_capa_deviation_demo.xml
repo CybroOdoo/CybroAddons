@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo data: deviations and CAPAs at Medilane Pharmaceuticals Inc.
+         (Princeton, NJ), built on the pharmaceutical_base demo. US GMP
+         conventions: 21 CFR Parts 210/211, FDA Form 483, USP general
+         chapters, °F with °C. Records are created in their initial state and
+         moved through the real workflow buttons as the role that would
+         press them (QA investigates, verifies and closes).
+
+         Deviations                                  CAPAs
+         MCC-26-0541 TAMC OOS (critical)   closed    corrective closed
+         IBU-26-0519 assay OOS (critical)  investig. corrective open (auto-raised)
+         APT500-26102 room temp (major)    investig. corrective in progress,
+                                           (overdue)  preventive open
+         APT500-26101 label (major)        closed    corrective closed
+         FDA 483 Obs. 2 logbooks (major)   investig. corrective verified,
+                                                     preventive open
+         APAP-26-0533 drum seal (minor)    open      -
+    -->
+    <data noupdate="1">
+
+        <!-- ============================================================
+             1. MCC-26-0541: microbial count OOS. The OOS investigation was
+                closed with a reject before this module was installed, so the
+                deviation the module would have raised is recorded here.
+             ============================================================ -->
+        <record id="demo_dev_mcc_tamc" model="pharma.deviation">
+            <field name="lot_id" ref="pharmaceutical_base.demo_lot_mcc_2"/>
+            <field name="oos_investigation_id" model="pharma.oos.investigation" eval="obj().search([('result_line_id', '=', ref('pharmaceutical_base.demo_qc_mcc_2_tamc'))], limit=1).id"/>
+            <field name="qc_result_id" ref="pharmaceutical_base.demo_qc_mcc_2_tamc"/>
+            <field name="stage">qc</field>
+            <field name="classification">critical</field>
+            <field name="root_cause_category">material</field>
+            <field name="description">OOS Failure - Total Aerobic Microbial Count (USP &lt;61&gt;) on Microcrystalline Cellulose NF lot MCC-26-0541 (vendor lot GLE-1126-012, Great Lakes Excipients Inc.). Specification NMT 1,000 cfu/g; result 2,400 cfu/g, confirmed 2,300 cfu/g on retest of the retained sample. Phase II investigation found no laboratory error.</field>
+            <field name="immediate_action">Lot kept in quarantine and moved to the Rejected Material Cage. Remaining vendor lots of MCC in stock checked: MCC-26-0398 previously released with TAMC 120 cfu/g, no batch impact. Supplier notified by phone and e-mail the same day.</field>
+            <field name="root_cause">5 Whys:
+1. Why was the TAMC high? The lot carried a bioburden above the NF limit at receipt.
+2. Why was the bioburden high? The supplier's spray-dryer outlet filter was found torn during their own investigation (supplier response GLE-INV-2611-07).
+3. Why was the filter torn? Filter change interval was extended from 4 to 8 weeks without a change control.
+4. Why was it not caught by the supplier's release testing? The supplier tests TAMC on every 5th lot (skip-lot).
+5. Why did Medilane rely on that? The supplier CoA was accepted for micro under reduced testing.
+Root cause: supplier process change (filter interval) without change control; Medilane reduced-testing status masked it.</field>
+            <field name="raised_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="raised_on" eval="(DateTime.today() - relativedelta(days=9, hours=-10)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+        <record id="demo_capa_mcc_corrective" model="pharma.capa">
+            <field name="deviation_id" ref="demo_dev_mcc_tamc"/>
+            <field name="capa_type">corrective</field>
+            <field name="assigned_to" ref="pharmaceutical_base.demo_user_buyer"/>
+            <field name="due_date" eval="(DateTime.today() - relativedelta(days=2)).strftime('%Y-%m-%d')"/>
+            <field name="action_plan">1. Return lot MCC-26-0541 (88 lb) to Great Lakes Excipients under RMA; destruction certificate requested if not returned within 30 days (K. O'Brien).
+2. Issue Supplier Corrective Action Request SCAR-26-014 requiring root cause and correction of the filter change interval (S. Mitchell).
+3. Revert Great Lakes MCC to full incoming testing (TAMC/TYMC, USP &lt;61&gt;/&lt;62&gt;) on every lot until 3 consecutive lots pass (E. Rodriguez).</field>
+            <field name="effectiveness_conclusion">Effective - SCAR-26-014 closed with change control GLE-CC-0912; RMA completed; full testing in place.</field>
+        </record>
+        <function model="pharma.deviation" name="action_investigate" eval="[[ref('demo_dev_mcc_tamc')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_start" eval="[[ref('demo_capa_mcc_corrective')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_verify" eval="[[ref('demo_capa_mcc_corrective')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_close" eval="[[ref('demo_capa_mcc_corrective')]]" uid="pharmaceutical_base.demo_user_admin"/>
+        <record id="demo_dev_mcc_tamc" model="pharma.deviation">
+            <field name="disposition">reject</field>
+        </record>
+        <!-- Closing with Reject marks the lot Rejected (its stock is already in the cage) -->
+        <function model="pharma.deviation" name="action_close" eval="[[ref('demo_dev_mcc_tamc')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- ============================================================
+             2. IBU-26-0519: assay OOS, Phase I laboratory investigation
+                still open. QA opened a deviation for the material impact;
+                investigating it auto-raises the corrective CAPA.
+             ============================================================ -->
+        <record id="demo_dev_ibu_assay" model="pharma.deviation">
+            <field name="lot_id" ref="pharmaceutical_base.demo_lot_ibu_1"/>
+            <field name="oos_investigation_id" model="pharma.oos.investigation" eval="obj().search([('result_line_id', '=', ref('pharmaceutical_base.demo_qc_ibu_1_assay'))], limit=1).id"/>
+            <field name="qc_result_id" ref="pharmaceutical_base.demo_qc_ibu_1_assay"/>
+            <field name="stage">qc</field>
+            <field name="classification">critical</field>
+            <field name="root_cause_category">method</field>
+            <field name="description">Assay (HPLC, USP monograph) on Ibuprofen USP lot IBU-26-0519 (vendor lot LSA-2610-0447, Lone Star API Manufacturing LP) gave 96.4% on the dried basis against a specification of 97.0-103.0%. OOS investigation opened per SOP QC-018 (FDA Guidance: Investigating OOS Test Results).</field>
+            <field name="immediate_action">Lot held in quarantine; no dispensing permitted. Original sample solutions, standard preparations and HPLC system suitability data secured for Phase I review. Vendor CoA reports 99.6%.</field>
+            <field name="raised_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="raised_on" eval="(DateTime.today() - relativedelta(days=2, hours=-9)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+        <function model="pharma.deviation" name="action_investigate" eval="[[ref('demo_dev_ibu_assay')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <!-- The auto-raised CAPA gets its owner and plan -->
+        <function model="pharma.capa" name="write">
+            <value model="pharma.capa" eval="obj().search([('deviation_id', '=', ref('demo_dev_ibu_assay'))]).ids"/>
+            <value eval="{'assigned_to': ref('pharmaceutical_base.demo_user_analyst'), 'action_plan': '1. Complete Phase I lab review: integration, standard potency, glassware and analyst technique (E. Rodriguez).\n2. If no assignable lab cause, Phase II: resample per USP &lt;1097&gt; and test in duplicate by a second analyst.\n3. Request Lone Star retained sample and their HPLC chromatograms for comparison.'}"/>
+        </function>
+
+        <!-- ============================================================
+             3. APT500-26102: compression room temperature excursion. The
+                open deviation and CAPAs block supervisor sign-off of the
+                compression step until the impact assessment is closed.
+             ============================================================ -->
+        <record id="demo_dev_temp_excursion" model="pharma.deviation">
+            <field name="batch_id" ref="pharmaceutical_base.demo_mo_apap_2"/>
+            <field name="stage">manufacturing</field>
+            <field name="classification">major</field>
+            <field name="root_cause_category">environment</field>
+            <field name="description">During compression of batch APT500-26102 in Compression Room C-201 the EMS recorded room temperature up to 81.3°F (27.4°C) and RH 61% for 3 h 40 min (02:10-05:50), against the room limits of 68-77°F (20-25°C) and NMT 60% RH. Alarm acknowledged by the night-shift lead but compression continued; approx. 210,000 tablets were compressed during the excursion.</field>
+            <field name="immediate_action">Compression stopped at 06:05 and the batch put on QA hold. Tablets compressed during the excursion segregated in labeled drums (drums 7-11). Additional IPQC samples (weight, hardness, friability, disintegration) pulled from each drum. Facilities engineering called out to AHU-3.</field>
+            <field name="root_cause">Fishbone (6M) summary:
+- Machine: AHU-3 chilled-water valve actuator failed in the closed position (actuator torque 45 in-lb vs. 90 in-lb rated); no actuator in the PM program.
+- Method: SOP PRD-031 did not require compression to stop on a temperature alarm.
+- Man: night-shift lead acknowledged the alarm without escalation to QA.
+- Measurement: EMS sensor TT-C201-01 in calibration (verified against reference, +0.2°F).
+- Material / Mother Nature: not contributory.
+Most probable root cause: actuator failure (equipment), aggravated by a procedure gap on alarm response.</field>
+            <field name="raised_by" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="raised_on" eval="(DateTime.today() - relativedelta(days=9, hours=-7)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+        <record id="demo_capa_temp_corrective" model="pharma.capa">
+            <field name="deviation_id" ref="demo_dev_temp_excursion"/>
+            <field name="capa_type">corrective</field>
+            <field name="assigned_to" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="due_date" eval="(DateTime.today() + relativedelta(days=5)).strftime('%Y-%m-%d')"/>
+            <field name="action_plan">1. Replace AHU-3 chilled-water valve actuator and re-verify room temperature/RH mapping of C-201 over 72 h (Facilities, work order WO-26-1187).
+2. Revise SOP PRD-031: stop compression and notify QA within 15 minutes of any EMS temperature or RH alarm.
+3. Impact assessment of drums 7-11: dissolution (USP &lt;711&gt;) and assay on composite samples; decide disposition.
+4. Retrain all compression shift leads on the revised SOP.</field>
+        </record>
+        <record id="demo_capa_temp_preventive" model="pharma.capa">
+            <field name="deviation_id" ref="demo_dev_temp_excursion"/>
+            <field name="capa_type">preventive</field>
+            <field name="assigned_to" ref="pharmaceutical_base.demo_user_qa"/>
+            <field name="due_date" eval="(DateTime.today() + relativedelta(days=60)).strftime('%Y-%m-%d')"/>
+            <field name="action_plan">Weekly QA review of EMS temperature/RH trends for all classified production rooms, with any alarm acknowledged without a QA notification escalated as a deviation. Valve actuators of all AHUs added to the preventive maintenance program.</field>
+            <field name="trigger_type">time</field>
+            <field name="interval_count" eval="1"/>
+            <field name="interval_uom">week</field>
+            <field name="control_nature">permanent</field>
+            <field name="review_interval_months" eval="12"/>
+            <field name="handover_owner_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="handover_notes">After closure the weekly EMS trend review runs as routine production supervision under SOP PRD-031, with the trend report attached to the weekly production meeting minutes.</field>
+            <field name="scope_workcenter_ids" eval="[Command.set([ref('pharmaceutical_base.demo_wc_compression'), ref('pharmaceutical_base.demo_wc_blending')])]"/>
+        </record>
+        <function model="pharma.deviation" name="action_investigate" eval="[[ref('demo_dev_temp_excursion')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_start" eval="[[ref('demo_capa_temp_corrective')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- ============================================================
+             4. APT500-26101: label misprint found at bottling line
+                clearance. Investigated, corrected and closed (Release).
+             ============================================================ -->
+        <record id="demo_dev_label" model="pharma.deviation">
+            <field name="batch_id" ref="pharmaceutical_base.demo_mo_apap_1"/>
+            <field name="stage">packaging</field>
+            <field name="classification">major</field>
+            <field name="root_cause_category">human</field>
+            <field name="description">During packaging of batch APT500-26101 on Bottling Line P-301, the in-line vision system rejected 37 consecutive bottle labels with a smudged expiry date. On review, the label roll in use (roll 4 of 6) carried the expiry printed as 10/2029 instead of 11/2029 for the first 112 labels. Label reconciliation (21 CFR 211.125) found 112 printed, 37 rejected by the camera, 75 destroyed at the start of the roll.</field>
+            <field name="immediate_action">Line stopped, roll 4 removed and quarantined. 100% visual inspection of all bottles packed since the last line clearance: no mislabeled bottle found in finished goods. Printer re-set and first-off label approved by QA before restart.</field>
+            <field name="root_cause">5 Whys:
+1. Why was the expiry date wrong? The thermal-transfer printer template still held the previous batch's expiry.
+2. Why was the old template used? The operator loaded the template from the recent list instead of the batch record.
+3. Why was that possible? Template selection was not verified by a second person.
+4. Why was there no second check? The SOP required a second-person check of the lot number only, not the expiry date.
+5. Why? The SOP pre-dated the change to on-line expiry printing.
+Root cause: incomplete second-person verification in SOP PKG-012 (human error enabled by procedure).</field>
+            <field name="raised_by" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="raised_on" eval="(DateTime.today() - relativedelta(days=20, hours=-14)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+        <record id="demo_capa_label_corrective" model="pharma.capa">
+            <field name="deviation_id" ref="demo_dev_label"/>
+            <field name="capa_type">corrective</field>
+            <field name="assigned_to" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="due_date" eval="(DateTime.today() - relativedelta(days=6)).strftime('%Y-%m-%d')"/>
+            <field name="action_plan">1. Revise SOP PKG-012: second-person verification of lot number, expiry date and NDC on the first-off label, signed in the BMR.
+2. Lock printer templates; template loaded only by scanning the batch-record barcode.
+3. Train all packaging operators and leads on the revised SOP (training records in LMS).</field>
+            <field name="effectiveness_conclusion">Effective - no label errors in the 14 packaging runs since implementation; template lock verified by IT.</field>
+        </record>
+        <function model="pharma.deviation" name="action_investigate" eval="[[ref('demo_dev_label')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_start" eval="[[ref('demo_capa_label_corrective')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_verify" eval="[[ref('demo_capa_label_corrective')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_close" eval="[[ref('demo_capa_label_corrective')]]" uid="pharmaceutical_base.demo_user_admin"/>
+        <record id="demo_dev_label" model="pharma.deviation">
+            <field name="disposition">release</field>
+        </record>
+        <function model="pharma.deviation" name="action_close" eval="[[ref('demo_dev_label')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- ============================================================
+             5. FDA Form 483, Observation 2: equipment logbooks. Corrective
+                action verified, awaiting the QA Director; preventive action
+                waits for the Preventive Action add-on.
+             ============================================================ -->
+        <record id="demo_dev_fda483" model="pharma.deviation">
+            <field name="stage">manufacturing</field>
+            <field name="classification">major</field>
+            <field name="root_cause_category">method</field>
+            <field name="description">FDA Form 483 issued at the close-out of the routine surveillance inspection (FEI 3009876543), Observation 2 of 4: "Written records of major equipment cleaning, maintenance and use are not always kept" (21 CFR 211.67(b) and 211.182). The equipment use logbook for the 36-station tablet press in Compression Room C-201 had no entries for punch/die tooling changes on 3 of 12 batches reviewed.</field>
+            <field name="immediate_action">All open equipment logbooks reviewed by QA (42 logbooks); gaps documented and late entries made with justification per GDP SOP QA-005. Written 483 response sent to the FDA district office within 15 business days.</field>
+            <field name="root_cause">Fishbone (6M) summary:
+- Method: tooling changes were recorded on the tooling card only; SOP PRD-014 did not require a logbook entry.
+- Man: operators trained that the tooling card was the record of use.
+- Measurement: QA batch record review did not cross-check equipment logbooks.
+- Machine / Material / Mother Nature: not contributory.
+Root cause: procedure gap - two records for the same event, with the regulated one (logbook) not required.</field>
+            <field name="raised_by" ref="pharmaceutical_base.demo_user_qa"/>
+            <field name="raised_on" eval="(DateTime.today() - relativedelta(days=100, hours=-11)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+        <record id="demo_capa_fda483_corrective" model="pharma.capa">
+            <field name="deviation_id" ref="demo_dev_fda483"/>
+            <field name="capa_type">corrective</field>
+            <field name="assigned_to" ref="pharmaceutical_base.demo_user_qa"/>
+            <field name="due_date" eval="(DateTime.today() - relativedelta(days=55)).strftime('%Y-%m-%d')"/>
+            <field name="action_plan">1. Revise SOP PRD-014: every tooling change, cleaning and maintenance event recorded in the equipment logbook; tooling card retired.
+2. Add an equipment-logbook cross-check to the QA batch record review checklist (21 CFR 211.192).
+3. Retrain compression and blending staff; effectiveness verified by a retrospective review of 10 batches.</field>
+            <field name="effectiveness_conclusion">Effective - retrospective review of the 10 batches made since the SOP revision found all tooling changes logged.</field>
+        </record>
+        <record id="demo_capa_fda483_preventive" model="pharma.capa">
+            <field name="deviation_id" ref="demo_dev_fda483"/>
+            <field name="capa_type">preventive</field>
+            <field name="assigned_to" ref="pharmaceutical_base.demo_user_qa"/>
+            <field name="due_date" eval="(DateTime.today() + relativedelta(days=10)).strftime('%Y-%m-%d')"/>
+            <field name="action_plan">Monthly QA audit of equipment use, cleaning and maintenance logbooks in all production rooms for three months, then fold the audit into the self-inspection program (21 CFR 211.180(e) annual review).</field>
+            <field name="trigger_type">time</field>
+            <field name="interval_count" eval="1"/>
+            <field name="interval_uom">month</field>
+            <field name="cycle_count" eval="3"/>
+            <field name="control_nature">campaign</field>
+        </record>
+        <function model="pharma.deviation" name="action_investigate" eval="[[ref('demo_dev_fda483')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_start" eval="[[ref('demo_capa_fda483_corrective')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.capa" name="action_verify" eval="[[ref('demo_capa_fda483_corrective')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- ============================================================
+             6. APAP-26-0533: drum seal found broken at receipt. Just
+                reported, not yet assessed by QA.
+             ============================================================ -->
+        <record id="demo_dev_apap_seal" model="pharma.deviation">
+            <field name="lot_id" ref="pharmaceutical_base.demo_lot_apap_2"/>
+            <field name="stage">qc</field>
+            <field name="classification">minor</field>
+            <field name="root_cause_category">material</field>
+            <field name="description">At sampling of Acetaminophen USP lot APAP-26-0533 (Keystone Fine Chemicals LLC, vendor lot KFC-26031C), the tamper-evident seal on drum 3 of 5 was found broken; inner double polyethylene liner intact and tied. No visible contamination.</field>
+            <field name="immediate_action">Drum 3 segregated and labeled "On Hold"; sampled separately for identification (USP &lt;197&gt; IR) in addition to the composite sample. Photographs attached; carrier notified.</field>
+            <field name="raised_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="raised_on" eval="(DateTime.today() - relativedelta(days=1, hours=-13)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
+    </data>
+</odoo>

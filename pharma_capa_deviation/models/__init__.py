@@ -27,3 +27,4 @@ from . import pharma_ipqc_result
 from . import pharma_oos_investigation
 from . import pharma_qc_test_order
 from . import res_config_settings
+from . import pharma_dashboard

@@ -1,0 +1,742 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo data: GMP equipment register of Medilane Pharmaceuticals Inc.
+         (Princeton, NJ), built on the pharmaceutical_base demo. Equipment
+         qualification (IQ/OQ/PQ), calibration and cleaning follow
+         21 CFR 211.63, 211.67, 211.68 and 211.160(b)(4); US customary units
+         (lbf, in-lb, psi, rpm, cu ft, deg F) where people read them.
+         Everything is driven through the module's own buttons as the person
+         who would press them: operators and analysts start and complete
+         the work, QA (Sarah Mitchell) signs off and verifies.
+         The equipment behind the approved acetaminophen route (blending,
+         compression, bottling) is left fit, so demo_mo_apap_3 can still be
+         confirmed; the unfit items sit on a separate development suite or
+         in the QC laboratory. -->
+    <data noupdate="1">
+
+        <!-- Service vendors -->
+        <record id="demo_vendor_metrology" model="res.partner">
+            <field name="name">Tri-State Metrology Services LLC</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">410 Route 130 South</field>
+            <field name="city">Cranbury</field>
+            <field name="state_id" ref="base.state_us_25"/>
+            <field name="zip">08512</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (609) 555-0171</field>
+            <field name="email">service@tristatemetrology.example.com</field>
+            <field name="comment">ISO/IEC 17025 accredited calibration laboratory (A2LA). Weights traceable to NIST.</field>
+        </record>
+        <record id="demo_vendor_process_eq" model="res.partner">
+            <field name="name">Garden State Process Equipment Inc.</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">75 Talmadge Road</field>
+            <field name="city">Edison</field>
+            <field name="state_id" ref="base.state_us_25"/>
+            <field name="zip">08817</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (732) 555-0186</field>
+            <field name="email">fieldservice@gsprocess.example.com</field>
+        </record>
+
+        <!-- Engineering team -->
+        <record id="demo_team_engineering" model="maintenance.team">
+            <field name="name">Engineering &amp; Validation - Princeton</field>
+            <field name="member_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator'), ref('pharmaceutical_base.demo_user_analyst'), ref('pharmaceutical_base.demo_user_admin')])]"/>
+        </record>
+
+        <!-- Development suite: not on the approved acetaminophen route -->
+        <record id="demo_wc_granulation" model="mrp.workcenter">
+            <field name="name">Granulation Suite G-105 (Process Development)</field>
+            <field name="code">GRN-105</field>
+            <field name="costs_hour" eval="160.0"/>
+            <field name="time_efficiency" eval="100"/>
+        </record>
+
+        <!-- Equipment categories: the class decides the fitness rules -->
+        <record id="demo_cat_processing" model="maintenance.equipment.category">
+            <field name="name">Solid Dose Processing Equipment</field>
+            <field name="equipment_class">manufacturing</field>
+            <field name="gmp_critical" eval="True"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+        </record>
+        <record id="demo_cat_packaging" model="maintenance.equipment.category">
+            <field name="name">Packaging Line Equipment</field>
+            <field name="equipment_class">manufacturing</field>
+            <field name="gmp_critical" eval="True"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+        </record>
+        <record id="demo_cat_lab" model="maintenance.equipment.category">
+            <field name="name">QC Laboratory Instruments</field>
+            <field name="equipment_class">testing</field>
+            <field name="gmp_critical" eval="True"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+        </record>
+        <record id="demo_cat_stability" model="maintenance.equipment.category">
+            <field name="name">Stability &amp; Environmental Chambers</field>
+            <field name="equipment_class">utility</field>
+            <field name="gmp_critical" eval="True"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+        </record>
+
+        <!-- Equipment register. Created without any status: qualification, calibration and cleaning come from their signed records below. -->
+        <record id="demo_eq_blender" model="maintenance.equipment">
+            <field name="name">V-Blender, 20 cu ft</field>
+            <field name="equipment_code">EQ-BLD-102</field>
+            <field name="category_id" ref="demo_cat_processing"/>
+            <field name="model">VB-20 (304/316L SS, intensifier bar)</field>
+            <field name="serial_no">GSP-VB20-18817</field>
+            <field name="partner_id" ref="demo_vendor_process_eq"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="qualification_protocol_ref">VP-EQ-102 IQ/OQ/PQ Rev. 2</field>
+            <field name="calibration_required" eval="False"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="workcenter_ids" eval="[Command.set([ref('pharmaceutical_base.demo_wc_blending')])]"/>
+            <field name="note" type="html"><p>Room B-102. Working capacity 20 cu ft (approx. 600 lb blend at 0.5 g/mL). Shell speed 4-24 rpm. Product-contact surfaces 316L SS, Ra 20 &#181;in.</p></field>
+        </record>
+        <record id="demo_eq_press" model="maintenance.equipment">
+            <field name="name">Rotary Tablet Press, 36-station</field>
+            <field name="equipment_code">EQ-CMP-201</field>
+            <field name="category_id" ref="demo_cat_processing"/>
+            <field name="model">RTP-36 D-tooling</field>
+            <field name="serial_no">RTP36-2207-114</field>
+            <field name="partner_id" ref="demo_vendor_process_eq"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="qualification_protocol_ref">VP-EQ-201 IQ/OQ/PQ Rev. 1</field>
+            <field name="calibration_required" eval="True"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="workcenter_ids" eval="[Command.set([ref('pharmaceutical_base.demo_wc_compression')])]"/>
+            <field name="note" type="html"><p>Room C-201. 36 stations, D tooling, max main compression force 22,500 lbf (100 kN), turret 10-75 rpm. Compression-force load cells calibrated semi-annually.</p></field>
+        </record>
+        <record id="demo_eq_filler" model="maintenance.equipment">
+            <field name="name">Bottle Filler / Capper / Induction Sealer Line</field>
+            <field name="equipment_code">EQ-PKG-301</field>
+            <field name="category_id" ref="demo_cat_packaging"/>
+            <field name="model">Monoblock BL-60 (60 bottles/min)</field>
+            <field name="serial_no">BL60-1901-07</field>
+            <field name="partner_id" ref="demo_vendor_process_eq"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="qualification_protocol_ref">VP-EQ-301 IQ/OQ/PQ Rev. 3</field>
+            <field name="calibration_required" eval="True"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="workcenter_ids" eval="[Command.set([ref('pharmaceutical_base.demo_wc_packaging')])]"/>
+            <field name="note" type="html"><p>Line P-301: electronic tablet counter, spindle capper (application torque 12-18 in-lb), induction sealer. Line clearance per SOP-PKG-004.</p></field>
+        </record>
+        <record id="demo_eq_dryer" model="maintenance.equipment">
+            <field name="name">Fluid-Bed Dryer, 300 lb batch</field>
+            <field name="equipment_code">EQ-FBD-105</field>
+            <field name="category_id" ref="demo_cat_processing"/>
+            <field name="model">FBD-300 top-spray</field>
+            <field name="serial_no">FBD300-1611-02</field>
+            <field name="partner_id" ref="demo_vendor_process_eq"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="qualification_protocol_ref">VP-EQ-105 IQ/OQ/PQ Rev. 1</field>
+            <field name="calibration_required" eval="False"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="workcenter_ids" eval="[Command.set([ref('demo_wc_granulation')])]"/>
+            <field name="note" type="html"><p>Suite G-105. Inlet air up to 185 &#176;F (85 &#176;C), airflow 1,500 CFM, 25 psi atomizing air. Annual requalification (VMP section 7).</p></field>
+        </record>
+        <record id="demo_eq_granulator" model="maintenance.equipment">
+            <field name="name">High-Shear Granulator, 10 cu ft</field>
+            <field name="equipment_code">EQ-HSG-105</field>
+            <field name="category_id" ref="demo_cat_processing"/>
+            <field name="model">HSG-300 (bottom-drive impeller, chopper)</field>
+            <field name="serial_no">HSG300-2609-21</field>
+            <field name="partner_id" ref="demo_vendor_process_eq"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="qualification_protocol_ref">VP-EQ-106 IQ/OQ/PQ Rev. 0</field>
+            <field name="calibration_required" eval="False"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="workcenter_ids" eval="[Command.set([ref('demo_wc_granulation')])]"/>
+            <field name="note" type="html"><p>Newly installed in Suite G-105 for the ibuprofen 200 mg development batches. Impeller 50-300 rpm, chopper 1,000-3,000 rpm.</p></field>
+        </record>
+        <record id="demo_eq_balance" model="maintenance.equipment">
+            <field name="name">Analytical Balance, 220 g x 0.1 mg</field>
+            <field name="equipment_code">EQ-BAL-QC07</field>
+            <field name="category_id" ref="demo_cat_lab"/>
+            <field name="model">AB-220 internal calibration</field>
+            <field name="serial_no">AB220-55021</field>
+            <field name="partner_id" ref="demo_vendor_metrology"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="qualification_protocol_ref">VP-LAB-007 IQ/OQ/PQ Rev. 1</field>
+            <field name="calibration_required" eval="True"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="note" type="html"><p>QC Lab weighing room L-12. USP &lt;41&gt;/&lt;1251&gt;: minimum weight 20 mg. Daily check with 200 g ASTM E617 Class 1 weight; external calibration annually.</p></field>
+        </record>
+        <record id="demo_eq_hplc" model="maintenance.equipment">
+            <field name="name">HPLC System with UV/DAD Detector</field>
+            <field name="equipment_code">EQ-HPLC-QC03</field>
+            <field name="category_id" ref="demo_cat_lab"/>
+            <field name="model">LC-4000 quaternary pump, autosampler, column oven</field>
+            <field name="serial_no">LC4K-19-3381</field>
+            <field name="partner_id" ref="demo_vendor_metrology"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="qualification_protocol_ref">VP-LAB-003 IQ/OQ/PQ Rev. 2</field>
+            <field name="calibration_required" eval="True"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="cleaning_required" eval="False"/>
+            <field name="note" type="html"><p>QC Lab L-14. Used for APAP and ibuprofen assay and related compounds (USP &lt;621&gt;). Annual performance verification; system suitability every sequence.</p></field>
+        </record>
+        <record id="demo_eq_dissolution" model="maintenance.equipment">
+            <field name="name">Dissolution Tester, USP Apparatus 2 (8 vessels)</field>
+            <field name="equipment_code">EQ-DIS-QC05</field>
+            <field name="category_id" ref="demo_cat_lab"/>
+            <field name="model">DT-800 paddle/basket</field>
+            <field name="serial_no">DT800-17-0912</field>
+            <field name="partner_id" ref="demo_vendor_metrology"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="qualification_protocol_ref">VP-LAB-005 IQ/OQ/PQ Rev. 1</field>
+            <field name="calibration_required" eval="True"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="note" type="html"><p>QC Lab L-14. USP &lt;711&gt;; mechanical calibration per ASTM E2503 semi-annually, vessel temperature 98.6 &#177; 0.9 &#176;F (37 &#177; 0.5 &#176;C).</p></field>
+        </record>
+        <record id="demo_eq_stability" model="maintenance.equipment">
+            <field name="name">Stability Chamber, 77 °F / 60 %RH (25 °C / 60 %RH)</field>
+            <field name="equipment_code">EQ-STB-QC11</field>
+            <field name="category_id" ref="demo_cat_stability"/>
+            <field name="model">Walk-in SC-1200</field>
+            <field name="serial_no">SC1200-2011-04</field>
+            <field name="partner_id" ref="demo_vendor_process_eq"/>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="technician_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="owner_user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="qualification_protocol_ref">VP-UTL-011 IQ/OQ/PQ Rev. 2</field>
+            <field name="calibration_required" eval="True"/>
+            <field name="warranty_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+            <field name="note" type="html"><p>Long-term ICH Q1A condition 25 &#176;C &#177; 2 &#176;C / 60 %RH &#177; 5 %RH (77 &#177; 3.6 &#176;F). Continuous monitoring, alarms to the on-call engineer.</p></field>
+        </record>
+
+        <!-- IQ/OQ/PQ: registering GMP critical equipment generated three pending records each. QA enters the executed report and signs each stage off in order. -->
+        <!-- EQ-BLD-102: qualified (requalified) -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_blender')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-545)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-BLD-102-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_blender')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_blender')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-538)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-BLD-102-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_blender')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_blender')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-531)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-BLD-102-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_blender')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-CMP-201: qualified -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_press')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-130)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-CMP-201-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_press')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_press')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-123)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-CMP-201-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_press')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_press')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-116)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-CMP-201-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_press')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-PKG-301: qualified -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_filler')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-210)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-PKG-301-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_filler')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_filler')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-203)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-PKG-301-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_filler')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_filler')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-196)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-PKG-301-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_filler')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-FBD-105: requalification due -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dryer')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-345)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-FBD-105-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dryer')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dryer')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-338)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-FBD-105-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dryer')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dryer')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-331)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-FBD-105-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dryer')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-BAL-QC07: qualified -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_balance')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-215)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-BAL-QC07-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_balance')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_balance')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-208)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-BAL-QC07-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_balance')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_balance')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-201)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-BAL-QC07-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_balance')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-HPLC-QC03: qualified -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_hplc')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-260)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-HPLC-QC03-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_hplc')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_hplc')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-253)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-HPLC-QC03-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_hplc')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_hplc')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-246)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-HPLC-QC03-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_hplc')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-DIS-QC05: expired -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dissolution')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-410)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-DIS-QC05-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dissolution')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dissolution')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-403)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-DIS-QC05-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dissolution')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dissolution')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-396)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-DIS-QC05-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_dissolution')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-STB-QC11: qualified -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_stability')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-190)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-STB-QC11-IQ-RPT', 'notes': 'Installation verified against P&amp;ID, utilities (480 V / 3-phase, 90 psi compressed air) and materials of construction certificates.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_stability')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_stability')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-183)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-STB-QC11-OQ-RPT', 'notes': 'All alarms, interlocks and operating ranges challenged; 21 CFR 211.68 controls and audit trail verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_stability')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_stability')), ('stage', '=', 'pq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-176)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-STB-QC11-PQ-RPT', 'notes': 'Three consecutive runs met acceptance criteria under routine conditions.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_stability')), ('stage', '=', 'pq')]).ids"/>
+        </function>
+        <!-- EQ-HSG-105: new installation, IQ passed, OQ failed, PQ not started -->
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_granulator')), ('stage', '=', 'iq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-21)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-HSG-105-IQ-RPT', 'notes': 'Installed per drawing GSP-HSG-300-01; utilities and documentation verified.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_pass" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_granulator')), ('stage', '=', 'iq')]).ids"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_granulator')), ('stage', '=', 'oq')]).ids"/>
+            <value eval="{'performed_on': (DateTime.today() + relativedelta(days=-9)).strftime('%Y-%m-%d'), 'report_ref': 'EQ-HSG-105-OQ-RPT', 'notes': 'Impeller speed at the 300 rpm set point read 284 rpm on the calibrated tachometer (acceptance +/- 5 rpm). Drive VFD to be retuned by the vendor and OQ test 6.3 repeated.'}"/>
+        </function>
+        <function model="pharma.equipment.qualification" name="action_fail" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.equipment.qualification" eval="obj().search([('equipment_id', '=', ref('demo_eq_granulator')), ('stage', '=', 'oq')]).ids"/>
+        </function>
+
+        <!-- EQ-BLD-102: qualification ran out after relocation of the drive; QA requalified it (wizard). -->
+        <record id="demo_requal_blender" model="pharma.equipment.requalify.wizard">
+            <field name="equipment_id" ref="demo_eq_blender"/>
+            <field name="requalified_on" eval="(DateTime.today() + relativedelta(days=-170)).strftime('%Y-%m-%d')"/>
+            <field name="protocol_ref">RQ-EQ-102-2026 Periodic Requalification</field>
+            <field name="reason">Periodic requalification per VMP section 7: blend uniformity (3 runs, RSD NMT 5.0%) and drive/safety interlock checks repeated after the gearbox replacement.</field>
+        </record>
+        <function model="pharma.equipment.requalify.wizard" name="action_requalify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_requal_blender')]]"/>
+
+        <!-- Calibrations (21 CFR 211.68 / 211.160(b)(4)): technician starts and completes, QA verifies. -->
+        <!-- Tablet press load cells and turret speed: within tolerance -->
+        <record id="demo_cal_press_1" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_press"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-95)).strftime('%Y-%m-%d')"/>
+            <field name="calibration_frequency_days" eval="182"/>
+            <field name="calibration_reminder_days" eval="30"/>
+            <field name="certificate_number">TSM-26-04418</field>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 1000, 'as_found': 1006, 'as_left': 1006, 'tolerance': 20, 'unit': 'lbf'}), Command.create({'sequence': 20, 'nominal_value': 5000, 'as_found': 5035, 'as_left': 5035, 'tolerance': 100, 'unit': 'lbf'}), Command.create({'sequence': 30, 'nominal_value': 60, 'as_found': 60.3, 'as_left': 60.3, 'tolerance': 1, 'unit': 'rpm'})]"/>
+            <field name="notes">Pre- and main compression load cells checked with a NIST-traceable reference load cell; turret speed with a calibrated optical tachometer.</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_cal_press_1')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_cal_press_1')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_press_1')]]"/>
+        <!-- Capper torque heads: within tolerance -->
+        <record id="demo_cal_filler_1" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_filler"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-48)).strftime('%Y-%m-%d')"/>
+            <field name="calibration_frequency_days" eval="182"/>
+            <field name="calibration_reminder_days" eval="30"/>
+            <field name="certificate_number">TSM-26-05102</field>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 12.0, 'as_found': 12.3, 'as_left': 12.3, 'tolerance': 0.6, 'unit': 'in-lb'}), Command.create({'sequence': 20, 'nominal_value': 18.0, 'as_found': 17.8, 'as_left': 17.8, 'tolerance': 0.9, 'unit': 'in-lb'})]"/>
+            <field name="notes">Spindle capper application torque verified with a calibrated torque analyzer (cap 38 mm CRC).</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_cal_filler_1')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_cal_filler_1')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_filler_1')]]"/>
+        <!-- Dissolution tester mechanical calibration: within tolerance -->
+        <record id="demo_cal_dissolution_1" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_dissolution"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-62)).strftime('%Y-%m-%d')"/>
+            <field name="calibration_frequency_days" eval="182"/>
+            <field name="calibration_reminder_days" eval="30"/>
+            <field name="certificate_number">TSM-26-04977</field>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 50, 'as_found': 50.6, 'as_left': 50.6, 'tolerance': 2, 'unit': 'rpm'}), Command.create({'sequence': 20, 'nominal_value': 75, 'as_found': 75.9, 'as_left': 75.9, 'tolerance': 3, 'unit': 'rpm'}), Command.create({'sequence': 30, 'nominal_value': 98.6, 'as_found': 98.7, 'as_left': 98.7, 'tolerance': 0.9, 'unit': 'deg F'})]"/>
+            <field name="notes">Mechanical calibration per ASTM E2503: paddle speed, vessel temperature (all 8 vessels), shaft wobble and centering within limits.</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_dissolution_1')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_dissolution_1')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_dissolution_1')]]"/>
+        <!-- HPLC annual performance verification: passed, now due soon -->
+        <record id="demo_cal_hplc_1" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_hplc"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-342)).strftime('%Y-%m-%d')"/>
+            <field name="calibration_frequency_days" eval="365"/>
+            <field name="calibration_reminder_days" eval="30"/>
+            <field name="certificate_number">TSM-25-11873</field>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 1.0, 'as_found': 1.004, 'as_left': 1.004, 'tolerance': 0.02, 'unit': 'mL/min'}), Command.create({'sequence': 20, 'nominal_value': 104.0, 'as_found': 104.5, 'as_left': 104.5, 'tolerance': 3.6, 'unit': 'deg F'}), Command.create({'sequence': 30, 'nominal_value': 254.0, 'as_found': 254.4, 'as_left': 254.4, 'tolerance': 2.0, 'unit': 'nm'})]"/>
+            <field name="notes">Flow-rate accuracy, column oven temperature (40 C = 104 F) and detector wavelength accuracy (holmium oxide filter).</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_hplc_1')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_hplc_1')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_hplc_1')]]"/>
+        <!-- Balance annual calibration: within tolerance -->
+        <record id="demo_cal_balance_1" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_balance"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-172)).strftime('%Y-%m-%d')"/>
+            <field name="calibration_frequency_days" eval="365"/>
+            <field name="calibration_reminder_days" eval="30"/>
+            <field name="certificate_number">TSM-26-02210</field>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 1.0, 'as_found': 1.0001, 'as_left': 1.0001, 'tolerance': 0.0005, 'unit': 'g'}), Command.create({'sequence': 20, 'nominal_value': 50.0, 'as_found': 50.0006, 'as_left': 50.0006, 'tolerance': 0.001, 'unit': 'g'}), Command.create({'sequence': 30, 'nominal_value': 200.0, 'as_found': 200.0011, 'as_left': 200.0011, 'tolerance': 0.002, 'unit': 'g'})]"/>
+            <field name="notes">External calibration with ASTM E617 Class 1 weights; repeatability 10 x 200 g, SD 0.08 mg.</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_balance_1')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_balance_1')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_balance_1')]]"/>
+        <!-- Stability chamber probes, previous semi-annual mapping: within tolerance -->
+        <record id="demo_cal_stability_1" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_stability"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-178)).strftime('%Y-%m-%d')"/>
+            <field name="calibration_frequency_days" eval="182"/>
+            <field name="calibration_reminder_days" eval="30"/>
+            <field name="certificate_number">TSM-26-01932</field>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 77.0, 'as_found': 77.4, 'as_left': 77.4, 'tolerance': 3.6, 'unit': 'deg F'}), Command.create({'sequence': 20, 'nominal_value': 60.0, 'as_found': 61.2, 'as_left': 61.2, 'tolerance': 5.0, 'unit': '%RH'})]"/>
+            <field name="notes">Control and monitoring probes compared with a NIST-traceable reference hygrometer/thermometer at the chamber center.</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_stability_1')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_stability_1')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_stability_1')]]"/>
+
+        <!-- Cleaning per 21 CFR 211.67: operator cleans and completes, QA verifies (validated clean hold 30 days, dirty hold 48 h). -->
+        <record id="demo_req_clean_blender" model="maintenance.request">
+            <field name="name">Cleaning: EQ-BLD-102</field>
+            <field name="equipment_id" ref="demo_eq_blender"/>
+            <field name="maintenance_type">cleaning</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=0)).strftime('%Y-%m-%d') + ' 07:00:00'"/>
+            <field name="clean_hold_hours" eval="720"/>
+            <field name="dirty_hold_hours" eval="48"/>
+            <field name="work_done">Dry-cleaned residual blend, washed with 1% alkaline detergent at 140 deg F, rinsed with purified water, final rinse USP Purified Water; visually clean, swab TOC 112 ppb (limit 500 ppb). SOP-CLN-102.</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_blender')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_blender')]]"/>
+        <function model="maintenance.request" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_req_clean_blender')]]"/>
+        <record id="demo_req_clean_press" model="maintenance.request">
+            <field name="name">Cleaning: EQ-CMP-201</field>
+            <field name="equipment_id" ref="demo_eq_press"/>
+            <field name="maintenance_type">cleaning</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=0)).strftime('%Y-%m-%d') + ' 07:00:00'"/>
+            <field name="clean_hold_hours" eval="720"/>
+            <field name="dirty_hold_hours" eval="48"/>
+            <field name="work_done">Turret, punches and dies removed and cleaned in parts washer; feeder and hopper washed and dried with filtered air at 30 psi. Visually clean; tooling inspected and stored. SOP-CLN-201.</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_press')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_press')]]"/>
+        <function model="maintenance.request" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_req_clean_press')]]"/>
+        <record id="demo_req_clean_filler" model="maintenance.request">
+            <field name="name">Cleaning: EQ-PKG-301</field>
+            <field name="equipment_id" ref="demo_eq_filler"/>
+            <field name="maintenance_type">cleaning</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=0)).strftime('%Y-%m-%d') + ' 07:00:00'"/>
+            <field name="clean_hold_hours" eval="720"/>
+            <field name="dirty_hold_hours" eval="48"/>
+            <field name="work_done">Product-contact parts of counter and hopper cleaned with 70% IPA; line cleared of previous labels and components. SOP-CLN-301.</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_filler')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_filler')]]"/>
+        <function model="maintenance.request" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_req_clean_filler')]]"/>
+        <record id="demo_req_clean_balance" model="maintenance.request">
+            <field name="name">Cleaning: EQ-BAL-QC07</field>
+            <field name="equipment_id" ref="demo_eq_balance"/>
+            <field name="maintenance_type">cleaning</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_analyst')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=0)).strftime('%Y-%m-%d') + ' 07:00:00'"/>
+            <field name="clean_hold_hours" eval="720"/>
+            <field name="dirty_hold_hours" eval="48"/>
+            <field name="work_done">Weighing chamber and pan cleaned with lint-free wipe and 70% IPA; level and daily 200 g check verified. SOP-LAB-041.</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_req_clean_balance')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_req_clean_balance')]]"/>
+        <function model="maintenance.request" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_req_clean_balance')]]"/>
+        <record id="demo_req_clean_dryer" model="maintenance.request">
+            <field name="name">Cleaning: EQ-FBD-105</field>
+            <field name="equipment_id" ref="demo_eq_dryer"/>
+            <field name="maintenance_type">cleaning</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=0)).strftime('%Y-%m-%d') + ' 07:00:00'"/>
+            <field name="clean_hold_hours" eval="720"/>
+            <field name="dirty_hold_hours" eval="48"/>
+            <field name="work_done">Product bowl, filter bags and expansion chamber washed in place; bags replaced; dried at 140 deg F for 2 h.</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_dryer')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_dryer')]]"/>
+        <record id="demo_req_clean_granulator" model="maintenance.request">
+            <field name="name">Cleaning: EQ-HSG-105</field>
+            <field name="equipment_id" ref="demo_eq_granulator"/>
+            <field name="maintenance_type">cleaning</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=0)).strftime('%Y-%m-%d') + ' 07:00:00'"/>
+            <field name="clean_hold_hours" eval="720"/>
+            <field name="dirty_hold_hours" eval="48"/>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_clean_granulator')]]"/>
+
+        <!-- QC results measured on the balance and HPLC under their current calibrations (the calibration position is snapshotted on each result) -->
+        <function model="pharma.qc.result.line" name="write">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id', '=', ref('pharmaceutical_base.demo_qc_apap_1')), ('parameter_id', '=', ref('pharmaceutical_base.demo_spec_apap_in_roi'))]).ids"/>
+            <value eval="{'instrument_id': ref('demo_eq_balance')}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id', '=', ref('pharmaceutical_base.demo_qc_mcc_1')), ('parameter_id', '=', ref('pharmaceutical_base.demo_spec_mcc_in_lod'))]).ids"/>
+            <value eval="{'instrument_id': ref('demo_eq_balance')}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id', '=', ref('pharmaceutical_base.demo_qc_mgst_1')), ('parameter_id', '=', ref('pharmaceutical_base.demo_spec_mgst_in_lod'))]).ids"/>
+            <value eval="{'instrument_id': ref('demo_eq_balance')}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id', '=', ref('pharmaceutical_base.demo_qc_apap_1')), ('parameter_id', '=', ref('pharmaceutical_base.demo_spec_apap_in_assay'))]).ids"/>
+            <value eval="{'instrument_id': ref('demo_eq_hplc'), 'support_instrument_ids': [Command.set([ref('demo_eq_balance')])]}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id', '=', ref('pharmaceutical_base.demo_qc_apap_1')), ('parameter_id', '=', ref('pharmaceutical_base.demo_spec_apap_in_pap'))]).ids"/>
+            <value eval="{'instrument_id': ref('demo_eq_hplc'), 'support_instrument_ids': [Command.set([ref('demo_eq_balance')])]}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id', '=', ref('pharmaceutical_base.demo_qc_apap_2')), ('parameter_id', '=', ref('pharmaceutical_base.demo_spec_apap_in_assay'))]).ids"/>
+            <value eval="{'instrument_id': ref('demo_eq_hplc'), 'support_instrument_ids': [Command.set([ref('demo_eq_balance')])]}"/>
+        </function>
+
+        <!-- Balance: as found OUT OF TOLERANCE at 200 g, adjusted and left in tolerance. QA verification keeps it in calibration but raises the calibration impact assessment on the results measured since the previous calibration. -->
+        <record id="demo_cal_balance_2" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_balance"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-2)).strftime('%Y-%m-%d')"/>
+            <field name="certificate_number">TSM-26-06655</field>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 1.0, 'as_found': 1.0002, 'as_left': 1.0001, 'tolerance': 0.0005, 'unit': 'g'}), Command.create({'sequence': 20, 'nominal_value': 50.0, 'as_found': 50.0009, 'as_left': 50.0003, 'tolerance': 0.001, 'unit': 'g'}), Command.create({'sequence': 30, 'nominal_value': 200.0, 'as_found': 200.0031, 'as_left': 200.0004, 'tolerance': 0.002, 'unit': 'g'})]"/>
+            <field name="notes">As found +3.1 mg at 200 g (tolerance +/- 2.0 mg). Span adjusted with the internal weight and re-verified with external Class 1 weights. Daily check log shows drift after the bench move on the 1st.</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_balance_2')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_balance_2')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_balance_2')]]"/>
+
+        <!-- Stability chamber: RH probe out of tolerance as found AND as left. QA verification puts the chamber out of calibration. -->
+        <record id="demo_cal_stability_2" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_stability"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=-1)).strftime('%Y-%m-%d')"/>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 77.0, 'as_found': 77.5, 'as_left': 77.3, 'tolerance': 3.6, 'unit': 'deg F'}), Command.create({'sequence': 20, 'nominal_value': 60.0, 'as_found': 66.4, 'as_left': 65.6, 'tolerance': 5.0, 'unit': '%RH'})]"/>
+            <field name="notes">Monitoring RH probe reads +6.4 %RH against the reference; adjustment could not bring it within +/- 5 %RH. Probe replacement ordered (WO raised); stability samples moved to backup chamber EQ-STB-QC12 pending deviation assessment.</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_stability_2')]]"/>
+        <function model="pharma.calibration.result" name="action_complete" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_stability_2')]]"/>
+        <function model="pharma.calibration.result" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_cal_stability_2')]]"/>
+
+        <!-- HPLC: this year's performance verification under way (in progress, readings partly entered). -->
+        <record id="demo_cal_hplc_2" model="pharma.calibration.result">
+            <field name="equipment_id" ref="demo_eq_hplc"/>
+            <field name="calibration_performed_on" eval="(DateTime.today() + relativedelta(days=0)).strftime('%Y-%m-%d')"/>
+            <field name="point_ids" eval="[Command.create({'sequence': 10, 'nominal_value': 1.0, 'as_found': 1.003, 'as_left': 1.003, 'tolerance': 0.02, 'unit': 'mL/min'})]"/>
+            <field name="notes">Annual PV started: flow rate done; oven and detector checks scheduled for tomorrow.</field>
+        </record>
+        <function model="pharma.calibration.result" name="action_start" uid="pharmaceutical_base.demo_user_analyst" eval="[[ref('demo_cal_hplc_2')]]"/>
+
+        <!-- Preventive maintenance and breakdowns: engineering starts and completes, QA verifies before GMP use. -->
+        <record id="demo_req_pm_blender" model="maintenance.request">
+            <field name="name">Quarterly PM: V-Blender EQ-BLD-102</field>
+            <field name="equipment_id" ref="demo_eq_blender"/>
+            <field name="maintenance_type">preventive</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-20)).strftime('%Y-%m-%d') + ' 09:00:00'"/>
+            <field name="duration" eval="4.0"/>
+            <field name="priority">2</field>
+            <field name="recurring_maintenance" eval="True"/>
+            <field name="repeat_interval" eval="3"/>
+            <field name="repeat_unit">month</field>
+            <field name="work_done">Inspected shell seals and discharge valve gasket, checked drive belt tension, lubricated trunnion bearings with H1 food-grade grease, verified shell speed 20 rpm and safety-fence interlock. No product-contact parts changed.</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_pm_blender')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_pm_blender')]]"/>
+        <function model="maintenance.request" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_req_pm_blender')]]"/>
+        <record id="demo_req_pm_press" model="maintenance.request">
+            <field name="name">Semi-annual PM: Tablet Press EQ-CMP-201</field>
+            <field name="equipment_id" ref="demo_eq_press"/>
+            <field name="maintenance_type">preventive</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=14)).strftime('%Y-%m-%d') + ' 09:00:00'"/>
+            <field name="duration" eval="4.0"/>
+            <field name="priority">2</field>
+            <field name="recurring_maintenance" eval="False"/>
+            <field name="description" type="html"><p>Replace turret upper/lower cam wear plates, inspect punch guides, verify lubrication system (H1 oil) and ejection force alarm at 150 lbf.</p></field>
+        </record>
+        <record id="demo_req_pm_filler" model="maintenance.request">
+            <field name="name">Monthly PM: Bottling Line EQ-PKG-301</field>
+            <field name="equipment_id" ref="demo_eq_filler"/>
+            <field name="maintenance_type">preventive</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-3)).strftime('%Y-%m-%d') + ' 09:00:00'"/>
+            <field name="duration" eval="4.0"/>
+            <field name="priority">2</field>
+            <field name="recurring_maintenance" eval="False"/>
+            <field name="work_done">Cleaned counter vision sensors, replaced capper clutch pads, verified induction sealer power 85% and foil-seal integrity (10 bottles, 0 leakers at 5 in Hg vacuum).</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_pm_filler')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_pm_filler')]]"/>
+        <record id="demo_req_pm_dryer" model="maintenance.request">
+            <field name="name">Quarterly PM: Fluid-Bed Dryer EQ-FBD-105</field>
+            <field name="equipment_id" ref="demo_eq_dryer"/>
+            <field name="maintenance_type">preventive</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-12)).strftime('%Y-%m-%d') + ' 09:00:00'"/>
+            <field name="duration" eval="4.0"/>
+            <field name="priority">3</field>
+            <field name="recurring_maintenance" eval="False"/>
+            <field name="description" type="html"><p>OVERDUE. Replace HEPA exhaust filter (DOP test), inspect inlet air heater, check atomizing air regulator 25 psi.</p></field>
+        </record>
+        <record id="demo_req_pm_stability" model="maintenance.request">
+            <field name="name">Semi-annual PM: Stability Chamber EQ-STB-QC11</field>
+            <field name="equipment_id" ref="demo_eq_stability"/>
+            <field name="maintenance_type">preventive</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=30)).strftime('%Y-%m-%d') + ' 09:00:00'"/>
+            <field name="duration" eval="4.0"/>
+            <field name="priority">2</field>
+            <field name="recurring_maintenance" eval="False"/>
+            <field name="description" type="html"><p>Descale humidifier, clean condenser coil, temperature/RH mapping (15 points, 24 h) per SOP-UTL-011.</p></field>
+        </record>
+        <record id="demo_req_bd_filler" model="maintenance.request">
+            <field name="name">Breakdown: induction sealer coil fault EQ-PKG-301</field>
+            <field name="equipment_id" ref="demo_eq_filler"/>
+            <field name="maintenance_type">corrective</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-9)).strftime('%Y-%m-%d') + ' 09:00:00'"/>
+            <field name="duration" eval="4.0"/>
+            <field name="priority">3</field>
+            <field name="work_done">Sealing head coil cable chafed at the cable chain; replaced coil cable (like-for-like part 4471-02). Seal integrity challenge passed on 3 x 24 bottles; reject sensor challenged with 5 unsealed bottles, all rejected. No change to qualified parameters.</field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_bd_filler')]]"/>
+        <function model="maintenance.request" name="action_pharma_complete" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_bd_filler')]]"/>
+        <function model="maintenance.request" name="action_qa_verify" uid="pharmaceutical_base.demo_user_qa" eval="[[ref('demo_req_bd_filler')]]"/>
+        <record id="demo_req_bd_stability" model="maintenance.request">
+            <field name="name">Breakdown: humidity excursion EQ-STB-QC11</field>
+            <field name="equipment_id" ref="demo_eq_stability"/>
+            <field name="maintenance_type">corrective</field>
+            <field name="maintenance_team_id" ref="demo_team_engineering"/>
+            <field name="user_ids" eval="[Command.set([ref('pharmaceutical_base.demo_user_operator')])]"/>
+            <field name="schedule_date" eval="(DateTime.today() + relativedelta(days=-1)).strftime('%Y-%m-%d') + ' 09:00:00'"/>
+            <field name="duration" eval="4.0"/>
+            <field name="priority">3</field>
+            <field name="description" type="html"><p>High-RH alarm 66 %RH for 3 h 40 min overnight. Humidifier steam valve sticking open; vendor on site. Stability samples transferred to EQ-STB-QC12.</p></field>
+        </record>
+        <function model="maintenance.request" name="action_pharma_start" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_req_bd_stability')]]"/>
+    </data>
+</odoo>

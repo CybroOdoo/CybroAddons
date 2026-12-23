@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Packing and shipment of delivery orders. -->
+    <record id="view_picking_form_pharma_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.form.pharma.dispatch</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='button_validate'][last()]" position="after">
+                <button name="action_create_shipment" string="Create / Add to Shipment" type="object"
+                        groups="pharmaceutical_base.group_pharma_role_user,pharmaceutical_base.group_pharma_role_admin"
+                        invisible="picking_type_code != 'outgoing' or not pharma_is_packed or dispatch_status != 'not_assigned'"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_shipments" type="object" class="oe_stat_button"
+                        icon="local_shipping" invisible="not shipment_count"
+                        groups="pharmaceutical_base.group_pharma_user">
+                    <field name="shipment_count" widget="statinfo" string="Shipments"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="pharma_mixed_classes" invisible="not pharma_mixed_classes"
+                       decoration-danger="pharma_mixed_classes"/>
+                <field name="checklist_template_id"
+                       invisible="picking_type_code != 'outgoing' or not pharma_cold_chain"
+                       readonly="state == 'cancel'"
+                       groups="pharmaceutical_base.group_pharma_user"
+                       options="{'no_create': True}"/>
+                <field name="pharma_is_packed" invisible="picking_type_code != 'outgoing'"
+                       groups="pharmaceutical_base.group_pharma_user"/>
+                <field name="pharma_shipment_id" invisible="not pharma_shipment_id"
+                       groups="pharmaceutical_base.group_pharma_user"/>
+                <field name="dispatch_status" widget="badge" invisible="not dispatch_status"
+                       groups="pharmaceutical_base.group_pharma_user"
+                       decoration-muted="dispatch_status == 'not_assigned'"
+                       decoration-success="dispatch_status == 'fully_assigned'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="vpicktree_pharma_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.list.pharma.dispatch</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="before">
+                <field name="pharma_storage_class_id" optional="show"
+                       groups="pharmaceutical_base.group_pharma_user"/>
+                <field name="pharma_is_packed" optional="show"
+                       groups="pharmaceutical_base.group_pharma_user"/>
+                <field name="pharma_shipment_id" optional="hide"
+                       groups="pharmaceutical_base.group_pharma_user"/>
+                <field name="dispatch_status" widget="badge" optional="show"
+                       groups="pharmaceutical_base.group_pharma_user"
+                       decoration-muted="dispatch_status == 'not_assigned'"
+                       decoration-success="dispatch_status == 'fully_assigned'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_internal_search_pharma_dispatch" model="ir.ui.view">
+        <field name="name">stock.picking.search.pharma.dispatch</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='late']" position="before">
+                <filter name="dispatch_pending" string="Packed, Not on a Shipment"
+                        domain="[('pharma_is_packed', '=', True), ('dispatch_status', '=', 'not_assigned')]"/>
+                <separator/>
+            </xpath>
+            <xpath expr="//search" position="inside">
+                <filter name="group_storage_class" string="Temperature Class"
+                        context="{'group_by': 'pharma_storage_class_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Selection list of deliveries on a shipment: number, customer and order first. -->
+    <record id="vpicktree_pharma_shipment_select" model="ir.ui.view">
+        <field name="name">stock.picking.list.pharma.shipment.select</field>
+        <field name="model">stock.picking</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Deliveries">
+                <field name="name"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="origin" string="Order"/>
+                <field name="pharma_storage_class_id"/>
+                <field name="pharma_range_display"/>
+                <field name="scheduled_date"/>
+                <field name="state" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- List action: exceptions only, packed deliveries join a shipment by themselves. -->
+    <record id="action_picking_create_shipment" model="ir.actions.server">
+        <field name="name">Create / Add to Shipment</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[Command.set([ref('pharmaceutical_base.group_pharma_role_user'), ref('pharmaceutical_base.group_pharma_role_admin')])]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_create_shipment()</field>
+    </record>
+    <!-- Delivery Proof smart button on delivery orders. -->
+    <record id="view_picking_form_pharma_delivery_confirmation" model="ir.ui.view">
+        <field name="name">stock.picking.form.pharma.delivery.confirmation</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_delivery_confirmations" type="object"
+                        class="oe_stat_button" icon="fact_check"
+                        invisible="picking_type_code != 'outgoing' or state != 'done' or not delivery_confirmation_count"
+                        groups="pharmaceutical_base.group_pharma_user">
+                    <field name="delivery_confirmation_count" widget="statinfo" string="Delivery Proof"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

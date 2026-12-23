@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Monitoring Point Form View -->
+    <record id="pharma_cold_monitoring_point_view_form" model="ir.ui.view">
+        <field name="name">pharma.cold.monitoring.point.form</field>
+        <field name="model">pharma.cold.monitoring.point</field>
+        <field name="arch" type="xml">
+            <form string="Cold Chain Monitoring Point">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="ok,warning,excursion,offline"/>
+                </header>
+                <sheet>
+                    <field name="active" invisible="1"/>
+                    <field name="logger_calibration_state" invisible="1"/>
+                    <widget name="web_ribbon" title="Calibration Overdue" bg_color="text-bg-danger"
+                            invisible="not active or logger_calibration_state != 'overdue'"/>
+                    <widget name="web_ribbon" title="Calibration Due Soon" bg_color="text-bg-warning"
+                            invisible="not active or logger_calibration_state != 'due_soon'"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_readings" type="object" class="oe_stat_button" icon="device_thermostat">
+                            <field name="reading_count" widget="statinfo" string="Readings"/>
+                        </button>
+                        <button name="action_view_excursions" type="object" class="oe_stat_button" icon="warning">
+                            <field name="excursion_count" widget="statinfo" string="Excursions"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Monitoring Point Name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Cold Room 01 (Finished Goods)"/>
+                        </h1>
+                        <h3>
+                            <field name="code" placeholder="e.g. CMP-001"/>
+                        </h3>
+                    </div>
+                    <group>
+                        <group string="Location &amp; Facility">
+                            <field name="point_type" readonly="point_type == 'transit' or picking_id"/>
+                            <field name="picking_id" invisible="not picking_id"/>
+                            <field name="transit_status" widget="badge"
+                                   invisible="point_type != 'transit'"
+                                   decoration-success="transit_status == 'open'"
+                                   decoration-muted="transit_status == 'close'"/>
+                            <field name="location_id" options="{'no_create': True}" invisible="point_type == 'transit'"/>
+                            <field name="storage_category_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Equipment &amp; Instrument">
+                            <field name="logger_id"/>
+                            <field name="responsible_id"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Reading Configuration">
+                            <field name="reading_mode"/>
+                            <field name="expected_interval_min" invisible="reading_mode != 'sensor'"/>
+                            <field name="manual_per_day" invisible="reading_mode != 'manual'"/>
+                        </group>
+                        <group string="Real-Time Status">
+                            <field name="last_reading_value"/>
+                            <field name="last_reading_on"/>
+                            <field name="out_since" invisible="not out_since"/>
+                            <field name="open_excursion_id" invisible="not open_excursion_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Recent Readings" name="readings">
+                            <field name="reading_ids" readonly="1">
+                                <list string="Readings">
+                                    <field name="read_on"/>
+                                    <field name="value" string="Temp (°C)"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status == 'in_range'"
+                                           decoration-warning="status == 'alert'"
+                                           decoration-danger="status == 'out_of_range'"/>
+                                    <field name="origin"/>
+                                    <field name="logger_calibration_state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Excursion History" name="excursions">
+                            <field name="excursion_ids" readonly="1">
+                                <list string="Excursions">
+                                    <field name="name"/>
+                                    <field name="started_on"/>
+                                    <field name="ended_on"/>
+                                    <field name="duration_minutes"/>
+                                    <field name="min_temp"/>
+                                    <field name="max_temp"/>
+                                    <field name="state" widget="badge"
+                                           decoration-danger="state == 'open'"
+                                           decoration-warning="state == 'under_investigation'"
+                                           decoration-success="state == 'released'"
+                                           decoration-muted="state == 'rejected'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Monitoring Point List View -->
+    <record id="pharma_cold_monitoring_point_view_list" model="ir.ui.view">
+        <field name="name">pharma.cold.monitoring.point.list</field>
+        <field name="model">pharma.cold.monitoring.point</field>
+        <field name="arch" type="xml">
+            <list string="Cold Chain Monitoring Points">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="point_type"/>
+                <field name="transit_status" widget="badge" optional="show"
+                       decoration-success="transit_status == 'open'"
+                       decoration-muted="transit_status == 'close'"/>
+                <field name="location_id"/>
+                <field name="logger_id"/>
+                <field name="last_reading_value"/>
+                <field name="last_reading_on"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'ok'"
+                       decoration-warning="state == 'warning'"
+                       decoration-danger="state == 'excursion'"
+                       decoration-muted="state == 'offline'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Monitoring Point Kanban View -->
+    <record id="pharma_cold_monitoring_point_view_kanban" model="ir.ui.view">
+        <field name="name">pharma.cold.monitoring.point.kanban</field>
+        <field name="model">pharma.cold.monitoring.point</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_dashboard">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="point_type"/>
+                <field name="state"/>
+                <field name="last_reading_value"/>
+                <field name="last_reading_on"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <strong class="o_kanban_record_title"><field name="name"/></strong>
+                                <span t-attf-class="badge #{record.state.raw_value == 'ok' ? 'text-bg-success' : record.state.raw_value == 'warning' ? 'text-bg-warning' : record.state.raw_value == 'excursion' ? 'text-bg-danger' : 'text-bg-secondary'}">
+                                    <field name="state"/>
+                                </span>
+                            </div>
+                            <div class="text-muted mb-2">
+                                <span>Code: <field name="code"/> | <field name="point_type"/></span>
+                            </div>
+                            <div class="row g-0 align-items-center my-2 p-2 bg-light rounded">
+                                <div class="col-6 text-center border-end">
+                                    <span class="fs-4 fw-bold">
+                                        <field name="last_reading_value"/>°C
+                                    </span>
+                                    <div class="text-muted small">Current Temp</div>
+                                </div>
+                                <div class="col-6 text-center ps-2">
+                                    <div class="small text-muted"><field name="last_reading_on"/></div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Monitoring Point Search View -->
+    <record id="pharma_cold_monitoring_point_view_search" model="ir.ui.view">
+        <field name="name">pharma.cold.monitoring.point.search</field>
+        <field name="model">pharma.cold.monitoring.point</field>
+        <field name="arch" type="xml">
+            <search string="Search Monitoring Points">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="location_id"/>
+                <field name="logger_id"/>
+                <field name="picking_id"/>
+                <field name="responsible_id"/>
+                <separator/>
+                <filter name="filter_ok" string="Normal" domain="[('state', '=', 'ok')]"/>
+                <filter name="filter_warning" string="Warning / Alert" domain="[('state', '=', 'warning')]"/>
+                <filter name="filter_excursion" string="Excursion Active" domain="[('state', '=', 'excursion')]"/>
+                <filter name="filter_offline" string="Offline" domain="[('state', '=', 'offline')]"/>
+                <separator/>
+                <filter name="filter_storage" string="Storage Points" domain="[('point_type', '!=', 'transit')]"/>
+                <filter name="filter_transit_open" string="Open Transit Points" domain="[('point_type', '=', 'transit'), ('transit_status', '!=', 'close')]"/>
+                <separator/>
+                <filter name="filter_archived" string="Archived" domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter name="filter_last_reading" string="Last Reading" date="last_reading_on"/>
+                <group name="group_by">
+                    <filter name="group_point_type" string="Facility Type" context="{'group_by': 'point_type'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_location" string="Location" context="{'group_by': 'location_id'}"/>
+                    <filter name="group_logger" string="Logger" context="{'group_by': 'logger_id'}"/>
+                    <filter name="group_storage_class" string="Storage Class" context="{'group_by': 'storage_category_id'}"/>
+                    <filter name="group_reading_mode" string="Reading Mode" context="{'group_by': 'reading_mode'}"/>
+                    <filter name="group_responsible" string="Responsible" context="{'group_by': 'responsible_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action Window -->
+    <record id="pharma_cold_monitoring_point_action" model="ir.actions.act_window">
+        <field name="name">Monitoring Points</field>
+        <field name="res_model">pharma.cold.monitoring.point</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Register a new Cold Chain Monitoring Point
+            </p>
+            <p>
+                Configure monitored cold rooms, refrigerators, freezers, and transit containers.
+            </p>
+        </field>
+    </record>
+</odoo>
+

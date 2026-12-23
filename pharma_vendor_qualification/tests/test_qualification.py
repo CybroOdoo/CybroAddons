@@ -165,7 +165,10 @@ class TestQualification(PharmaVendorCommon):
         for vals in ({'product_ids': [(4, lactose.id)]}, {'vendor_id': other.id}):
             with self.assertRaises(UserError):
                 qualification.write(vals)
-        self.assertEqual(Avl.search([('status', '=', 'approved')]).mapped(
+        self.assertEqual(Avl.search([
+            ('status', '=', 'approved'),
+            ('vendor_id', 'in', (self.vendor | other).ids),
+        ]).mapped(
             lambda a: (a.vendor_id, a.product_id)), [(self.vendor, self.product_tmpl)])
 
     def test_create_approved(self):

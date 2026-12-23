@@ -22,6 +22,8 @@
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, tagged
 
+from odoo.addons.pharmaceutical_base.models.qa_disposition import (
+    is_qa_disposition, qa_disposition)
 from .common import PharmaTestCommon
 
 
@@ -97,8 +99,15 @@ class TestPharmaStock(PharmaTestCommon):
         picking = self._picking(internal, self.stock, self.rejected, lot)
         with self.assertRaises(UserError):
             picking._action_done()
-        picking.with_context(pharma_qa_disposition=True)._action_done()
+        # The old context key comes from the client: it opens nothing.
+        with self.assertRaises(UserError):
+            picking.with_context(pharma_qa_disposition=True)._action_done()
+        with self.assertRaises(UserError):
+            picking.with_context(pharma_qa_disposition=True).button_validate()
+        with qa_disposition():
+            picking._action_done()
         self.assertEqual(picking.state, 'done')
+        self.assertFalse(is_qa_disposition())
 
     def test_storage_class_enforcement(self):
         """With enforcement on, a classified product must land in its area."""

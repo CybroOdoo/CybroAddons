@@ -23,3 +23,4 @@ from . import common
 from . import test_sop
 from . import test_training
 from . import test_manufacturing
+from . import test_dashboard

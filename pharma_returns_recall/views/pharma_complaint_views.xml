@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Customer Complaint List View -->
+    <record id="view_pharma_complaint_list" model="ir.ui.view">
+        <field name="name">pharma.complaint.list</field>
+        <field name="model">pharma.complaint</field>
+        <field name="arch" type="xml">
+            <list string="Customer Complaints" decoration-danger="classification == 'critical'" decoration-warning="classification == 'major'" decoration-info="state == 'new'" decoration-success="state == 'closed'">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="source" optional="show"/>
+                <field name="received_by_id" optional="show"/>
+                <field name="classification" widget="badge" decoration-danger="classification == 'critical'" decoration-warning="classification == 'major'"/>
+                <field name="recall_id" optional="show"/>
+                <field name="received_date"/>
+                <field name="response_deadline"/>
+                <field name="is_adr" string="ADR" widget="boolean_toggle"/>
+                <field name="state" widget="badge" decoration-info="state == 'new'" decoration-warning="state == 'in_review'" decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Customer Complaint Form View -->
+    <record id="view_pharma_complaint_form" model="ir.ui.view">
+        <field name="name">pharma.complaint.form</field>
+        <field name="model">pharma.complaint</field>
+        <field name="arch" type="xml">
+            <form string="Customer Complaint">
+                <header>
+                    <button name="action_investigate" string="Start Review" type="object" class="oe_highlight" invisible="state != 'new'"/>
+                    <button name="action_send_reply" string="Record / Send Reply" type="object" class="oe_highlight" invisible="state != 'in_review'"/>
+                    <button name="action_close" string="Close Complaint" type="object" class="btn-success" invisible="state in ('new', 'closed')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,in_review,reply_sent,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_recall" type="object" class="oe_stat_button" icon="undo" invisible="not recall_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Recall</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not recall_id">
+                        This complaint raised recall <field name="recall_id" readonly="1" class="oe_inline"/>: the stock is handled by the recall.
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Complaint Reference"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Complainant &amp; Product">
+                            <field name="allowed_product_ids" invisible="1"/>
+                            <field name="allowed_lot_ids" invisible="1"/>
+                            <field name="picking_id" required="1" readonly="state != 'new'"/>
+                            <field name="partner_id" readonly="1" required="1" force_save="1"/>
+                            <field name="product_id" domain="[('id', 'in', allowed_product_ids)]" readonly="state != 'new'" required="1"/>
+                            <field name="lot_id" domain="[('id', 'in', allowed_lot_ids)]" readonly="state != 'new'" required="1"/>
+                            <field name="source" readonly="state != 'new'"/>
+                        </group>
+                        <group string="Regulatory &amp; Timeline">
+                            <field name="classification" readonly="state != 'new'"/>
+                            <field name="received_date" readonly="state != 'new'"/>
+                            <field name="received_by_id" readonly="state != 'new'"/>
+                            <field name="response_deadline" readonly="state in ('reply_sent', 'closed')"/>
+                            <field name="reply_date" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Pharmacovigilance (ADR)">
+                        <group>
+                            <field name="is_adr" widget="boolean_toggle" readonly="state == 'closed'"/>
+                        </group>
+                        <group>
+                            <field name="adr_notes" invisible="not is_adr" readonly="state == 'closed'" placeholder="Describe patient reaction, severity, medical interventions, and clinical outcome..."/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Defect Description" name="description">
+                            <field name="description" readonly="state != 'new'" placeholder="Detailed complaint narrative from customer..."/>
+                        </page>
+                        <page string="Investigation &amp; Resolution" name="resolution">
+                            <group string="Official Response to Customer">
+                                <field name="reply_text" readonly="state in ('reply_sent', 'closed')" placeholder="Summary of quality investigation and resolution sent to customer..."/>
+                                <field name="closure_justification" invisible="state == 'new'" readonly="state == 'closed'" placeholder="Provide closure justification..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Customer Complaint Search View -->
+    <record id="view_pharma_complaint_search" model="ir.ui.view">
+        <field name="name">pharma.complaint.search</field>
+        <field name="model">pharma.complaint</field>
+        <field name="arch" type="xml">
+            <search string="Search Complaints">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="picking_id"/>
+                <field name="received_by_id"/>
+                <filter name="filter_new" string="New" domain="[('state', '=', 'new')]"/>
+                <filter name="filter_investigation" string="In Review" domain="[('state', '=', 'in_review')]"/>
+                <filter name="filter_reply_sent" string="Reply Sent" domain="[('state', '=', 'reply_sent')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="filter_critical" string="Critical" domain="[('classification', '=', 'critical')]"/>
+                <filter name="filter_major" string="Major" domain="[('classification', '=', 'major')]"/>
+                <filter name="filter_minor" string="Minor" domain="[('classification', '=', 'minor')]"/>
+                <separator/>
+                <filter name="filter_adr" string="Adverse Drug Reaction (ADR)" domain="[('is_adr', '=', True)]"/>
+                <filter name="filter_recall" string="Raised a Recall" domain="[('recall_id', '!=', False)]"/>
+                <separator/>
+                <filter name="filter_overdue" string="Reply Overdue" domain="[('state', 'in', ('new', 'in_review')), ('response_deadline', '&lt;', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="filter_received_date" string="Received Date" date="received_date"/>
+                <group>
+                    <filter name="group_source" string="Complaint Source" context="{'group_by': 'source'}"/>
+                    <filter name="group_classification" string="Severity Classification" context="{'group_by': 'classification'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_lot" string="Batch" context="{'group_by': 'lot_id'}"/>
+                    <filter name="group_received_by" string="Received By" context="{'group_by': 'received_by_id'}"/>
+                    <filter name="group_received_date" string="Received Date" context="{'group_by': 'received_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Customer Complaint Pivot View -->
+    <record id="view_pharma_complaint_pivot" model="ir.ui.view">
+        <field name="name">pharma.complaint.pivot</field>
+        <field name="model">pharma.complaint</field>
+        <field name="arch" type="xml">
+            <pivot string="Complaint Analysis">
+                <field name="classification" type="row"/>
+                <field name="product_id" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Customer Complaint Action -->
+    <record id="pharma_complaint_action" model="ir.actions.act_window">
+        <field name="name">Customer Complaints</field>
+        <field name="res_model">pharma.complaint</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="context">{'search_default_group_source': 1}</field>
+    </record>
+</odoo>
+

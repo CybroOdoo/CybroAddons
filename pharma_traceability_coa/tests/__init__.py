@@ -25,3 +25,4 @@ from . import test_coa
 from . import test_genealogy
 from . import test_audit_trail
 from . import test_access
+from . import test_release_location

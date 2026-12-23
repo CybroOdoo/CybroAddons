@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Delivery Confirmation List View -->
+    <record id="view_pharma_delivery_confirmation_list" model="ir.ui.view">
+        <field name="name">pharma.delivery.confirmation.list</field>
+        <field name="model">pharma.delivery.confirmation</field>
+        <field name="priority">10</field>
+        <field name="arch" type="xml">
+            <list string="Delivery Confirmations" create="0" edit="0" decoration-danger="arrived_intact == 'no'">
+                <field name="name"/>
+                <field name="picking_id"/>
+                <field name="shipment_id" optional="show"/>
+                <field name="partner_id"/>
+                <field name="delivery_date"/>
+                <field name="receiver_name"/>
+                <field name="arrived_intact"/>
+                <field name="confirmed_by_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Delivery Confirmation Form View -->
+    <record id="view_pharma_delivery_confirmation_form" model="ir.ui.view">
+        <field name="name">pharma.delivery.confirmation.form</field>
+        <field name="model">pharma.delivery.confirmation</field>
+        <field name="priority">10</field>
+        <field name="arch" type="xml">
+            <form string="Delivery Confirmation" create="0" edit="0">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_picking" type="object" class="oe_stat_button" icon="local_shipping" invisible="not picking_id">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Delivery Order</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" string="Confirmation Reference"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Shipment &amp; Customer">
+                            <field name="picking_id" readonly="1"/>
+                            <field name="shipment_id" readonly="1" invisible="not shipment_id"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="delivery_date" readonly="1"/>
+                            <field name="confirmed_by_id" readonly="1"/>
+                        </group>
+                        <group string="Proof of Delivery">
+                            <field name="receiver_name" readonly="1"/>
+                            <field name="receiver_signature" widget="signature" readonly="1"/>
+                            <field name="arrived_intact" readonly="1"/>
+                            <field name="arrival_reason" readonly="1" invisible="not arrival_reason"/>
+                            <field name="receipt_note" readonly="1" invisible="not receipt_note"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Delivered Items" name="items">
+                            <field name="line_ids" readonly="1">
+                                <list create="0" edit="0" delete="0">
+                                    <field name="product_id"/>
+                                    <field name="lot_id"/>
+                                    <field name="shipped_qty"/>
+                                    <field name="accepted_qty"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Proof of Delivery Attachments" name="attachments">
+                            <field name="attachment_ids" widget="many2many_binary" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Delivery Confirmation Search View -->
+    <record id="view_pharma_delivery_confirmation_search" model="ir.ui.view">
+        <field name="name">pharma.delivery.confirmation.search</field>
+        <field name="model">pharma.delivery.confirmation</field>
+        <field name="priority">10</field>
+        <field name="arch" type="xml">
+            <search string="Search Delivery Confirmations">
+                <field name="name"/>
+                <field name="picking_id"/>
+                <field name="shipment_id"/>
+                <field name="partner_id"/>
+                <field name="receiver_name"/>
+                <filter name="filter_intact" string="Arrived Intact" domain="[('arrived_intact', '=', 'yes')]"/>
+                <filter name="filter_not_intact" string="Not Intact" domain="[('arrived_intact', '=', 'no')]"/>
+                <separator/>
+                <filter name="filter_delivery_date" string="Delivery Date" date="delivery_date"/>
+                <group>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_shipment" string="Shipment" context="{'group_by': 'shipment_id'}"/>
+                    <filter name="group_intact" string="Arrived Intact" context="{'group_by': 'arrived_intact'}"/>
+                    <filter name="group_confirmed_by" string="Confirmed By" context="{'group_by': 'confirmed_by_id'}"/>
+                    <filter name="group_delivery_date" string="Delivery Date" context="{'group_by': 'delivery_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Delivery Confirmation Action -->
+    <record id="pharma_delivery_confirmation_action" model="ir.actions.act_window">
+        <field name="name">Delivery Confirmations</field>
+        <field name="res_model">pharma.delivery.confirmation</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_pharma_delivery_confirmation_search"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('view_pharma_delivery_confirmation_list')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('view_pharma_delivery_confirmation_form')})]"/>
+    </record>
+</odoo>

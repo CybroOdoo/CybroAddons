@@ -1,791 +1,780 @@
 /** @odoo-module **/
 
-import { Component, onWillStart, proxy, signal } from "@odoo/owl";
-import {registry} from "@web/core/registry";
-import {useService} from "@web/core/utils/hooks";
-import {loadJS} from "@web/core/assets";
-import {user} from "@web/core/user";
+import { Component, onWillStart, onWillUnmount, proxy, signal } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+import { loadJS } from "@web/core/assets";
+import { user } from "@web/core/user";
+import { browser } from "@web/core/browser/browser";
+import { _t } from "@web/core/l10n/translation";
 import { useLayoutEffect } from "@web/owl2/utils";
 
+const DATE_MIN = "1900-01-01";
+const DATE_MAX = "2999-12-31";
+// The dashboard looks for fresh data every minute while temperature points are
+// monitored, and every five minutes otherwise.
+const TICK_MS = 60000;
+const SLOW_REFRESH_TICKS = 5;
+// Rows of the "Needs attention" queue shown before "Show all".
+const ATTENTION_COLLAPSED = 5;
+// The card grid has twelve columns; a widget size is a preferred width.
+const GRID_COLUMNS = 12;
+const SIZE_SPANS = { quarter: 3, third: 4, half: 6, wide: 8, full: 12 };
+// Chart types drawn as a circle: one colour per value, no axes.
+const ROUND_CHARTS = ["doughnut", "pie", "polarArea"];
+// Monitoring points shown as pills before the selector becomes a dropdown.
+const POINT_PILLS_MAX = 4;
+
+/**
+ * Pharma overview dashboard.
+ *
+ * All figures come from one server call (`pharma.dashboard.get_data`); every
+ * pharma module adds its own tiles, queue rows and widgets on the server, so
+ * this component only knows how to draw the generic widget types, laid out as
+ * one page with a section per domain (quality, production, cold chain, ...):
+ * `stats`, `pipeline`, `list`, `chart` and `temperature`.
+ *
+ * A `chart` widget has a `chart_type`: `bar` (optionally `horizontal` or
+ * `stacked`), `line` (smooth, filled area), `doughnut`, `pie` or `polarArea`.
+ * A dataset is coloured either as a whole (`color`) or per value (`colors`).
+ */
 export class PharmaDashboard extends Component {
-    chartRef = signal.ref();
-    statusChartRef = signal.ref();
+    static template = "pharmaceutical_base.PharmaDashboard";
+
+    rootRef = signal.ref();
 
     setup() {
         this.actionService = useService("action");
         this.orm = useService("orm");
 
-        // Bounds for the two date inputs in the header. Four digits max on the
-        // year: without them the widget happily takes 5- and 6-digit years.
-        this.dateMin = "1900-01-01";
-        this.dateMax = "2999-12-31";
+        this.dateMin = DATE_MIN;
+        this.dateMax = DATE_MAX;
+        this.presets = [
+            { key: "7", label: _t("7 days"), days: 7 },
+            { key: "30", label: _t("30 days"), days: 30 },
+            { key: "90", label: _t("90 days"), days: 90 },
+            { key: "365", label: _t("12 months"), days: 365 },
+        ];
+        this.charts = [];
+        this.ticks = 0;
 
         const today = luxon.DateTime.local();
-        const currentHour = today.hour;
-        let greetingText = "Good morning";
-        if (currentHour >= 12 && currentHour < 17) {
-            greetingText = "Good afternoon";
-        } else if (currentHour >= 17) {
-            greetingText = "Good evening";
+        let greeting = _t("Good morning");
+        if (today.hour >= 12 && today.hour < 17) {
+            greeting = _t("Good afternoon");
+        } else if (today.hour >= 17) {
+            greeting = _t("Good evening");
         }
 
         this.state = proxy({
-            userName: user.name || user.userName || "User",
-            greeting: greetingText,
-
-            // Rolling last-12-months window so the dashboard never goes blank
-            // at a month boundary (data may predate the current month).
-            startDate: today.minus({months: 11}).startOf("month").toFormat("yyyy-MM-dd"),
-            endDate: today.endOf("month").toFormat("yyyy-MM-dd"),
-
-            totalBatches: 0,
-            openQcTests: 0,
-            openDeviations: 0,
-            openCapas: 0,
-            openOos: 0,
-            openQcSpecs: 0,
-
-            // All-status counts (used by the "All Quality Activities" tiles).
-            allQcTests: 0,
-            allDeviations: 0,
-            allCapas: 0,
-            allOos: 0,
-            totalQcSpecs: 0,
-
-            // Whether the optional pharma_capa_deviation module is installed.
-            // Deviation / CAPA tiles and activity boxes are hidden when false.
-            capaAvailable: true,
-
-            releasedBatches: 0,
-            quarantineBatches: 0,
-            rejectedBatches: 0,
-            pendingReleaseBatches: 0,
-            statusPercent: 0,
-
-            expiringToday: 0,
-            expiring30: 0,
-            expiring60: 0,
-            expiring90: 0,
-
-            incomingQcPending: 0,
-            ipqcQcTotal: 0,
-            finishedQcReleased: 0,
-
-            recentBatches: [],
-
-            chartLabels: ["Dec", "Jan", "Feb", "Mar", "Apr", "May"],
-            chartData: [82, 96, 108, 95, 125, 148],   // Released (done) per bucket
-            chartWip: [0, 0, 0, 0, 0, 0],              // In-process per bucket
-
-            trendBatches: {value: 0, up: true},
-            trendQc: {value: 0, up: true},
-            trendDev: {value: 0, up: true},
-            trendCapa: {value: 0, up: true},
-            trendOos: {value: 0, up: true},
-
-            chartFilter: "daily",
-
-            // Dynamic Calendar state
-            calBaseDate: today.startOf("week"),
-            calDays: [],
-            selectedCalDate: null,
+            userName: user.name || _t("User"),
+            greeting,
+            preset: "30",
+            startDate: today.minus({ days: 29 }).toFormat("yyyy-MM-dd"),
+            endDate: today.toFormat("yyyy-MM-dd"),
+            loading: true,
+            // True when the last server call failed: the figures on screen
+            // are then stale (or absent) and the user is told so.
+            failed: false,
+            data: null,
+            attentionExpanded: false,
+            tempPointId: null,
+            tempSeries: null,
+            renderTick: 0,
         });
-
-        this.updateCalDays();
 
         onWillStart(async () => {
             await loadJS("/web/static/lib/Chart/Chart.js");
-            await this.fetchData();
+            await this.load();
         });
 
-        useLayoutEffect(() => {
-            this.renderChart();
-        }, () => [this.state.chartData, this.state.chartWip]);
+        this.timer = browser.setInterval(() => this.onTick(), TICK_MS);
+        onWillUnmount(() => {
+            browser.clearInterval(this.timer);
+            this.destroyCharts();
+        });
 
-        useLayoutEffect(() => {
-            this.renderStatusChart();
-        }, () => [
-            this.state.releasedBatches, this.state.quarantineBatches,
-            this.state.rejectedBatches, this.state.pendingReleaseBatches,
-        ]);
+        useLayoutEffect(
+            () => this.renderCharts(),
+            () => [this.state.renderTick]
+        );
     }
 
-    async fetchData() {
-        const startStr = this.state.startDate + " 00:00:00";
-        const endStr = this.state.endDate + " 23:59:59";
+    // ------------------------------------------------------------------
+    // Data
+    // ------------------------------------------------------------------
 
-        // Sync calendar row selection state with current date range
-        if (this.state.startDate !== this.state.endDate) {
-            this.state.selectedCalDate = null;
-        }
-        this.updateCalDays();
-
-        // Trend chart buckets both series (Released / In-process) on the SAME
-        // field so their categories line up exactly.
-        const chartField = "create_date";
-        let interval = "month";
-        if (this.state.chartFilter === "yearly") interval = "year";
-        else if (this.state.chartFilter === "weekly") interval = "week";
-        else if (this.state.chartFilter === "daily") interval = "day";
-        const groupBy = `${chartField}:${interval}`;
-
-        const startDT = luxon.DateTime.fromISO(this.state.startDate);
-        const endDT = luxon.DateTime.fromISO(this.state.endDate);
-        const diffDays = endDT.diff(startDT, 'days').days;
-
-        const prevStartStr = startDT.minus({days: diffDays + 1}).toFormat("yyyy-MM-dd") + " 00:00:00";
-        const prevEndStr = startDT.minus({days: 1}).toFormat("yyyy-MM-dd") + " 23:59:59";
-
-        const today = luxon.DateTime.local();
-        const todayEndStr = today.endOf("day").toFormat("yyyy-MM-dd HH:mm:ss");
-        const todayStartStr = today.startOf("day").toFormat("yyyy-MM-dd HH:mm:ss");
-        const in30 = today.plus({days: 30}).toFormat("yyyy-MM-dd HH:mm:ss");
-        const in60 = today.plus({days: 60}).toFormat("yyyy-MM-dd HH:mm:ss");
-        const in90 = today.plus({days: 90}).toFormat("yyyy-MM-dd HH:mm:ss");
-
-        const dateDomain = [["create_date", ">=", startStr], ["create_date", "<=", endStr]];
-        const prevDateDomain = [["create_date", ">=", prevStartStr], ["create_date", "<=", prevEndStr]];
-
-        const [
-            totalBatches, openQcTests, openDeviations, openCapas, openOos, openQcSpecs,
-            releasedBatches, quarantineBatches, rejectedBatches, pendingReleaseBatches,
-            expiringToday, expiring30, expiring60, expiring90,
-            productionDone, productionWip, recentBatches,
-
-            tmBatches, tmQc, tmDev, tmCapa, tmOos,
-            lmBatches, lmQc, lmDev, lmCapa, lmOos,
-            totalQcSpecs,
-            incomingQcPending, ipqcQcTotal, ipqcResultTotal, finishedQcReleased
-        ] = await Promise.all([
-            // Current Period
-            this.orm.searchCount("stock.lot", dateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.qc.test.order", [["status", "in", ["draft", "in_progress", "under_investigation"]], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("pharma.deviation", [["status", "in", ["open", "under_investigation"]], ...dateDomain]).catch(() => {
-                this.state.capaAvailable = false;
-                return 0;
-            }),
-            this.orm.searchCount("pharma.capa", [["status", "in", ["open", "under_investigation"]], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("pharma.oos.investigation", [["closed_on", "=", false], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("pharma.qc.spec", [["state", "in", ["draft", "review"]], ...dateDomain]).catch(() => 0),
-
-            // Statuses
-            this.orm.searchCount("stock.lot", [["lot_status", "=", "released"], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("stock.lot", [["lot_status", "=", "quarantine"], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("stock.lot", [["lot_status", "=", "rejected"], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("stock.lot", [["lot_status", "=", "approved"], ...dateDomain]).catch(() => 0),
-
-            // Expiring — buckets are cumulative and all start at the beginning of
-            // today, so a lot expiring today is also counted in the 30/60/90 windows.
-            this.orm.searchCount("stock.lot", [["expiration_date", "<=", todayEndStr], ["expiration_date", ">=", todayStartStr]]).catch(() => 0),
-            this.orm.searchCount("stock.lot", [["expiration_date", "<=", in30], ["expiration_date", ">=", todayStartStr]]).catch(() => 0),
-            this.orm.searchCount("stock.lot", [["expiration_date", "<=", in60], ["expiration_date", ">=", todayStartStr]]).catch(() => 0),
-            this.orm.searchCount("stock.lot", [["expiration_date", "<=", in90], ["expiration_date", ">=", todayStartStr]]).catch(() => 0),
-
-            // Chart — Released (done) per bucket
-            this.orm.formattedReadGroup("mrp.production", [["state", "=", "done"],
-                [chartField, ">=", startStr], [chartField, "<=", endStr]], [groupBy], ["__count"]).catch(() => []),
-            // Chart — In-process (not done / not cancelled) per bucket
-            this.orm.formattedReadGroup("mrp.production", [["state", "in", ["confirmed", "progress", "to_close"]],
-                [chartField, ">=", startStr], [chartField, "<=", endStr]], [groupBy], ["__count"]).catch(() => []),
-
-            // Recent batches: the most recently created lots, any status.
-            this.orm.searchRead("stock.lot",
-                [],
-                ["id", "name", "lot_status", "product_id", "create_date", "manufacture_date"],
-                {limit: 6, order: "create_date desc"}).catch(() => []),
-
-            // This period creations for trend
-            this.orm.searchCount("stock.lot", dateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.qc.test.order", dateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.deviation", dateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.capa", dateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.oos.investigation", dateDomain).catch(() => 0),
-
-            // Previous period creations for trend
-            this.orm.searchCount("stock.lot", prevDateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.qc.test.order", prevDateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.deviation", prevDateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.capa", prevDateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.oos.investigation", prevDateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.qc.spec", [["state", "=", "approved"], ...dateDomain]).catch(() => 0),
-
-            // Stage-specific QC Test Order & IPQC Result counts within selected date filter
-            this.orm.searchCount("pharma.qc.test.order", [["stage", "=", "incoming"], ["status", "in", ["draft", "in_progress", "under_investigation"]], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("pharma.qc.test.order", [["stage", "=", "ipqc"], ...dateDomain]).catch(() => 0),
-            this.orm.searchCount("pharma.ipqc.result", dateDomain).catch(() => 0),
-            this.orm.searchCount("pharma.qc.test.order", [["stage", "=", "finished"], ["status", "=", "passed"], ...dateDomain]).catch(() => 0)
-        ]);
-
-        const calcTrend = (tm, lm) => {
-            if (lm === 0) return tm > 0 ? {value: 100, up: true} : {value: 0, up: true};
-            const diff = ((tm - lm) / lm) * 100;
-            return {value: Math.abs(Math.round(diff)), up: diff >= 0};
-        };
-
-        this.state.trendBatches = calcTrend(tmBatches, lmBatches);
-        this.state.trendQc = calcTrend(tmQc, lmQc);
-        this.state.trendDev = calcTrend(tmDev, lmDev);
-        this.state.trendCapa = calcTrend(tmCapa, lmCapa);
-        this.state.trendOos = calcTrend(tmOos, lmOos);
-
-        this.state.totalBatches = totalBatches;
-        this.state.openQcTests = openQcTests;
-        this.state.openDeviations = openDeviations;
-        this.state.openCapas = openCapas;
-        this.state.openOos = openOos;
-        this.state.openQcSpecs = openQcSpecs;
-
-        this.state.incomingQcPending = incomingQcPending;
-        this.state.ipqcQcTotal = (ipqcQcTotal || 0) + (ipqcResultTotal || 0);
-        this.state.finishedQcReleased = finishedQcReleased;
-
-        // All-status counts within the selected period (reuse the trend counts).
-        this.state.allQcTests = tmQc;
-        this.state.allDeviations = tmDev;
-        this.state.allCapas = tmCapa;
-        this.state.allOos = tmOos;
-        this.state.totalQcSpecs = totalQcSpecs;
-
-        this.state.releasedBatches = releasedBatches;
-        this.state.quarantineBatches = quarantineBatches;
-        this.state.rejectedBatches = rejectedBatches;
-        this.state.pendingReleaseBatches = pendingReleaseBatches;
-
-        const statusTotal = releasedBatches + quarantineBatches + rejectedBatches + pendingReleaseBatches;
-        this.state.statusPercent = statusTotal ? Math.round((releasedBatches / statusTotal) * 100) : 0;
-
-        this.state.expiringToday = expiringToday;
-        this.state.expiring30 = expiring30;
-        this.state.expiring60 = expiring60;
-        this.state.expiring90 = expiring90;
-
-        const statusLabels = {
-            quarantine: "Quarantine", approved: "Approved", released: "Released",
-            rejected: "Rejected", on_hold: "On Hold", recalled: "Recalled",
-        };
-        const fmtMfg = (val) => {
-            if (!val) return "—";
-            const dt = luxon.DateTime.fromISO(String(val).replace(" ", "T"));
-            return dt.isValid ? dt.toFormat("MMM dd") : "—";
-        };
-        this.state.recentBatches = (recentBatches || []).map((lot) => ({
-            id: lot.id,
-            name: lot.name || `#${lot.id}`,
-            product: lot.product_id ? lot.product_id[1] : "",
-            mfgDate: fmtMfg(lot.manufacture_date || lot.create_date),
-            statusLabel: statusLabels[lot.lot_status] || lot.lot_status,
-            status: lot.lot_status,
-        }));
-
-        // Merge the two series (Released / In-process) on a shared, ordered set
-        // of bucket keys so bars align. Groups come back in ascending
-        // chronological order, each date bucket as [start, label].
-        const order = [];
-        const relMap = {};
-        const wipMap = {};
-        const collect = (rows, map) => {
-            for (const item of rows || []) {
-                const bucket = item[groupBy];
-                const key = Array.isArray(bucket) ? bucket[1] : bucket;
-                if (!key) continue;
-                const k = String(key);
-                map[k] = (map[k] || 0) + (item.__count || 0);
-                if (!order.includes(k)) order.push(k);
+    async load() {
+        this.state.loading = true;
+        try {
+            const data = await this.orm.call("pharma.dashboard", "get_data", [
+                { date_from: this.state.startDate, date_to: this.state.endDate },
+            ]);
+            this.state.data = data;
+            this.state.failed = false;
+            const points = this.temperaturePoints;
+            if (!points.some((point) => point.id === this.state.tempPointId)) {
+                this.state.tempPointId = points.length ? points[0].id : null;
             }
-        };
-        collect(productionDone, relMap);
-        collect(productionWip, wipMap);
-
-        if (order.length > 0) {
-            const keys = order.slice(-30);
-            this.state.chartLabels = keys.map((k) => k.split(" ")[0]);
-            this.state.chartData = keys.map((k) => relMap[k] || 0);
-            this.state.chartWip = keys.map((k) => wipMap[k] || 0);
-        } else {
-            this.state.chartLabels = ["No Data"];
-            this.state.chartData = [0];
-            this.state.chartWip = [0];
+            await this.loadTemperature();
+        } catch {
+            this.state.failed = true;
+        } finally {
+            this.state.loading = false;
+            this.state.renderTick++;
         }
     }
 
-    renderChart() {
-        if (!this.chartRef()) return;
-        const ctx = this.chartRef().getContext("2d");
-
-        if (this.chartInstance) {
-            this.chartInstance.destroy();
+    async loadTemperature() {
+        if (!this.state.tempPointId) {
+            this.state.tempSeries = null;
+            return;
         }
-
-        this.chartInstance = new Chart(ctx, {
-            type: "bar",
-            data: {
-                labels: this.state.chartLabels,
-                datasets: [
-                    {
-                        label: "Released",
-                        data: this.state.chartData,
-                        backgroundColor: "#5295f8",
-                        borderRadius: 4,
-                        borderSkipped: false,
-                        maxBarThickness: 26,
-                    },
-                    {
-                        label: "In process",
-                        data: this.state.chartWip,
-                        backgroundColor: "#93c5fd",
-                        borderRadius: 4,
-                        borderSkipped: false,
-                        maxBarThickness: 26,
-                    },
-                ],
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: true,
-                        position: "bottom",
-                        align: "start",
-                        labels: {
-                            boxWidth: 10,
-                            boxHeight: 10,
-                            usePointStyle: true,
-                            pointStyle: "rectRounded",
-                            color: "#1f2937",
-                            font: {size: 11, weight: "bold"},
-                        },
-                    },
-                    tooltip: {
-                        backgroundColor: "#5295f8",
-                        titleColor: "#ffffff",
-                        bodyColor: "#ffffff",
-                        padding: 10,
-                        cornerRadius: 8,
-                    },
-                },
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        suggestedMax: 10,
-                        grid: {color: "rgba(82, 149, 248, 0.12)"},
-                        ticks: {color: "#6b7280", precision: 0},
-                    },
-                    x: {
-                        grid: {display: false},
-                        ticks: {color: "#6b7280", maxRotation: 0, autoSkip: true, maxTicksLimit: 12},
-                    }
-                }
-            }
-        });
-    }
-
-    renderStatusChart() {
-        if (!this.statusChartRef()) return;
-        const ctx = this.statusChartRef().getContext("2d");
-
-        if (this.statusChartInstance) {
-            this.statusChartInstance.destroy();
-        }
-
-        // Anchor the tooltip just OUTSIDE the hovered arc so it never covers the
-        // centre "% Released" label sitting in the doughnut hole. Registered
-        // once on the shared tooltip plugin (idempotent across re-renders).
-        const tooltipPlugin = Chart.registry.getPlugin("tooltip");
-        if (tooltipPlugin && !tooltipPlugin.positioners.pharmaOutside) {
-            tooltipPlugin.positioners.pharmaOutside = function (elements) {
-                if (!elements.length) return false;
-                const arc = elements[0].element;
-                const angle = (arc.startAngle + arc.endAngle) / 2;
-                const r = arc.outerRadius + 6;
-                return {
-                    x: arc.x + Math.cos(angle) * r,
-                    y: arc.y + Math.sin(angle) * r,
-                };
-            };
-        }
-
-        const values = [
-            this.state.releasedBatches,
-            this.state.pendingReleaseBatches,
-            this.state.quarantineBatches,
-            this.state.rejectedBatches,
-        ];
-        const empty = values.every((v) => !v);
-
-        this.statusChartInstance = new Chart(ctx, {
-            type: "doughnut",
-            data: {
-                labels: ["Released", "Pending Release", "Quarantine", "Rejected"],
-                datasets: [{
-                    data: empty ? [1] : values,
-                    backgroundColor: empty
-                        ? ["#e5e7eb"]
-                        : ["#5295f8", "#93c5fd", "#60a5fa", "#cbd5e1"],
-                    borderWidth: 0,
-                    hoverOffset: 4,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: "72%",
-                // Small inset so an outside-anchored tooltip stays on-canvas.
-                layout: {padding: 8},
-                plugins: {
-                    legend: {display: false},
-                    tooltip: {
-                        enabled: !empty,
-                        position: "pharmaOutside",
-                        caretPadding: 6,
-                        backgroundColor: "#16283F",
-                        bodyColor: "#ffffff",
-                        padding: 10,
-                        cornerRadius: 8,
-                    },
-                },
-            }
-        });
-    }
-
-    // --- Action Handlers for Clicks ---
-
-    getDateDomain() {
-        const startStr = this.state.startDate + " 00:00:00";
-        const endStr = this.state.endDate + " 23:59:59";
-        return [["create_date", ">=", startStr], ["create_date", "<=", endStr]];
-    }
-
-    openLots() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Batches",
-            res_model: "stock.lot",
-            domain: [...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openQcTests() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open QC Tests",
-            res_model: "pharma.qc.test.order",
-            domain: [["status", "in", ["draft", "in_progress", "under_investigation"]], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openDeviations() {
-        if (!this.state.capaAvailable) return;
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open Deviations",
-            res_model: "pharma.deviation",
-            domain: [["status", "in", ["open", "under_investigation"]], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openCapas() {
-        if (!this.state.capaAvailable) return;
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open CAPAs",
-            res_model: "pharma.capa",
-            domain: [["status", "in", ["open", "under_investigation"]], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openOos() {
-        this.openAllOos();
-    }
-
-    openAllOos() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open OOS Investigations",
-            res_model: "pharma.oos.investigation",
-            domain: [["closed_on", "=", false], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openAllCapas() {
-        if (!this.state.capaAvailable) return;
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open CAPAs",
-            res_model: "pharma.capa",
-            domain: [["status", "not in", ["closed", "done", "cancelled"]], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openAllDeviations() {
-        if (!this.state.capaAvailable) return;
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open Deviations",
-            res_model: "pharma.deviation",
-            domain: [["status", "not in", ["closed", "done", "cancelled"]], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openAllQcTests() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open QC Tests",
-            res_model: "pharma.qc.test.order",
-            domain: [["status", "in", ["draft", "in_progress", "under_investigation"]], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openIncomingQcTests() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Incoming QC Tests",
-            res_model: "pharma.qc.test.order",
-            domain: [["stage", "=", "incoming"], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    async openIpqcTests() {
-        const dateDomain = this.getDateDomain();
-        const ipqcResultCount = await this.orm.searchCount("pharma.ipqc.result", dateDomain).catch(() => 0);
-        if (ipqcResultCount > 0) {
-            this.actionService.doAction({
-                type: "ir.actions.act_window",
-                name: "IPQC In-Process Controls",
-                res_model: "pharma.ipqc.result",
-                domain: dateDomain,
-                views: [[false, "list"], [false, "form"]],
-            });
-        } else {
-            this.actionService.doAction({
-                type: "ir.actions.act_window",
-                name: "IPQC Products QC",
-                res_model: "pharma.qc.test.order",
-                domain: [["stage", "=", "ipqc"], ...dateDomain],
-                views: [[false, "list"], [false, "form"]],
-            });
+        try {
+            this.state.tempSeries = await this.orm.call(
+                "pharma.dashboard",
+                "get_temperature_series",
+                [this.state.tempPointId]
+            );
+        } catch {
+            this.state.tempSeries = null;
         }
     }
 
-    openFinishedQcTests() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Finished Products QC",
-            res_model: "pharma.qc.test.order",
-            domain: [["stage", "=", "finished"], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openQcSpecs() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Open QC Specifications",
-            res_model: "pharma.qc.spec",
-            domain: [["state", "not in", ["approved","rejected"]], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    totalQcSpecs() {
-        this.openTotalQcSpecs();
-    }
-
-    openTotalOos() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "All OOS Investigations",
-            res_model: "pharma.oos.investigation",
-            domain: [...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openTotalCapas() {
-        if (!this.state.capaAvailable) return;
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "All CAPAs",
-            res_model: "pharma.capa",
-            domain: [...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openTotalDeviations() {
-        if (!this.state.capaAvailable) return;
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "All Deviations",
-            res_model: "pharma.deviation",
-            domain: [...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openTotalQcTests() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "All QC Tests",
-            res_model: "pharma.qc.test.order",
-            domain: [...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openTotalQcSpecs() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "All QC Specifications",
-            res_model: "pharma.qc.spec",
-            domain: [...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openLotsByStatus(status) {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: `Batches - ${status}`,
-            res_model: "stock.lot",
-            domain: [["lot_status", "=", status], ...this.getDateDomain()],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    openLot(lotId) {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Batch",
-            res_model: "stock.lot",
-            res_id: lotId,
-            views: [[false, "form"]],
-        });
-    }
-
-    openExpiringLots(days) {
-        const today = luxon.DateTime.local();
-        // All windows start at the beginning of today (matches the tile counts),
-        // so lots expiring today are included in the 30/60/90 lists too.
-        const start = today.startOf("day").toFormat("yyyy-MM-dd HH:mm:ss");
-        let end;
-        if (days === 0) {
-            end = today.endOf("day").toFormat("yyyy-MM-dd HH:mm:ss");
-        } else {
-            end = today.plus({days}).toFormat("yyyy-MM-dd HH:mm:ss");
+    onTick() {
+        this.ticks++;
+        if (document.hidden || this.state.loading) {
+            return;
         }
-
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: `Expiring within ${days} days`,
-            res_model: "stock.lot",
-            domain: [["expiration_date", "<=", end], ["expiration_date", ">=", start]],
-            views: [[false, "list"], [false, "form"]],
-        });
-    }
-
-    updateCalDays() {
-        const today = luxon.DateTime.local();
-        const selectedStr = this.state.selectedCalDate ||
-            (this.state.startDate === this.state.endDate ? this.state.startDate : null);
-        const days = [];
-        let cur = this.state.calBaseDate;
-        for (let i = 0; i < 7; i++) {
-            const dateStr = cur.toFormat("yyyy-MM-dd");
-            const isToday = cur.hasSame(today, "day");
-            const isSelected = selectedStr ? (dateStr === selectedStr) : isToday;
-            days.push({
-                dow: cur.toFormat("ccc").slice(0, 2),
-                num: cur.toFormat("dd"),
-                date: dateStr,
-                isToday: isToday,
-                isSelected: isSelected,
-            });
-            cur = cur.plus({days: 1});
+        if (this.temperaturePoints.length || this.ticks % SLOW_REFRESH_TICKS === 0) {
+            this.load();
         }
-        this.state.calDays = days;
     }
 
-    prevCalWeek() {
-        this.state.calBaseDate = this.state.calBaseDate.minus({weeks: 1});
-        this.updateCalDays();
+    // ------------------------------------------------------------------
+    // Getters used by the template
+    // ------------------------------------------------------------------
+
+    get generatedAt() {
+        const data = this.state.data;
+        if (!data) {
+            return "";
+        }
+        const dt = luxon.DateTime.fromSQL(data.generated_at, { zone: "utc" }).toLocal();
+        return dt.isValid ? dt.toFormat("HH:mm") : "";
     }
 
-    nextCalWeek() {
-        this.state.calBaseDate = this.state.calBaseDate.plus({weeks: 1});
-        this.updateCalDays();
+    get attentionRows() {
+        const rows = this.state.data ? this.state.data.attention : [];
+        return this.state.attentionExpanded ? rows : rows.slice(0, ATTENTION_COLLAPSED);
     }
 
-    selectCalDay(day) {
-        this.state.selectedCalDate = day.date;
-        this.state.startDate = day.date;
-        this.state.endDate = day.date;
-        this.updateCalDays();
-        this.fetchData();
+    get attentionHidden() {
+        const rows = this.state.data ? this.state.data.attention : [];
+        return Math.max(rows.length - ATTENTION_COLLAPSED, 0);
     }
 
-    setChartFilter(filter) {
-        this.state.chartFilter = filter;
-        this.fetchData();
+    /** Every widget the server sent, in display order. */
+    get everyWidget() {
+        const data = this.state.data;
+        return data ? data.tabs.flatMap((section) => section.widgets) : [];
     }
 
     /**
-     * Date range change coming from either of the two native date inputs.
-     *
-     * The inputs are bound with min/max, but a browser will still hand over an
-     * out-of-range value when the year is typed instead of stepped — Chrome's
-     * year field accepts up to six digits — so the range is clamped here too
-     * before it reaches any grouping domain.
+     * Cards flagged "top" sit beside the exception queue while it is
+     * collapsed. Expanding the queue gives it the full row, and the cards
+     * return to their usual place in the grid.
      */
+    get topWidgets() {
+        if (this.state.attentionExpanded) {
+            return [];
+        }
+        return this.everyWidget.filter((widget) => widget.top);
+    }
+
+    /** Widgets of the grid: all of them, minus those currently promoted. */
+    get allWidgets() {
+        const promoted = this.topWidgets;
+        return this.everyWidget.filter((widget) => !promoted.includes(widget));
+    }
+
+    /**
+     * Pack the grid cards into rows of twelve columns, in display order.
+     * Each card starts from its preferred width (a chart with nothing to
+     * show only asks for a quarter); a row that the next card does not fit
+     * in is stretched so its cards share the whole width. A card that is
+     * absent, hidden or promoted to the top therefore never leaves a hole.
+     *
+     * @returns {Map<string, number>} columns taken by each widget key
+     */
+    get gridSpans() {
+        const spans = new Map();
+        let row = [];
+        let used = 0;
+        const closeRow = () => {
+            if (!row.length) {
+                return;
+            }
+            let left = GRID_COLUMNS;
+            row.forEach(([key, span], index) => {
+                const last = index === row.length - 1;
+                const share = last ? left : Math.round((span * GRID_COLUMNS) / used);
+                spans.set(key, share);
+                left -= share;
+            });
+            row = [];
+            used = 0;
+        };
+        for (const widget of this.allWidgets) {
+            let span = SIZE_SPANS[widget.size] || SIZE_SPANS.half;
+            if (widget.type === "chart" && !this.chartHasData(widget)) {
+                span = Math.min(span, SIZE_SPANS.quarter);
+            }
+            if (used + span > GRID_COLUMNS) {
+                closeRow();
+            }
+            row.push([widget.key, span]);
+            used += span;
+        }
+        closeRow();
+        return spans;
+    }
+
+    widgetSpan(widget) {
+        return this.gridSpans.get(widget.key) || GRID_COLUMNS;
+    }
+
+    /** Stacked figures only suit a narrow card. */
+    isStacked(widget) {
+        return Boolean(widget.stack) && this.widgetSpan(widget) <= SIZE_SPANS.third;
+    }
+
+    get temperaturePoints() {
+        const data = this.state.data;
+        if (!data) {
+            return [];
+        }
+        for (const tab of data.tabs) {
+            const widget = tab.widgets.find((w) => w.type === "temperature");
+            if (widget) {
+                return widget.points;
+            }
+        }
+        return [];
+    }
+
+    tagClass(level) {
+        return level === "danger" ? "tag-danger" : level === "warn" ? "tag-gold" : "tag-teal";
+    }
+
+    levelIcon(level) {
+        return level === "danger" ? "warning" : level === "warn" ? "schedule" : "check_circle";
+    }
+
+    isRoundChart(widget) {
+        return ROUND_CHARTS.includes(widget.chart_type);
+    }
+
+    pointsAsPills(widget) {
+        return widget.points.length <= POINT_PILLS_MAX;
+    }
+
+    scopeLabel(widget) {
+        return widget.scope === "period" ? _t("Selected period") : _t("Now");
+    }
+
+    pointStateLabel(state) {
+        return (
+            {
+                ok: _t("In range"),
+                warning: _t("Warning"),
+                excursion: _t("Excursion"),
+                offline: _t("Offline"),
+            }[state] || ""
+        );
+    }
+
+    chartHasData(widget) {
+        if (widget.type === "temperature") {
+            return Boolean(this.state.tempSeries && this.state.tempSeries.has_data);
+        }
+        return (
+            widget.labels.length > 0 &&
+            widget.datasets.some((dataset) => dataset.data.some((value) => value))
+        );
+    }
+
+    // ------------------------------------------------------------------
+    // Handlers
+    // ------------------------------------------------------------------
+
+    openAction(action) {
+        if (action) {
+            this.actionService.doAction(action);
+        }
+    }
+
+    toggleAttention() {
+        this.state.attentionExpanded = !this.state.attentionExpanded;
+    }
+
+    async selectPoint(pointId) {
+        this.state.tempPointId = Number(pointId);
+        await this.loadTemperature();
+        this.state.renderTick++;
+    }
+
+    onPointSelect(ev) {
+        this.selectPoint(ev.target.value);
+    }
+
+    setPreset(preset) {
+        const today = luxon.DateTime.local();
+        this.state.preset = preset.key;
+        this.state.startDate = today.minus({ days: preset.days - 1 }).toFormat("yyyy-MM-dd");
+        this.state.endDate = today.toFormat("yyyy-MM-dd");
+        this.load();
+    }
+
     onStartDateChange(ev) {
-        this.state.startDate = ev.target.value;
+        this.state.startDate = this.clampDate(ev.target.value, this.state.startDate);
         this.onDateChange();
     }
 
     onEndDateChange(ev) {
-        this.state.endDate = ev.target.value;
+        this.state.endDate = this.clampDate(ev.target.value, this.state.endDate);
         this.onDateChange();
     }
 
     onDateChange() {
-        this.state.startDate = this.clampDate(this.state.startDate, this.dateMin);
-        this.state.endDate = this.clampDate(this.state.endDate, this.dateMax);
-        // A backwards range silently matches nothing; keep it ordered.
         if (this.state.endDate < this.state.startDate) {
             this.state.endDate = this.state.startDate;
         }
-        this.fetchData();
+        this.state.preset = "";
+        this.load();
     }
 
-    /**
-     * Keep a yyyy-MM-dd string within [dateMin, dateMax]. Values luxon cannot
-     * parse — an empty input, or a 5+ digit year, which ISO 8601 only allows
-     * with an explicit sign — fall back to `fallback`.
-     */
     clampDate(value, fallback) {
         const dt = luxon.DateTime.fromISO(value || "");
         if (!dt.isValid) {
             return fallback;
         }
-        if (dt < luxon.DateTime.fromISO(this.dateMin)) {
-            return this.dateMin;
+        const text = dt.toFormat("yyyy-MM-dd");
+        if (text < DATE_MIN) {
+            return DATE_MIN;
         }
-        if (dt > luxon.DateTime.fromISO(this.dateMax)) {
-            return this.dateMax;
+        return text > DATE_MAX ? DATE_MAX : text;
+    }
+
+    // ------------------------------------------------------------------
+    // Charts
+    // ------------------------------------------------------------------
+
+    destroyCharts() {
+        for (const chart of this.charts) {
+            chart.destroy();
         }
-        return dt.toFormat("yyyy-MM-dd");
+        this.charts = [];
+    }
+
+    renderCharts() {
+        this.destroyCharts();
+        const root = this.rootRef();
+        if (!root || !window.Chart) {
+            return;
+        }
+        const widgets = this.allWidgets;
+        for (const canvas of root.querySelectorAll("canvas[data-widget]")) {
+            const widget = widgets.find((w) => w.key === canvas.dataset.widget);
+            if (!widget || !this.chartHasData(widget)) {
+                continue;
+            }
+            const palette = this.getPalette(canvas);
+            const config =
+                widget.type === "temperature"
+                    ? this.temperatureChartConfig(canvas, palette)
+                    : this.widgetChartConfig(canvas, widget, palette);
+            this.charts.push(new Chart(canvas.getContext("2d"), config));
+        }
+    }
+
+    getPalette(el) {
+        const css = getComputedStyle(el);
+        const v = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
+        return {
+            primary: v("--pd-chart-released", "#0b4650"),
+            aqua: v("--pd-aqua", "#2a7f86"),
+            gold: v("--pd-gold", "#e6a23c"),
+            gold_light: v("--pd-gold-light", "#f5c66b"),
+            strong: v("--pd-strong", "#072b33"),
+            surface: v("--pd-surface", "#ffffff"),
+            danger: v("--pd-danger", "#b42318"),
+            ink: v("--pd-ink", "#13292d"),
+            muted: v("--pd-muted", "#56696c"),
+            gridline: v("--pd-gridline", "#e3eceb"),
+        };
+    }
+
+    hexToRgba(color, alpha) {
+        const c = (color || "").trim();
+        if (c.startsWith("#")) {
+            let hex = c.slice(1);
+            if (hex.length === 3) {
+                hex = hex
+                    .split("")
+                    .map((ch) => ch + ch)
+                    .join("");
+            }
+            if (hex.length === 6) {
+                const r = parseInt(hex.slice(0, 2), 16);
+                const g = parseInt(hex.slice(2, 4), 16);
+                const b = parseInt(hex.slice(4, 6), 16);
+                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+        }
+        const rgbMatch = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        if (rgbMatch) {
+            return `rgba(${rgbMatch[1]}, ${rgbMatch[2]}, ${rgbMatch[3]}, ${alpha})`;
+        }
+        return c;
+    }
+
+    verticalGradient(ctx, color, topAlpha, bottomAlpha) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, 220);
+        gradient.addColorStop(0, this.hexToRgba(color, topAlpha));
+        gradient.addColorStop(1, this.hexToRgba(color, bottomAlpha));
+        return gradient;
+    }
+
+    legendOptions(palette, display) {
+        return {
+            display,
+            position: "bottom",
+            align: "start",
+            labels: {
+                boxWidth: 10,
+                boxHeight: 10,
+                usePointStyle: true,
+                pointStyle: "rectRounded",
+                padding: 14,
+                color: palette.ink,
+                font: { size: 11.5, weight: "600" },
+            },
+        };
+    }
+
+    tooltipOptions() {
+        return {
+            backgroundColor: "#072b33",
+            titleColor: "#ffffff",
+            bodyColor: "#ffffff",
+            padding: 10,
+            cornerRadius: 10,
+        };
+    }
+
+    chartClickHandlers(widget) {
+        const clickable = Boolean(widget.action || (widget.actions && widget.actions.length));
+        return {
+            onHover: (event, elements) => {
+                if (event.native && event.native.target) {
+                    event.native.target.style.cursor =
+                        clickable && elements.length ? "pointer" : "default";
+                }
+            },
+            onClick: (_event, elements) => {
+                if (!elements.length) {
+                    return;
+                }
+                const perLabel = widget.actions && widget.actions[elements[0].index];
+                this.openAction(perLabel || widget.action);
+            },
+        };
+    }
+
+    widgetChartConfig(canvas, widget, palette) {
+        if (this.isRoundChart(widget)) {
+            return this.roundChartConfig(widget, palette);
+        }
+        const ctx = canvas.getContext("2d");
+        const isLine = widget.chart_type === "line";
+        const horizontal = Boolean(widget.horizontal);
+        const stacked = Boolean(widget.stacked);
+        const datasets = widget.datasets.map((dataset) => {
+            const color = palette[dataset.color] || palette.primary;
+            if (isLine) {
+                return {
+                    label: dataset.label,
+                    data: dataset.data,
+                    borderColor: color,
+                    backgroundColor: this.verticalGradient(ctx, color, 0.28, 0.02),
+                    borderWidth: 2.5,
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: color,
+                    pointBorderColor: palette.surface,
+                    pointBorderWidth: 1.5,
+                    pointRadius: dataset.data.length > 40 ? 0 : 3.5,
+                    pointHoverRadius: 6,
+                };
+            }
+            return {
+                label: dataset.label,
+                data: dataset.data,
+                // `colors` gives every bar its own colour (e.g. expiry bands).
+                backgroundColor: dataset.colors
+                    ? dataset.colors.map((name) => palette[name] || palette.primary)
+                    : color,
+                borderRadius: 6,
+                maxBarThickness: 26,
+            };
+        });
+        const valueAxis = {
+            stacked,
+            beginAtZero: true,
+            grid: { color: palette.gridline },
+            border: { display: false },
+            ticks: { color: palette.muted, precision: 0, font: { size: 11 } },
+        };
+        const labelAxis = {
+            stacked,
+            grid: { display: false },
+            border: { display: false },
+            ticks: {
+                color: horizontal ? palette.ink : palette.muted,
+                maxRotation: 0,
+                autoSkip: !horizontal,
+                maxTicksLimit: 12,
+                font: { size: horizontal ? 12 : 11, weight: horizontal ? "600" : "400" },
+            },
+        };
+        return {
+            type: isLine ? "line" : "bar",
+            data: { labels: widget.labels, datasets },
+            options: {
+                indexAxis: horizontal ? "y" : "x",
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 350 },
+                interaction: { mode: "index", intersect: false, axis: horizontal ? "y" : "x" },
+                ...this.chartClickHandlers(widget),
+                plugins: {
+                    legend: this.legendOptions(palette, datasets.length > 1),
+                    tooltip: this.tooltipOptions(),
+                },
+                scales: horizontal ? { x: valueAxis, y: labelAxis } : { x: labelAxis, y: valueAxis },
+            },
+        };
+    }
+
+    /**
+     * Doughnut, pie and polar-area charts: one coloured slice per label. The
+     * legend names every slice with its value, so the chart reads without
+     * relying on colour, and a doughnut shows the total in its centre.
+     */
+    roundChartConfig(widget, palette) {
+        const dataset = widget.datasets[0];
+        const fallback = ["primary", "gold", "aqua", "danger", "muted", "gold_light"];
+        const colors = dataset.data.map((_value, index) => {
+            const name = (dataset.colors && dataset.colors[index]) || fallback[index % fallback.length];
+            return palette[name] || palette.primary;
+        });
+        const total = dataset.data.reduce((sum, value) => sum + (value || 0), 0);
+        const isPolar = widget.chart_type === "polarArea";
+        const isDoughnut = widget.chart_type === "doughnut";
+        const legend = this.legendOptions(palette, true);
+        const narrow = this.widgetSpan(widget) <= SIZE_SPANS.third;
+        legend.position = narrow ? "bottom" : "right";
+        legend.align = "center";
+        legend.labels.pointStyle = "circle";
+        legend.labels.generateLabels = (chart) =>
+            chart.data.labels.map((label, index) => ({
+                text: `${label}: ${dataset.data[index] || 0}`,
+                fillStyle: colors[index],
+                strokeStyle: colors[index],
+                fontColor: palette.ink,
+                lineWidth: 0,
+                pointStyle: "circle",
+                hidden: !chart.getDataVisibility(index),
+                index,
+            }));
+        const tooltip = this.tooltipOptions();
+        tooltip.callbacks = {
+            label: (item) => {
+                const value = item.raw || 0;
+                const share = total ? Math.round((value * 100) / total) : 0;
+                return ` ${item.label}: ${value} (${share}%)`;
+            },
+        };
+        const centerTotal = {
+            id: "pdCenterTotal",
+            afterDraw: (chart) => {
+                const meta = chart.getDatasetMeta(0);
+                if (!meta.data.length) {
+                    return;
+                }
+                const { x, y } = meta.data[0];
+                const ctx = chart.ctx;
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = palette.strong;
+                ctx.font = "700 24px 'Plus Jakarta Sans', 'Inter', sans-serif";
+                ctx.fillText(String(total), x, y - 6);
+                ctx.fillStyle = palette.muted;
+                ctx.font = "600 11px 'Plus Jakarta Sans', 'Inter', sans-serif";
+                ctx.fillText(_t("Total"), x, y + 14);
+                ctx.restore();
+            },
+        };
+        const options = {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 350 },
+            ...this.chartClickHandlers(widget),
+            plugins: { legend, tooltip },
+        };
+        if (isDoughnut) {
+            options.cutout = "64%";
+        }
+        if (isPolar) {
+            options.scales = {
+                r: {
+                    beginAtZero: true,
+                    grid: { color: palette.gridline },
+                    angleLines: { color: palette.gridline },
+                    ticks: {
+                        color: palette.muted,
+                        precision: 0,
+                        backdropColor: "transparent",
+                        font: { size: 10 },
+                    },
+                },
+            };
+        }
+        return {
+            type: widget.chart_type,
+            data: {
+                labels: widget.labels,
+                datasets: [
+                    {
+                        label: dataset.label,
+                        data: dataset.data,
+                        backgroundColor: isPolar
+                            ? colors.map((color) => this.hexToRgba(color, 0.75))
+                            : colors,
+                        borderColor: palette.surface,
+                        borderWidth: 2,
+                        hoverOffset: isPolar ? 0 : 6,
+                    },
+                ],
+            },
+            options,
+            plugins: isDoughnut ? [centerTotal] : [],
+        };
+    }
+
+    temperatureChartConfig(canvas, palette) {
+        const series = this.state.tempSeries;
+        const values = series.values;
+        const labels = series.labels;
+        const min = series.limit_min;
+        const max = series.limit_max;
+        const hasBand = max > min;
+        const isOut = (value) => hasBand && (value > max || value < min);
+        const pointColors = values.map((v) => (isOut(v) ? palette.danger : palette.primary));
+        const flat = (value) => labels.map(() => value);
+        const limitLine = (label, value, color, extra = {}) => ({
+            label,
+            data: flat(value),
+            borderColor: color,
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            fill: false,
+            ...extra,
+        });
+
+        const datasets = [
+            {
+                label: _t("Temperature (°C)"),
+                data: values,
+                borderColor: palette.primary,
+                borderWidth: 2.2,
+                tension: 0.3,
+                fill: false,
+                pointBackgroundColor: pointColors,
+                pointBorderColor: pointColors,
+                pointRadius: values.map((v) => (isOut(v) ? 4 : values.length > 60 ? 0 : 2.5)),
+                pointHoverRadius: 6,
+                // Out-of-range stretches are drawn in the danger colour and
+                // also carry larger points, so colour is not the only cue.
+                segment: {
+                    borderColor: (ctx) =>
+                        isOut(ctx.p0.parsed.y) || isOut(ctx.p1.parsed.y)
+                            ? palette.danger
+                            : undefined,
+                },
+            },
+        ];
+        if (hasBand) {
+            datasets.push(
+                limitLine(_t("Upper limit (%s °C)", max), max, palette.danger),
+                // Filled up to the upper limit: the allowed band.
+                limitLine(_t("Lower limit (%s °C)", min), min, palette.aqua, {
+                    fill: "-1",
+                    backgroundColor: this.hexToRgba(palette.aqua, 0.1),
+                })
+            );
+            for (const alert of [series.alert_max, series.alert_min]) {
+                if (alert && alert !== max && alert !== min) {
+                    datasets.push(
+                        limitLine(_t("Alert level (%s °C)", alert), alert, palette.gold, {
+                            borderDash: [2, 4],
+                            borderWidth: 1.2,
+                        })
+                    );
+                }
+            }
+        }
+        return {
+            type: "line",
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 350 },
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: this.legendOptions(palette, true),
+                    tooltip: this.tooltipOptions(),
+                },
+                scales: {
+                    y: {
+                        grid: { color: palette.gridline },
+                        border: { display: false },
+                        ticks: {
+                            color: palette.muted,
+                            font: { size: 11 },
+                            callback: (value) => `${value}°C`,
+                        },
+                    },
+                    x: {
+                        grid: { display: false },
+                        border: { display: false },
+                        ticks: {
+                            color: palette.muted,
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 8,
+                            font: { size: 10.5 },
+                        },
+                    },
+                },
+            },
+        };
     }
 }
-
-PharmaDashboard.template = "pharmaceutical_base.PharmaDashboard";
 
 registry.category("actions").add("pharma_dashboard_action", PharmaDashboard);

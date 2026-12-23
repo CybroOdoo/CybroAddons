@@ -1,0 +1,619 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo data for SOP &amp; Training at Medilane Pharmaceuticals Inc.
+         (Princeton, NJ). SOPs follow 21 CFR 211.100 / 211.22(d) document
+         control; training follows 21 CFR 211.25. Records start as Draft and
+         are driven through the real workflow buttons: authors submit, QA
+         (Sarah Mitchell) approves and grades, the expiry cron expires. -->
+    <data noupdate="1">
+
+        <!-- Departments -->
+        <record id="demo_dept_qa" model="hr.department">
+            <field name="name">Quality Assurance</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_dept_qc" model="hr.department">
+            <field name="name">Quality Control</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_dept_prd" model="hr.department">
+            <field name="name">Production</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_dept_scm" model="hr.department">
+            <field name="name">Supply Chain</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+
+        <!-- Employees: the five demo users plus shop-floor / lab staff -->
+        <record id="demo_emp_robert" model="hr.employee">
+            <field name="name">Robert Hayes</field>
+            <field name="user_id" ref="pharmaceutical_base.demo_user_admin"/>
+            <field name="department_id" ref="demo_dept_qa"/>
+            <field name="job_title">VP Quality &amp; Compliance</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_sarah" model="hr.employee">
+            <field name="name">Sarah Mitchell</field>
+            <field name="user_id" ref="pharmaceutical_base.demo_user_qa"/>
+            <field name="department_id" ref="demo_dept_qa"/>
+            <field name="job_title">QA Manager</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_emily" model="hr.employee">
+            <field name="name">Emily Rodriguez</field>
+            <field name="user_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="department_id" ref="demo_dept_qc"/>
+            <field name="job_title">QC Analyst II</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_james" model="hr.employee">
+            <field name="name">James Walker</field>
+            <field name="user_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="department_id" ref="demo_dept_prd"/>
+            <field name="job_title">Production Operator</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_kevin" model="hr.employee">
+            <field name="name">Kevin O'Brien</field>
+            <field name="user_id" ref="pharmaceutical_base.demo_user_buyer"/>
+            <field name="department_id" ref="demo_dept_scm"/>
+            <field name="job_title">Senior Buyer</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_michael" model="hr.employee">
+            <field name="name">Michael Thompson</field>
+            <field name="work_email">michael.thompson@medilanepharma.example.com</field>
+            <field name="work_phone">+1 (609) 555-0160</field>
+            <field name="department_id" ref="demo_dept_prd"/>
+            <field name="job_title">Production Supervisor</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_jennifer" model="hr.employee">
+            <field name="name">Jennifer Davis</field>
+            <field name="work_email">jennifer.davis@medilanepharma.example.com</field>
+            <field name="work_phone">+1 (609) 555-0161</field>
+            <field name="department_id" ref="demo_dept_qc"/>
+            <field name="job_title">QC Laboratory Supervisor</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_daniel" model="hr.employee">
+            <field name="name">Daniel Martinez</field>
+            <field name="work_email">daniel.martinez@medilanepharma.example.com</field>
+            <field name="work_phone">+1 (609) 555-0162</field>
+            <field name="department_id" ref="demo_dept_prd"/>
+            <field name="job_title">Compression Operator</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_christopher" model="hr.employee">
+            <field name="name">Christopher Lee</field>
+            <field name="work_email">christopher.lee@medilanepharma.example.com</field>
+            <field name="work_phone">+1 (609) 555-0163</field>
+            <field name="department_id" ref="demo_dept_prd"/>
+            <field name="job_title">Packaging Technician</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_emp_ashley" model="hr.employee">
+            <field name="name">Ashley Johnson</field>
+            <field name="work_email">ashley.johnson@medilanepharma.example.com</field>
+            <field name="work_phone">+1 (609) 555-0164</field>
+            <field name="department_id" ref="demo_dept_scm"/>
+            <field name="job_title">Warehouse Associate</field>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <record id="demo_dept_qa" model="hr.department">
+            <field name="manager_id" ref="demo_emp_robert"/>
+        </record>
+        <record id="demo_dept_qc" model="hr.department">
+            <field name="manager_id" ref="demo_emp_jennifer"/>
+        </record>
+        <record id="demo_dept_prd" model="hr.department">
+            <field name="manager_id" ref="demo_emp_michael"/>
+        </record>
+        <record id="demo_dept_scm" model="hr.department">
+            <field name="manager_id" ref="demo_emp_kevin"/>
+        </record>
+
+        <!-- Non-production areas: every SOP is owned by a work center -->
+        <record id="demo_wc_qa_office" model="mrp.workcenter">
+            <field name="name">QA Document Control Q-101</field>
+            <field name="code">QA-101</field>
+            <field name="costs_hour" eval="0.0"/>
+        </record>
+        <record id="demo_wc_qc_lab" model="mrp.workcenter">
+            <field name="name">QC Laboratory L-110 (HPLC Suite)</field>
+            <field name="code">QCL-110</field>
+            <field name="costs_hour" eval="0.0"/>
+        </record>
+        <record id="demo_wc_warehouse" model="mrp.workcenter">
+            <field name="name">Warehouse Receiving &amp; Quarantine W-001</field>
+            <field name="code">WH-001</field>
+            <field name="costs_hour" eval="0.0"/>
+        </record>
+
+        <!-- Standard Operating Procedures (created as Draft) -->
+        <record id="demo_sop_qa_001" model="pharma.sop">
+            <field name="name">Deviation Management</field>
+            <field name="sop_code">SOP-QA-001</field>
+            <field name="workcenter_id" ref="demo_wc_qa_office"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_admin"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-728)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=-3)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_robert'), ref('demo_emp_sarah'), ref('demo_emp_emily'), ref('demo_emp_jennifer'), ref('demo_emp_michael'), ref('demo_emp_james')])]"/>
+            <field name="notes">Classification (minor / major / critical), 30-day closure target, root-cause analysis and CAPA linkage per 21 CFR 211.192. Periodic review is due: 2-year cycle elapsed.</field>
+        </record>
+        <record id="demo_sop_qa_004" model="pharma.sop">
+            <field name="name">Change Control</field>
+            <field name="sop_code">SOP-QA-004</field>
+            <field name="workcenter_id" ref="demo_wc_qa_office"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_admin"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=730)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_robert'), ref('demo_emp_sarah'), ref('demo_emp_michael'), ref('demo_emp_jennifer'), ref('demo_emp_kevin')])]"/>
+            <field name="notes">Rev. 1 draft: adds regulatory impact assessment (CBE-0 / CBE-30 / PAS per 21 CFR 314.70) to the change request form.</field>
+        </record>
+        <record id="demo_sop_qa_009" model="pharma.sop">
+            <field name="name">Electronic Records and Electronic Signatures (21 CFR Part 11)</field>
+            <field name="sop_code">SOP-QA-009</field>
+            <field name="workcenter_id" ref="demo_wc_qa_office"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_admin"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=730)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_robert'), ref('demo_emp_sarah'), ref('demo_emp_emily'), ref('demo_emp_jennifer')])]"/>
+            <field name="notes">Covers audit trail review, unique user IDs, password aging and signature manifestation (name, date/time, meaning) per 21 CFR 11.10 and 11.50.</field>
+        </record>
+        <record id="demo_sop_prd_002" model="pharma.sop">
+            <field name="name">Dispensing and Line Clearance</field>
+            <field name="sop_code">SOP-PRD-002</field>
+            <field name="workcenter_id" ref="pharmaceutical_base.demo_wc_dispensing"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-540)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=190)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_james'), ref('demo_emp_daniel'), ref('demo_emp_michael'), ref('demo_emp_ashley')])]"/>
+            <field name="notes">Weigh-and-dispense under downflow booth; calibrated scale check (USP &lt;41&gt;) before use; second-person verification of every weighing; line clearance checklist signed before the next product.</field>
+        </record>
+        <record id="demo_sop_prd_008" model="pharma.sop">
+            <field name="name">Wet Granulation, Fluid Bed Drying and Blending</field>
+            <field name="sop_code">SOP-PRD-008</field>
+            <field name="workcenter_id" ref="pharmaceutical_base.demo_wc_blending"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-420)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=310)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_james'), ref('demo_emp_michael'), ref('demo_emp_daniel')])]"/>
+            <field name="notes">High-shear granulation with povidone binder, fluid bed drying at inlet 140°F (60°C) to LOD NMT 2.0%, mill through 0.039 in (1.0 mm) screen, 3-minute lubrication with magnesium stearate.</field>
+        </record>
+        <record id="demo_sop_prd_014" model="pharma.sop">
+            <field name="name">Operation of Tablet Compression Press</field>
+            <field name="sop_code">SOP-PRD-014</field>
+            <field name="workcenter_id" ref="pharmaceutical_base.demo_wc_compression"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-365)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=365)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_james'), ref('demo_emp_daniel'), ref('demo_emp_michael'), ref('demo_emp_christopher')])]"/>
+            <field name="notes">36-station rotary press: tooling inspection, set-up, start-up adjustments to target weight 660 mg and hardness 12-18 kp; in-process checks every 30 minutes (weight, hardness, thickness, friability per USP &lt;1216&gt;).</field>
+        </record>
+        <record id="demo_sop_pkg_005" model="pharma.sop">
+            <field name="name">Bottling, Capping and Induction Sealing</field>
+            <field name="sop_code">SOP-PKG-005</field>
+            <field name="workcenter_id" ref="pharmaceutical_base.demo_wc_packaging"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-400)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=330)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_james'), ref('demo_emp_christopher'), ref('demo_emp_michael')])]"/>
+            <field name="notes">Tablet count verification, cap application torque 14-18 in-lb, induction seal integrity check, label reconciliation per 21 CFR 211.125 and lot/expiry print verification.</field>
+        </record>
+        <record id="demo_sop_qc_007" model="pharma.sop">
+            <field name="name">HPLC Assay of Acetaminophen Tablets</field>
+            <field name="sop_code">SOP-QC-007</field>
+            <field name="workcenter_id" ref="demo_wc_qc_lab"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-760)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=-30)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_emily'), ref('demo_emp_jennifer')])]"/>
+            <field name="notes">Rev. 1: USP monograph assay, isocratic C18 column, UV 243 nm. Superseded by Rev. 2.</field>
+        </record>
+        <record id="demo_sop_qc_012" model="pharma.sop">
+            <field name="name">Dissolution Testing per USP &lt;711&gt;</field>
+            <field name="sop_code">SOP-QC-012</field>
+            <field name="workcenter_id" ref="demo_wc_qc_lab"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_admin"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=730)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_emily'), ref('demo_emp_jennifer')])]"/>
+            <field name="notes">Apparatus 2 (paddles) at 50 rpm, 900 mL pH 5.8 phosphate buffer at 98.6 ± 0.9°F (37 ± 0.5°C); mechanical calibration per USP &lt;1092&gt; and the FDA Mechanical Qualification guidance.</field>
+        </record>
+        <record id="demo_sop_wh_001" model="pharma.sop">
+            <field name="name">Manual Stock Card Inventory System</field>
+            <field name="sop_code">SOP-WH-001</field>
+            <field name="workcenter_id" ref="demo_wc_warehouse"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_buyer"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-1500)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=-770)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_kevin'), ref('demo_emp_ashley')])]"/>
+            <field name="notes">Obsolete: replaced by ERP lot tracking and electronic quarantine status (see SOP-WH-003).</field>
+        </record>
+        <record id="demo_sop_wh_003" model="pharma.sop">
+            <field name="name">Receipt and Quarantine of Materials</field>
+            <field name="sop_code">SOP-WH-003</field>
+            <field name="workcenter_id" ref="demo_wc_warehouse"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_buyer"/>
+            <field name="reviewer_id" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="effective_date" eval="(DateTime.today() + relativedelta(days=-300)).strftime('%Y-%m-%d')"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=430)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_kevin'), ref('demo_emp_ashley'), ref('demo_emp_emily')])]"/>
+            <field name="notes">Receiving inspection against PO and approved vendor list, container count and damage check, quarantine labeling, QC sampling request, storage at controlled room temperature 68-77°F (20-25°C) per USP &lt;659&gt;.</field>
+        </record>
+        <record id="demo_sop_prd_020" model="pharma.sop">
+            <field name="name">Cleaning of Tablet Compression Press</field>
+            <field name="sop_code">SOP-PRD-020</field>
+            <field name="workcenter_id" ref="pharmaceutical_base.demo_wc_compression"/>
+            <field name="author_id" ref="pharmaceutical_base.demo_user_operator"/>
+            <field name="review_due_date" eval="(DateTime.today() + relativedelta(days=730)).strftime('%Y-%m-%d')"/>
+            <field name="employee_ids" eval="[Command.set([ref('demo_emp_james'), ref('demo_emp_daniel'), ref('demo_emp_christopher')])]"/>
+            <field name="notes">Draft: product changeover cleaning, swab locations, acceptance limit 10 ppm / visually clean, dirty / clean hold times per 21 CFR 211.67.</field>
+        </record>
+
+        <!-- Authors submit for review; QA approves (training records are generated) -->
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_qa_001')]]" uid="pharmaceutical_base.demo_user_admin"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_qa_004')]]" uid="pharmaceutical_base.demo_user_admin"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_prd_002')]]" uid="pharmaceutical_base.demo_user_operator"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_prd_008')]]" uid="pharmaceutical_base.demo_user_operator"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_prd_014')]]" uid="pharmaceutical_base.demo_user_operator"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_pkg_005')]]" uid="pharmaceutical_base.demo_user_operator"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_qc_007')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_qc_012')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_wh_001')]]" uid="pharmaceutical_base.demo_user_buyer"/>
+        <function model="pharma.sop" name="action_submit_review" eval="[[ref('demo_sop_wh_003')]]" uid="pharmaceutical_base.demo_user_buyer"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_qa_001')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_prd_002')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_prd_008')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_prd_014')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_pkg_005')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_qc_007')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_wh_001')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="action_approve" eval="[[ref('demo_sop_wh_003')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- QA grades the assessments (passing mark 80%) -->
+        <!-- qa_001 / robert: 92/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_robert'))]).ids"/>
+            <value eval="{'score': 92.0, 'expiry_date': (DateTime.today() + relativedelta(days=30)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_robert'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_robert'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-700)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- qa_001 / sarah: 96/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_admin">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_sarah'))]).ids"/>
+            <value eval="{'score': 96.0, 'expiry_date': (DateTime.today() + relativedelta(days=15)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_admin">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_sarah'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_sarah'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-715)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- qa_001 / emily: 88/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+            <value eval="{'score': 88.0, 'expiry_date': (DateTime.today() + relativedelta(days=40)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-690)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- qa_001 / jennifer: 100/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_jennifer'))]).ids"/>
+            <value eval="{'score': 100.0, 'expiry_date': (DateTime.today() + relativedelta(days=40)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_jennifer'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_jennifer'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-690)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- qa_001 / james: 60/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'score': 60.0, 'expiry_date': (DateTime.today() + relativedelta(days=710)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-20)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_002 / james: 90/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'score': 90.0, 'expiry_date': (DateTime.today() + relativedelta(days=210)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-520)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_002 / daniel: 85/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+            <value eval="{'score': 85.0, 'expiry_date': (DateTime.today() + relativedelta(days=220)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-510)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_002 / michael: 95/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'score': 95.0, 'expiry_date': (DateTime.today() + relativedelta(days=200)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_002')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-530)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_008 / james: 88/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'score': 88.0, 'expiry_date': (DateTime.today() + relativedelta(days=330)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-400)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_008 / michael: 94/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'score': 94.0, 'expiry_date': (DateTime.today() + relativedelta(days=320)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-410)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_008 / daniel: 65/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+            <value eval="{'score': 65.0, 'expiry_date': (DateTime.today() + relativedelta(days=724)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_008')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-6)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_014 / james: 92/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'score': 92.0, 'expiry_date': (DateTime.today() + relativedelta(days=380)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-350)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_014 / daniel: 86/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+            <value eval="{'score': 86.0, 'expiry_date': (DateTime.today() + relativedelta(days=390)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_daniel'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-340)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- prd_014 / michael: 97/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'score': 97.0, 'expiry_date': (DateTime.today() + relativedelta(days=375)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_prd_014')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-355)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- pkg_005 / james: 91/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'score': 91.0, 'expiry_date': (DateTime.today() + relativedelta(days=350)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-380)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- pkg_005 / christopher: 84/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_christopher'))]).ids"/>
+            <value eval="{'score': 84.0, 'expiry_date': (DateTime.today() + relativedelta(days=670)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_christopher'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_christopher'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-60)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- pkg_005 / michael: 93/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'score': 93.0, 'expiry_date': (DateTime.today() + relativedelta(days=-12)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_pkg_005')), ('employee_id', '=', ref('demo_emp_michael'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-377)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- qc_007 / emily: 94/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qc_007')), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+            <value eval="{'score': 94.0, 'expiry_date': (DateTime.today() + relativedelta(days=-10)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qc_007')), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qc_007')), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-740)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- qc_007 / jennifer: 98/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qc_007')), ('employee_id', '=', ref('demo_emp_jennifer'))]).ids"/>
+            <value eval="{'score': 98.0, 'expiry_date': (DateTime.today() + relativedelta(days=-15)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qc_007')), ('employee_id', '=', ref('demo_emp_jennifer'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qc_007')), ('employee_id', '=', ref('demo_emp_jennifer'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-745)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- wh_001 / kevin: 90/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_001')), ('employee_id', '=', ref('demo_emp_kevin'))]).ids"/>
+            <value eval="{'score': 90.0, 'expiry_date': (DateTime.today() + relativedelta(days=-730)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_001')), ('employee_id', '=', ref('demo_emp_kevin'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_001')), ('employee_id', '=', ref('demo_emp_kevin'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-1460)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- wh_001 / ashley: 85/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_001')), ('employee_id', '=', ref('demo_emp_ashley'))]).ids"/>
+            <value eval="{'score': 85.0, 'expiry_date': (DateTime.today() + relativedelta(days=-720)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_001')), ('employee_id', '=', ref('demo_emp_ashley'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_001')), ('employee_id', '=', ref('demo_emp_ashley'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-1450)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- wh_003 / kevin: 90/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_003')), ('employee_id', '=', ref('demo_emp_kevin'))]).ids"/>
+            <value eval="{'score': 90.0, 'expiry_date': (DateTime.today() + relativedelta(days=440)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_003')), ('employee_id', '=', ref('demo_emp_kevin'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_003')), ('employee_id', '=', ref('demo_emp_kevin'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-290)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- wh_003 / ashley: 82/100 -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_003')), ('employee_id', '=', ref('demo_emp_ashley'))]).ids"/>
+            <value eval="{'score': 82.0, 'expiry_date': (DateTime.today() + relativedelta(days=-9)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_003')), ('employee_id', '=', ref('demo_emp_ashley'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_003')), ('employee_id', '=', ref('demo_emp_ashley'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-374)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <!-- Failed assessments: James is reset for a re-take of SOP-QA-001; Daniel's blending fail stays open -->
+        <function model="pharma.training" name="action_retake" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_qa_001')), ('employee_id', '=', ref('demo_emp_james'))]).ids"/>
+        </function>
+
+        <!-- SOP-WH-001 retired (obsolete); its training records are archived with it -->
+        <function model="pharma.sop" name="action_archive_sop" eval="[[ref('demo_sop_wh_001')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', ref('demo_sop_wh_001'))]).ids"/>
+            <value eval="{'active': False}"/>
+        </function>
+
+        <!-- SOP-QC-007 Rev. 1 superseded by Rev. 2 (QA revise, author submits, QA approves) -->
+        <function model="pharma.sop" name="action_revise" eval="[[ref('demo_sop_qc_007')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.sop" name="write">
+            <value model="pharma.sop" eval="obj().search([('sop_code', '=', 'SOP-QC-007'), ('status', '=', 'draft')]).ids"/>
+            <value eval="{'effective_date': (DateTime.today() + relativedelta(days=-30)).strftime('%Y-%m-%d'), 'review_due_date': (DateTime.today() + relativedelta(days=700)).strftime('%Y-%m-%d'), 'reviewer_id': ref('pharmaceutical_base.demo_user_admin'), 'notes': 'Rev. 2: adds system suitability (tailing NMT 2.0, %RSD NMT 2.0% for 5 replicate injections per USP &lt;621&gt;) and solution stability of 48 h at 77°F (25°C). Supersedes Rev. 1.'}"/>
+        </function>
+        <function model="pharma.sop" name="action_submit_review" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.sop" eval="obj().search([('sop_code', '=', 'SOP-QC-007'), ('status', '=', 'draft')]).ids"/>
+        </function>
+        <function model="pharma.sop" name="action_approve" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.sop" eval="obj().search([('sop_code', '=', 'SOP-QC-007'), ('status', '=', 'review')]).ids"/>
+        </function>
+        <!-- SOP-QC-007 Rev. 2 / emily: 95/100 (Jennifer still pending) -->
+        <function model="pharma.training" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', obj().env['pharma.sop'].search([('sop_code', '=', 'SOP-QC-007'), ('status', 'in', ('draft', 'review', 'effective'))]).id), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+            <value eval="{'score': 95.0, 'expiry_date': (DateTime.today() + relativedelta(days=705)).strftime('%Y-%m-%d')}"/>
+        </function>
+        <function model="pharma.training" name="action_record_assessment" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', obj().env['pharma.sop'].search([('sop_code', '=', 'SOP-QC-007'), ('status', 'in', ('draft', 'review', 'effective'))]).id), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+        </function>
+        <function model="pharma.training" name="write">
+            <value model="pharma.training" eval="obj().search([('sop_id', '=', obj().env['pharma.sop'].search([('sop_code', '=', 'SOP-QC-007'), ('status', 'in', ('draft', 'review', 'effective'))]).id), ('employee_id', '=', ref('demo_emp_emily'))]).ids"/>
+            <value eval="{'completed_on': (DateTime.today() + relativedelta(days=-25)).strftime('%Y-%m-%d')}"/>
+        </function>
+
+        <!-- Expiry cron run now: passed trainings past their expiry become Expired -->
+        <function model="pharma.training" name="_cron_expire_trainings"/>
+
+        <!-- Effective SOPs on the Acetaminophen 500 mg routing and on its batch records -->
+        <function model="mrp.routing.workcenter" name="write" eval="[[ref('pharmaceutical_base.demo_op_apap_dispense')], {'sop_id': ref('demo_sop_prd_002')}]"/>
+        <function model="mrp.routing.workcenter" name="write" eval="[[ref('pharmaceutical_base.demo_op_apap_blend')], {'sop_id': ref('demo_sop_prd_008')}]"/>
+        <function model="mrp.routing.workcenter" name="write" eval="[[ref('pharmaceutical_base.demo_op_apap_compress')], {'sop_id': ref('demo_sop_prd_014')}]"/>
+        <function model="mrp.routing.workcenter" name="write" eval="[[ref('pharmaceutical_base.demo_op_apap_pack')], {'sop_id': ref('demo_sop_pkg_005')}]"/>
+        <function model="pharma.bmr.step" name="write">
+            <value model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', 'in', [ref('pharmaceutical_base.demo_mo_apap_1'), ref('pharmaceutical_base.demo_mo_apap_2')]), ('sequence', '=', 10)]).ids"/>
+            <value eval="{'sop_id': ref('demo_sop_prd_002')}"/>
+        </function>
+        <function model="pharma.bmr.step" name="write">
+            <value model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', 'in', [ref('pharmaceutical_base.demo_mo_apap_1'), ref('pharmaceutical_base.demo_mo_apap_2')]), ('sequence', '=', 20)]).ids"/>
+            <value eval="{'sop_id': ref('demo_sop_prd_008')}"/>
+        </function>
+        <function model="pharma.bmr.step" name="write">
+            <value model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', 'in', [ref('pharmaceutical_base.demo_mo_apap_1'), ref('pharmaceutical_base.demo_mo_apap_2')]), ('sequence', '=', 30)]).ids"/>
+            <value eval="{'sop_id': ref('demo_sop_prd_014')}"/>
+        </function>
+        <function model="pharma.bmr.step" name="write">
+            <value model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', 'in', [ref('pharmaceutical_base.demo_mo_apap_1'), ref('pharmaceutical_base.demo_mo_apap_2')]), ('sequence', '=', 40)]).ids"/>
+            <value eval="{'sop_id': ref('demo_sop_pkg_005')}"/>
+        </function>
+    </data>
+</odoo>

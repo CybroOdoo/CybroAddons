@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_cold_chain_excursion">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 13px;">
+                        <div class="row mb-4 border-bottom pb-2">
+                            <div class="col-8">
+                                <h2 class="text-primary mb-0">Cold Chain Temperature Excursion Report</h2>
+                                <div class="text-muted">GMP Quality &amp; Stability Evaluation Record</div>
+                            </div>
+                            <div class="col-4 text-end">
+                                <h4 class="mb-0"><span t-field="doc.name"/></h4>
+                                <span class="badge bg-secondary"><span t-field="doc.state"/></span>
+                            </div>
+                        </div>
+
+                        <!-- Incident Summary Table -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-uppercase small fw-bold">1. Incident Overview</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold" style="width: 25%;">Monitoring Point</td>
+                                    <td style="width: 25%;"><span t-field="doc.point_id.name"/> (<span t-field="doc.point_id.code"/>)</td>
+                                    <td class="fw-bold" style="width: 25%;">Scope</td>
+                                    <td style="width: 25%;"><span t-field="doc.scope"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Affected Location</td>
+                                    <td><span t-field="doc.location_id.complete_name"/></td>
+                                    <td class="fw-bold">Linked Deviation</td>
+                                    <td><span t-field="doc.deviation_id.name"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Excursion Start</td>
+                                    <td><span t-field="doc.started_on"/></td>
+                                    <td class="fw-bold">Excursion End</td>
+                                    <td><span t-field="doc.ended_on"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Duration</td>
+                                    <td><span t-field="doc.duration_minutes"/> minutes</td>
+                                    <td class="fw-bold">Allowed Tolerance</td>
+                                    <td><span t-field="doc.minutes_allowed"/> minutes</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Temperature Thresholds vs Measured Values -->
+                        <table class="table table-sm table-bordered mb-4">
+                            <thead class="table-light">
+                                <tr>
+                                    <th colspan="4" class="text-uppercase small fw-bold">2. Thermal Profile &amp; Limits</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold" style="width: 25%;">Permitted Lower Limit</td>
+                                    <td style="width: 25%;"><span t-field="doc.limit_min"/> °C</td>
+                                    <td class="fw-bold" style="width: 25%;">Lowest Measured Temp</td>
+                                    <td style="width: 25%;" t-attf-class="#{'text-danger fw-bold' if doc.min_temp &lt; doc.limit_min else ''}">
+                                        <span t-field="doc.min_temp"/> °C
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Permitted Upper Limit</td>
+                                    <td><span t-field="doc.limit_max"/> °C</td>
+                                    <td class="fw-bold">Highest Measured Temp</td>
+                                    <td t-attf-class="#{'text-danger fw-bold' if doc.max_temp &gt; doc.limit_max else ''}">
+                                        <span t-field="doc.max_temp"/> °C
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Held Stock Register -->
+                        <div class="mb-4">
+                            <h5 class="text-uppercase small fw-bold border-bottom pb-1">3. Quarantined Material &amp; Batches</h5>
+                            <table class="table table-sm table-striped table-bordered mt-2">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Lot / Batch</th>
+                                        <th class="text-end">Held Qty</th>
+                                        <th>Source Location</th>
+                                        <th>Hold Location</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="doc.hold_line_ids">
+                                        <tr t-foreach="doc.hold_line_ids" t-as="line">
+                                            <td><span t-field="line.product_id.display_name"/></td>
+                                            <td><span t-field="line.lot_id.name"/></td>
+                                            <td class="text-end"><span t-field="line.quantity"/> <span t-field="line.uom_id.name"/></td>
+                                            <td><span t-field="line.source_location_id.name"/></td>
+                                            <td><span t-field="line.hold_location_id.name"/></td>
+                                            <td><span t-field="line.state"/></td>
+                                        </tr>
+                                    </t>
+                                    <t t-else="">
+                                        <tr>
+                                            <td colspan="6" class="text-center text-muted">No stock units were quarantined for this incident.</td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Quality Assurance Stability Evaluation -->
+                        <div class="card p-3 mb-4 bg-light">
+                            <h5 class="text-uppercase small fw-bold border-bottom pb-1">4. Quality Assurance &amp; Stability Assessment</h5>
+                            <div class="row my-2">
+                                <div class="col-12">
+                                    <strong>Final QA Disposition: </strong>
+                                    <span t-field="doc.disposition" class="badge bg-primary"/>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <strong>QA Assessment &amp; Stability Data Rationale:</strong>
+                                <p class="mt-1" t-field="doc.stability_note"/>
+                            </div>
+                        </div>
+
+                        <!-- Sign-off Block -->
+                        <div class="row mt-5 pt-4">
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+                                    <strong>Investigated By (Responsible User)</strong>
+                                </div>
+                            </div>
+                            <div class="col-6 text-center">
+                                <div style="border-top: 1px solid #333; width: 80%; margin: 0 auto; padding-top: 5px;">
+                                    <strong>Approved By (QA Manager / Director)</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
+

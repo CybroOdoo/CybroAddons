@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Customer Complaint Acknowledgement Template -->
+        <record id="mail_template_complaint_acknowledgement" model="mail.template">
+            <field name="name">Customer Complaint Acknowledgement</field>
+            <field name="model_id" ref="model_pharma_complaint"/>
+            <field name="subject">Complaint Acknowledgement: {{ object.name }}</field>
+            <field name="email_to">{{ object.partner_id.email }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family: Arial, sans-serif; font-size: 13px; color: #333333;">
+                    <p>Dear <t t-out="object.partner_id.name or 'Customer'"/>,</p>
+                    <p>We confirm that we have received your complaint and registered it under reference number <strong><t t-out="object.name"/></strong>.</p>
+                    <ul>
+                        <li><strong>Received Date:</strong> <t t-out="object.received_date"/></li>
+                        <li><strong>Target Response Deadline:</strong> <t t-out="object.response_deadline"/></li>
+                        <li t-if="object.product_id"><strong>Product:</strong> <t t-out="object.product_id.display_name"/></li>
+                    </ul>
+                    <p>Our Quality Assurance team is reviewing your report and will respond with our investigation findings.</p>
+                    <br/>
+                    <p>Sincerely,</p>
+                    <p><strong>Quality Assurance Department</strong><br/><t t-out="object.company_id.name"/></p>
+                </div>
+            </field>
+        </record>
+
+        <!-- Customer Complaint Reply Template -->
+        <record id="mail_template_complaint_reply" model="mail.template">
+            <field name="name">Customer Complaint Resolution Response</field>
+            <field name="model_id" ref="model_pharma_complaint"/>
+            <field name="subject">Resolution for Complaint {{ object.name }} - {{ object.product_id.display_name }}</field>
+            <field name="email_to">{{ object.partner_id.email }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family: Arial, sans-serif; font-size: 13px; color: #333333;">
+                    <p>Dear <t t-out="object.partner_id.name"/>,</p>
+                    <p>Thank you for bringing the matter regarding product <strong><t t-out="object.product_id.display_name"/></strong> (Complaint Reference: <strong><t t-out="object.name"/></strong>) to our attention.</p>
+                    <p>Our Quality Assurance team has concluded the formal investigation. Below is our official response and corrective actions taken:</p>
+                    <blockquote style="border-left: 3px solid #007bff; margin: 15px 0; padding-left: 10px; color: #555555;">
+                        <t t-out="object.reply_text"/>
+                    </blockquote>
+                    <p>We remain committed to the highest standards of pharmaceutical quality and patient safety.</p>
+                    <br/>
+                    <p>Sincerely,</p>
+                    <p><strong>Quality Assurance Department</strong><br/><t t-out="object.company_id.name"/></p>
+                </div>
+            </field>
+        </record>
+
+        <!-- Product Recall Notification Template -->
+        <record id="mail_template_recall_notification" model="mail.template">
+            <field name="name">Product Recall Notice</field>
+            <field name="model_id" ref="model_pharma_recall_customer"/>
+            <field name="subject">URGENT MEDICAL DEVICE / DRUG RECALL: Notice {{ object.recall_id.name }}</field>
+            <field name="email_to">{{ object.partner_id.email }}</field>
+            <field name="body_html" type="html">
+                <div style="font-family: Arial, sans-serif; font-size: 13px; color: #333333;">
+                    <p style="color: #dc3545; font-weight: bold; font-size: 15px;">URGENT: PHARMACEUTICAL PRODUCT RECALL NOTICE</p>
+                    <p>Dear <t t-out="object.partner_id.name"/>,</p>
+                    <p>Please be advised that <strong><t t-out="object.recall_id.company_id.name"/></strong> is initiating a voluntary product recall (Reference: <strong><t t-out="object.recall_id.name"/></strong>, Classification: <strong><t t-out="object.recall_id.recall_class"/></strong>).</p>
+                    <p><strong>Reason for Recall:</strong></p>
+                    <blockquote style="border-left: 3px solid #dc3545; margin: 15px 0; padding-left: 10px; color: #555555;">
+                        <t t-out="object.recall_id.reason"/>
+                    </blockquote>
+                    <p>According to our distribution records, your facility received <strong><t t-out="object.delivered_qty"/></strong> units of Batch <strong><t t-out="object.lot_id.name if object.lot_id else 'All Batches'"/></strong>.</p>
+                    <p><strong>Required Immediate Actions:</strong></p>
+                    <ol>
+                        <li>Immediately examine your inventory and quarantine all units of the affected batch.</li>
+                        <li>Cease distribution or dispensing of the affected product.</li>
+                        <li>Acknowledge receipt of this notice and confirm available stock for recovery.</li>
+                    </ol>
+                    <p>Please reply to this communication to complete your acknowledgement.</p>
+                    <br/>
+                    <p>Regards,</p>
+                    <p><strong>Regulatory Affairs &amp; Quality Assurance</strong><br/><t t-out="object.recall_id.company_id.name"/></p>
+                </div>
+            </field>
+        </record>
+    </data>
+</odoo>
+

@@ -1,8 +1,11 @@
 ## Module <pharma_vendor_qualification>
 
-#### 06.11.2026
+#### 03.11.2026
 #### Version 20.0.1.0.0
-#### ADD
+##### ADD
+- Initial Commit for Pharmaceutical ERP — Vendor Qualification
 
-- Initial release of Pharmaceutical ERP — Vendor Qualification.
-- Vendor qualification, Approved Vendor List (AVL) and purchase-order AVL enforcement for the Pharmaceutical ERP suite.
+#### 19.11.2026
+#### Version 20.0.1.0.1
+##### UPDT
+- Updated the app description page design.

@@ -1,8 +1,11 @@
 ## Module <pharma_equipment_maintenance>
 
-#### 06.11.2026
+#### 03.11.2026
 #### Version 20.0.1.0.0
-#### ADD
+##### ADD
+- Initial commit for Pharmaceutical ERP — Equipment Qualification & Maintenance
 
-- Initial release of Pharmaceutical ERP — Equipment Qualification & Maintenance.
-- GMP equipment register with qualification, calibration, cleaning and QA-verified maintenance.
+#### 19.11.2026
+#### Version 20.0.1.0.1
+##### UPDT
+- Updated the app description page design.

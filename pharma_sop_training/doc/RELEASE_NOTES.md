@@ -1,8 +1,11 @@
 ## Module <pharma_sop_training>
 
-#### 06.11.2026
+#### 03.11.2026
 #### Version 20.0.1.0.0
-#### ADD
+##### ADD
+- Initial Commit for Pharmaceutical ERP — SOP & Training
 
-- Initial release of Pharmaceutical ERP — SOP & Training.
-- Standard Operating Procedure lifecycle and employee training compliance for the Pharmaceutical ERP suite.
+#### 19.11.2026
+#### Version 20.0.1.0.1
+##### UPDT
+- Updated the app description page design.

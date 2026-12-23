@@ -26,3 +26,4 @@ from . import pharma_vendor_qualification
 from . import pharma_vendor_qualification_response
 from . import product_template
 from . import purchase_order
+from . import pharma_dashboard

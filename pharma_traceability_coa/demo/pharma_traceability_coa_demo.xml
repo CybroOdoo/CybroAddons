@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo data: Medilane Pharmaceuticals Inc. (Princeton, NJ) — QA release
+         queue and Certificates of Analysis per 21 CFR 211.165 / 211.192
+         (finished-product testing and record review before release) and
+         21 CFR 211.84 (component testing / supplier CoA verification).
+         Workflow states are reached through the real buttons:
+         QC analyst enters results, QA approves, QA sends the batch to the
+         release queue and releases it (which issues the locked CoA). -->
+    <data noupdate="1">
+
+        <!-- ============================================================
+             Batch APT500-26101 (1,000 bottles, MO closed by the base demo):
+             finished-goods release testing per USP monograph
+             Acetaminophen Tablets. The FG QC test order was raised in
+             draft when the BMR was completed.
+             ============================================================ -->
+        <function model="pharma.qc.test.order" name="action_start_test" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.test.order" eval="obj().search([('lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1')), ('stage', '=', 'finished')]).ids"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id.lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1')), ('parameter', '=', 'Assay (% of label claim)')]).ids"/>
+            <value model="pharma.qc.result.line" eval="{'actual_value': 99.2, 'uom': '% LC', **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id.lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1')), ('parameter', '=', 'Dissolution, 30 min (% dissolved)')]).ids"/>
+            <value model="pharma.qc.result.line" eval="{'actual_value': 94.0, 'uom': '% dissolved', **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id.lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1')), ('parameter', '=', 'Uniformity of Dosage Units (AV)')]).ids"/>
+            <value model="pharma.qc.result.line" eval="{'actual_value': 4.1, 'uom': 'AV', **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}"/>
+        </function>
+        <!-- Description (visual) is a conforms/does-not-conform check: entered on creation -->
+        <function model="pharma.qc.test.order" name="action_approve" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.qc.test.order" eval="obj().search([('lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1')), ('stage', '=', 'finished')]).ids"/>
+        </function>
+        <!-- QA reviews the executed batch record and sends it to the release queue,
+             then dispositions it: lot APT500-26101 becomes Released and the
+             locked CoA is issued (21 CFR 211.192 batch record review). -->
+        <function model="mrp.production" name="action_qa_release" eval="[[ref('pharmaceutical_base.demo_mo_apap_1')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.qa.release" name="write">
+            <value model="pharma.qa.release" eval="obj().search([('production_id', '=', ref('pharmaceutical_base.demo_mo_apap_1'))]).ids"/>
+            <value eval="{'stability_sampling_completed': True, 'regulatory_docs_verified': True}"/>
+        </function>
+        <function model="pharma.qa.release" name="action_confirm" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.qa.release" eval="obj().search([('production_id', '=', ref('pharmaceutical_base.demo_mo_apap_1'))]).ids"/>
+        </function>
+        <function model="pharma.qa.release" name="message_post">
+            <value model="pharma.qa.release" eval="obj().search([('production_id', '=', ref('pharmaceutical_base.demo_mo_apap_1'))]).ids"/>
+            <value name="body">Batch record reviewed per SOP QA-021 (21 CFR 211.192): BMR, IPQC (weight, hardness, friability, thickness), yield 96.8% and FG release results conform. Annual stability commitment: batch placed on 25°C/60% RH (77°F/60% RH) long-term station. Released for distribution to Atlantic Health Distributors Inc.</value>
+        </function>
+
+        <!-- ============================================================
+             Batch APT500-26105: half batch (500 bottles) for the Sunbelt
+             Wholesale order. Executed, BMR completed, FG QC passed and sent
+             to the QA release queue, where it waits for QA disposition.
+             ============================================================ -->
+        <record id="demo_lot_apap_tab_0" model="stock.lot">
+            <field name="name">APT500-26105</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-3)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1092)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_mo_apap_half" model="mrp.production">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="product_qty" eval="500"/>
+            <field name="bom_id" ref="pharmaceutical_base.demo_bom_apap_tab"/>
+            <field name="lot_producing_ids" eval="[Command.set([ref('demo_lot_apap_tab_0')])]"/>
+            <field name="origin">SO Sunbelt Wholesale / half batch</field>
+            <field name="user_id" ref="pharmaceutical_base.demo_user_operator"/>
+        </record>
+        <function model="mrp.production" name="action_confirm" eval="[[ref('demo_mo_apap_half')]]"/>
+        <function model="mrp.production" name="action_assign" eval="[[ref('demo_mo_apap_half')]]"/>
+        <function model="pharma.bmr" name="write">
+            <value model="pharma.bmr" eval="obj().search([('production_id', '=', ref('demo_mo_apap_half'))]).ids"/>
+            <value eval="{'enable_ipqc': True}"/>
+        </function>
+        <function model="pharma.bmr" name="action_start" uid="pharmaceutical_base.demo_user_operator">
+            <value model="pharma.bmr" eval="obj().search([('production_id', '=', ref('demo_mo_apap_half'))]).ids"/>
+        </function>
+        <function model="pharma.bmr.step" name="action_operator_sign" uid="pharmaceutical_base.demo_user_operator">
+            <value model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', '=', ref('demo_mo_apap_half'))], order='sequence').ids"/>
+        </function>
+        <record id="demo_mo_apap_half_ipqc_wt" model="pharma.ipqc.result">
+            <field name="bmr_id" model="pharma.bmr" eval="obj().search([('production_id', '=', ref('demo_mo_apap_half'))]).id"/>
+            <field name="step_id" model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', '=', ref('demo_mo_apap_half')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="pharmaceutical_base.demo_spec_apap_tab_ipqc_wt"/>
+            <field name="expected_min" eval="640.0"/>
+            <field name="expected_max" eval="680.0"/>
+            <field name="actual_value" eval="659.8"/>
+        </record>
+        <record id="demo_mo_apap_half_ipqc_hard" model="pharma.ipqc.result">
+            <field name="bmr_id" model="pharma.bmr" eval="obj().search([('production_id', '=', ref('demo_mo_apap_half'))]).id"/>
+            <field name="step_id" model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', '=', ref('demo_mo_apap_half')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="pharmaceutical_base.demo_spec_apap_tab_ipqc_hard"/>
+            <field name="expected_min" eval="8.0"/>
+            <field name="expected_max" eval="14.0"/>
+            <field name="actual_value" eval="10.9"/>
+        </record>
+        <function model="pharma.ipqc.result" name="action_sign" uid="pharmaceutical_base.demo_user_operator" eval="[[ref('demo_mo_apap_half_ipqc_wt'), ref('demo_mo_apap_half_ipqc_hard')]]"/>
+        <function model="pharma.bmr.step" name="action_supervisor_sign" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.bmr.step" eval="obj().search([('bmr_id.production_id', '=', ref('demo_mo_apap_half'))], order='sequence').ids"/>
+        </function>
+        <function model="pharma.bmr" name="write">
+            <value model="pharma.bmr" eval="obj().search([('production_id', '=', ref('demo_mo_apap_half'))]).ids"/>
+            <value eval="{'yield_actual': 487.0}"/>
+        </function>
+        <function model="pharma.bmr" name="action_complete" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.bmr" eval="obj().search([('production_id', '=', ref('demo_mo_apap_half'))]).ids"/>
+        </function>
+        <!-- FG release testing of APT500-26105 -->
+        <function model="pharma.qc.test.order" name="action_start_test" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.test.order" eval="obj().search([('lot_id', '=', ref('demo_lot_apap_tab_0')), ('stage', '=', 'finished')]).ids"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id.lot_id', '=', ref('demo_lot_apap_tab_0')), ('parameter', '=', 'Assay (% of label claim)')]).ids"/>
+            <value model="pharma.qc.result.line" eval="{'actual_value': 100.4, 'uom': '% LC', **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id.lot_id', '=', ref('demo_lot_apap_tab_0')), ('parameter', '=', 'Dissolution, 30 min (% dissolved)')]).ids"/>
+            <value model="pharma.qc.result.line" eval="{'actual_value': 91.0, 'uom': '% dissolved', **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}"/>
+        </function>
+        <function model="pharma.qc.result.line" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.qc.result.line" eval="obj().search([('test_order_id.lot_id', '=', ref('demo_lot_apap_tab_0')), ('parameter', '=', 'Uniformity of Dosage Units (AV)')]).ids"/>
+            <value model="pharma.qc.result.line" eval="{'actual_value': 5.3, 'uom': 'AV', **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}"/>
+        </function>
+        <function model="pharma.qc.test.order" name="action_approve" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.qc.test.order" eval="obj().search([('lot_id', '=', ref('demo_lot_apap_tab_0')), ('stage', '=', 'finished')]).ids"/>
+        </function>
+        <!-- Sent to the release queue; QA disposition still pending -->
+        <function model="mrp.production" name="action_qa_release" eval="[[ref('demo_mo_apap_half')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.qa.release" name="activity_schedule">
+            <value model="pharma.qa.release" eval="obj().search([('production_id', '=', ref('demo_mo_apap_half'))]).ids"/>
+            <value>mail.mail_activity_data_todo</value>
+            <value name="date_deadline" eval="(DateTime.today() + relativedelta(days=1)).date()"/>
+            <value name="summary">Batch record review and release decision</value>
+            <value name="note">Review the executed BMR of APT500-26105 (half batch) and verify the regulatory documents before release to Sunbelt Wholesale Drug Co.</value>
+            <value name="user_id" eval="ref('pharmaceutical_base.demo_user_qa')"/>
+        </function>
+
+        <!-- ============================================================
+             Supplier Certificates of Analysis for received component lots,
+             transcribed and verified against Medilane's own identity and
+             full-monograph testing (21 CFR 211.84(d)(2)). Not yet locked:
+             only certificates issued at QA batch release are locked.
+             ============================================================ -->
+        <record id="demo_coa_apap_in" model="pharma.coa">
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="lot_id" ref="pharmaceutical_base.demo_lot_apap_1"/>
+            <field name="qc_test_order_id" ref="pharmaceutical_base.demo_qc_apap_1"/>
+            <field name="coa_line_ids" eval="[
+                Command.create({'parameter': 'Identification A (IR, USP &lt;197K&gt;)', 'expected_min': 0.0, 'expected_max': 0.0, 'actual_value': 0.0, 'uom': 'Conforms', 'status': 'pass'}),
+                Command.create({'parameter': 'Assay (anhydrous basis)', 'expected_min': 98.0, 'expected_max': 101.0, 'actual_value': 99.6, 'uom': '%', 'status': 'pass'}),
+                Command.create({'parameter': 'Water (USP &lt;921&gt; Method I)', 'expected_min': 0.0, 'expected_max': 0.5, 'actual_value': 0.21, 'uom': '%', 'status': 'pass'}),
+                Command.create({'parameter': 'Residue on Ignition (USP &lt;281&gt;)', 'expected_min': 0.0, 'expected_max': 0.1, 'actual_value': 0.03, 'uom': '%', 'status': 'pass'}),
+                Command.create({'parameter': '4-Aminophenol', 'expected_min': 0.0, 'expected_max': 50.0, 'actual_value': 18.0, 'uom': 'ppm', 'status': 'pass'}),
+            ]"/>
+        </record>
+        <function model="pharma.coa" name="message_post">
+            <value eval="[ref('demo_coa_apap_in')]"/>
+            <value name="body">Supplier CoA KFC-25118A (Keystone Fine Chemicals LLC, Allentown, PA) received with the shipment. Results confirmed by in-house testing under QC test order of lot APAP-26-0412; supplier qualified for CoA reliance on non-identity tests per 21 CFR 211.84(d)(2).</value>
+        </function>
+        <record id="demo_coa_mcc_in" model="pharma.coa">
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_mcc"/>
+            <field name="lot_id" ref="pharmaceutical_base.demo_lot_mcc_1"/>
+            <field name="qc_test_order_id" ref="pharmaceutical_base.demo_qc_mcc_1"/>
+            <field name="coa_line_ids" eval="[
+                Command.create({'parameter': 'Loss on Drying (USP &lt;731&gt;)', 'expected_min': 0.0, 'expected_max': 7.0, 'actual_value': 4.6, 'uom': '%', 'status': 'pass'}),
+                Command.create({'parameter': 'pH (USP &lt;791&gt;)', 'expected_min': 5.0, 'expected_max': 7.5, 'actual_value': 6.2, 'uom': '', 'status': 'pass'}),
+                Command.create({'parameter': 'Total Aerobic Microbial Count (USP &lt;61&gt;)', 'expected_min': 0.0, 'expected_max': 1000.0, 'actual_value': 120.0, 'uom': 'CFU/g', 'status': 'pass'}),
+                Command.create({'parameter': 'Absence of E. coli (USP &lt;62&gt;)', 'expected_min': 0.0, 'expected_max': 0.0, 'actual_value': 0.0, 'uom': 'Absent/g', 'status': 'pass'}),
+            ]"/>
+        </record>
+        <function model="pharma.coa" name="message_post">
+            <value eval="[ref('demo_coa_mcc_in')]"/>
+            <value name="body">Supplier CoA GLE-1025-334 (Great Lakes Excipients Inc., Kalamazoo, MI) verified against in-house results for lot MCC-26-0398.</value>
+        </function>
+        <!-- Supplier CoA of the ibuprofen lot under OOS investigation: assay
+             still pending until the Phase I investigation concludes. -->
+        <record id="demo_coa_ibu_in" model="pharma.coa">
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_ibuprofen"/>
+            <field name="lot_id" ref="pharmaceutical_base.demo_lot_ibu_1"/>
+            <field name="qc_test_order_id" ref="pharmaceutical_base.demo_qc_ibu_1"/>
+            <field name="coa_line_ids" eval="[
+                Command.create({'parameter': 'Identification (IR, USP &lt;197K&gt;)', 'expected_min': 0.0, 'expected_max': 0.0, 'actual_value': 0.0, 'uom': 'Conforms', 'status': 'pass'}),
+                Command.create({'parameter': 'Assay (dried basis)', 'expected_min': 97.0, 'expected_max': 103.0, 'actual_value': 0.0, 'uom': '%', 'status': 'pending'}),
+                Command.create({'parameter': 'Water (USP &lt;921&gt;)', 'expected_min': 0.0, 'expected_max': 1.0, 'actual_value': 0.18, 'uom': '%', 'status': 'pass'}),
+            ]"/>
+        </record>
+        <function model="pharma.coa" name="message_post">
+            <value eval="[ref('demo_coa_ibu_in')]"/>
+            <value name="body">Supplier CoA on file from Lone Star API Manufacturing LP (Pasadena, TX). In-house assay was out of specification; supplier assay result held as Pending until the OOS investigation is closed (FDA Guidance, Investigating OOS Test Results).</value>
+        </function>
+    </data>
+</odoo>

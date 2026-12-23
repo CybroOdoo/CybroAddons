@@ -50,6 +50,15 @@ class TestRetentionWithdrawal(PharmaRetentionCommon):
         with self.assertRaises(UserError):
             Withdrawal.create([vals, vals])
 
+    def test_withdrawal_button_needs_remaining_qty(self):
+        """An empty sample cannot open the withdrawal form."""
+        sample = self.retained_sample()
+        self.assertEqual(sample.with_user(self.operator).action_record_withdrawal()['res_model'],
+                         'pharma.retention.withdrawal')
+        self.withdraw(sample, 10.0)
+        with self.assertRaises(UserError):
+            sample.with_user(self.operator).action_record_withdrawal()
+
     def test_withdrawal_needs_retained_sample(self):
         """A draft sample cannot supply a withdrawal."""
         sample = self.draft_sample()

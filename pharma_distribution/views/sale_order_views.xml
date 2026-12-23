@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Restrict partner_id on sale order to approved pharma customers -->
+    <record id="view_order_form_inherit_pharma_customer" model="ir.ui.view">
+        <field name="name">sale.order.form.inherit.pharma.customer</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="approved_customer_ids" invisible="1"/>
+                <field name="is_customer_license_expired" invisible="1"/>
+                <field name="is_customer_license_expiring_soon" invisible="1"/>
+                <field name="customer_expired_license_info" invisible="1"/>
+                <field name="customer_expiring_soon_license_info" invisible="1"/>
+                <field name="pharma_expired_license_action" invisible="1"/>
+
+                <!-- Expired license: blocked or warning only, as set in Settings -->
+                <div class="alert alert-danger mb-2" role="alert" invisible="not is_customer_license_expired or pharma_expired_license_action != 'block'">
+                    <strong><i class="fa fa-ban me-1"/> Customer License Expired: </strong>
+                    <field name="customer_expired_license_info" readonly="1" class="d-inline"/>
+                    <br/>This order cannot be confirmed until the renewed license is approved.
+                </div>
+                <div class="alert alert-warning mb-2" role="alert" invisible="not is_customer_license_expired or pharma_expired_license_action != 'warning'">
+                    <strong><i class="fa fa-exclamation-triangle me-1"/> Warning - Customer License Expired: </strong>
+                    <field name="customer_expired_license_info" readonly="1" class="d-inline"/>
+                    <br/>You can still confirm this order; the confirmation will be logged. Please get the renewed license from the customer.
+                </div>
+
+                <!-- Warning Alert if customer's license expires within 2 days -->
+                <div class="alert alert-warning mb-2" role="alert" invisible="not is_customer_license_expiring_soon or is_customer_license_expired">
+                    <strong><i class="fa fa-exclamation-triangle me-1"/> Warning - Customer License Expiring Soon: </strong>
+                    <field name="customer_expiring_soon_license_info" readonly="1" class="d-inline"/>
+                    <br/>This customer's statutory pharmaceutical license expires in 2 days or less. Please obtain a renewed license.
+                </div>
+
+                <div class="alert alert-info mb-2" role="alert" invisible="partner_id">
+                    <strong>Pharmaceutical Compliance:</strong> Only customers with approved licenses and registrations in Customer Registration &amp; License Management are eligible for sale orders.
+                </div>
+            </xpath>
+
+            <!-- Restrict customer dropdown to approved customers only -->
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="widget">many2one</attribute>
+                <attribute name="domain">[('id', 'in', approved_customer_ids)]</attribute>
+                <attribute name="options">{'no_create': True, 'no_create_edit': True}</attribute>
+                <attribute name="placeholder">Select an approved pharmaceutical customer...</attribute>
+            </xpath>
+
+            <!-- Smart Button for Batch Certificates of Analysis -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_delivery_coas" type="object"
+                        class="oe_stat_button" icon="description"
+                        invisible="coa_count == 0">
+                    <field name="coa_count" widget="statinfo" string="CoA Reports"/>
+                </button>
+            </xpath>
+
+            <!-- Lot / Batch selection on Sale Order Lines -->
+            <xpath expr="//field[@name='order_line']/list/column[@name='product_and_description']" position="after">
+                <field name="lot_id"
+                       optional="show"
+                       domain="[('product_id', '=', product_id)]"
+                       context="{'default_product_id': product_id}"
+                       invisible="display_type"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='name']" position="after">
+                <field name="lot_id"
+                       domain="[('product_id', '=', product_id)]"
+                       context="{'default_product_id': product_id}"
+                       invisible="display_type"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

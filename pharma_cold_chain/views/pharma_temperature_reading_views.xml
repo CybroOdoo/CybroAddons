@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Reading Form View -->
+    <record id="pharma_temperature_reading_view_form" model="ir.ui.view">
+        <field name="name">pharma.temperature.reading.form</field>
+        <field name="model">pharma.temperature.reading</field>
+        <field name="arch" type="xml">
+            <form string="Temperature Reading" create="1" edit="0" delete="0">
+                <header>
+                    <field name="status" widget="statusbar" statusbar_visible="in_range,alert,out_of_range"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Measurement Details">
+                            <field name="picking_id" invisible="not picking_id" readonly="1"/>
+                            <field name="point_id" domain="[('point_type', '=', 'transit')] if picking_id else [('point_type', '!=', 'transit')]" readonly="context.get('default_point_id')" force_save="1"/>
+                            <field name="logger_id" readonly="context.get('default_logger_id')" force_save="1"/>
+                            <field name="read_on"/>
+                            <field name="value" string="Temperature (°C)"/>
+                            <field name="origin"/>
+                            <field name="import_ref" invisible="not import_ref"/>
+                        </group>
+                        <group string="Permitted Range &amp; Calibration Snapshot">
+                            <field name="limit_min"/>
+                            <field name="limit_max"/>
+                            <field name="alert_min"/>
+                            <field name="alert_max"/>
+                            <field name="logger_calibration_state" widget="badge"
+                                   decoration-success="logger_calibration_state == 'ok'"
+                                   decoration-warning="logger_calibration_state == 'due_soon'"
+                                   decoration-danger="logger_calibration_state == 'overdue'"
+                                   decoration-muted="logger_calibration_state == 'not_required'"/>
+                            <field name="calibration_warning" invisible="not calibration_warning"/>
+                            <field name="excursion_id" invisible="not excursion_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Reading List View -->
+    <record id="pharma_temperature_reading_view_list" model="ir.ui.view">
+        <field name="name">pharma.temperature.reading.list</field>
+        <field name="model">pharma.temperature.reading</field>
+        <field name="arch" type="xml">
+            <list string="Temperature Readings" create="1" delete="0">
+                <field name="read_on"/>
+                <field name="point_id"/>
+                <field name="value" string="Temp (°C)"/>
+                <field name="limit_min" optional="show"/>
+                <field name="limit_max" optional="show"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'in_range'"
+                       decoration-warning="status == 'alert'"
+                       decoration-danger="status == 'out_of_range'"/>
+                <field name="origin"/>
+                <field name="logger_id" optional="show"/>
+                <field name="picking_id" optional="hide"/>
+                <field name="logger_calibration_state" optional="hide"/>
+                <field name="excursion_id" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Reading Graph View -->
+    <record id="pharma_temperature_reading_view_graph" model="ir.ui.view">
+        <field name="name">pharma.temperature.reading.graph</field>
+        <field name="model">pharma.temperature.reading</field>
+        <field name="arch" type="xml">
+            <graph string="Cold Chain Temperature Trend" type="line" sample="1">
+                <field name="read_on" interval="hour"/>
+                <field name="value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Reading Pivot View -->
+    <record id="pharma_temperature_reading_view_pivot" model="ir.ui.view">
+        <field name="name">pharma.temperature.reading.pivot</field>
+        <field name="model">pharma.temperature.reading</field>
+        <field name="arch" type="xml">
+            <pivot string="Temperature Analysis" sample="1">
+                <field name="point_id" type="row"/>
+                <field name="read_on" interval="day" type="col"/>
+                <field name="value" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Reading Search View -->
+    <record id="pharma_temperature_reading_view_search" model="ir.ui.view">
+        <field name="name">pharma.temperature.reading.search</field>
+        <field name="model">pharma.temperature.reading</field>
+        <field name="arch" type="xml">
+            <search string="Search Readings">
+                <field name="point_id"/>
+                <field name="logger_id"/>
+                <field name="import_ref"/>
+                <field name="picking_id"/>
+                <field name="excursion_id"/>
+                <separator/>
+                <filter name="filter_out_of_range" string="Out of Range" domain="[('status', '=', 'out_of_range')]"/>
+                <filter name="filter_alert" string="Alert Level" domain="[('status', '=', 'alert')]"/>
+                <filter name="filter_in_range" string="In Range" domain="[('status', '=', 'in_range')]"/>
+                <separator/>
+                <filter name="filter_read_on" string="Reading Date" date="read_on"/>
+                <separator/>
+                <filter name="filter_has_excursion" string="Linked to Excursion" domain="[('excursion_id', '!=', False)]"/>
+                <filter name="filter_calibration_warning" string="Calibration Warning" domain="[('calibration_warning', '=', True)]"/>
+                <group name="group_by">
+                    <filter name="group_point" string="Monitoring Point" context="{'group_by': 'point_id'}"/>
+                    <filter name="group_status" string="Evaluation Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_origin" string="Reading Origin" context="{'group_by': 'origin'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'read_on:day'}"/>
+                    <filter name="group_logger" string="Logger" context="{'group_by': 'logger_id'}"/>
+                    <filter name="group_picking" string="Transfer" context="{'group_by': 'picking_id'}"/>
+                    <filter name="group_excursion" string="Excursion" context="{'group_by': 'excursion_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Reading Action Window -->
+    <record id="pharma_temperature_reading_action" model="ir.actions.act_window">
+        <field name="name">Temperature Readings</field>
+        <field name="res_model">pharma.temperature.reading</field>
+        <field name="view_mode">list,graph,pivot,form</field>
+    </record>
+</odoo>
+

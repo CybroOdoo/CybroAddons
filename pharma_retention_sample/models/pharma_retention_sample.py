@@ -57,6 +57,10 @@ def internal_write():
         _INTERNAL_WRITE.reset(token)
 
 
+# A recalled batch was released before: its reserve sample, taken at release,
+# can still be recorded so that a complaint or recall can examine it.
+SAMPLE_LOT_STATUSES = ('released', 'recalled')
+
 class PharmaRetentionSample(models.Model):
     """Reserve (retention) sample register entry for one released batch.
 
@@ -226,7 +230,7 @@ class PharmaRetentionSample(models.Model):
         location are confirmed (or chosen) on the sample before it counts as
         retained.
         """
-        if lot.lot_status != 'released':
+        if not lot._pharma_sample_allowed():
             raise UserError(self.env._("Batch %s has not been released.", lot.name))
         if lot.retention_sample_ids:
             raise UserError(self.env._("A reserve sample is already recorded for batch %s.", lot.name))
@@ -301,6 +305,8 @@ class PharmaRetentionSample(models.Model):
         self.ensure_one()
         if self.state != 'retained':
             raise UserError(self.env._("Nothing can be withdrawn from a disposed sample."))
+        if self.remaining_qty <= 0:
+            raise UserError(self.env._("No quantity is left in retention sample %s.", self.name))
         return {
             'name': self.env._('Record Withdrawal'),
             'type': 'ir.actions.act_window',

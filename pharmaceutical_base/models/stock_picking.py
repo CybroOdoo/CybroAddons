@@ -21,15 +21,48 @@
 #############################################################################
 from odoo import models
 from odoo.exceptions import UserError
+from .qa_disposition import is_qa_disposition
 
 
 class StockPicking(models.Model):
     """Extends stock.picking to enforce GMP lot quarantine on goods receipt."""
     _inherit = 'stock.picking'
 
+    def _pharma_transit_on_shipment(self):
+        """True while a shipment validates this delivery: the shipment then
+        carries the transit loggers and their readings, so the cold chain
+        gates of the delivery itself do not apply. Dispatch overrides it."""
+        return False
+
+    def _pharma_return_to_quarantine(self):
+        """True for a customer return received into returns quarantine: QA
+        decides on the goods there, so receipt gates do not apply. Returns
+        & Recall overrides it."""
+        return False
+
+    def _pharma_ships_by_shipment(self):
+        """True for a customer delivery that leaves on a shipment, which
+        carries its loggers and validates it at dispatch. Dispatch overrides it."""
+        return False
+
+    def _pharma_on_the_road(self):
+        """True while the validated delivery is still travelling on its
+        shipment: transit logger readings are still accepted. Dispatch
+        overrides it."""
+        return False
+
+    def _pharma_transit_loggers(self):
+        """Loggers travelling with the delivery on its shipment, if any."""
+        return False
+
+    def _pharma_record_transit_readings(self, readings):
+        """Hands the transit readings of this delivery (dicts with read_on,
+        value, logger_id) to its shipment. Dispatch overrides it."""
+        return False
+
     def _action_done(self):
         """Force quarantine status on all lots received via incoming shipments."""
-        if not self.env.context.get('pharma_qa_disposition'):
+        if not is_qa_disposition():
             for picking in self:
                 if picking.picking_type_id.code != 'incoming':
                     self._check_pharma_lot_status(picking)

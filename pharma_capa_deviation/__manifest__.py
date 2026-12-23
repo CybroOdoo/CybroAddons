@@ -48,6 +48,7 @@
         'views/menus.xml',
         'views/pharma_reporting_views.xml',
     ],
+    # 'demo': ['demo/pharma_capa_deviation_demo.xml'],
     'post_init_hook': 'post_init_hook',
     'uninstall_hook': 'uninstall_hook',
     'images': ['static/description/banner.jpg'],

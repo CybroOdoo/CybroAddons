@@ -21,7 +21,7 @@
 #############################################################################
 {
     'name': 'Pharmaceutical ERP — Vendor Qualification',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Vendor qualification, Approved Vendor List (AVL) and '
                'purchase-order AVL enforcement for the Pharmaceutical ERP suite.',
@@ -57,6 +57,7 @@
         'views/pharma_reporting_views.xml',
         'wizard/pharma_vendor_qualification_confirm_wizard_views.xml',
     ],
+    # 'demo': ['demo/pharma_vendor_qualification_demo.xml'],
     'images': ['static/description/banner.jpg'],
     'assets': {
         'web.assets_frontend': [
@@ -65,7 +66,4 @@
         ],
     },
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }

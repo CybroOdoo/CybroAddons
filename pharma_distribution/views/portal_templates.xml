@@ -1,0 +1,1288 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Reusable Document / License Criterion Card -->
+    <template id="portal_doc_criterion_card" name="Portal Document Criterion Card">
+        <div class="pharma-doc-card">
+            <div class="d-flex justify-content-end mb-2">
+                <span t-if="is_mandatory" class="badge pharma-badge-required">Required</span>
+                <span t-else="" class="badge pharma-badge-optional">Optional</span>
+            </div>
+            <div class="row g-3 align-items-start">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <label class="form-label pharma-label">
+                        <t t-out="no_label"/> <span t-if="no_required or no_show_star" class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control"
+                           t-att-name="no_name"
+                           t-att-value="no_value or ''"
+                           t-att-required="'required' if no_required else None"
+                           t-att-placeholder="no_placeholder"/>
+                </div>
+                <div class="col-12 col-md-6 col-lg-5">
+                    <label class="form-label pharma-label">
+                        <t t-out="file_label"/> <span t-if="file_required" class="text-danger">*</span>
+                    </label>
+                    <input type="file" class="form-control file-upload-input"
+                           t-att-name="file_name"
+                           t-att-required="'required' if file_required else None"
+                           t-att-data-expiry-target="expiry_target or None"
+                           accept=".pdf,.png,.jpg,.jpeg"/>
+                </div>
+                <div class="col-12 col-md-6 col-lg-3">
+                    <label class="form-label pharma-label">
+                        <t t-out="exp_label or 'Expiry Date'"/> <span t-if="exp_required" class="text-danger">*</span>
+                    </label>
+                    <div t-att-id="exp_id or None" class="expiry-input-group">
+                        <input type="date" class="form-control"
+                               t-att-name="exp_name"
+                               t-att-required="'required' if exp_required else None"
+                               t-att-value="exp_value or ''"/>
+                    </div>
+                </div>
+                <t t-if="extra_name">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label pharma-label" t-out="extra_label"/>
+                        <input type="text" class="form-control"
+                               t-att-name="extra_name"
+                               t-att-value="extra_value or ''"
+                               t-att-placeholder="extra_placeholder"/>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </template>
+
+    <!-- ================================================================= -->
+    <!-- 1. Customer Upload / Submission Portal Page (Accessed via Email)   -->
+    <!-- ================================================================= -->
+    <template id="portal_customer_registration" name="Pharma Customer Registration &amp; License Portal">
+        <t t-call="web.frontend_layout">
+            <main id="wrap" class="pharma-reg-page py-4 py-md-5">
+
+                <div class="container pharma-reg-container">
+                    <!-- Hero Header Banner -->
+                    <div class="pharma-hero-banner mb-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="d-none d-sm-flex align-items-center justify-content-center pharma-hero-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                    <path d="m9 12 2 2 4-4"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <span class="pharma-hero-eyebrow">Pharmaceutical Compliance</span>
+                                <h2 class="pharma-hero-title">Customer Registration &amp; License Verification</h2>
+                                <p class="pharma-hero-meta">
+                                    Welcome, <strong><t t-out="customer.name"/></strong>
+                                    <span class="mx-2 text-muted">|</span>
+                                    Registration Ref: <strong><t t-out="customer.reference"/></strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Alerts & Notices -->
+                    <t t-if="error">
+                        <div class="alert alert-danger d-flex align-items-center gap-2 mb-4 shadow-sm border-0" style="border-radius: 10px;" role="alert">
+                            <i class="fa fa-exclamation-triangle fs-4"/>
+                            <div><t t-out="error"/></div>
+                        </div>
+                    </t>
+
+                    <t t-if="customer.is_license_expired">
+                        <div class="alert alert-danger d-flex align-items-center gap-3 mb-4 shadow-sm border-0" style="border-radius: 10px;" role="alert">
+                            <i class="fa fa-ban fs-2"/>
+                            <div>
+                                <strong class="d-block fs-6">Statutory Pharmaceutical License Expired!</strong>
+                                <p class="mb-1"><t t-out="customer.expired_license_info"/></p>
+                                <small>Sales order creation is currently BLOCKED by regulatory compliance. Please upload renewed certificates below.</small>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-elif="customer.is_license_expiring_soon">
+                        <div class="alert alert-warning d-flex align-items-center gap-3 mb-4 shadow-sm border-0" style="border-radius: 10px;" role="alert">
+                            <i class="fa fa-exclamation-triangle fs-2"/>
+                            <div>
+                                <strong class="d-block fs-6">Warning: Pharmaceutical License Expiring Within 2 Days!</strong>
+                                <p class="mb-1"><t t-out="customer.expiring_soon_license_info"/></p>
+                                <small>Please submit renewed license documents promptly to avoid automatic ordering suspension.</small>
+                            </div>
+                        </div>
+                    </t>
+
+                    <div class="alert border-0 mb-4 shadow-sm" style="background-color: #e6f4f3; color: #0f3d3e; border-radius: 10px;">
+                        <i class="fa fa-info-circle me-2 text-teal"/>
+                        Under pharmaceutical distribution regulations, we must verify valid statutory licenses for your facility.
+                        Based on your registered customer type
+                        (<strong><t t-out="dict(customer._fields['customer_type'].selection).get(customer.customer_type)"/></strong>),
+                        please complete the sections below and upload legible copies of your certificates.
+                    </div>
+
+                    <t t-if="customer.custom_question_notes">
+                        <div class="alert alert-warning border-0 mb-4 shadow-sm" style="background-color: #fff8e1; color: #7c5200; border-radius: 10px;">
+                            <strong><i class="fa fa-question-circle me-1"/> Instructions / Notes from QA Compliance Team:</strong>
+                            <p class="mb-0 mt-1" style="white-space: pre-wrap;"><t t-out="customer.custom_question_notes"/></p>
+                        </div>
+                    </t>
+
+                    <form t-attf-action="/pharma/customer/registration/#{customer.id}/submit"
+                          method="post" enctype="multipart/form-data" class="needs-validation">
+                        <input type="hidden" name="access_token" t-att-value="access_token"/>
+
+                        <!-- Section 1: Contact & Facility Details -->
+                        <div class="pharma-section-card">
+                            <div class="pharma-section-header">
+                                <h4 class="pharma-section-title">
+                                    <span class="pharma-step-num">1</span>
+                                    <span>Contact &amp; Facility Details</span>
+                                </h4>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">Customer / Entity Name</label>
+                                    <input type="text" class="form-control" name="name" t-att-value="customer.name" readonly="readonly"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">Customer Type</label>
+                                    <input type="text" class="form-control" t-att-value="dict(customer._fields['customer_type'].selection).get(customer.customer_type)" readonly="readonly"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">Email Address</label>
+                                    <input type="email" class="form-control" name="email" t-att-value="customer.email" readonly="readonly"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">Phone Number</label>
+                                    <input type="text" class="form-control" name="phone" t-att-value="customer.phone" placeholder="Enter contact phone number"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">Mobile</label>
+                                    <input type="text" class="form-control" name="mobile" t-att-value="customer.mobile" placeholder="Enter mobile number"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">Street Address</label>
+                                    <input type="text" class="form-control" name="street" t-att-value="customer.street" placeholder="Facility street address"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">City</label>
+                                    <input type="text" class="form-control" name="city" t-att-value="customer.city" placeholder="City"/>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label pharma-label">Postal Code</label>
+                                    <input type="text" class="form-control" name="zip" t-att-value="customer.zip" placeholder="ZIP / Postal code"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Mandatory License Criteria & Document Uploads -->
+                        <div class="pharma-section-card">
+                            <div class="pharma-section-header">
+                                <h4 class="pharma-section-title">
+                                    <span class="pharma-step-num">2</span>
+                                    <span>Required License Criteria &amp; Uploads</span>
+                                </h4>
+                            </div>
+
+                            <!-- PHARMACY CRITERIA -->
+                            <t t-if="customer.customer_type == 'pharmacy'">
+                                <t t-if="customer.req_drug_license">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'Retail Drug License No. (Form 20/21)'"
+                                       no_show_star="False"
+                                       no_name="'pharmacy_license_no'"
+                                       no_value="customer.pharmacy_license_no"
+                                       no_placeholder="'e.g. DL-20-12345/21-12345'"
+                                       no_required="True"
+                                       file_label="'Upload Retail Drug License Copy'"
+                                       file_name="'pharmacy_license_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'pharmacy_license_expiry'"
+                                       exp_value="customer.pharmacy_license_expiry"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                                <t t-if="customer.req_pharmacist_cert">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'Pharmacist Registration No.'"
+                                       no_show_star="False"
+                                       no_name="'pharmacist_reg_no'"
+                                       no_value="customer.pharmacist_reg_no"
+                                       no_placeholder="'e.g. SPC/REG/98765'"
+                                       no_required="True"
+                                       file_label="'Upload Pharmacist Council Certificate'"
+                                       file_name="'pharmacist_cert_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'pharmacist_cert_expiry'"
+                                       exp_value="customer.pharmacist_cert_expiry"
+                                       exp_required="True"
+                                       extra_label="'Registered Pharmacist Name'"
+                                       extra_name="'pharmacist_name'"
+                                       extra_value="customer.pharmacist_name"
+                                       extra_placeholder="'Registered Pharmacist Name'"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                            </t>
+
+                            <!-- HOSPITAL CRITERIA -->
+                            <t t-if="customer.customer_type == 'hospital'">
+                                <t t-if="customer.req_drug_license">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'Clinical Establishment Reg. No.'"
+                                       no_show_star="False"
+                                       no_name="'hospital_reg_no'"
+                                       no_value="customer.hospital_reg_no"
+                                       no_placeholder="'e.g. HOSP-REG-44321'"
+                                       no_required="True"
+                                       file_label="'Upload Clinical Establishment Certificate'"
+                                       file_name="'hospital_license_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'hospital_license_expiry'"
+                                       exp_value="customer.hospital_license_expiry"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                                <t t-if="customer.req_hospital_permit">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'Hospital Drug Dispensation Permit No.'"
+                                       no_show_star="False"
+                                       no_name="'hospital_drug_permit_no'"
+                                       no_value="customer.hospital_drug_permit_no"
+                                       no_placeholder="'e.g. HDP-2026/789'"
+                                       no_required="True"
+                                       file_label="'Upload Hospital Drug Permit Document'"
+                                       file_name="'hospital_drug_permit_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'hospital_drug_permit_expiry'"
+                                       exp_value="customer.hospital_drug_permit_expiry"
+                                       exp_required="True"
+                                       extra_label="'Medical Superintendent / In-Charge'"
+                                       extra_name="'medical_superintendent'"
+                                       extra_value="customer.medical_superintendent"
+                                       extra_placeholder="'Medical Superintendent / In-Charge'"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                            </t>
+
+                            <!-- WHOLESALER CRITERIA -->
+                            <t t-if="customer.customer_type == 'wholesaler'">
+                                <t t-if="customer.req_drug_license">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'Wholesale Drug License No. (Form 20B/21B)'"
+                                       no_show_star="False"
+                                       no_name="'wholesale_license_no'"
+                                       no_value="customer.wholesale_license_no"
+                                       no_placeholder="'e.g. WDL/20B/5544'"
+                                       no_required="True"
+                                       file_label="'Upload Wholesale License Copy'"
+                                       file_name="'wholesale_license_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'wholesale_license_expiry'"
+                                       exp_value="customer.wholesale_license_expiry"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                                <t t-if="customer.req_gdp_cert">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'GDP / Storage Facility Cert No.'"
+                                       no_show_star="False"
+                                       no_name="'gdp_cert_no'"
+                                       no_value="customer.gdp_cert_no"
+                                       no_placeholder="'e.g. GDP-COMP-2026'"
+                                       no_required="True"
+                                       file_label="'Upload GDP / Storage Compliance Document'"
+                                       file_name="'gdp_certificate_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'gdp_cert_expiry'"
+                                       exp_value="customer.gdp_cert_expiry"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                            </t>
+
+                            <!-- MANUFACTURER CRITERIA -->
+                            <t t-if="customer.customer_type == 'manufacturer'">
+                                <t t-if="customer.req_drug_license">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'Manufacturing License No. (Form 25/28)'"
+                                       no_show_star="False"
+                                       no_name="'mfg_license_no'"
+                                       no_value="customer.mfg_license_no"
+                                       no_placeholder="'e.g. MFG-25/1102'"
+                                       no_required="True"
+                                       file_label="'Upload Manufacturing License Certificate'"
+                                       file_name="'mfg_license_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'mfg_license_expiry'"
+                                       exp_value="customer.mfg_license_expiry"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                                <t t-if="customer.req_gmp_cert">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'GMP / WHO-GMP Certificate No.'"
+                                       no_show_star="False"
+                                       no_name="'gmp_cert_no'"
+                                       no_value="customer.gmp_cert_no"
+                                       no_placeholder="'e.g. WHO-GMP-2026/09'"
+                                       no_required="True"
+                                       file_label="'Upload GMP Certificate'"
+                                       file_name="'gmp_certificate_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'gmp_cert_expiry'"
+                                       exp_value="customer.gmp_cert_expiry"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                            </t>
+
+                            <!-- RESEARCH / CLINICAL LAB CRITERIA -->
+                            <t t-if="customer.customer_type == 'research'">
+                                <t t-if="customer.req_drug_license">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="'Research / Clinical Trial License No.'"
+                                       no_show_star="False"
+                                       no_name="'research_license_no'"
+                                       no_value="customer.research_license_no"
+                                       no_placeholder="'e.g. CT-LIC-2026-01'"
+                                       no_required="True"
+                                       file_label="'Upload Ethics / Regulatory Approval Letter'"
+                                       file_name="'research_license_file'"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'research_license_expiry'"
+                                       exp_value="customer.research_license_expiry"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                                <t t-if="customer.req_research_approval">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="False"
+                                       no_label="'Lab Accreditation No. (NABL / ISO)'"
+                                       no_show_star="False"
+                                       no_name="'lab_accreditation_no'"
+                                       no_value="customer.lab_accreditation_no"
+                                       no_placeholder="'e.g. NABL-MC-5566'"
+                                       no_required="False"
+                                       file_label="'Upload Lab Accreditation Certificate'"
+                                       file_name="'lab_accreditation_file'"
+                                       file_required="False"
+                                       expiry_target="'expiry_lab_accreditation'"
+                                       exp_id="'expiry_lab_accreditation'"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'lab_accreditation_expiry'"
+                                       exp_value="customer.lab_accreditation_expiry"
+                                       exp_required="False"
+                                       extra_name="False"/>
+                                </t>
+                            </t>
+
+                            <!-- OTHER HEALTHCARE CRITERIA -->
+                            <t t-if="customer.customer_type == 'other'">
+                                <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                   is_mandatory="True"
+                                   no_label="'Regulatory License / Registration No.'"
+                                   no_show_star="False"
+                                   no_name="'other_license_no'"
+                                   no_value="customer.other_license_no"
+                                   no_placeholder="'Regulatory license / registration no.'"
+                                   no_required="True"
+                                   file_label="'Upload Regulatory License Document'"
+                                   file_name="'other_license_file'"
+                                   file_required="True"
+                                   exp_label="'Expiry Date'"
+                                   exp_name="'other_license_expiry'"
+                                   exp_value="customer.other_license_expiry"
+                                   exp_required="True"
+                                   extra_name="False"
+                                   expiry_target="False"
+                                   exp_id="False"/>
+                            </t>
+
+                            <!-- ADDITIONAL REQUIRED CRITERIA FROM CHECKLIST -->
+                            <t t-set="extra_criteria" t-value="customer._get_portal_required_criteria()"/>
+                            <t t-if="extra_criteria">
+                                <t t-foreach="extra_criteria" t-as="crit">
+                                    <t t-call="pharma_distribution.portal_doc_criterion_card"
+                                       is_mandatory="True"
+                                       no_label="crit.name"
+                                       no_show_star="True"
+                                       no_name="'criterion_number_%s' % crit.id"
+                                       no_value="crit.document_number or ''"
+                                       no_placeholder="'Document / Reference No. (optional)'"
+                                       no_required="False"
+                                       file_label="'Upload %s' % crit.name"
+                                       file_name="'criterion_file_%s' % crit.id"
+                                       file_required="True"
+                                       exp_label="'Expiry Date'"
+                                       exp_name="'criterion_expiry_%s' % crit.id"
+                                       exp_value="crit.expiry_date or ''"
+                                       exp_required="True"
+                                       extra_name="False"
+                                       expiry_target="False"
+                                       exp_id="False"/>
+                                </t>
+                            </t>
+                        </div>
+
+                        <!-- Section 3: Supporting Documents -->
+                        <div class="pharma-section-card">
+                            <div class="pharma-section-header">
+                                <h4 class="pharma-section-title">
+                                    <span class="pharma-step-num">3</span>
+                                    <span>Supporting Documents</span>
+                                </h4>
+                                <span class="pharma-badge-optional badge">Optional / Tax IDs</span>
+                            </div>
+                            <p class="text-muted small mb-3">
+                                Attach tax identification certificates and any additional supporting documents below:
+                            </p>
+
+                            <div class="pharma-supporting-box mb-3">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label pharma-label">
+                                            GST Number <span t-if="customer.req_gst" class="text-danger">*</span>
+                                        </label>
+                                        <input type="text" class="form-control text-uppercase" name="gst_number"
+                                               t-att-value="customer.gst_number" maxlength="15"
+                                               pattern="[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}[1-9A-Za-z]{1}[Zz][0-9A-Za-z]{1}"
+                                               title="Enter a valid 15-character GSTIN (e.g. 29ABCDE1234F1Z5)"
+                                               placeholder="e.g. 29ABCDE1234F1Z5"/>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label pharma-label">
+                                            Upload GST Certificate <span t-if="customer.req_gst" class="text-danger">*</span>
+                                        </label>
+                                        <input type="file" class="form-control" name="gst_document" accept=".pdf,.png,.jpg,.jpeg"/>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label pharma-label">
+                                            PAN Card Details <span t-if="customer.req_pan" class="text-danger">*</span>
+                                        </label>
+                                        <input type="text" class="form-control text-uppercase" name="pan_number"
+                                               t-att-value="customer.pan_number" maxlength="10"
+                                               pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}"
+                                               title="Enter a valid 10-character PAN (e.g. ABCDE1234F)"
+                                               placeholder="e.g. ABCDE1234F"/>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label pharma-label">
+                                            Upload PAN Card Document <span t-if="customer.req_pan" class="text-danger">*</span>
+                                        </label>
+                                        <input type="file" class="form-control" name="pan_document" accept=".pdf,.png,.jpg,.jpeg"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pharma-supporting-box">
+                                <div class="fw-semibold text-dark small mb-2">Additional Supporting Document</div>
+                                <div class="row g-3 align-items-start">
+                                    <div class="col-12 col-md-4">
+                                        <label class="form-label pharma-label">Document Type</label>
+                                        <select class="form-select" name="additional_doc_type">
+                                            <option value="">-- Choose Document Type --</option>
+                                            <option value="trade_license">Trade / Municipal License</option>
+                                            <option value="iec">Import Export Code (IEC)</option>
+                                            <option value="incorporation">Certificate of Incorporation</option>
+                                            <option value="address_proof">Address Proof / Utility Bill</option>
+                                            <option value="bank_proof">Cancelled Cheque / Bank Details</option>
+                                            <option value="other">Other Supporting Document</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="form-label pharma-label">Document Number</label>
+                                        <input type="text" class="form-control" name="additional_doc_number" placeholder="Identification or registration no."/>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="form-label pharma-label">Upload Document File</label>
+                                        <input type="file" class="form-control file-upload-input" name="additional_doc_file" accept=".pdf,.png,.jpg,.jpeg" data-expiry-target="expiry_additional_doc"/>
+                                        <div id="expiry_additional_doc" class="mt-2 p-2 bg-white border rounded expiry-input-group" style="display: none;">
+                                            <label class="form-label fw-semibold text-teal small mb-1">
+                                                <i class="fa fa-calendar me-1"/> Document Expiry Date <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="date" class="form-control form-control-sm" name="additional_doc_expiry"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Section 4: Compliance Questions & Verification Details -->
+                        <t t-if="customer.question_ids">
+                            <div class="pharma-section-card">
+                                <div class="pharma-section-header">
+                                    <h4 class="pharma-section-title">
+                                        <span class="pharma-step-num">4</span>
+                                        <span>Compliance Questions &amp; Verification</span>
+                                    </h4>
+                                </div>
+                                <p class="text-muted small mb-3">
+                                    Please provide complete answers to the compliance questions below:
+                                </p>
+
+                                <t t-foreach="customer.question_ids" t-as="q_line">
+                                    <div class="pharma-question-card">
+                                        <div class="d-flex align-items-start gap-2 mb-2">
+                                            <span class="badge rounded-pill mt-1" style="background-color: #007A78; color: #ffffff;" t-out="q_line_index + 1"/>
+                                            <div class="flex-grow-1">
+                                                <label class="form-label fw-bold text-dark mb-1">
+                                                    <t t-out="q_line.question or q_line.title"/>
+                                                    <span t-if="q_line.is_required" class="text-danger ms-1">*</span>
+                                                </label>
+                                                <div t-if="q_line.description" class="text-muted small mb-2" t-field="q_line.description"/>
+                                            </div>
+                                        </div>
+
+                                        <!-- Short Text -->
+                                        <t t-if="q_line.question_type == 'char_box'">
+                                            <input type="text" class="form-control bg-white"
+                                                   t-attf-name="question_answer_#{q_line.id}"
+                                                   t-att-value="q_line.answer or ''"
+                                                   t-att-required="'required' if q_line.is_required else None"
+                                                   placeholder="Enter your answer here..."/>
+                                        </t>
+
+                                        <!-- Number -->
+                                        <t t-elif="q_line.question_type == 'numerical_box'">
+                                            <input type="number" step="any" class="form-control bg-white"
+                                                   t-attf-name="question_answer_#{q_line.id}"
+                                                   t-att-value="q_line.answer or ''"
+                                                   t-att-required="'required' if q_line.is_required else None"
+                                                   placeholder="Enter a numeric value..."/>
+                                        </t>
+
+                                        <!-- Date -->
+                                        <t t-elif="q_line.question_type == 'date'">
+                                            <input type="date" class="form-control bg-white" style="max-width: 260px;"
+                                                   t-attf-name="question_answer_#{q_line.id}"
+                                                   t-att-value="q_line.answer or ''"
+                                                   t-att-required="'required' if q_line.is_required else None"/>
+                                        </t>
+
+                                        <!-- Datetime -->
+                                        <t t-elif="q_line.question_type == 'datetime'">
+                                            <input type="datetime-local" class="form-control bg-white" style="max-width: 300px;"
+                                                   t-attf-name="question_answer_#{q_line.id}"
+                                                   t-att-value="(q_line.answer or '').replace(' ', 'T')[:16]"
+                                                   t-att-required="'required' if q_line.is_required else None"/>
+                                        </t>
+
+                                        <!-- Single-Select -->
+                                        <t t-elif="q_line.question_type == 'simple_choice'">
+                                            <div class="row g-2 g-md-3 mt-1">
+                                                <t t-foreach="q_line.suggested_answer_ids" t-as="choice">
+                                                    <div class="col-12 col-md-6">
+                                                        <label class="pharma-choice-card">
+                                                            <input type="radio" class="form-check-input mt-0 flex-shrink-0"
+                                                                   t-attf-name="question_answer_#{q_line.id}"
+                                                                   t-att-value="choice.id"
+                                                                   t-att-checked="'checked' if (q_line.answer or '') == choice.value_label else None"
+                                                                   t-att-required="'required' if q_line.is_required else None"/>
+                                                            <img t-if="choice.value_image"
+                                                                 t-attf-src="/pharma/customer/question/choice_image/#{customer.id}/#{choice.id}?access_token=#{access_token}"
+                                                                 class="pharma-choice-thumb flex-shrink-0"/>
+                                                            <span class="fw-medium text-dark" t-out="choice.value_label"/>
+                                                        </label>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                        </t>
+
+                                        <!-- Multi-Select -->
+                                        <t t-elif="q_line.question_type == 'multiple_choice'">
+                                            <t t-set="selected_labels" t-value="[s.strip() for s in (q_line.answer or '').split(',') if s.strip()]"/>
+                                            <div class="row g-2 g-md-3 mt-1">
+                                                <t t-foreach="q_line.suggested_answer_ids" t-as="choice">
+                                                    <div class="col-12 col-md-6">
+                                                        <label class="pharma-choice-card">
+                                                            <input type="checkbox" class="form-check-input mt-0 flex-shrink-0"
+                                                                   t-attf-name="question_answer_#{q_line.id}"
+                                                                   t-att-value="choice.id"
+                                                                   t-att-checked="'checked' if choice.value_label in selected_labels else None"/>
+                                                            <img t-if="choice.value_image"
+                                                                 t-attf-src="/pharma/customer/question/choice_image/#{customer.id}/#{choice.id}?access_token=#{access_token}"
+                                                                 class="pharma-choice-thumb flex-shrink-0"/>
+                                                            <span class="fw-medium text-dark" t-out="choice.value_label"/>
+                                                        </label>
+                                                    </div>
+                                                </t>
+                                            </div>
+                                        </t>
+
+                                        <!-- Scale -->
+                                        <t t-elif="q_line.question_type == 'scale'">
+                                            <div class="d-flex flex-wrap align-items-center gap-2 bg-white p-3 border rounded mt-1">
+                                                <span t-if="q_line.scale_min_label" class="small text-muted me-2" t-out="q_line.scale_min_label"/>
+                                                <t t-foreach="range(q_line.scale_min, q_line.scale_max + 1)" t-as="sc_val">
+                                                    <label class="btn btn-sm btn-outline-secondary mb-0 px-3">
+                                                        <input type="radio" class="form-check-input me-1"
+                                                               t-attf-name="question_answer_#{q_line.id}"
+                                                               t-att-value="sc_val"
+                                                               t-att-checked="'checked' if str(q_line.answer or '') == str(sc_val) else None"
+                                                               t-att-required="'required' if q_line.is_required else None"/>
+                                                        <t t-out="sc_val"/>
+                                                    </label>
+                                                </t>
+                                                <span t-if="q_line.scale_max_label" class="small text-muted ms-2" t-out="q_line.scale_max_label"/>
+                                            </div>
+                                        </t>
+
+                                        <!-- Matrix -->
+                                        <t t-elif="q_line.question_type == 'matrix'">
+                                            <div class="table-responsive bg-white border rounded p-2 mt-1">
+                                                <table class="table table-sm table-bordered align-middle mb-0 text-center">
+                                                    <thead class="table-light">
+                                                        <tr>
+                                                            <th class="text-start"></th>
+                                                            <t t-foreach="q_line.suggested_answer_ids" t-as="col">
+                                                                <th t-out="col.value_label"/>
+                                                            </t>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <t t-foreach="q_line.matrix_row_ids" t-as="mrow">
+                                                            <tr>
+                                                                <td class="text-start fw-semibold" t-out="mrow.value"/>
+                                                                <t t-foreach="q_line.suggested_answer_ids" t-as="col">
+                                                                    <td>
+                                                                        <input t-att-type="'checkbox' if q_line.matrix_subtype == 'multiple' else 'radio'"
+                                                                               class="form-check-input"
+                                                                               t-attf-name="question_answer_#{q_line.id}_row_#{mrow.id}"
+                                                                               t-att-value="col.id"
+                                                                               t-att-required="'required' if (q_line.is_required and q_line.matrix_subtype != 'multiple') else None"/>
+                                                                    </td>
+                                                                </t>
+                                                            </tr>
+                                                        </t>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </t>
+
+                                        <!-- Long Text (Default) -->
+                                        <t t-else="">
+                                            <textarea class="form-control bg-white"
+                                                      t-attf-name="question_answer_#{q_line.id}"
+                                                      rows="3"
+                                                      t-att-required="'required' if q_line.is_required else None"
+                                                      placeholder="Enter your answer here..."><t t-out="q_line.answer or ''"/></textarea>
+                                        </t>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+
+                        <!-- Submission Card -->
+                        <div class="pharma-section-card text-center py-4 mb-0">
+                            <button type="submit" class="btn btn-lg pharma-submit-btn">
+                                <i class="fa fa-cloud-upload me-2"/> Submit Registration &amp; Documents
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </t>
+    </template>
+
+    <!-- Success Template -->
+    <template id="portal_customer_registration_success" name="Registration Submitted Successfully">
+        <t t-call="web.frontend_layout">
+            <main id="wrap" class="pharma-success-page py-4 py-md-5">
+
+                <div class="container pharma-success-container">
+                    <!-- Green Hero Confirmation Banner -->
+                    <div class="pharma-success-hero mb-4">
+                        <div class="d-flex align-items-start align-items-sm-center gap-3">
+                            <div class="d-none d-sm-flex align-items-center justify-content-center pharma-success-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                                    <polyline points="22 4 12 14.01 9 11.01"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <span class="pharma-success-eyebrow">Pharmaceutical Compliance</span>
+                                <h2 class="pharma-success-title">Documents Successfully Submitted!</h2>
+                                <p class="pharma-success-lead">
+                                    Thank you, <strong><t t-out="customer.name"/></strong>. Your license details and supporting documentation have been received by our Quality Assurance &amp; Regulatory Compliance department.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Registration Details Card -->
+                    <div class="pharma-success-card mb-4">
+                        <div class="pharma-success-section-head">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007A78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            <span>Submission Summary</span>
+                        </div>
+
+                        <div class="pharma-summary-box mb-3">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-12 col-sm-4">
+                                    <div class="pharma-summary-label">Registration Reference</div>
+                                    <div class="pharma-summary-val"><t t-out="customer.reference"/></div>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <div class="pharma-summary-label">Customer Type</div>
+                                    <div class="pharma-summary-val"><t t-out="dict(customer._fields['customer_type'].selection).get(customer.customer_type)"/></div>
+                                </div>
+                                <div class="col-12 col-sm-4">
+                                    <div class="pharma-summary-label">Status</div>
+                                    <div>
+                                        <span class="pharma-status-pill">Documents Received (Under Review)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pharma-next-notice d-flex align-items-start gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007A78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0 mt-1" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="16" x2="12" y2="12"/>
+                                <line x1="12" y1="8" x2="12.01" y2="8"/>
+                            </svg>
+                            <span>
+                                Our Quality Assurance team will review your submitted licenses. You will receive an official approval email once your account is activated for pharmaceutical orders.
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Submitted Answers Card -->
+                    <t t-if="customer.question_ids">
+                        <div class="pharma-success-card">
+                            <div class="pharma-success-section-head">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007A78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M9 11l3 3L22 4"/>
+                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                                </svg>
+                                <span>Submitted Answers to Qualification Questions:</span>
+                            </div>
+
+                            <t t-foreach="customer.question_ids" t-as="q_res">
+                                <div class="pharma-answer-item">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <span class="badge rounded-pill mt-1" style="background-color: #007A78; color: #ffffff;" t-out="q_res_index + 1"/>
+                                        <span class="fw-bold text-dark"><t t-out="q_res.question or q_res.title"/>:</span>
+                                    </div>
+                                    <p class="pharma-answer-text"><t t-out="q_res.answer or 'N/A'"/></p>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+            </main>
+        </t>
+    </template>
+
+    <!-- Already Received Template -->
+    <template id="portal_customer_registration_received" name="Registration Under Review">
+        <t t-call="web.frontend_layout">
+            <main id="wrap" class="container py-5">
+                <div class="row justify-content-center">
+                    <div class="col-lg-7 text-center">
+                        <div class="card shadow-sm border-0 p-5" style="border-radius: 12px;">
+                            <div class="text-primary mb-3" style="font-size: 4rem;">
+                                <i class="fa fa-clock-o"/>
+                            </div>
+                            <h2 class="mb-3">Submission Under Review</h2>
+                            <p class="lead text-muted mb-4">
+                                Your registration documents for <strong><t t-out="customer.name"/></strong> have already been received and are currently under review by our Quality Assurance department.
+                            </p>
+                            <p class="text-muted">
+                                If you need to make changes or provide additional documentation, please contact our regulatory compliance team directly.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </t>
+    </template>
+
+    <!-- Already Approved Template -->
+    <template id="portal_customer_registration_approved" name="Customer Already Approved">
+        <t t-call="web.frontend_layout">
+            <main id="wrap" class="container py-5">
+                <div class="row justify-content-center">
+                    <div class="col-lg-7 text-center">
+                        <div class="card shadow-sm border-0 p-5" style="border-radius: 12px;">
+                            <div class="text-success mb-3" style="font-size: 4rem;">
+                                <i class="fa fa-shield"/>
+                            </div>
+                            <h2 class="mb-3 text-success">Account Approved!</h2>
+                            <p class="lead text-muted mb-4">
+                                The pharmaceutical customer account for <strong><t t-out="customer.name"/></strong> has already been reviewed and approved.
+                            </p>
+                            <p class="text-muted">
+                                Your licenses are active and you are authorized to place pharmaceutical orders.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </t>
+    </template>
+
+    <!-- ================================================================= -->
+    <!-- 2. Website Portal Menu Entry & List View (In Customer Portal /my) -->
+    <!-- ================================================================= -->
+    <template id="portal_my_home_pharma_customer" name="Portal Home : Pharma Customer Registrations" inherit_id="portal.portal_my_home" priority="35">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">Customer Registration &amp; Licenses</t>
+                <t t-set="url" t-value="'/my/customer/registrations'"/>
+                <t t-set="placeholder_count" t-value="'pharma_registration_count'"/>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Breadcrumbs -->
+    <template id="portal_breadcrumbs_pharma_customer" name="Portal Breadcrumbs : Pharma Customer" inherit_id="portal.portal_breadcrumbs" priority="35">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name in ('pharma_customer_registrations', 'pharma_customer_registration_detail')"
+                t-attf-class="breadcrumb-item #{'active' if page_name == 'pharma_customer_registrations' else ''}">
+                <a t-if="page_name == 'pharma_customer_registration_detail'" href="/my/customer/registrations">
+                    Customer Registrations &amp; Licenses
+                </a>
+                <t t-else="">Customer Registrations &amp; Licenses</t>
+            </li>
+            <li t-if="page_name == 'pharma_customer_registration_detail'" class="breadcrumb-item active">
+                <t t-out="customer.reference"/>
+            </li>
+        </xpath>
+    </template>
+
+    <!-- Customer Registrations List Page in Portal -->
+    <template id="portal_my_customer_registrations" name="My Customer Registrations &amp; Licenses">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Customer Registrations &amp; Licenses</t>
+            </t>
+            <div t-if="not customers" class="alert alert-info">
+                There are no pharmaceutical customer registrations associated with your account yet.
+            </div>
+            <div t-if="customers" class="table-responsive bg-white rounded shadow-sm border mt-3">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Reference</th>
+                            <th>Customer Name</th>
+                            <th>Customer Type</th>
+                            <th>Submission Date</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="customers" t-as="cust">
+                            <tr>
+                                <td class="align-middle fw-bold">
+                                    <a t-attf-href="/my/customer/registration/#{cust.id}">
+                                        <t t-out="cust.reference"/>
+                                    </a>
+                                </td>
+                                <td class="align-middle"><t t-out="cust.name"/></td>
+                                <td class="align-middle">
+                                    <span class="badge bg-light text-dark border">
+                                        <t t-out="dict(cust._fields['customer_type'].selection).get(cust.customer_type)"/>
+                                    </span>
+                                </td>
+                                <td class="align-middle">
+                                    <span t-if="cust.submission_date" t-out="cust.submission_date" t-options="{'widget': 'datetime'}"/>
+                                    <span t-else="" class="text-muted">-</span>
+                                </td>
+                                <td class="align-middle">
+                                    <span t-if="cust.state == 'approved'" class="badge bg-success">Approved</span>
+                                    <span t-elif="cust.state == 'documents_received'" class="badge bg-warning text-dark">Documents Received (Under Review)</span>
+                                    <span t-elif="cust.state == 'request_sent'" class="badge bg-info text-dark">Waiting for Customer Action</span>
+                                    <span t-elif="cust.state == 'rejected'" class="badge bg-danger">Rejected</span>
+                                    <span t-else="" class="badge bg-secondary">Draft</span>
+
+                                    <!-- License Expiry Indicators in Portal List -->
+                                    <span t-if="cust.is_license_expired" class="badge bg-danger d-block mt-1">
+                                        <i class="fa fa-ban me-1"/> License Expired
+                                    </span>
+                                    <span t-elif="cust.is_license_expiring_soon" class="badge bg-warning text-dark d-block mt-1">
+                                        <i class="fa fa-exclamation-triangle me-1"/> Expiring within 2 days
+                                    </span>
+                                </td>
+                                <td class="align-middle text-end">
+                                    <a t-attf-href="/my/customer/registration/#{cust.id}" class="btn btn-sm btn-outline-primary">
+                                        View Documents
+                                    </a>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <!-- Detail View: Customers View & Download Their Uploaded Documents in Portal -->
+    <template id="portal_my_customer_registration_detail" name="Registration &amp; Uploaded Documents Detail">
+        <t t-call="portal.portal_layout">
+            <div class="container my-4">
+                <!-- Header Card -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <h3 class="mb-1 text-primary">
+                                    <i class="fa fa-id-card-o me-2"/>
+                                    <t t-out="customer.reference"/> - <t t-out="customer.name"/>
+                                </h3>
+                                <p class="text-muted mb-0">
+                                    Category: <strong><t t-out="dict(customer._fields['customer_type'].selection).get(customer.customer_type)"/></strong>
+                                </p>
+                            </div>
+                            <div>
+                                <span t-if="customer.state == 'approved'" class="badge bg-success fs-6 px-3 py-2">
+                                    <i class="fa fa-check-circle me-1"/> Approved
+                                </span>
+                                <span t-elif="customer.state == 'documents_received'" class="badge bg-warning text-dark fs-6 px-3 py-2">
+                                    <i class="fa fa-clock-o me-1"/> Under Review
+                                </span>
+                                <span t-elif="customer.state == 'request_sent'" class="badge bg-info text-dark fs-6 px-3 py-2">
+                                    <i class="fa fa-exclamation-circle me-1"/> Pending Document Upload
+                                </span>
+                                <span t-else="" class="badge bg-secondary fs-6 px-3 py-2"><t t-out="customer.state"/></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- License Expiry Warnings / Blocking Notices in Portal Detail -->
+                <t t-if="customer.is_license_expired">
+                    <div class="alert alert-danger d-flex align-items-center gap-3 p-3 mb-4 shadow-sm" role="alert">
+                        <i class="fa fa-ban fs-2"/>
+                        <div>
+                            <strong class="d-block fs-6">Statutory Pharmaceutical License Expired!</strong>
+                            <p class="mb-1"><t t-out="customer.expired_license_info"/></p>
+                            <small>Commercial sale order placement and processing is BLOCKED by pharmaceutical regulations. Please submit renewed certificates.</small>
+                        </div>
+                    </div>
+                </t>
+                <t t-elif="customer.is_license_expiring_soon">
+                    <div class="alert alert-warning d-flex align-items-center gap-3 p-3 mb-4 shadow-sm" role="alert">
+                        <i class="fa fa-exclamation-triangle fs-2"/>
+                        <div>
+                            <strong class="d-block fs-6">Warning: Pharmaceutical License Expiring Within 2 Days!</strong>
+                            <p class="mb-1"><t t-out="customer.expiring_soon_license_info"/></p>
+                            <small>Please submit renewed license documents promptly to prevent any disruption or blocking of orders.</small>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Upload Reminder if Pending -->
+                <div t-if="customer.state in ('draft', 'request_sent')" class="alert alert-warning d-flex justify-content-between align-items-center p-3 mb-4">
+                    <div>
+                        <i class="fa fa-upload me-2"/>
+                        Your license documents are requested for review. Please submit your certificates.
+                    </div>
+                    <a t-attf-href="/pharma/customer/registration/#{customer.id}?access_token=#{customer.access_token}" class="btn btn-primary btn-sm">
+                        Submit / Upload Documents
+                    </a>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Left: Details and Questions Answered -->
+                    <div class="col-lg-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-light fw-bold">
+                                <i class="fa fa-info-circle me-2"/> Submitted License Information &amp; Answers
+                            </div>
+                            <div class="card-body">
+                                <dl class="row mb-0">
+                                    <dt class="col-sm-5 text-muted">Primary License No.</dt>
+                                    <dd class="col-sm-7 fw-bold"><t t-out="customer.primary_license_no or customer.pharmacy_license_no or customer.hospital_reg_no or customer.wholesale_license_no or customer.mfg_license_no or customer.research_license_no or 'N/A'"/></dd>
+
+                                    <t t-if="customer.customer_type == 'pharmacy'">
+                                        <dt class="col-sm-5 text-muted">Pharmacist Name</dt>
+                                        <dd class="col-sm-7"><t t-out="customer.pharmacist_name or 'N/A'"/></dd>
+                                        <dt class="col-sm-5 text-muted">Pharmacist Reg. No.</dt>
+                                        <dd class="col-sm-7"><t t-out="customer.pharmacist_reg_no or 'N/A'"/></dd>
+                                        <dt class="col-sm-5 text-muted">License Expiry</dt>
+                                        <dd class="col-sm-7"><t t-out="customer.pharmacy_license_expiry or 'N/A'"/></dd>
+                                    </t>
+
+                                    <t t-if="customer.customer_type == 'hospital'">
+                                        <dt class="col-sm-5 text-muted">Superintendent</dt>
+                                        <dd class="col-sm-7"><t t-out="customer.medical_superintendent or 'N/A'"/></dd>
+                                        <dt class="col-sm-5 text-muted">Drug Permit No.</dt>
+                                        <dd class="col-sm-7"><t t-out="customer.hospital_drug_permit_no or 'N/A'"/></dd>
+                                    </t>
+
+                                    <t t-if="customer.customer_type == 'wholesaler'">
+                                        <dt class="col-sm-5 text-muted">GDP Cert No.</dt>
+                                        <dd class="col-sm-7"><t t-out="customer.gdp_cert_no or 'N/A'"/></dd>
+                                    </t>
+
+                                    <t t-if="customer.customer_type == 'manufacturer'">
+                                        <dt class="col-sm-5 text-muted">GMP Cert No.</dt>
+                                        <dd class="col-sm-7"><t t-out="customer.gmp_cert_no or 'N/A'"/></dd>
+                                    </t>
+
+                                    <dt class="col-sm-5 text-muted">GST Number</dt>
+                                    <dd class="col-sm-7"><t t-out="customer.gst_number or 'N/A'"/></dd>
+
+                                    <dt class="col-sm-5 text-muted">PAN Details</dt>
+                                    <dd class="col-sm-7"><t t-out="customer.pan_number or 'N/A'"/></dd>
+
+                                    <dt class="col-sm-5 text-muted">Submission Date</dt>
+                                    <dd class="col-sm-7"><t t-out="customer.submission_date or 'Pending'"/></dd>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Uploaded Documents with Direct Download Links -->
+                    <div class="col-lg-6">
+                        <div class="card border-0 shadow-sm h-100">
+                            <div class="card-header bg-light fw-bold">
+                                <i class="fa fa-file-text-o me-2"/> Uploaded Verification Documents
+                            </div>
+                            <div class="card-body p-0">
+                                <ul class="list-group list-group-flush">
+                                    <!-- Retail Pharmacy License -->
+                                    <li t-if="customer.pharmacy_license_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-file-pdf-o text-danger me-2 fs-5"/>
+                                            <strong>Retail Drug License (Form 20/21)</strong>
+                                            <div class="text-muted small"><t t-out="customer.pharmacy_license_filename or 'license.pdf'"/></div>
+                                            <div t-if="customer.pharmacy_license_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.pharmacy_license_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/pharmacy_license_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Pharmacist Certificate -->
+                                    <li t-if="customer.pharmacist_cert_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-certificate text-warning me-2 fs-5"/>
+                                            <strong>Pharmacist Council Certificate</strong>
+                                            <div class="text-muted small"><t t-out="customer.pharmacist_cert_filename or 'certificate.pdf'"/></div>
+                                            <div t-if="customer.pharmacist_cert_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.pharmacist_cert_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/pharmacist_cert_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Hospital License -->
+                                    <li t-if="customer.hospital_license_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-hospital-o text-primary me-2 fs-5"/>
+                                            <strong>Clinical Establishment Certificate</strong>
+                                            <div class="text-muted small"><t t-out="customer.hospital_license_filename or 'hospital_cert.pdf'"/></div>
+                                            <div t-if="customer.hospital_license_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.hospital_license_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/hospital_license_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Hospital Drug Permit -->
+                                    <li t-if="customer.hospital_drug_permit_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-file-pdf-o text-danger me-2 fs-5"/>
+                                            <strong>Hospital Drug Dispensation Permit</strong>
+                                            <div class="text-muted small"><t t-out="customer.hospital_drug_permit_filename or 'drug_permit.pdf'"/></div>
+                                            <div t-if="customer.hospital_drug_permit_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.hospital_drug_permit_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/hospital_drug_permit_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Wholesale License -->
+                                    <li t-if="customer.wholesale_license_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-truck text-info me-2 fs-5"/>
+                                            <strong>Wholesale Drug License (Form 20B/21B)</strong>
+                                            <div class="text-muted small"><t t-out="customer.wholesale_license_filename or 'wholesale.pdf'"/></div>
+                                            <div t-if="customer.wholesale_license_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.wholesale_license_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/wholesale_license_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- GDP Certificate -->
+                                    <li t-if="customer.gdp_certificate_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-shield text-success me-2 fs-5"/>
+                                            <strong>GDP / Storage Compliance Certificate</strong>
+                                            <div class="text-muted small"><t t-out="customer.gdp_certificate_filename or 'gdp.pdf'"/></div>
+                                            <div t-if="customer.gdp_cert_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.gdp_cert_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/gdp_certificate_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Manufacturing License -->
+                                    <li t-if="customer.mfg_license_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-industry text-primary me-2 fs-5"/>
+                                            <strong>Drug Manufacturing License</strong>
+                                            <div class="text-muted small"><t t-out="customer.mfg_license_filename or 'mfg_license.pdf'"/></div>
+                                            <div t-if="customer.mfg_license_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.mfg_license_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/mfg_license_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- GMP Certificate -->
+                                    <li t-if="customer.gmp_certificate_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-check-square-o text-success me-2 fs-5"/>
+                                            <strong>GMP / WHO-GMP Certificate</strong>
+                                            <div class="text-muted small"><t t-out="customer.gmp_certificate_filename or 'gmp.pdf'"/></div>
+                                            <div t-if="customer.gmp_cert_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.gmp_cert_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/gmp_certificate_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Research Approval -->
+                                    <li t-if="customer.research_license_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-flask text-info me-2 fs-5"/>
+                                            <strong>Ethics / Regulatory Approval Letter</strong>
+                                            <div class="text-muted small"><t t-out="customer.research_license_filename or 'research.pdf'"/></div>
+                                            <div t-if="customer.research_license_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.research_license_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/research_license_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Other License -->
+                                    <li t-if="customer.other_license_file" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-file-text-o me-2 fs-5"/>
+                                            <strong>Regulatory Healthcare License</strong>
+                                            <div class="text-muted small"><t t-out="customer.other_license_filename or 'other.pdf'"/></div>
+                                            <div t-if="customer.other_license_expiry" class="small mt-1">
+                                                <span class="text-secondary fw-semibold">Expiry Date:</span> <t t-out="customer.other_license_expiry"/>
+                                            </div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/other_license_file" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- GST Document -->
+                                    <li t-if="customer.gst_document" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-file-text-o text-secondary me-2 fs-5"/>
+                                            <strong>GST Registration Certificate</strong>
+                                            <div class="text-muted small"><t t-out="customer.gst_document_filename or 'gst_cert.pdf'"/></div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/gst_document" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- PAN Document -->
+                                    <li t-if="customer.pan_document" class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                        <div>
+                                            <i class="fa fa-id-badge text-secondary me-2 fs-5"/>
+                                            <strong>PAN Card Document</strong>
+                                            <div class="text-muted small"><t t-out="customer.pan_document_filename or 'pan_card.pdf'"/></div>
+                                        </div>
+                                        <a t-attf-href="/pharma/customer/document/#{customer.id}/pan_document" class="btn btn-sm btn-outline-success">
+                                            <i class="fa fa-download me-1"/> Download
+                                        </a>
+                                    </li>
+
+                                    <!-- Additional Supporting Documents -->
+                                    <t t-foreach="customer.supporting_document_ids" t-as="sup_doc">
+                                        <li class="list-group-item d-flex justify-content-between align-items-center p-3">
+                                            <div>
+                                                <i class="fa fa-paperclip text-muted me-2 fs-5"/>
+                                                <strong><t t-out="dict(sup_doc._fields['document_type'].selection).get(sup_doc.document_type)"/></strong>
+                                                <div class="text-muted small">
+                                                    No: <t t-out="sup_doc.document_number or '-'"/> | <t t-out="sup_doc.document_filename or 'attachment.pdf'"/>
+                                                </div>
+                                                <div t-if="sup_doc.expiry_date" class="small mt-1 text-muted">
+                                                    <span>Expiry Date:</span> <t t-out="sup_doc.expiry_date"/>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    </t>
+
+                                    <!-- If No Documents Uploaded Yet -->
+                                    <li t-if="not customer.pharmacy_license_file and not customer.hospital_license_file and not customer.wholesale_license_file and not customer.mfg_license_file and not customer.research_license_file and not customer.other_license_file and not customer.gst_document and not customer.pan_document and not customer.supporting_document_ids"
+                                        class="list-group-item p-4 text-center text-muted">
+                                        <i class="fa fa-folder-open-o fs-2 d-block mb-2"/>
+                                        No documents have been uploaded for this customer record yet.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

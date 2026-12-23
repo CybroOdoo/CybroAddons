@@ -21,7 +21,7 @@
 #############################################################################
 {
     'name': 'Pharmaceutical ERP — Retention Samples',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.3',
     'category': 'Manufacturing',
     'summary': 'Reserve (retention) sample register for released batches: '
                'withdrawals, periodic examination and approved disposal.',
@@ -49,9 +49,7 @@
         'views/menus.xml',
         'views/pharma_reporting_views.xml',
     ],
+    # 'demo': ['demo/pharma_retention_sample_demo.xml'],
     'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }

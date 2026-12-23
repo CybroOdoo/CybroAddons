@@ -30,7 +30,9 @@ Key Features
 
 Installation
 ------------
-No external dependencies.
+Requires the Pharmaceutical ERP base module (pharmaceutical_base) and the Odoo
+Manufacturing (mrp) and Employees (hr) apps.
+No external Python libraries are required.
 
 Configuration
 -------------

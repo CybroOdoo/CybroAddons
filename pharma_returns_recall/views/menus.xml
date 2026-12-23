@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Distribution & Post-Dispatch section in Pharmaceutical ERP -->
+    <menuitem id="menu_pharma_distribution_root" name="Distribution"
+              parent="pharmaceutical_base.menu_pharma_quality_root"
+              groups="group_pharma_returns_recall_feature" sequence="28"/>
+
+    <record id="view_pharma_customer_return_search" model="ir.ui.view">
+        <field name="name">stock.picking.search</field>
+        <field name="model">stock.picking</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search string="Customer Returns">
+                <field name="name"/>
+                <field name="partner_id" string="Customer"/>
+                <field name="return_id" string="Original Delivery"/>
+                <field name="product_id"/>
+                <field name="lot_id" string="Batch" groups="stock.group_production_lot"/>
+                <filter name="filter_to_do" string="To Receive" domain="[('state', 'not in', ('done', 'cancel'))]"/>
+                <filter name="filter_done" string="Received" domain="[('state', '=', 'done')]"/>
+                <filter name="filter_cancelled" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+                <separator/>
+                <filter name="filter_scheduled_date" string="Scheduled Date" date="scheduled_date"/>
+                <filter name="filter_date_done" string="Received On" date="date_done"/>
+                <group>
+                    <filter name="group_customer" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_original" string="Original Delivery" context="{'group_by': 'return_id'}"/>
+                    <filter name="group_scheduled_date" string="Scheduled Date" context="{'group_by': 'scheduled_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Customer Returns (Native Odoo Return Transfers) -->
+    <record id="pharma_customer_return_action" model="ir.actions.act_window">
+        <field name="name">Customer Returns</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('return_id', '!=', False), ('picking_type_code', '=', 'incoming'), ('location_id.usage', '=', 'customer')]</field>
+        <field name="search_view_id" ref="view_pharma_customer_return_search"/>
+    </record>
+
+    <menuitem id="menu_pharma_sales_return" name="Customer Returns"
+              parent="menu_pharma_distribution_root"
+              action="pharma_customer_return_action" sequence="20"/>
+
+    <!-- Customer Complaints -->
+    <menuitem id="menu_pharma_complaint" name="Customer Complaints"
+              parent="menu_pharma_distribution_root"
+              action="pharma_complaint_action" sequence="40"/>
+
+    <!-- Product Recalls -->
+    <menuitem id="menu_pharma_recall" name="Product Recalls"
+              parent="menu_pharma_distribution_root"
+              action="pharma_recall_action" sequence="50"/>
+</odoo>
+

@@ -54,7 +54,7 @@ class MrpProduction(models.Model):
     qc_test_order_count = fields.Integer(
         string='QC Test Orders',
         compute='_compute_qc_test_order_count',
-        help='Specifies the number of QC Test Orders linked to this order.',
+        help='Number of QC Test Orders linked to this order.',
     )
     qa_release_eligible = fields.Boolean(
         string='Ready for QA Release',

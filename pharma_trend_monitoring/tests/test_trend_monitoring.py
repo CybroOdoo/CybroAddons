@@ -37,6 +37,8 @@ class TrendCommon(PharmaTestCommon):
     def setUpClass(cls):
         """Approve a specification that watches the Assay."""
         super().setUpClass()
+        # The tests are written for the default settings; demo data may raise them.
+        cls.env.company.write({'pharma_trend_min_history': 2, 'pharma_trend_range_sigma': 3.0})
         cls.Parameter = cls.env['pharma.trend.parameter']
         cls.qa_only = cls.env['res.users'].create({
             'name': 'QA Only', 'login': 'pharma_trend_qa_only',
