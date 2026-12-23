@@ -1,0 +1,115 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <template id="kidscare_best_sellers_snippet" inherit_id="website.snippets" name="Best Sellers">
+        <xpath expr="//snippets[@id='snippet_structure']" position="inside">
+            <t t-snippet="theme_kids_care.best_sellers_snippet" group="kids_care" t-thumbnail="/theme_kids_care/static/description/img/products.png" string="Best Sellers" label="Best Sellers"/>
+        </xpath>
+    </template>
+    <template id="best_sellers_snippet" name="Best Sellers">
+        <t t-set="kids_flag_categ" t-value="request.env['product.category'].sudo().search([('is_kids_care_category', '=', True)])"/>
+        <t t-set="design_products" t-value="request.env['product.template'].search(website.sale_product_domain() + ([('categ_id', 'child_of', kids_flag_categ.ids)] if kids_flag_categ else []), limit=24)"/>
+        <t t-set="kids_tabs" t-value="list(dict.fromkeys(p.categ_id.complete_name.split(' / ')[0] for p in design_products if p.categ_id))"/>
+        <t t-set="kids_flag_tabs" t-value="[t for t in kids_tabs if t in kids_flag_categ.mapped(lambda c: c.complete_name.split(' / ')[0])]"/>
+        <t t-set="kids_tab_default" t-value="kids_flag_tabs[0] if kids_flag_tabs else (kids_tabs[0] if kids_tabs else '')"/>
+        <section class="section-best-sellers mt-3 pt-5 float-start w-100 oe_website_sale" data-snippet="theme_kids_care.best_sellers_snippet" data-name="Best Sellers">
+            <div class="container" t-if="design_products">
+                <t t-set="product" t-value="design_products.filtered(lambda p: p.categ_id.complete_name.split(' / ')[0] == kids_tab_default)[:1] or design_products[:1]"/>
+                <div class="row">
+                    <div class="col-lg-6 ps-0">
+                        <p class="mb-0 text-white p-all-product">All product</p>
+                        <h3 class="text-white h3-best-sellers">
+                            <b>Best Sellers</b>
+                        </h3>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="w-100 float-start text-end container-btn">
+                            <a class="text-white text-decoration-none" href="/shop">Show More</a>
+                        </div>
+                    </div>
+                    <div class="col-lg-12">
+                        <ul class="ul-links mt-3">
+                            <t t-foreach="kids_tabs" t-as="kids_tab">
+                                <li class="float-start me-3">
+                                    <a href="#" t-attf-class="text-white text-decoration-none kids-best-tab #{'active' if kids_tab == kids_tab_default else ''}" t-att-data-kids-filter="kids_tab" t-out="kids_tab"/>
+                                </li>
+                            </t>
+                        </ul>
+                    </div>
+                    <div class="col-lg-12">
+                        <div class="row">
+                            <div class="second-carousel owl-carousel owl-theme mt-3">
+                                <t t-foreach="design_products" t-as="bs_product">
+                                    <div class="item" t-att-data-kids-category="bs_product.categ_id.complete_name.split(' / ')[0] if bs_product.categ_id else ''">
+                                        <div class="kids-care-img-best-sellers">
+                                            <img t-att-src="'/web/image/product.template/%s/image_512' % bs_product.id" t-att-alt="bs_product.name"/>
+                                        </div>
+                                        <div class="container-swiper-slide bg-white me-4 p-4">
+                                            <div class="w-100 float-start text-start">
+                                                <h3 class="text-dark" t-out="bs_product.name"/>
+                                                <p class="mb-0" t-out="(bs_product.categ_id.complete_name.split(' / ')[0] + ' CATEGORY') if bs_product.categ_id else ''"/>
+                                                <div class="kids-care-size float-start w-100 pt-3">
+                                                    <div class="cart-container w-100 float-start pe-4">
+                                                        <h2 class="float-start" t-out="bs_product._kids_care_get_sales_prices(website)[bs_product.id]['price_reduce']" t-options="{'widget':'monetary', 'display_currency':website.currency_id}"/>
+                                                        <button class="float-end btn-add-to-cart-best-sellers pe-4 ps-4 pt-2 pb-2" type="button" name="add_to_cart" data-action="buy_now" t-att-data-product-id="bs_product.product_variant_id.id" t-att-data-product-template-id="bs_product.id" t-att-data-product-type="bs_product.type">Add to Cart </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-12 mt-5">
+                        <div class="row">
+                            <div class="col-lg-7 ps-0 pe-0">
+                                <div class="baby-care-img">
+                                    <img class="w-100" src="/theme_kids_care/static/src/images/img-section-baby-care.png"/>
+                                </div>
+                            </div>
+                            <div class="col-lg-5 ps-5 pe-0">
+                                <div class="baby-care-cart-section text-center">
+                                    <img t-att-src="'/web/image/product.template/%s/image_512' % product.id" t-att-alt="product.name"/>
+                                </div>
+                                <h3 class="text-white">
+                                    <a t-att-href="product.website_url" class="text-reset text-decoration-none" t-out="product.name"/>
+                                </h3>
+                                <h4 class="text-white" t-out="(product.categ_id.complete_name.split(' / ')[0] + ' CATEGORY') if product.categ_id else ''"/>
+                                <p class="pe-4 text-white">Instill good oral hygiene habits from an early age with our fun and effective dental care products. Our toothbrushes, toothpaste, and mouthwash are specially designed for children, making brushing tee.. </p>
+                                <div class="container-t-shirt-images mt-2 float-start w-100">
+                                    <div class="t-shirt-img">
+                                        <a href="#">
+                                            <img t-att-src="'/web/image/product.template/%s/image_512' % product.id" t-att-alt="product.name"/>
+                                        </a>
+                                    </div>
+                                    <div class="t-shirt-img">
+                                        <a href="#">
+                                            <img class="ms-3 me-3" t-att-src="'/web/image/product.template/%s/image_512' % product.id" t-att-alt="product.name"/>
+                                        </a>
+                                    </div>
+                                    <div class="t-shirt-img">
+                                        <a href="#">
+                                            <img t-att-src="'/web/image/product.template/%s/image_512' % product.id" t-att-alt="product.name"/>
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="kids-care-size float-start w-100 pt-3">
+                                    <t t-set="_attr_class" t-value="'text-white'"/><t t-call="theme_kids_care.real_attributes"/>
+                                    <p/>
+                                    <div class="cart-container w-100 float-start pe-4">
+                                        <h2 class="float-start text-white" t-out="product._kids_care_get_sales_prices(website)[product.id]['price_reduce']" t-options="{'widget':'monetary', 'display_currency':website.currency_id}"/>
+                                        <button class="float-end pe-5 ps-5 pt-3 pb-3" type="button" name="add_to_cart" data-action="buy_now" t-att-data-product-id="product.product_variant_id.id" t-att-data-product-template-id="product.id" t-att-data-product-type="product.type">Add to Cart </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- closed section-skin-care-product -->
+                </div>
+            </div>
+            <div class="container py-4 text-center text-muted" t-else="">
+                <p class="mb-0">No products available.</p>
+            </div>
+        </section>
+    </template>
+</odoo>

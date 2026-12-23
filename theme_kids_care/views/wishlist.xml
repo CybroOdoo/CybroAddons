@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <!-- Odoo 19 behaviour: the theme product card (not the default Odoo card) is used on the wishlist page. -->
+    <template id="wishlist_theme_card" name="Kids Care Wishlist Card">
+        <div class="card border-0 product-card-custom mb-4 p-4 shadow-sm h-100 text-start oe_product_cart item-container kids-care-wishlist-card">
+            <div class="card-body p-0 d-flex flex-column">
+                <div class="text-end mb-1">
+                    <button type="button" t-att-data-product-product-id="product_variant.id" t-att-data-product-template-id="product.id"
+                            class="btn p-0 border-0 o_add_wishlist_toggle text-muted o_in_wishlist" aria-pressed="true"
+                            title="Remove from wishlist" aria-label="Remove from wishlist">
+                        <i class="oi oi-filled text-danger" data-icon="favorite" aria-hidden="true"/>
+                    </button>
+                </div>
+                <div class="product-image-container text-center mb-3">
+                    <a t-att-href="product_href" class="d-block position-relative">
+                        <img class="img-fluid" style="max-height: 200px; object-fit: contain;" t-att-src="'/web/image/product.product/%s/image_512' % product_variant.id" t-att-alt="product_variant.display_name"/>
+                    </a>
+                </div>
+                <div class="product-info d-flex flex-column flex-grow-1">
+                    <h6 class="font-weight-bold mb-0">
+                        <a t-att-href="product_href" class="text-dark text-decoration-none" style="font-size: 18px;" t-out="product_variant.display_name"/>
+                    </h6>
+                    <p class="text-muted small mb-3 text-uppercase" t-out="product.public_categ_ids[:1].name or product.categ_id.name"/>
+                    <div class="kids-card-attrs mb-3 w-100">
+                        <t t-set="_pt" t-value="product_variant.product_template_attribute_value_ids.filtered(lambda v: v.attribute_id.create_variant != 'no_variant')"/>
+                        <div t-foreach="_pt.attribute_id" t-as="_attr" class="kids-card-attr-line d-flex align-items-center flex-wrap">
+                            <span class="kids-card-attr-name me-1" t-out="_attr.name + ' :'"/>
+                            <t t-foreach="_pt.filtered(lambda v: v.attribute_id == _attr)" t-as="ptav">
+                                <span t-if="_attr.display_type == 'color'" class="kids-card-color active" t-att-title="ptav.name" t-attf-style="background: #{ptav.html_color or '#eee'};"/>
+                                <span t-else="" class="size-1 kids-card-size active1" t-out="ptav.name"/>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="price-section d-flex flex-column mt-auto">
+                        <h2 t-if="not combination_info['prevent_sale']" class="font-weight-bold mb-3" style="font-size: 32px; color: #1a1a1a;"
+                            t-out="combination_info['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                        <a t-if="combination_info['prevent_sale']" t-att-href="website._get_contact_us_url(combination_info['display_name'])"
+                           class="btn w-100 py-3 font-weight-bold text-dark shadow-sm" style="background-color: #F1BD36; border-radius: 50px; border: none; font-size: 16px;">Contact Us</a>
+                        <button t-else="" class="btn w-100 py-3 font-weight-bold text-dark shadow-sm" style="background-color: #F1BD36; border-radius: 50px; border: none; font-size: 16px;"
+                            type="button" name="add_to_cart" data-action="buy_now"
+                            t-att-data-product-id="product_variant.id"
+                            t-att-data-product-template-id="product.id"
+                            t-att-data-product-type="product.type"
+                            t-att-data-ptav-ids="json.dumps(product_variant.product_template_attribute_value_ids.ids)"
+                            t-att-data-show-quantity="is_view_active('website_sale.product_quantity')"
+                            t-att-disabled="product_variant._is_sold_out()">
+                            <t t-if="product_variant._is_sold_out()">Out of stock</t>
+                            <t t-else="">Add to Cart</t>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="wishlist_direct_cart" inherit_id="website_sale.product_wishlist" priority="999">
+        <xpath expr="//t[@t-call='website_sale.products_item']" position="replace">
+            <t t-call="theme_kids_care.wishlist_theme_card"/>
+        </xpath>
+    </template>
+</odoo>

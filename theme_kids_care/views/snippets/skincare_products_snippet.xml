@@ -1,0 +1,63 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <template id="kidscare_skincare_products_snippet" inherit_id="website.snippets" name="Skin Care Products">
+        <xpath expr="//snippets[@id='snippet_structure']" position="inside">
+            <t t-snippet="theme_kids_care.skincare_products_snippet" group="kids_care" t-thumbnail="/theme_kids_care/static/description/img/product.png" string="Skin Care Products" label="Skin Care Products"/>
+        </xpath>
+    </template>
+    <template id="skincare_products_snippet" name="Skin Care Products">
+        <t t-set="kids_baby_categ" t-value="request.env.ref('theme_kids_care.product_category_baby_care', raise_if_not_found=False) or request.env['product.category'].sudo().search([('is_kids_care_category', '=', True)])"/>
+        <t t-set="design_products" t-value="request.env['product.template'].search(website.sale_product_domain() + [('categ_id', 'child_of', kids_baby_categ.ids)]) if kids_baby_categ else request.env['product.template'].search(website.sale_product_domain(), limit=8)"/>
+        <section class="section-skin-care-product pt-5 pb-5 ps-4 pe-4 w-100 float-start bg-white oe_website_sale" data-snippet="theme_kids_care.skincare_products_snippet" data-name="Skin Care Products">
+            <div class="container" t-if="design_products">
+                <div class="row">
+                    <div class="col-lg-6 ps-0">
+                        <p class="mb-0">All product</p>
+                        <h3>
+                            <b>SKIN CARE PRODUCTS</b>
+                        </h3>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="w-100 float-start text-end container-btn">
+                            <a style="border: 1px solid #000;" href="/shop" class="text-decoration-none">Show More</a>
+                        </div>
+                    </div>
+                    <div class="col-lg-12">
+                        <div class="container-slider-skincare-products float-start w-100 mt-3">
+                            <div class="row">
+                                <div class="owl-carousel owl-theme mt-3">
+                                    <t t-foreach="design_products" t-as="product">
+                                        <div class="item">
+                                            <div class="container-swiper-slide me-4 p-4">
+                                                <div class="w-100 float-start text-start">
+                                                    <div class="kids-care-img-skin-care">
+                                                        <img t-att-src="'/web/image/product.template/%s/image_512' % product.id" t-att-alt="product.name"/>
+                                                    </div>
+                                                    <h3 class="text-dark">
+                                                        <a t-att-href="product.website_url" class="text-reset text-decoration-none" t-out="product.name"/>
+                                                    </h3>
+                                                    <p class="mb-0">BABY CARE CATEGORY</p>
+                                                    <div class="kids-care-size float-start w-100 pt-3">
+                                                        <t t-call="theme_kids_care.real_attributes"/>
+                                                        <p/>
+                                                        <div class="cart-container w-100 float-start pe-4">
+                                                            <h2 class="float-start" t-out="product._kids_care_get_sales_prices(website)[product.id]['price_reduce']" t-options="{'widget':'monetary', 'display_currency':website.currency_id}"/>
+                                                            <button class="float-end btn-add-to-cart-skin-care pe-5 ps-5 pt-3 pb-3" type="button" name="add_to_cart" data-action="buy_now" t-att-data-product-id="product.product_variant_id.id" t-att-data-product-template-id="product.id" t-att-data-product-type="product.type">Add to Cart </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="container py-4 text-center text-muted" t-else="">
+                <p class="mb-0">No products available.</p>
+            </div>
+        </section>
+    </template>
+</odoo>

@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+  <!-- Size / colour (any attribute) of a product, taken from its real product attributes -->
+  <template id="real_attributes" name="Kids Care Product Attributes">
+    <t t-set="_lines" t-value="product.valid_product_template_attribute_line_ids.filtered(lambda l: l.attribute_id.create_variant != 'no_variant' and len(l.product_template_value_ids._only_active()) > 0)"/>
+    <t t-set="_default" t-value="product.product_variant_id.product_template_attribute_value_ids"/>
+    <div t-if="_lines" t-attf-class="kids-card-attrs w-100 float-start #{_attr_class or ''}">
+      <div t-foreach="_lines" t-as="ptal" class="kids-card-attr-line d-flex align-items-center flex-wrap">
+        <span class="kids-card-attr-name me-1" t-out="ptal.attribute_id.name + ' :'"/>
+        <t t-foreach="ptal.product_template_value_ids._only_active()" t-as="ptav">
+          <span t-if="ptal.attribute_id.display_type == 'color'"
+                t-attf-class="kids-card-color #{'active' if ptav in _default else ''}"
+                t-att-title="ptav.name" t-attf-style="background: #{ptav.html_color or '#eee'};"/>
+          <span t-else="" t-attf-class="size-1 kids-card-size #{'active1' if ptav in _default else ''}" t-out="ptav.name"/>
+        </t>
+      </div>
+    </div>
+  </template>
+  <template id="design_product_card" name="Kids Care Product Card">
+    <div class="item-container cart-container kids-card-classic float-start w-100 oe_product_cart h-100">
+      <div class="btn-like text-end">
+        <t t-set="in_wish" t-value="product.product_variant_id._is_in_wishlist()"/>
+        <button type="button" t-att-data-product-product-id="product.product_variant_id.id" aria-label="Add to wishlist" t-attf-class="btn p-0 border-0 o_add_wishlist_toggle #{'o_in_wishlist' if in_wish else ''}" t-att-aria-pressed="'true' if in_wish else 'false'" t-att-title="'Remove from wishlist' if in_wish else 'Add to wishlist'" t-att-data-product-template-id="product.id">
+          <i t-attf-class="oi #{'oi-filled text-danger' if in_wish else ''}" data-icon="favorite" aria-hidden="true"/>
+        </button>
+      </div>
+      <div class="item-img text-center">
+        <a t-att-href="product.website_url">
+          <img t-att-src="'/web/image/product.template/%s/image_512' % product.id" t-att-alt="product.name"/>
+        </a>
+      </div>
+      <h6 class="mb-0 pb-0">
+        <a t-att-href="product.website_url" class="text-reset text-decoration-none"><b t-out="product.name"/></a>
+      </h6>
+      <p class="mb-3 text-uppercase" t-out="product.public_categ_ids[:1].name or 'BABY CARE CATEGORY'"/>
+      <t t-set="kids_lines" t-value="product.valid_product_template_attribute_line_ids.filtered(lambda l: l.attribute_id.create_variant != 'no_variant' and len(l.product_template_value_ids._only_active()) > 0)"/>
+      <t t-set="default_ptavs" t-value="product.product_variant_id.product_template_attribute_value_ids"/>
+      <div class="kids-card-attrs w-100 float-start">
+        <t t-foreach="kids_lines" t-as="ptal">
+          <div class="kids-card-attr-line d-flex align-items-center flex-wrap kids-attr-line">
+            <span class="kids-card-attr-name me-1" t-out="ptal.attribute_id.name + ' :'"/>
+            <t t-foreach="ptal.product_template_value_ids._only_active()" t-as="ptav">
+              <span t-if="ptal.attribute_id.display_type == 'color'"
+                    t-attf-class="kids-card-color kids-attr-option #{'active' if ptav in default_ptavs else ''}"
+                    t-att-data-ptav-id="ptav.id" t-att-title="ptav.name"
+                    t-attf-style="background: #{ptav.html_color or '#eee'};"/>
+              <span t-else=""
+                    t-attf-class="size-1 kids-card-size kids-attr-option #{'active1' if ptav in default_ptavs else ''}"
+                    t-att-data-ptav-id="ptav.id" t-out="ptav.name"/>
+            </t>
+          </div>
+        </t>
+      </div>
+      <t t-set="kids_variants" t-value="product.product_variant_ids[:30]"/>
+      <div class="d-none kids-variant-data" t-att-data-variants="json.dumps([{'id': v.id, 'ptavs': v.product_template_attribute_value_ids.ids} for v in kids_variants])">
+        <span t-foreach="kids_variants" t-as="v" class="kids-variant-price" t-att-data-variant-id="v.id"
+              t-out="v._get_combination_info_variant()['price']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+      </div>
+      <div class="price-section float-start w-100 mt-auto">
+        <h2 class="float-start w-100" t-out="product._kids_care_get_sales_prices(website)[product.id]['price_reduce']" t-options="{'widget':'monetary', 'display_currency':website.currency_id}"/>
+        <button class="float-end btn-add-to-cart pe-4 ps-4 pt-2 pb-2 w-100" style="position: static;" type="button" name="add_to_cart" data-action="buy_now" t-att-data-product-id="product.product_variant_id.id" t-att-data-product-template-id="product.id" t-att-data-product-type="product.type">Add to Cart </button>
+      </div>
+    </div>
+  </template>
+  <template id="products_header" name="Kids Care Category Design" inherit_id="website_sale.products" priority="999">
+    <xpath expr="//div[@id='o_wsale_container']" position="before">
+      <section class="category-header p-4 w-100 float-start">
+        <div class="container">
+          <div class="row">
+            <div class="col-lg-6">
+              <a href="/shop" class="text-decoration-none text-white">
+                <img src="/theme_kids_care/static/src/images/back-to-category-icon.png" alt=""/>
+                <span class="ms-2">Back to category</span>
+              </a>
+              <h3 class="text-white mt-3">
+                <b t-out="'Special Offers' if kids_special_offers else (category.name if category else 'Shop')"/>
+              </h3>
+            </div>
+            <div class="col-lg-6">
+              <ul class="ul-header-links">
+                <li class="float-start ms-2">
+                  <a href="/"><img src="/theme_kids_care/static/src/images/home-icon.png" alt="Home"/></a>
+                </li>
+                <t t-if="category">
+                  <li t-foreach="category.parents_and_self" t-as="cat" class="float-start ms-2">
+                    <a t-att-href="cat.website_url" class="text-white text-decoration-none" t-out="'/ ' + cat.name"/>
+                  </li>
+                </t>
+                <li t-else="" class="float-start ms-2 text-white" t-out="'/ Special Offers' if kids_special_offers else '/ Shop'"/>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </xpath>
+    <xpath expr="//t[@t-call='website_sale.products_item']" position="attributes">
+      <attribute name="t-call">theme_kids_care.design_product_card</attribute>
+    </xpath>
+    <!-- Sort By / Show bar from category.html and special-offers.html -->
+    <xpath expr="//header[@id='o_wsale_products_header']" position="before">
+      <div class="sort-container w-100 p-3 mt-3 d-flex justify-content-between align-items-center kids-sort-bar">
+        <div>
+          <span>Sort By</span>
+          <select class="ms-2 kids-sort-select" aria-label="Sort by">
+            <t t-set="_kids_current_sort" t-value="isSortingBy and isSortingBy[0][0] or website.shop_default_sort"/>
+            <option t-foreach="website_sale_sortable" t-as="sortby" t-att-value="keep(order=sortby[0], ppg=request.params.get('ppg') or None)" t-att-selected="'selected' if sortby[0] == _kids_current_sort else None" t-out="sortby[1]"/>
+          </select>
+        </div>
+        <div>
+          <span>Show</span>
+          <select class="ms-2 kids-sort-select" aria-label="Products per page">
+            <t t-foreach="[12, 24, 48, 96]" t-as="size">
+              <option t-att-value="keep(ppg=size, order=request.params.get('order') or None)" t-att-selected="'selected' if size == ppg else None" t-out="size"/>
+            </t>
+          </select>
+        </div>
+      </div>
+    </xpath>
+    <!-- special-offers.html: full-width listing without the left column -->
+    <xpath expr="//aside[@id='products_grid_before']" position="attributes">
+      <attribute name="t-if">hasLeftColumn and not kids_special_offers</attribute>
+    </xpath>
+    <!-- category.html: grey "Category" box with the full category tree and product counts -->
+    <xpath expr="//div[@t-if='opt_wsale_categories']" position="before">
+      <div class="category-container w-100 mb-3">
+        <h3 class="pt-3"><b>Category</b></h3>
+        <ul class="ul-category ps-0">
+          <t t-set="kids_flag_categ" t-value="request.env['product.category'].sudo().search([('is_kids_care_category', '=', True)])"/>
+          <t t-set="kids_dom" t-value="website.sale_product_domain() + ([('categ_id', 'child_of', kids_flag_categ.ids)] if kids_flag_categ else [])"/>
+          <t t-set="kids_cats" t-value="request.env['product.public.category'].search([('parent_id', '=', False)] + website.website_domain()).filtered(lambda c: request.env['product.template'].search_count(kids_dom + [('public_categ_ids', 'child_of', c.id)]))"/>
+          <t t-foreach="kids_cats" t-as="kids_c">
+            <t t-set="kids_nodes" t-value="[(kids_c, 0)] + ([(child, 1) for child in kids_c.child_id.filtered_domain(website.website_domain()).filtered(lambda c: request.env['product.template'].search_count(kids_dom + [('public_categ_ids', 'child_of', c.id)]))] if (category and kids_c.id in category.parents_and_self.ids) else [])"/>
+            <t t-foreach="kids_nodes" t-as="kids_node">
+              <t t-set="kids_cat" t-value="kids_node[0]"/>
+              <li t-attf-class="mt-3 #{'ms-4' if kids_node[1] else ''}">
+                <a t-att-href="keep('/shop', category=0) if (category and category.id == kids_cat.id and not kids_node[1]) else keep('/shop/category/' + slug(kids_cat), category=0)" class="text-dark text-decoration-none">
+                  <b t-if="category and category.id == kids_cat.id"><t t-out="kids_cat.name"/> (<t t-out="request.env['product.template'].search_count(kids_dom + [('public_categ_ids', 'child_of', kids_cat.id)])"/>)</b>
+                  <t t-else=""><t t-out="kids_cat.name"/> (<t t-out="request.env['product.template'].search_count(kids_dom + [('public_categ_ids', 'child_of', kids_cat.id)])"/>)</t>
+                </a>
+              </li>
+            </t>
+          </t>
+        </ul>
+      </div>
+    </xpath>
+    <xpath expr="//div[@t-if='opt_wsale_categories']" position="attributes">
+      <attribute name="t-if">False</attribute>
+    </xpath>
+    <xpath expr="//div[@id='o_wsale_container']" position="attributes">
+      <attribute name="t-attf-class" add="section-category-listing" separator=" "/>
+    </xpath>
+  </template>
+  <!-- Price range filter in the shop sidebar (enabled in the Odoo 19 version) -->
+  <record id="website_sale.filter_products_price" model="ir.ui.view">
+    <field name="active" eval="True"/>
+  </record>
+</odoo>

@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <template id="design_checkout_layout" inherit_id="website_sale.checkout_layout" priority="999" name="Kids Care Checkout Design">
+        <xpath expr="//div[contains(@class,'o_website_sale_checkout_container')]" position="before">
+            <section class="shopping-cart-header float-start w-100 mt-3" t-if="not show_shorter_cart_summary">
+                <div class="container">
+                    <div class="row">
+                        <div class="col-lg-6">
+                            <a href="/shop" class="me-2">
+                                <img src="/theme_kids_care/static/src/images/back-to-home-black.png"/>
+                            </a>
+                            <span>Back to category</span>
+                        </div>
+                        <div class="col-lg-6 text-end">
+                            <span class="mt-3">Checkout</span>
+                        </div>
+                        <div class="col-lg-12">
+                            <div class="cart-heading mt-5 mb-3">
+                                <h3>
+                                    <b>Checkout</b>
+                                </h3>
+                                <p t-if="website.is_public_user()">If you already have an account with us, please login at the <a href="/web/login?redirect=/shop/checkout">login page</a>.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </xpath>
+        <xpath expr="//div[contains(@class,'o_website_sale_checkout_container')]" position="attributes">
+            <attribute name="class" add="section-checkout-details" separator=" "/>
+        </xpath>
+        <xpath expr="//div[contains(@t-attf-class,'oe_cart')]" position="attributes">
+            <attribute name="t-attf-class">oe_clear_stucture oe_cart col-12 {{'col-lg-8' if not show_shorter_cart_summary else ''}}</attribute>
+        </xpath>
+        <xpath expr="//div[@t-else=''][contains(@class,'col-lg-5')]" position="attributes">
+            <attribute name="class">d-none d-lg-block col-12 col-lg-4</attribute>
+        </xpath>
+        <xpath expr="//div[@t-if='show_wizard_checkout']" position="attributes">
+            <attribute name="t-if">False</attribute>
+        </xpath>
+    </template>
+    <template id="design_checkout_address" inherit_id="website_sale.address" priority="999" name="Kids Care Personal Details">
+        <xpath expr="//h4[@class='w-100 w-md-auto']" position="replace">
+            <h4 class="w-100 w-md-auto h5-personal-details">Your Personal Details</h4>
+        </xpath>
+    </template>
+    <template id="design_checkout_address_fields" inherit_id="website_sale.address_form_fields" priority="999" name="Kids Care Shipping Address">
+        <xpath expr="//div[@id='div_country']" position="before">
+            <div class="col-12 container-personal-details mt-4 mb-3">
+                <h5 class="h5-personal-details">Shipping Address</h5>
+            </div>
+        </xpath>
+    </template>
+    <template id="design_checkout_delivery_title" inherit_id="website_sale.delivery_form" priority="999">
+        <xpath expr="//h4" position="replace">
+            <h4 class="h5-personal-details mb-3">Shipping Method</h4>
+        </xpath>
+    </template>
+    <template id="design_checkout_summary" inherit_id="website_sale.cart_summary_content" priority="999" name="Kids Care Order Summary">
+        <xpath expr="." position="replace">
+            <t>
+                <h5 class="h5-personal-details">Add Comments About Your Order</h5>
+                <textarea class="form-control kids-design-order-comment mb-4" aria-label="Add Comments About Your Order" t-out="(request.session.get('kids_care_order_comment') or {}).get('comment', '') if (request.session.get('kids_care_order_comment') or {}).get('order_id') == website_sale_order.id else ''"/>
+                <table class="w-100 kids-design-checkout-summary table-product-name">
+                    <thead>
+                        <tr>
+                            <th>Product Name</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="website_sale_order.website_order_line" t-as="line">
+                            <td>
+                                <span t-out="line.product_uom_qty"/> × <span t-out="line.product_id.name"/>
+                            </td>
+                            <td>
+                                <span t-out="line._get_cart_display_price()" t-options="{'widget':'monetary','display_currency':website_sale_order.currency_id}"/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </t>
+        </xpath>
+    </template>
+</odoo>

@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <template id="search_results" name="Kids Care Search Results">
+        <t t-call="website.layout">
+            <div id="wrap">
+                <div class="container pt24 pb24">
+                    <t t-call="website.website_search_box_input" _classes.f="mt8" search_type.f="all" action.f="/website/search" _form_classes.f="mt8 kids-care-header-search kids-care-results-search" limit="5"/>
+                    <h1 class="mt24 h3-fs">Search Results</h1>
+                    <t t-if="not results">
+                        <div class="text-center">
+                            <div class="mt-5 mb-3">
+                                <t t-call="website.empty_search_svg"/>
+                            </div>
+                            <t t-if="search">
+                            Your search '<t t-out="search"/>' did not match anything.
+                        </t>
+                            <t t-else="">
+                            Specify a search term.
+                        </t>
+                        </div>
+                    </t>
+                    <t t-elif="fuzzy_search">
+                        <div class="alert alert-warning mt8" role="alert">
+                        Your search '<t t-out="search"/>' did not match anything.
+                        Results are displayed for '<t t-out="fuzzy_search"/>'.
+                    </div>
+                    </t>
+                    <div t-if="results" class="table-responsive kids-care-results-list">
+                        <t t-call="theme_kids_care.search_result_row" t-foreach="results" t-as="result" result="result"/>
+                    </div>
+                    <div t-if="pager" class="o_portal_pager d-flex justify-content-center">
+                        <t t-call="website.pager" pager="pager"/>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+    <template id="search_result_row" name="Single any Search Results">
+        <a t-att-href="result.get('website_url')" class="dropdown-item p-2 text-wrap">
+            <div class="d-flex align-items-center flex-wrap o_search_result_item">
+                <img t-if="result.get('image_url')" t-att-src="result.get('image_url')" role="presentation" alt="" class="flex-shrink-0 o_image_64_contain"/>
+                <i t-else="" style="font-size: 34px;" class="o_image_64_contain text-center pt16 oi" t-att-data-icon="result.get('_icon') or 'search'"/>
+                <div class="o_search_result_item_detail px-3">
+                    <t t-set="description" t-value="result.get('description')"/>
+                    <t t-set="extra_link" t-value="result.get('extra_link_url') and result.get('extra_link')"/>
+                    <t t-set="extra_link_html" t-value="not result.get('extra_link_url') and result.get('extra_link')"/>
+                    <div t-att-class="'h6 fw-bold %s' % ('' if description else 'mb-0')" t-out="result['name']"/>
+                    <p t-if="description" class="mb-0" t-out="description"/>
+                    <span t-if="extra_link" class="text-muted small">Category:</span>
+                    <button t-if="extra_link" class="extra_link btn btn-link btn-sm" t-out="extra_link" t-att-data-target="result.get('extra_link_url')" type="button"/>
+                    <t t-if="extra_link_html" t-out="extra_link_html"/>
+                </div>
+                <div class="flex-shrink-0 ms-auto">
+                    <t t-if="result.get('detail_strike')">
+                        <span class="text-muted text-nowrap" style="text-decoration: line-through;">
+                            <t t-out="result.get('detail_strike')"/>
+                        </span>
+                        <br/>
+                    </t>
+                    <b t-if="result.get('detail')" class="text-nowrap">
+                        <t t-out="result.get('detail')"/>
+                    </b>
+                    <t t-if="result.get('detail_extra')">
+                        <br/>
+                        <span class="text-nowrap" t-out="result.get('detail_extra')"/>
+                    </t>
+                </div>
+            </div>
+        </a>
+    </template>
+</odoo>

@@ -1,0 +1,201 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<odoo>
+    <template id="product_view_inherit" name="Kids Care Product Design" inherit_id="website_sale.product" priority="999">
+        <xpath expr="//section[@id='product_detail']" position="replace">
+            <section class="section-product-view oe_website_sale" id="product_detail">
+                <div class="container">
+                    <div class="row" id="product_detail_main" data-image-layout="carousel">
+                        <div class="col-lg-6 o_wsale_product_images" style="background-color: #f5f5f5;">
+                            <div class="container-product-view p-5 float-start w-100">
+                                <div class="product-view-img text-center">
+                                    <img t-att-src="'/web/image/product.product/%s/image_1024' % product_variant.id if product_variant else '/web/image/product.template/%s/image_1024' % product.id" t-att-alt="product.name" data-kids-main-image="1"/>
+                                </div>
+                                <ul>
+                                    <li t-foreach="product._get_images()" t-as="gallery_image">
+                                        <a href="#" class="kids-design-gallery-thumb">
+                                            <img t-att-src="'/web/image/%s/%s/image_512' % (gallery_image._name, gallery_image.id)" t-att-alt="product.name"/>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="item-details w-100 float-start text-end js_product js_main_product" id="product_details">
+                                <span>
+                                    <a href="/">
+                                        <img src="/theme_kids_care/static/src/images/home-icon-detail-page.png" alt="Home"/>
+                                    </a> / <t t-out="product.name"/>
+                                </span>
+                                <t t-set="in_wish" t-value="product_variant and product_variant._is_in_wishlist()"/>
+                                <button type="button" t-if="product_variant" t-attf-class="btn p-0 border-0 float-end mt-3 o_add_wishlist_toggle #{'o_in_wishlist' if in_wish else ''}" t-att-data-product-template-id="product.id" t-att-data-product-product-id="product_variant.id" t-att-aria-pressed="'true' if in_wish else 'false'" aria-label="Add to wishlist">
+                                    <i t-attf-class="oi #{'oi-filled text-danger' if in_wish else ''}" data-icon="favorite" aria-hidden="true"/>
+                                </button>
+                                <div class="float-start mt-3">
+                                    <span class="span-star"> ☆ ☆ ☆ ☆ ☆ </span> I  0 Review  I  Write a Review </div>
+                                <div class="float-start text-start w-100 mt-3"> Clothes </div>
+                                <h3 class="float-start mt-2">
+                                    <b t-out="product.name"/>
+                                </h3>
+                                <h4 class="text-dark float-start">
+                                    <span>Products Details:</span>
+                                </h4>
+                                <div class="w-100 float-start text-start">
+                                    <p class="mb-1">Brand:               Clothes</p>
+                                    <p class="mb-1">Product Code: <span t-out="product_variant.default_code or product.default_code or ''"/>
+                                    </p>
+                                    <p class="mb-1">Availability: <span t-out="'Out of Stock' if combination_info.get('is_sold_out') else 'In Stock'"/>
+                                    </p>
+                                    <p class="mb-1">Ex Tax: <span t-out="combination_info['price']" t-options="{'widget':'monetary','display_currency':website.currency_id}"/>
+                                    </p>
+                                </div>
+                                <div class="float-start w-100 product-size-container mt-3">
+                                    <t t-call="website_sale.variants" product="product" combination="combination_info['combination']" ul_class.f="list-unstyled"/>
+                                </div>
+                                <div t-if="combination_info.get('is_rental') and not combination_info['prevent_sale']" class="o_wsale_product_details_content_section o_wsale_product_details_content_section_renting mb-4">
+                                    <div class="align-middle input-group-lg o_website_sale_daterange_picker variant_attribute" t-att-data-rental-duration-unit="product.rent_periodicity">
+                                        <t t-set="periodIsSet" t-value="request.cart.has_rentable_lines and request.cart.order_line.filtered('is_rental').product_id != product"/>
+                                        <t t-set="disclaimer">
+                        The period must be the same for all the products in your cart. Go to your cart to change it or create different orders.
+                    </t>
+                                        <t t-set="current_image_cols" t-value="8"/>
+                                        <t t-set="format" t-value="website._format_date"/>
+                                        <div class="attribute_name">
+                                            <strong>Rental Period</strong>
+                                            <span t-if="not website._is_customer_in_the_same_timezone()" class="ms-1 o_not_editable" t-out="website._get_utc_offset(website.tz)"/>
+                                            <i t-attf-class="o_rental_info_message oi #{not periodIsSet and 'd-none'} ms-2 text-info o_not_editable" data-icon="info" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-delay="0" t-att-title="disclaimer" role="tooltip"/>
+                                        </div>
+                                        <div class="oe_unremovable w-100 o_not_editable">
+                                            <div class="s_website_form_datetime date o_daterange_picker">
+                                                <div t-attf-class="d-flex gap-2 align-items-center">
+                                                    <div class="input-group">
+                                                        <input id="rental_product_start_date" type="text" name="renting_start_date" placeholder="Start date" class="o_website_sale_daterange_picker_input form-control" t-att-disabled="periodIsSet" t-att-value="format(combination_info['default_start_date'])" t-att-data-start-datetime="combination_info['default_start_date']"/>
+                                                        <label for="rental_product_start_date" class="input-group-text input-group-text-subtle d-flex align-items-center">
+                                                            <i class="oi oi-filled" data-icon="calendar_today" role="img"/>
+                                                        </label>
+                                                    </div>
+                                                    <i t-attf-class="oi" data-icon="east" role="presentation"/>
+                                                    <div class="input-group">
+                                                        <input id="rental_product_end_date" type="text" name="renting_end_date" placeholder="End date" class="o_website_sale_daterange_picker_input form-control" t-att-disabled="periodIsSet" t-att-value="format(combination_info['default_end_date'])" t-att-data-end-datetime="combination_info['default_end_date']"/>
+                                                        <label for="rental_product_end_date" class="input-group-text input-group-text-subtle d-flex align-items-center">
+                                                            <i class="oi oi-filled" data-icon="calendar_today" role="img"/>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <t t-set="can_select_hours" t-value="product.rent_periodicity == 'hours'"/>
+                                            <div t-if="can_select_hours" id="rental_time_selectors" t-attf-class="d-flex gap-2 align-items-center mt-3 d-none">
+                                                <label for="rental_product_start_time" class="form-label mb-0 flex-shrink-0">Pickup time</label>
+                                                <select id="rental_product_start_time" name="rental_start_time" class="o_website_sale_daterange_picker_input form-select form-select-sm flex-grow-1" t-att-disabled="periodIsSet"/>
+                                                <i class="oi flex-shrink-0" data-icon="east" role="presentation"/>
+                                                <label for="rental_product_end_time" class="form-label mb-0 flex-shrink-0">Return time</label>
+                                                <select id="rental_product_end_time" name="rental_end_time" class="o_website_sale_daterange_picker_input form-select form-select-sm flex-grow-1" t-att-disabled="periodIsSet"/>
+                                            </div>
+                                            <div class="o_renting_warning invalid-feedback" role="alert">
+                                                <i class="oi" data-icon="warning" role="img" aria-label="Warning"/>
+                                                <span name="renting_warning_message"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="float-start Qty-container text-start w-100">
+                                    <span class="float-start">Qty</span>
+                                    <div class="Qty-container-1 ms-2 css_quantity input-group">
+                                        <button type="button" name="minus_button">-</button>
+                                        <input type="number" name="add_qty" class="quantity form-control text-center p-0" data-min="1" value="1"/>
+                                        <button type="button">+</button>
+                                    </div>
+                                    <div class="item-view-price float-start w-100" id="add_to_cart_wrap">
+                                        <br/>
+                                        <span class="oe_price" t-out="combination_info['price']" t-options="{'widget':'monetary','display_currency':website.currency_id}"/>
+                                        <button class="float-end btn-add-to-cart pe-4 ps-4 pt-2 pb-2" style="position: static;" type="button" name="add_to_cart" data-action="buy_now" t-att-data-product-id="product_variant.id" t-att-data-product-template-id="product.id" t-att-data-product-type="product.type" id="add_to_cart">Add to Cart </button>
+                                    </div>
+                                </div>
+                                <div class="availability_messages o_not_editable"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </xpath>
+        <xpath expr="//div[@id='product_full_description']" position="replace"/>
+        <!-- Odoo's "Specifications" table is not part of the theme design -->
+        <xpath expr="//section[@id='product_full_spec']" position="replace"/>
+        <xpath expr="//div[@id='wrap']" position="inside">
+            <section class="section-description w-100 float-start mt-4 mb-4">
+                <div class="container">
+                    <div class="row">
+                        <div class="col-lg-12 ps-0 pe-0">
+                            <ul class="nav nav-tabs mt-5" role="tablist">
+                                <li class="nav-item">
+                                    <a class="nav-link active" href="#home" data-bs-toggle="tab">Description</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" href="#menu1" data-bs-toggle="tab">Reviews (0)</a>
+                                </li>
+                            </ul>
+                            <!-- Tab panes -->
+                            <div class="tab-content">
+                                <div id="home" class="container tab-pane active">
+                                    <div t-field="product.website_description" class="oe_structure"/>
+                                    <br/>
+                                    <p t-if="not product.website_description"> Embark on exciting imaginary adventures with our Explorer Play Tent. This lightweight and easy-to-assemble&#13;
+  tent is a portal to limitless possibilities. Whether your child envisions a jungle expedition or a secret hideout, the &#13;
+  play tent offers a cozy and imaginative space for playtime fun and storytelling. Introduce your child to the enchanting world of music with our Musical Instrument Set. This collection includes&#13;
+  a mini keyboard, xylophone, tambourine, and maracas, allowing your little musician to explore different sounds&#13;
+  and rhythms. Watch as they develop a love for music and unleash their inner rockstar. </p>
+                                </div>
+                                <div id="menu1" class="container tab-pane fade">
+                                    <div class="kids-reviews-box"><p class="mb-0">No reviews yet.</p></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <t t-call="theme_kids_care.toy_feature_left_snippet"/>
+            <t t-call="theme_kids_care.toy_feature_right_snippet"/>
+            <section class="section-related-products mt-5 float-start w-100 oe_website_sale">
+                <div class="container">
+                    <div class="row">
+                        <div class="col-lg-12">
+                            <h3>
+                                <b>Related Products</b>
+                            </h3>
+                            <div class="related-products-list">
+                                <div class="row">
+                                    <div class="owl-carousel owl-theme mt-3">
+                                        <!-- Up to 3 other published products from the same public category (the current product is excluded). -->
+                                        <t t-set="kids_main_product" t-value="product"/>
+                                        <t t-set="kids_related" t-value="request.env['product.template'].search(website.sale_product_domain() + [('id', '!=', kids_main_product.id)] + ([('public_categ_ids', 'in', kids_main_product.public_categ_ids.ids)] if kids_main_product.public_categ_ids else []), limit=3)"/>
+                                        <t t-foreach="kids_related" t-as="product">
+                                            <div class="item">
+                                                <div class="related-products-container item-view-price p-4 float-start w-100">
+                                                    <div class="related-products-img">
+                                                        <img t-att-src="'/web/image/product.template/%s/image_512' % product.id" t-att-alt="product.name"/>
+                                                    </div>
+                                                    <h3>
+                                                        <a t-att-href="product.website_url" class="text-reset text-decoration-none" t-out="product.name"/>
+                                                    </h3>
+                                                    <p t-out="(product.public_categ_ids[:1].name or 'BABY CARE CATEGORY').upper()"/>
+                                                    <t t-call="theme_kids_care.real_attributes"/>
+                                                    <span class="pb-3">
+                                                        <b t-out="product._kids_care_get_sales_prices(website)[product.id]['price_reduce']" t-options="{'widget': 'monetary', 'display_currency': website.currency_id}"/>
+                                                    </span>
+                                                    <div class="item-view-price mt-4 mb-4">
+                                                        <button class="float-start btn-add-to-cart pe-4 ps-4 pt-2 pb-2" style="position: static;" type="button" name="add_to_cart" data-action="buy_now" t-att-data-product-id="product.product_variant_id.id" t-att-data-product-template-id="product.id" t-att-data-product-type="product.type">Add to Cart </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <t t-call="theme_kids_care.product_testimonials_snippet"/>
+            <t t-call="theme_kids_care.product_offer_snippet"/>
+        </xpath>
+    </template>
+</odoo>
