@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="s_programs_section" name="University Programs Section">
+        <t t-set="program_categories" t-value="request.env['university.program.category'].sudo().search([('active', '=', True), ('website_published', '=', True)], order='sequence, name, id')"/>
+        <t t-set="website_programs" t-value="request.env['university.program'].sudo().search([('active', '=', True), ('website_published', '=', True), ('category_id.active', '=', True), ('category_id.website_published', '=', True)], order='sequence, name, id')"/>
+        <section class="programs-section section-pad s_programs_section" id="programs"
+                 data-snippet="theme_university.s_programs_section" data-name="Programs Section">
+            <div class="container">
+                <div class="section-header text-center reveal">
+                    <div class="section-eyebrow o_editable">Academic Excellence</div>
+                    <h2 class="section-title o_editable">Explore Our Programs</h2>
+                    <p class="section-subtitle o_editable">Explore our academic programs and find the path that matches your ambitions.</p>
+                </div>
+                <div class="d-flex justify-content-center mb-5 reveal" t-if="program_categories">
+                    <ul class="nav gap-2 filter-tabs flex-wrap justify-content-center program-filter-tabs">
+                        <li class="nav-item">
+                            <button type="button" class="nav-link active" data-filter="all">
+                                All Programs <span class="tab-count" t-esc="len(website_programs)"/>
+                            </button>
+                        </li>
+                        <t t-foreach="program_categories" t-as="category">
+                            <t t-set="category_programs" t-value="website_programs.filtered_domain([('category_id', '=', category.id)])"/>
+                            <li class="nav-item" t-if="category_programs">
+                                <button type="button" class="nav-link" t-att-data-filter="'category-%s' % category.id">
+                                    <t t-esc="category.name"/> <span class="tab-count" t-esc="len(category_programs)"/>
+                                </button>
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+                <p class="program-filter-status text-center text-muted small mb-4" t-if="website_programs">
+                    Showing <strong class="program-count" t-esc="len(website_programs)"/> programs
+                </p>
+                <div class="row g-4 program-grid">
+                    <t t-foreach="website_programs" t-as="program">
+                        <div class="col-sm-6 col-lg-4 program-item" t-att-data-category="'category-%s' % program.category_id.id">
+                            <div class="program-card card h-100 p-4">
+                                <div class="program-icon-wrap" t-att-style="'background:%s' % program.color_bg">
+                                    <i t-att-class="program.icon_class or 'bi bi-mortarboard-fill'" t-att-style="'color:%s' % program.color_text"/>
+                                </div>
+                                <div class="program-category-pill" t-att-style="'background:%s;color:%s' % (program.category_id.color_bg, program.category_id.color_text)">
+                                    <t t-esc="program.category_id.name"/>
+                                </div>
+                                <h5 class="fw-bold mb-2"><t t-esc="program.name"/></h5>
+                                <p class="text-muted small mb-3 program-description" t-if="program.description"><t t-esc="program.description"/></p>
+                                <div class="d-flex flex-wrap gap-2 mb-4" t-if="program.duration or program.seats or program.badge">
+                                    <span class="program-tag" t-if="program.duration" t-att-style="'background:%s;color:%s' % (program.tag_color_bg, program.tag_color_text)"><t t-esc="program.duration"/></span>
+                                    <span class="program-tag" t-if="program.seats" t-att-style="'background:%s;color:%s' % (program.tag_color_bg, program.tag_color_text)"><t t-esc="program.seats"/></span>
+                                    <span class="program-tag" t-if="program.badge" t-att-style="'background:%s;color:%s' % (program.category_id.color_bg, program.category_id.color_text)"><t t-esc="program.badge"/></span>
+                                </div>
+                                <a class="btn-prog mt-auto" t-att-href="program.button_url or '/contact'"
+                                   t-att-style="'color:%s;border-color:%s' % (program.color_text, program.color_text)">
+                                    <t t-esc="program.button_text or 'Learn More'"/>
+                                </a>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+                <div class="program-empty text-center py-5" t-if="not website_programs">
+                    <div class="mb-3" style="font-size:3rem;opacity:.3">📚</div>
+                    <h5>No programs available yet</h5>
+                    <p class="text-muted small">Programs published in the backend will appear here.</p>
+                </div>
+                <div class="text-center mt-5 reveal">
+                    <a href="/academics" class="btn btn-primary px-5 py-3 rounded-pill fw-semibold">View All Programs</a>
+                </div>
+            </div>
+        </section>
+    </template>
+    <template id="s_programs_section_snippet" inherit_id="website.snippets" priority="18">
+        <xpath expr="//div[@id='snippet_structure']//div[hasclass('o_panel_body')]" position="inside">
+            <t t-snippet="theme_university.s_programs_section" string="University Programs"
+               t-thumbnail="/theme_university/static/src/img/logo-white.png" group="university_section"/>
+        </xpath>
+    </template>
+</odoo>
