@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_mcp_key_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.mcp.key.view.list</field>
+        <field name="model">ai.kit.mcp.key</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="key_hint"/>
+                <field name="scope"/>
+                <field name="expiration_date"/>
+                <field name="last_used"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_mcp_key_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.mcp.key.view.form</field>
+        <field name="model">ai.kit.mcp.key</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate" type="object" string="Create Key" class="btn-primary" invisible="key_hint or not id"/>
+                    <button name="action_generate" type="object" string="Replace Key" invisible="not key_hint" confirm="The current key stops working at once. Continue?"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Claude Desktop on my laptop"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="user_id" options="{'no_create': True}" widget="many2one_avatar_user"/>
+                            <field name="scope" widget="radio"/>
+                            <field name="model_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Every document type"/>
+                        </group>
+                        <group>
+                            <field name="key_hint" invisible="not key_hint"/>
+                            <field name="rate_limit"/>
+                            <field name="expiration_date"/>
+                            <field name="last_used"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        Connect an MCP client to <code>/ai_kit_community/mcp</code> on this server and send the key as <code>Authorization: Bearer KEY</code>.
+                        The client works with the access rights of the user above. Changes it proposes wait in AI Kit &gt; Actions until that user approves them.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_mcp_key_action" model="ir.actions.act_window">
+        <field name="name">MCP Access Keys</field>
+        <field name="res_model">ai.kit.mcp.key</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Let an outside AI program work with Odoo</p>
+            <p>A key lets an MCP client read data, and propose changes, with one user's access rights.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_mcp_tool_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.mcp.tool.view.list</field>
+        <field name="model">ai.kit.mcp.tool</field>
+        <field name="arch" type="xml">
+            <list create="0" editable="bottom">
+                <field name="server_id"/>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="enabled" widget="boolean_toggle"/>
+                <field name="risk"/>
+                <field name="policy"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_mcp_server_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.mcp.server.view.list</field>
+        <field name="model">ai.kit.mcp.server</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="host"/>
+                <field name="is_local"/>
+                <field name="state" widget="badge" decoration-success="state == 'ok'" decoration-danger="state == 'error'"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_mcp_server_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.mcp.server.view.form</field>
+        <field name="model">ai.kit.mcp.server</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_discover" type="object" string="Read Tools" class="btn-primary" invisible="not id"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="state != 'error'">
+                    <field name="last_error" nolabel="1"/>
+                </div>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Company Wiki"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="url" placeholder="https://example.com/mcp"/>
+                            <field name="protocol"/>
+                            <field name="is_local"/>
+                            <field name="timeout"/>
+                        </group>
+                        <group>
+                            <field name="auth_header"/>
+                            <field name="auth_value" password="True"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" placeholder="Every company"/>
+                        </group>
+                    </group>
+                    <separator string="Tools"/>
+                    <div class="text-muted mb-2">Nothing is allowed until you switch it on. Whatever a tool returns is treated as untrusted text, and a tool only runs without asking when you mark it as reading data.</div>
+                    <field name="tool_ids">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="name"/>
+                            <field name="description"/>
+                            <field name="enabled" widget="boolean_toggle"/>
+                            <field name="risk"/>
+                            <field name="policy"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_mcp_server_action" model="ir.actions.act_window">
+        <field name="name">External Tool Servers</field>
+        <field name="res_model">ai.kit.mcp.server</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect an MCP server</p>
+            <p>Give your assistants tools from other systems. You choose which tools are allowed and how risky each one is.</p>
+        </field>
+    </record>
+</odoo>

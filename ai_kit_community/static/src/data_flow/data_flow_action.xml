@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.DataFlowAction">
+        <div class="o_ai_kit_community_data_flow o_action h-100 overflow-auto bg-view">
+            <div class="container py-4" t-if="this.state.data">
+                <h1>Where your data goes</h1>
+                <p class="text-muted">
+                    What AI Kit sends outside Odoo for <t t-out="this.state.data.company"/>, and to whom.
+                    Nothing is sent to the module's publisher.
+                </p>
+                <div t-if="this.state.data.disabled" class="alert alert-warning" role="alert">
+                    AI Kit is currently turned off: no data is sent anywhere.
+                </div>
+
+                <h2 class="mt-4">By feature</h2>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr><th>Feature</th><th>Model</th><th>Sent to</th><th>What is sent</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="this.state.data.features" t-as="feature" t-key="feature.feature">
+                                <td class="fw-bold" t-out="feature.label"/>
+                                <td>
+                                    <t t-if="feature.model" t-out="feature.model"/>
+                                    <span t-else="" class="text-muted">Not configured</span>
+                                </td>
+                                <td>
+                                    <t t-if="feature.model">
+                                        <span t-if="feature.is_local" class="badge text-bg-success">Stays local</span>
+                                        <span t-else="" class="badge text-bg-warning">Leaves your servers</span>
+                                        <span class="ms-1 font-monospace small" t-out="feature.host or ''"/>
+                                    </t>
+                                </td>
+                                <td class="small">
+                                    <t t-if="feature.feature === 'chat'">
+                                        Your question, the previous messages of the conversation and, when the document
+                                        box is ticked, the readable fields of the open document with its latest discussion.
+                                    </t>
+                                    <t t-else="">
+                                        The selected text and your instruction.
+                                    </t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2 class="mt-4">Providers</h2>
+                <p t-if="!this.state.data.providers.length" class="text-muted">No provider is connected.</p>
+                <div class="row g-3">
+                    <div t-foreach="this.state.data.providers" t-as="provider" t-key="provider.id" class="col-12 col-md-6 col-lg-4">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <h3 class="card-title h5">
+                                    <t t-out="provider.name"/>
+                                    <span t-if="provider.is_local" class="badge text-bg-success ms-1">Local</span>
+                                    <span t-else="" class="badge text-bg-warning ms-1">Cloud</span>
+                                </h3>
+                                <div class="text-muted small"><t t-out="provider.service"/></div>
+                                <div t-if="provider.host" class="font-monospace small mb-2" t-out="provider.host"/>
+                                <div class="small">
+                                    <t t-if="provider.models.length"><t t-out="provider.models.length"/> active models</t>
+                                    <t t-else="">No active model</t>
+                                    <t t-if="provider.personal_keys"> · personal keys allowed</t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="mt-4">Never sent</h2>
+                <ul>
+                    <li>Files, images and other binary fields.</li>
+                    <li>Fields whose name suggests a secret, such as passwords, tokens and API keys.</li>
+                    <li>Fields and documents the asking user is not allowed to read.</li>
+                    <li>API keys: they are only used to authenticate with their own provider.</li>
+                </ul>
+            </div>
+        </div>
+    </t>
+
+</templates>

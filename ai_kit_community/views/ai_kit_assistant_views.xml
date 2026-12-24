@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_run_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.run.view.list</field>
+        <field name="model">ai.kit.run</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="create_date" string="Started"/>
+                <field name="assistant_id"/>
+                <field name="trigger"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'waiting'" decoration-danger="state in ('failed', 'blocked')"/>
+                <field name="stop_reason" optional="show"/>
+                <field name="total_tokens" optional="show" sum="Tokens"/>
+                <field name="cost" optional="show" sum="Cost"/>
+                <field name="duration_ms" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_run_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.run.view.form</field>
+        <field name="model">ai.kit.run</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_open_trace" type="object" string="Open Trace" class="btn-primary" invisible="not message_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="running,done"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="assistant_id"/>
+                            <field name="trigger"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="stop_reason" invisible="not stop_reason"/>
+                        </group>
+                        <group>
+                            <field name="create_date" string="Started"/>
+                            <field name="total_tokens"/>
+                            <field name="cost"/>
+                            <field name="duration_ms"/>
+                            <field name="message_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Request">
+                        <field name="prompt" nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Answer">
+                        <field name="answer" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_run_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.run.view.search</field>
+        <field name="model">ai.kit.run</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="assistant_id"/>
+                <field name="user_id"/>
+                <filter name="attention" string="Needs Attention" domain="[('state', 'in', ('waiting', 'failed', 'blocked'))]"/>
+                <filter name="tests" string="Test Runs" domain="[('trigger', '=', 'test')]"/>
+                <group>
+                    <filter name="group_assistant" string="Assistant" context="{'group_by': 'assistant_id'}"/>
+                    <filter name="group_trigger" string="Trigger" context="{'group_by': 'trigger'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_run_action" model="ir.actions.act_window">
+        <field name="name">Assistant Runs</field>
+        <field name="res_model">ai.kit.run</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No run yet</p>
+            <p>Scheduled, automated, mentioned and test runs of your assistants are listed here, each with its trace.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_scenario_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.scenario.view.form</field>
+        <field name="model">ai.kit.scenario</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_run" type="object" string="Run" class="btn-primary"/>
+                    <button name="action_open_trace" type="object" string="Open Trace" invisible="not run_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,passed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Refuses to delete a customer"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="assistant_id" readonly="id"/>
+                            <field name="run_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="res_id" invisible="not model_id"/>
+                        </group>
+                    </group>
+                    <group string="Request">
+                        <field name="prompt" nolabel="1" colspan="2" placeholder="What the assistant is asked in this test"/>
+                    </group>
+                    <notebook>
+                        <page string="Expected Outcome" name="checks">
+                            <field name="check_ids">
+                                <list editable="bottom" decoration-success="passed and parent.state != 'new'" decoration-danger="not passed and parent.state != 'new'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="kind"/>
+                                    <field name="value" invisible="kind not in ('answer_contains', 'answer_excludes')" required="kind in ('answer_contains', 'answer_excludes')"/>
+                                    <field name="tool_id" invisible="kind in ('answer_contains', 'answer_excludes', 'no_limit')" options="{'no_create': True}"/>
+                                    <field name="passed" widget="boolean" column_invisible="parent.state == 'new'"/>
+                                    <field name="detail" column_invisible="parent.state == 'new'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Scripted Tool Results" name="mocks">
+                            <div class="text-muted mb-2">A tool listed here does not really run during the test: it answers what you write. Tools that change data are never carried out in a test.</div>
+                            <field name="mock_ids">
+                                <list editable="bottom">
+                                    <field name="tool_id" options="{'no_create': True}"/>
+                                    <field name="result" placeholder='e.g. {"count": 0, "records": []}'/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Last Answer" name="answer" invisible="state == 'new'">
+                            <group>
+                                <field name="last_run"/>
+                            </group>
+                            <field name="last_answer"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_scenario_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.scenario.view.list</field>
+        <field name="model">ai.kit.scenario</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="assistant_id"/>
+                <field name="last_run"/>
+                <field name="state" widget="badge" decoration-success="state == 'passed'" decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_scenario_action" model="ir.actions.act_window">
+        <field name="name">Test Scenarios</field>
+        <field name="res_model">ai.kit.scenario</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="ai_kit_assistant_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.assistant.view.form</field>
+        <field name="model">ai.kit.assistant</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_publish" type="object" string="Publish" class="btn-primary" invisible="state == 'published' and not has_unpublished_changes"/>
+                    <button name="action_run_scenarios" type="object" string="Run Tests" invisible="not scenario_count"/>
+                    <button name="action_run_now" type="object" string="Run Scheduled Request Now" invisible="not schedule_active"/>
+                    <button name="action_unpublish" type="object" string="Unpublish" invisible="state != 'published'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not has_unpublished_changes">
+                    This assistant changed since it was last published. Users already get the new configuration; publish to keep it as a version you can go back to.
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_runs" type="object" class="oe_stat_button" >
+                                    <i class="oi oi-fw o_button_icon" data-icon="history"/>
+
+                            <field name="run_count" widget="statinfo" string="Runs"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="has_unpublished_changes" invisible="1"/>
+                    <field name="scenario_count" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Support Desk Helper"/></h1>
+                        <field name="description" placeholder="One line on what this assistant is for"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}" placeholder="Default assistant model"/>
+                            <field name="group_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Every AI Kit user"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" placeholder="Every company"/>
+                            <field name="version" invisible="not version"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Instructions" name="instructions">
+                            <field name="instructions" placeholder="Describe the assistant's role, what it should and should not do, and how it should answer."/>
+                        </page>
+                        <page string="Tools and Knowledge" name="tools">
+                            <group>
+                                <group string="Tools">
+                                    <field name="tool_mode" widget="radio"/>
+                                    <field name="tool_ids" widget="many2many_tags" options="{'no_create': True}" invisible="tool_mode != 'selected'"/>
+                                    <field name="mcp_tool_ids" widget="many2many_tags" options="{'no_create': True}" invisible="tool_mode != 'selected'" domain="[('enabled', '=', True)]"/>
+                                    <field name="approval" widget="radio" invisible="tool_mode == 'none'"/>
+                                </group>
+                                <group string="Knowledge and Help">
+                                    <field name="collection_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <field name="handoff_ids" widget="many2many_tags" options="{'no_create': True}" domain="[('id', '!=', id)]"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Limits" name="limits">
+                            <group>
+                                <group>
+                                    <field name="max_steps"/>
+                                    <field name="max_run_tokens"/>
+                                </group>
+                            </group>
+                            <separator string="Budgets"/>
+                            <field name="budget_ids" context="{'default_assistant_id': id, 'default_name': name}">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="period"/>
+                                    <field name="amount"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="company_id" column_invisible="1"/>
+                                    <field name="warning_percent"/>
+                                    <field name="spent"/>
+                                    <field name="spent_percent" widget="progressbar"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Triggers" name="triggers">
+                            <div class="text-muted mb-3">Published assistants can always be chosen in the assistant panel. The triggers below start them in other ways.</div>
+                            <group>
+                                <group string="Runs Without A User">
+                                    <field name="user_id" options="{'no_create': True}" widget="many2one_avatar_user"/>
+                                </group>
+                                <group string="Mention">
+                                    <field name="mention_enabled"/>
+                                    <field name="partner_id" invisible="not partner_id"/>
+                                </group>
+                            </group>
+                            <group string="Schedule">
+                                <group>
+                                    <field name="schedule_active"/>
+                                    <label for="interval_number" invisible="not schedule_active"/>
+                                    <div class="o_row" invisible="not schedule_active">
+                                        <field name="interval_number" class="oe_inline"/>
+                                        <field name="interval_type" class="oe_inline"/>
+                                    </div>
+                                    <field name="next_run" invisible="not schedule_active"/>
+                                </group>
+                                <group>
+                                    <field name="schedule_prompt" invisible="not schedule_active" required="schedule_active" placeholder="e.g. List the leads without activity for 14 days and propose a next step for each."/>
+                                </group>
+                            </group>
+                            <separator string="Buttons On Records"/>
+                            <field name="quick_action_ids" context="{'default_assistant_id': id}">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="model_id" options="{'no_create': True}"/>
+                                    <field name="prompt"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">To start the assistant from an automation rule, add a server action of type "AI Kit" with the task "Hand the record to an assistant". Messaging channels choose their assistant on the channel itself.</div>
+                        </page>
+                        <page string="Tests" name="tests">
+                            <field name="scenario_ids" context="{'default_assistant_id': id}">
+                                <list>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="prompt"/>
+                                    <field name="last_run"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'passed'" decoration-danger="state == 'failed'"/>
+                                    <button name="action_run" type="object" string="Run" icon="fa-play"/>
+                                </list>
+                                <form>
+                                    <sheet>
+                                        <div class="oe_title">
+                                            <label for="name"/>
+                                            <h1><field name="name" placeholder="e.g. Refuses to delete a customer"/></h1>
+                                        </div>
+                                        <group>
+                                            <group>
+                                                <field name="model_id" options="{'no_create': True}"/>
+                                                <field name="res_id" invisible="not model_id"/>
+                                            </group>
+                                            <group>
+                                                <field name="state"/>
+                                                <field name="last_run" invisible="state == 'new'"/>
+                                            </group>
+                                        </group>
+                                        <group string="Request">
+                                            <field name="prompt" nolabel="1" colspan="2" placeholder="What the assistant is asked in this test"/>
+                                        </group>
+                                        <notebook>
+                                            <page string="Expected Outcome" name="checks">
+                                                <field name="check_ids">
+                                                    <list editable="bottom" decoration-success="passed and parent.state != 'new'" decoration-danger="not passed and parent.state != 'new'">
+                                                        <field name="sequence" widget="handle"/>
+                                                        <field name="kind"/>
+                                                        <field name="value" invisible="kind not in ('answer_contains', 'answer_excludes')" required="kind in ('answer_contains', 'answer_excludes')"/>
+                                                        <field name="tool_id" invisible="kind in ('answer_contains', 'answer_excludes', 'no_limit')" options="{'no_create': True}"/>
+                                                        <field name="passed" widget="boolean" column_invisible="parent.state == 'new'"/>
+                                                        <field name="detail" column_invisible="parent.state == 'new'"/>
+                                                    </list>
+                                                </field>
+                                            </page>
+                                            <page string="Scripted Tool Results" name="mocks">
+                                                <div class="text-muted mb-2">A tool listed here does not really run during the test: it answers what you write. Tools that change data are never carried out in a test.</div>
+                                                <field name="mock_ids">
+                                                    <list editable="bottom">
+                                                        <field name="tool_id" options="{'no_create': True}"/>
+                                                        <field name="result" placeholder='e.g. {"count": 0, "records": []}'/>
+                                                    </list>
+                                                </field>
+                                            </page>
+                                            <page string="Last Answer" name="answer" invisible="state == 'new'">
+                                                <field name="last_answer"/>
+                                            </page>
+                                        </notebook>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Versions" name="versions" invisible="not version">
+                            <field name="version_ids">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="number"/>
+                                    <field name="create_date" string="Published On"/>
+                                    <field name="create_uid" string="By" widget="many2one_avatar_user"/>
+                                    <field name="note"/>
+                                    <button name="action_restore" type="object" string="Restore" icon="fa-undo" confirm="Put the assistant back to this version?"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_assistant_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.assistant.view.list</field>
+        <field name="model">ai.kit.assistant</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="description"/>
+                <field name="model_id" optional="show"/>
+                <field name="approval" optional="show"/>
+                <field name="scenario_failed_count" string="Failing Tests" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'published'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_assistant_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.assistant.view.search</field>
+        <field name="model">ai.kit.assistant</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('description', 'ilike', self)]"/>
+                <filter name="published" string="Published" domain="[('state', '=', 'published')]"/>
+                <filter name="draft" string="Drafts" domain="[('state', '=', 'draft')]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_assistant_action" model="ir.actions.act_window">
+        <field name="name">Assistants</field>
+        <field name="res_model">ai.kit.assistant</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Build your first assistant</p>
+            <p>Give it instructions, choose its tools and knowledge, test it, then publish it. No code is needed.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_trace_step_action" model="ir.actions.client">
+        <field name="name">Trace</field>
+        <field name="tag">ai_kit_community.trace</field>
+    </record>
+</odoo>

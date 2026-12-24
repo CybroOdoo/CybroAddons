@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_tool_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.tool.view.list</field>
+        <field name="model">ai.kit.tool</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name" readonly="1"/>
+                <field name="description" readonly="1"/>
+                <field name="risk" widget="badge" decoration-info="risk == 'read'" decoration-warning="risk == 'write'" decoration-danger="risk in ('destructive', 'external')"/>
+                <field name="policy"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_tool_action" model="ir.actions.act_window">
+        <field name="name">Assistant Tools</field>
+        <field name="res_model">ai.kit.tool</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="ai_kit_tool_call_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.tool.call.view.list</field>
+        <field name="model">ai.kit.tool.call</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date" string="Date"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="name"/>
+                <field name="risk" widget="badge" decoration-info="risk == 'read'" decoration-warning="risk == 'write'" decoration-danger="risk in ('destructive', 'external')"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'pending'" decoration-danger="state == 'failed'" decoration-muted="state in ('rejected', 'cancelled', 'undone')"/>
+                <field name="summary"/>
+                <field name="approver_id" optional="show"/>
+                <field name="auto_approved" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_tool_call_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.tool.call.view.form</field>
+        <field name="model">ai.kit.tool.call</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_approve_here" type="object" string="Approve" class="btn-primary" invisible="state != 'pending'" confirm="Carry this action out now?"/>
+                    <button name="action_reject_here" type="object" string="Reject" invisible="state != 'pending'"/>
+                    <button name="action_undo" type="object" string="Undo" invisible="state != 'done' or not can_undo" confirm="Reverse this action?"/>
+                    <button name="action_open_documents" type="object" string="Open Documents" invisible="not res_ids"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="tool_id"/>
+                            <field name="risk"/>
+                            <field name="can_undo"/>
+                        </group>
+                        <group>
+                            <field name="approver_id"/>
+                            <field name="auto_approved"/>
+                            <field name="decision_date"/>
+                            <field name="res_model"/>
+                            <field name="res_ids"/>
+                            <field name="conversation_id"/>
+                        </group>
+                    </group>
+                    <group string="Result">
+                        <field name="summary"/>
+                        <field name="result" string="Told To The Assistant"/>
+                    </group>
+                    <group string="Arguments">
+                        <field name="arguments" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_tool_call_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.tool.call.view.search</field>
+        <field name="model">ai.kit.tool.call</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="res_model"/>
+                <filter name="filter_mine" string="My Actions" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="filter_pending" string="Waiting for Approval" domain="[('state', '=', 'pending')]"/>
+                <filter name="filter_changes" string="Changes" domain="[('risk', '!=', 'read')]"/>
+                <filter name="filter_failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_tool" string="Tool" context="{'group_by': 'tool_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_tool_call_action" model="ir.actions.act_window">
+        <field name="name">Actions</field>
+        <field name="res_model">ai.kit.tool.call</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_changes': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No action yet</p>
+            <p>Everything the assistant looks up or changes on your behalf is listed here, with who approved it.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_audit_entry_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.audit.entry.view.list</field>
+        <field name="model">ai.kit.audit.entry</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_verify" type="object" string="Check Integrity" display="always" class="btn-secondary"/>
+                </header>
+                <field name="logged_at"/>
+                <field name="event" widget="badge" decoration-success="event == 'executed'" decoration-danger="event in ('failed', 'rolled_back')" decoration-warning="event == 'proposed'"/>
+                <field name="user_login" string="User"/>
+                <field name="action_name"/>
+                <field name="risk"/>
+                <field name="summary"/>
+                <field name="approver_login"/>
+                <field name="auto_approved" optional="show"/>
+                <field name="entry_hash" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_audit_entry_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.audit.entry.view.form</field>
+        <field name="model">ai.kit.audit.entry</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="logged_at"/>
+                            <field name="event"/>
+                            <field name="user_login" string="User"/>
+                            <field name="approver_login"/>
+                            <field name="auto_approved"/>
+                        </group>
+                        <group>
+                            <field name="action_name"/>
+                            <field name="tool_key"/>
+                            <field name="risk"/>
+                            <field name="res_model"/>
+                            <field name="res_ids"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="summary"/>
+                        <field name="arguments"/>
+                        <field name="entry_hash"/>
+                        <field name="previous_hash"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_audit_entry_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.audit.entry.view.search</field>
+        <field name="model">ai.kit.audit.entry</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="action_name"/>
+                <field name="user_login" string="User"/>
+                <field name="res_model"/>
+                <filter name="filter_changes" string="Changes" domain="[('risk', '!=', 'read')]"/>
+                <filter name="filter_executed" string="Carried Out" domain="[('event', '=', 'executed')]"/>
+                <group>
+                    <filter name="group_event" string="Event" context="{'group_by': 'event'}"/>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_login'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_audit_entry_action" model="ir.actions.act_window">
+        <field name="name">Audit Log</field>
+        <field name="res_model">ai.kit.audit.entry</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_changes': 1}</field>
+    </record>
+
+    <record id="ai_kit_data_rule_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.data.rule.view.list</field>
+        <field name="model">ai.kit.data.rule</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="model_id" options="{'no_create': True}"/>
+                <field name="field_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="All data of the model"/>
+                <field name="mode"/>
+                <field name="note"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_data_rule_action" model="ir.actions.act_window">
+        <field name="name">Data Rules</field>
+        <field name="res_model">ai.kit.data.rule</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Keep sensitive data away from AI</p>
+            <p>List the models or fields that must never be sent to an AI model, or only to models running on your own servers.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_message_view_list_feedback" model="ir.ui.view">
+        <field name="name">ai.kit.message.view.list.feedback</field>
+        <field name="model">ai.kit.message</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="create_date" string="Date"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="feedback" widget="badge" decoration-success="feedback == 'up'" decoration-danger="feedback == 'down'"/>
+                <field name="feedback_reason"/>
+                <field name="model_id"/>
+                <field name="content"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_message_view_form_feedback" model="ir.ui.view">
+        <field name="name">ai.kit.message.view.form.feedback</field>
+        <field name="model">ai.kit.message</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="feedback"/>
+                            <field name="feedback_reason"/>
+                        </group>
+                        <group>
+                            <field name="model_id"/>
+                            <field name="state"/>
+                            <field name="context_label"/>
+                        </group>
+                    </group>
+                    <group string="Answer">
+                        <field name="content" nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Trace: tools used">
+                        <field name="tool_call_ids" nolabel="1" colspan="2">
+                            <list>
+                                <field name="name"/>
+                                <field name="risk"/>
+                                <field name="state"/>
+                                <field name="summary"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Trace: model calls">
+                        <field name="usage_ids" nolabel="1" colspan="2">
+                            <list>
+                                <field name="model_code"/>
+                                <field name="request_count"/>
+                                <field name="total_tokens"/>
+                                <field name="cost"/>
+                                <field name="duration_ms"/>
+                                <field name="status"/>
+                            </list>
+                        </field>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_message_view_search_feedback" model="ir.ui.view">
+        <field name="name">ai.kit.message.view.search.feedback</field>
+        <field name="model">ai.kit.message</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="content"/>
+                <field name="user_id"/>
+                <filter name="filter_down" string="Not Helpful" domain="[('feedback', '=', 'down')]"/>
+                <filter name="filter_up" string="Helpful" domain="[('feedback', '=', 'up')]"/>
+                <group>
+                    <filter name="group_feedback" string="Feedback" context="{'group_by': 'feedback'}"/>
+                    <filter name="group_model" string="AI Model" context="{'group_by': 'model_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_message_action_feedback" model="ir.actions.act_window">
+        <field name="name">Feedback</field>
+        <field name="res_model">ai.kit.message</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('feedback', '!=', False)]</field>
+        <field name="search_view_id" ref="ai_kit_message_view_search_feedback"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('ai_kit_message_view_list_feedback')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('ai_kit_message_view_form_feedback')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No feedback yet</p>
+            <p>Answers that users rated with a thumb up or down appear here, with the tools and model calls behind them.</p>
+        </field>
+    </record>
+</odoo>

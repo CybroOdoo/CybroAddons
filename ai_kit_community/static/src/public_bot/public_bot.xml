@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.PublicBot">
+        <div class="o_ai_kit_community_bot_widget">
+            <section t-if="this.state.isOpen" id="o_ai_kit_community_bot_window" class="o_ai_kit_community_bot_window card shadow" aria-label="Chat">
+                <header class="card-header d-flex align-items-center gap-2">
+                    <strong class="flex-grow-1 text-truncate" t-out="this.state.bot ? this.state.bot.name : this.props.name"/>
+                    <button class="btn-close" aria-label="Close chat" t-on-click="() => this.toggle()"/>
+                </header>
+                <div class="o_ai_kit_community_bot_notice small text-muted px-3 py-2 border-bottom" t-if="this.state.bot" role="note" t-out="this.state.bot.disclosure"/>
+                <div class="o_ai_kit_community_bot_messages card-body overflow-auto" aria-live="polite">
+                    <div t-if="this.state.bot and this.state.bot.greeting" class="o_ai_kit_community_bot_message o_ai_kit_community_bot_from_bot" t-out="this.state.bot.greeting"/>
+                    <t t-foreach="this.state.messages" t-as="message" t-key="this.messageKey(message)">
+                        <div t-if="message.role === 'system'" class="o_ai_kit_community_bot_notice_line small text-muted text-center my-2" t-out="message.content"/>
+                        <div t-else="" class="o_ai_kit_community_bot_message" t-att-class="message.role === 'visitor' ? 'o_ai_kit_community_bot_from_visitor' : 'o_ai_kit_community_bot_from_bot'">
+                            <div class="small text-muted" t-out="this.roleLabel(message)"/>
+                            <div class="o_ai_kit_community_bot_text" t-out="message.content"/>
+                            <ul t-if="message.citations and message.citations.length" class="o_ai_kit_community_bot_sources list-unstyled small mb-0 mt-1">
+                                <li t-foreach="message.citations" t-as="citation" t-key="citation.ref">
+                                    [<t t-out="citation.ref"/>]
+                                    <a t-if="citation.url" t-att-href="citation.url" target="_blank" rel="noopener nofollow" t-out="citation.title"/>
+                                    <span t-else="" t-out="citation.title"/>
+                                </li>
+                            </ul>
+                        </div>
+                    </t>
+                    <div t-if="this.state.isBusy" class="o_ai_kit_community_bot_busy small text-muted" role="status"><span aria-hidden="true">…</span><span class="visually-hidden">Writing…</span></div>
+                    <div t-if="this.state.error" class="o_ai_kit_community_bot_error alert alert-warning py-1 px-2 small mb-0" role="alert" t-out="this.state.error"/>
+                </div>
+                <form t-if="this.state.showHandoff" class="o_ai_kit_community_bot_handoff border-top p-2 d-grid gap-2" t-on-submit.prevent="() => this.requestPerson()">
+                    <input class="o_ai_kit_community_bot_name form-control form-control-sm" placeholder="Your name" aria-label="Your name" maxlength="80" t-att-value="this.state.visitorName" t-on-input="(ev) => this.state.visitorName = ev.target.value"/>
+                    <input class="form-control form-control-sm" type="email" placeholder="Your e-mail (optional)" aria-label="Your e-mail (optional)" maxlength="120" t-att-value="this.state.visitorEmail" t-on-input="(ev) => this.state.visitorEmail = ev.target.value"/>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="o_ai_kit_community_bot_handoff_send btn btn-sm btn-primary" t-att-disabled="this.state.isBusy">Ask for a person</button>
+                        <button type="button" class="btn btn-sm btn-light" t-on-click="() => this.state.showHandoff = false">Cancel</button>
+                    </div>
+                </form>
+                <footer class="card-footer p-2" t-if="this.state.token">
+                    <div class="d-flex gap-2">
+                        <textarea class="o_ai_kit_community_bot_input form-control form-control-sm" rows="1" placeholder="Type your question" aria-label="Type your question" t-att-maxlength="this.state.bot ? this.state.bot.max_length : 1000" t-ref="this.inputRef" t-att-value="this.state.draft" t-on-input="this.onInput" t-on-keydown="this.onKeydown"/>
+                        <button class="o_ai_kit_community_bot_send btn btn-sm btn-primary" t-att-disabled="this.state.isBusy or !this.state.draft.trim()" t-on-click="() => this.send()">Send</button>
+                    </div>
+                    <button t-if="this.state.bot and this.state.bot.handoff and this.state.mode === 'bot' and !this.state.showHandoff" class="o_ai_kit_community_bot_person btn btn-link btn-sm p-0 mt-1" t-on-click="() => this.state.showHandoff = true">Talk to a person</button>
+                </footer>
+            </section>
+            <button class="o_ai_kit_community_bot_toggle btn btn-primary rounded-pill shadow" aria-controls="o_ai_kit_community_bot_window" t-att-aria-expanded="this.state.isOpen ? 'true' : 'false'" t-on-click="() => this.toggle()">
+                <t t-if="this.state.isOpen">Close</t>
+                <t t-else="">Chat</t>
+            </button>
+        </div>
+    </t>
+
+</templates>

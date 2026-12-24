@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.ExtractionReview.Input">
+        <select t-if="column.type === 'selection'" class="form-select form-select-sm" t-att-aria-label="column.label" t-on-change="(ev) => this.setValue(column, values, ev)">
+            <option value="" t-att-selected="!values[column.name]"/>
+            <option t-foreach="column.selection" t-as="option" t-key="option[0]" t-att-value="option[0]" t-att-selected="option[0] === values[column.name]" t-out="option[1]"/>
+        </select>
+        <input t-elif="column.type === 'boolean'" type="checkbox" class="form-check-input" t-att-aria-label="column.label" t-att-checked="values[column.name]" t-on-change="(ev) => this.setValue(column, values, ev)"/>
+        <textarea t-elif="column.type === 'text' or column.type === 'html'" class="form-control form-control-sm" rows="3" t-att-aria-label="column.label" t-att-value="this.inputValue(column, values)" t-on-input="(ev) => this.setValue(column, values, ev)"/>
+        <RecordSelector t-elif="column.type === 'many2one'" resModel="column.relation" resId="values[column.name]" update="(resId) => values[column.name] = resId" placeholder="column.label"/>
+        <input t-else="" t-att-type="this.inputType(column)" step="any" class="form-control form-control-sm" t-att-aria-label="column.label" t-att-value="this.inputValue(column, values)" t-on-input="(ev) => this.setValue(column, values, ev)"/>
+    </t>
+
+    <t t-name="ai_kit_community.ExtractionReview">
+        <div class="o_ai_kit_community_review o_action h-100 d-flex flex-column bg-view">
+            <div t-if="!this.state.review" class="p-4 text-muted">Open a document from AI Kit &gt; Documents &gt; Documents Read.</div>
+            <t t-else="">
+                <div class="d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom flex-shrink-0">
+                    <div class="flex-grow-1 text-truncate">
+                        <span class="fw-bold" t-out="this.state.review.name"/>
+                        <span class="text-muted"> · <t t-out="this.state.review.template"/></span>
+                    </div>
+                    <t t-if="this.isReviewable()">
+                        <button class="o_ai_kit_community_review_confirm btn btn-primary" t-att-disabled="this.state.isBusy" t-on-click="this.confirm">
+                            <i class="oi me-1" data-icon="check" aria-hidden="true"/>Create <t t-out="this.state.review.creates"/>
+                        </button>
+                    </t>
+                    <button t-if="this.state.review.state === 'done'" class="btn btn-primary" t-on-click="this.openRecord">Open the record</button>
+                    <button t-if="['extracted', 'failed', 'draft'].includes(this.state.review.state)" class="o_ai_kit_community_review_read btn btn-light border" t-att-disabled="this.state.isBusy" t-on-click="this.read">
+                        <i class="oi me-1" t-att-class="{ 'oi-spin': this.state.isBusy }" data-icon="autorenew" aria-hidden="true"/>
+                        <t t-if="this.state.review.state === 'extracted'">Read again</t><t t-else="">Read the document</t>
+                    </button>
+                    <button t-if="!['done', 'discarded'].includes(this.state.review.state)" class="o_ai_kit_community_review_discard btn btn-light border" t-att-disabled="this.state.isBusy" t-on-click="this.discard">Discard</button>
+                </div>
+                <div class="row g-0 flex-grow-1 overflow-hidden">
+                    <div class="o_ai_kit_community_review_document col-md-6 h-100 overflow-auto border-end bg-100 p-2">
+                        <t t-set="attachment" t-value="this.state.review.attachment"/>
+                        <img t-if="attachment and attachment.mimetype.startsWith('image/')" class="img-fluid d-block mx-auto" t-attf-src="/web/image/{{ attachment.id }}" t-att-alt="attachment.name"/>
+                        <iframe t-elif="attachment and attachment.mimetype === 'application/pdf'" class="w-100 h-100 border-0" t-attf-src="/web/content/{{ attachment.id }}" t-att-title="attachment.name"/>
+                        <div t-elif="attachment" class="p-3">
+                            <a t-attf-href="/web/content/{{ attachment.id }}?download=true"><i class="oi me-1" data-icon="download" aria-hidden="true"/><t t-out="attachment.name"/></a>
+                        </div>
+                        <pre t-else="" class="p-3 mb-0 bg-view border rounded text-prewrap" t-out="this.state.review.text"/>
+                    </div>
+                    <div class="o_ai_kit_community_review_values col-md-6 h-100 overflow-auto p-3">
+                        <div t-if="this.state.error" class="o_ai_kit_community_review_error alert alert-danger py-2" role="alert" t-out="this.state.error"/>
+                        <div t-if="this.state.review.state === 'failed'" class="alert alert-danger py-2" role="alert" t-out="this.state.review.error"/>
+                        <div t-if="this.state.review.state === 'draft'" class="text-muted" role="status">
+                            <i class="oi oi-spin me-1" data-icon="autorenew" aria-hidden="true"/>Reading the document…
+                        </div>
+                        <div t-if="this.state.review.state === 'done'" class="alert alert-success py-2" role="status">A record was created from this document.</div>
+                        <div t-if="this.state.review.state === 'discarded'" class="alert alert-secondary py-2" role="status">This document was discarded.</div>
+                        <t t-if="this.isReviewable()">
+                            <div class="o_ai_kit_community_review_notice alert alert-info py-2 small" role="status">
+                                <span class="badge text-bg-info me-1">Read by AI</span>
+                                <t t-if="this.state.review.model">with <t t-out="this.state.review.model"/>. </t>
+                                Nothing is saved until you press Create.
+                                <t t-if="this.countToCheck()"><b> <t t-out="this.countToCheck()"/> value(s) need a second look.</b></t>
+                            </div>
+                            <div t-foreach="this.state.review.columns" t-as="column" t-key="column.name" class="o_ai_kit_community_review_field mb-2" t-att-class="{ 'o_ai_kit_community_review_check': this.needsCheck(column) }" t-att-data-field="column.name">
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <label class="form-label small fw-bold mb-1"><t t-out="column.label"/><span t-if="column.required" class="text-danger"> *</span></label>
+                                    <span t-if="this.cell(column).note" class="badge text-bg-warning text-wrap text-start" t-out="this.cell(column).note"/>
+                                    <span t-elif="this.needsCheck(column)" class="badge text-bg-warning">Check · <t t-out="this.confidenceLabel(column)"/></span>
+                                    <span t-elif="this.cell(column).display !== ''" class="badge text-bg-light border" t-out="this.confidenceLabel(column)"/>
+                                </div>
+                                <t t-call="ai_kit_community.ExtractionReview.Input" column="column" values="this.state.values"/>
+                            </div>
+                            <t t-if="this.state.review.line_columns.length">
+                                <div class="fw-bold mt-3 mb-1" t-out="this.state.review.line_label"/>
+                                <table class="o_ai_kit_community_review_lines table table-sm align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th t-foreach="this.state.review.line_columns" t-as="column" t-key="column.name" class="small" t-out="column.label"/>
+                                            <th/>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.lines" t-as="values" t-key="values_index">
+                                            <td t-foreach="this.state.review.line_columns" t-as="column" t-key="column.name">
+                                                <t t-call="ai_kit_community.ExtractionReview.Input" column="column" values="values"/>
+                                            </td>
+                                            <td class="text-end">
+                                                <button class="btn btn-link btn-sm px-1 text-muted" title="Remove this line" aria-label="Remove this line" t-on-click="() => this.removeLine(values_index)">
+                                                    <i class="oi" data-icon="delete" aria-hidden="true"/>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <button class="btn btn-link btn-sm px-0" t-on-click="this.addLine"><i class="oi me-1" data-icon="add" aria-hidden="true"/>Add a line</button>
+                            </t>
+                        </t>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

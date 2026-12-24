@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_provider_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.provider.view.list</field>
+        <field name="model">ai.kit.provider</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="preset"/>
+                <field name="host" optional="show"/>
+                <field name="is_local" optional="show"/>
+                <field name="model_count" string="Models"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'ok'" decoration-danger="state == 'error'" decoration-muted="state == 'untested'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_provider_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.provider.view.form</field>
+        <field name="model">ai.kit.provider</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_fetch_models" type="object" string="Fetch Models" class="btn-primary" invisible="not id"/>
+                    <button name="action_test_connection" type="object" string="Test Connection" invisible="not id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="untested,ok"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_models" type="object" class="oe_stat_button"  invisible="not id">
+                              <i class="oi oi-fw o_button_icon" data-icon="database"/>
+                            <field name="model_count" widget="statinfo" string="Models"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'error' or not last_error">
+                        <field name="last_error" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Company OpenAI account"/></h1>
+                    </div>
+                    <group>
+                        <group name="connection" string="Connection">
+                            <field name="active" invisible="1"/>
+                            <field name="preset"/>
+                            <field name="base_url" invisible="kind == 'mock'" required="kind != 'mock'" placeholder="https://..."/>
+                            <field name="api_key" password="True" invisible="kind == 'mock'" placeholder="Leave empty for local servers without a key"/>
+                            <field name="is_local"/>
+                            <field name="allow_personal_keys" invisible="kind == 'mock'"/>
+                            <field name="mock_reply" invisible="kind != 'mock'"/>
+                        </group>
+                        <group name="organisation" string="Organisation">
+                            <field name="company_id" groups="base.group_multi_company" placeholder="All companies"/>
+                            <field name="currency_id"/>
+                            <field name="timeout"/>
+                            <field name="max_retries"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="models" string="Models">
+                            <field name="model_ids" context="{'active_test': False}">
+                                <list editable="bottom" decoration-muted="not active">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="code"/>
+                                    <field name="purpose"/>
+                                    <field name="supports_stream" optional="show"/>
+                                    <field name="supports_tools" optional="show"/>
+                                    <field name="supports_vision" optional="show"/>
+                                    <field name="supports_pdf" optional="hide"/>
+                                    <field name="dimensions" optional="hide"/>
+                                    <field name="voice" optional="hide"/>
+                                    <field name="call_price" optional="hide"/>
+                                    <field name="max_output_tokens" optional="hide"/>
+                                    <field name="input_price" optional="show"/>
+                                    <field name="output_price" optional="show"/>
+                                    <field name="cached_price" optional="hide"/>
+                                    <field name="fallback_model_id" optional="hide"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="advanced" string="Advanced" invisible="kind == 'mock'">
+                            <group>
+                                <group>
+                                    <field name="kind"/>
+                                    <field name="auth_style"/>
+                                    <field name="max_tokens_param" invisible="kind != 'openai_compatible'"/>
+                                    <field name="stream_usage" invisible="kind != 'openai_compatible'"/>
+                                </group>
+                                <group>
+                                    <field name="extra_headers" placeholder='{"Header-Name": "value"}'/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_provider_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.provider.view.search</field>
+        <field name="model">ai.kit.provider</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="local" string="Local" domain="[('is_local', '=', True)]"/>
+                <filter name="cloud" string="Cloud" domain="[('is_local', '=', False)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_provider_action" model="ir.actions.act_window">
+        <field name="name">Providers</field>
+        <field name="res_model">ai.kit.provider</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your first AI provider</p>
+            <p>Pick a cloud service or a local server such as Ollama, paste the key, then fetch its models.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_model_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.model.view.list</field>
+        <field name="model">ai.kit.model</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" decoration-muted="not active">
+                <field name="sequence" widget="handle"/>
+                <field name="provider_id"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="purpose"/>
+                <field name="supports_stream" optional="show"/>
+                <field name="supports_tools" optional="show"/>
+                <field name="supports_vision" optional="show"/>
+                <field name="supports_pdf" optional="show"/>
+                <field name="dimensions" optional="hide"/>
+                <field name="voice" optional="hide"/>
+                <field name="call_price" optional="hide"/>
+                <field name="context_window" optional="hide"/>
+                <field name="max_output_tokens" optional="hide"/>
+                <field name="set_temperature" optional="hide"/>
+                <field name="temperature" optional="hide" readonly="not set_temperature"/>
+                <field name="input_price"/>
+                <field name="output_price"/>
+                <field name="cached_price" optional="hide"/>
+                <field name="fallback_model_id" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_model_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.model.view.search</field>
+        <field name="model">ai.kit.model</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="provider_id"/>
+                <filter name="chat" string="Chat" domain="[('purpose', '=', 'chat')]"/>
+                <filter name="other_purposes" string="Embeddings, Voice and Images" domain="[('purpose', '!=', 'chat')]"/>
+                <separator/>
+                <filter name="filter_active" string="Active" domain="[('active', '=', True)]"/>
+                <filter name="inactive" string="Inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_provider" string="Provider" context="{'group_by': 'provider_id'}"/>
+                    <filter name="group_purpose" string="Purpose" context="{'group_by': 'purpose'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_model_action" model="ir.actions.act_window">
+        <field name="name">Models</field>
+        <field name="res_model">ai.kit.model</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False, 'search_default_filter_active': 1, 'search_default_group_provider': 1}</field>
+    </record>
+</odoo>

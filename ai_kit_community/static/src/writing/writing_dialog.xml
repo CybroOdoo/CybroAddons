@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.WritingDialog">
+        <Dialog title.translate="Write with AI" size="'lg'">
+            <div class="o_ai_kit_community_writing">
+                <div t-if="this.hasSelection()" class="mb-3">
+                    <div class="small fw-bold text-muted mb-1">Selected text</div>
+                    <div class="o_ai_kit_community_writing_selection border rounded p-2 bg-100 small overflow-auto" t-out="this.props.selectedText"/>
+                </div>
+                <div t-if="this.hasSelection()" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <button class="o_ai_kit_community_writing_rewrite btn btn-light border" t-att-disabled="this.state.isLoading" t-on-click="() => this.generate('rewrite')">Improve</button>
+                    <button class="btn btn-light border" t-att-disabled="this.state.isLoading" t-on-click="() => this.generate('shorten')">Shorten</button>
+                    <button class="btn btn-light border" t-att-disabled="this.state.isLoading" t-on-click="() => this.generate('expand')">Expand</button>
+                    <button class="btn btn-light border" t-att-disabled="this.state.isLoading" t-on-click="() => this.generate('grammar')">Fix grammar</button>
+                    <div class="input-group w-auto">
+                        <select class="form-select" aria-label="Tone" t-on-change="(ev) => this.state.tone = ev.target.value">
+                            <option t-foreach="this.tones" t-as="tone" t-key="tone.id" t-att-value="tone.id" t-att-selected="tone.id === this.state.tone" t-out="tone.label"/>
+                        </select>
+                        <button class="btn btn-light border" t-att-disabled="this.state.isLoading" t-on-click="() => this.generate('tone', this.state.tone)">Change tone</button>
+                    </div>
+                    <div class="input-group w-auto">
+                        <select class="form-select" aria-label="Language" t-on-change="(ev) => this.state.language = ev.target.value">
+                            <option t-foreach="this.languages" t-as="language" t-key="language" t-att-value="language" t-att-selected="language === this.state.language" t-out="language"/>
+                        </select>
+                        <button class="btn btn-light border" t-att-disabled="this.state.isLoading" t-on-click="() => this.generate('translate', this.state.language)">Translate</button>
+                    </div>
+                </div>
+                <label class="small fw-bold text-muted mb-1" for="o_ai_kit_community_writing_instruction">
+                    <t t-if="this.hasSelection()">Or tell the assistant what to do with it</t>
+                    <t t-else="">What should the assistant write?</t>
+                </label>
+                <div class="d-flex align-items-end gap-2 mb-3">
+                    <textarea id="o_ai_kit_community_writing_instruction" class="o_ai_kit_community_writing_instruction form-control" rows="2" t-att-placeholder="this.instructionPlaceholder()" t-att-value="this.state.instruction" t-on-input="(ev) => this.state.instruction = ev.target.value" t-on-keydown="this.onInstructionKeydown"/>
+                    <button class="o_ai_kit_community_writing_generate btn btn-primary" t-att-disabled="this.state.isLoading or !this.state.instruction.trim()" t-on-click="this.generateFromInstruction">Generate</button>
+                </div>
+                <div t-if="this.state.isLoading" class="text-muted" role="status">
+                    <i class="oi oi-spin me-1" data-icon="autorenew" aria-hidden="true"/> Writing…
+                </div>
+                <div t-if="this.state.error" class="alert alert-danger" role="alert" t-out="this.state.error"/>
+                <div t-if="this.state.result and !this.state.isLoading">
+                    <div class="small fw-bold text-muted mb-1">Result</div>
+                    <div class="o_ai_kit_community_writing_result o_ai_kit_community_answer border rounded p-2 overflow-auto" t-out="this.renderResult()"/>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="o_ai_kit_community_writing_insert btn btn-primary" t-att-disabled="!this.state.result or this.state.isLoading" t-on-click="this.insert">
+                    <t t-if="this.hasSelection()">Replace selection</t><t t-else="">Insert</t>
+                </button>
+                <button t-if="this.state.result" class="btn btn-secondary" t-att-disabled="this.state.isLoading" t-on-click="this.retry">Try again</button>
+                <button class="btn btn-secondary" t-on-click="() => this.props.close()">Discard</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

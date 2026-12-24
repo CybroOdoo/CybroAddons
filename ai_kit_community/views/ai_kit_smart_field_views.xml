@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_smart_field_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.smart.field.view.list</field>
+        <field name="model">ai.kit.smart.field</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="model_id"/>
+                <field name="field_id"/>
+                <field name="trigger"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="stale_count" string="Out of Date"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_smart_field_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.smart.field.view.form</field>
+        <field name="model">ai.kit.smart.field</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_fill_all" type="object" string="Fill All Records" class="oe_highlight" invisible="not id" confirm="Queue a background job that fills this field on every matching record? Locked values are kept."/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Lead summary"/></h1>
+                    </div>
+                    <group>
+                        <group string="Field">
+                            <field name="active" invisible="1"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="field_id" options="{'no_create': True}" invisible="not model_id"/>
+                            <field name="view_id" options="{'no_create': True}" invisible="not model_id"/>
+                        </group>
+                        <group string="When">
+                            <field name="trigger" widget="radio"/>
+                            <field name="trigger_field_ids" widget="many2many_tags" options="{'no_create': True}" invisible="trigger != 'on_change'" required="trigger == 'on_change'"/>
+                            <field name="user_id"/>
+                            <field name="ai_model_id" options="{'no_create': True}" placeholder="Default model"/>
+                        </group>
+                    </group>
+                    <group string="Instructions">
+                        <field name="prompt" nolabel="1" colspan="2" placeholder="e.g. Summarise this lead in two sentences: who they are, what they want and the next step."/>
+                    </group>
+                    <group string="Bulk Fill">
+                        <field name="filter_domain" widget="domain" options="{'model': 'model_name'}" invisible="not model_name"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_smart_field_action" model="ir.actions.act_window">
+        <field name="name">Smart Fields</field>
+        <field name="res_model">ai.kit.smart.field</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Let AI fill a field</p>
+            <p>Pick a field on any document, describe what it should contain, and AI Kit fills it on demand, when other fields change, or for all records in the background.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_job_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.job.view.list</field>
+        <field name="model">ai.kit.job</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <field name="create_date" string="Queued On"/>
+                <field name="name"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="total"/>
+                <field name="failed_count"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state in ('queued', 'running')" decoration-warning="state == 'paused'" decoration-danger="state == 'failed'" decoration-muted="state == 'cancelled'"/>
+                <field name="message" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_job_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.job.view.form</field>
+        <field name="model">ai.kit.job</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0">
+                <header>
+                    <button name="action_pause" type="object" string="Pause" invisible="state not in ('queued', 'running')"/>
+                    <button name="action_resume" type="object" string="Resume" class="oe_highlight" invisible="state not in ('paused', 'failed')"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancelled')" confirm="Stop this job? Records already processed keep their new values."/>
+                    <field name="state" widget="statusbar" statusbar_visible="queued,running,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not message">
+                        <field name="message" nolabel="1"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="total"/>
+                            <field name="done_count"/>
+                            <field name="failed_count"/>
+                        </group>
+                        <group>
+                            <field name="user_id"/>
+                            <field name="res_model"/>
+                            <field name="smart_field_id" invisible="not smart_field_id"/>
+                            <field name="action_id" invisible="not action_id"/>
+                            <field name="next_run" invisible="not next_run"/>
+                        </group>
+                    </group>
+                    <group string="Records That Failed" invisible="not log">
+                        <field name="log" nolabel="1" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_job_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.job.view.search</field>
+        <field name="model">ai.kit.job</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="filter_active" string="In Progress" domain="[('state', 'in', ('queued', 'running', 'paused'))]"/>
+                <filter name="filter_failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_job_action" model="ir.actions.act_window">
+        <field name="name">Bulk Jobs</field>
+        <field name="res_model">ai.kit.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No bulk job yet</p>
+            <p>Smart fields and AI server actions that cover many records run here in the background. You can pause, resume or cancel them.</p>
+        </field>
+    </record>
+
+    <record id="view_server_action_form" model="ir.ui.view">
+        <field name="name">ir.actions.server.view.form.inherit.ai.kit.community</field>
+        <field name="model">ir.actions.server</field>
+        <field name="inherit_id" ref="base.view_server_action_form"/>
+        <field name="arch" type="xml">
+            <notebook position="before">
+                <group name="ai_kit" invisible="state != 'ai_kit'">
+                    <group>
+                        <field name="ai_kit_task" widget="radio" required="state == 'ai_kit'"/>
+                        <field name="ai_kit_smart_field_id" options="{'no_create': True}" domain="[('model_id', '=', model_id)]" invisible="ai_kit_task != 'smart_field'" required="state == 'ai_kit' and ai_kit_task == 'smart_field'"/>
+                        <field name="ai_kit_field_ids" widget="many2many_tags" options="{'no_create': True}" invisible="ai_kit_task != 'fill'" required="state == 'ai_kit' and ai_kit_task == 'fill'"/>
+                        <field name="ai_kit_assistant_id" options="{'no_create': True}" invisible="ai_kit_task != 'assistant'" required="state == 'ai_kit' and ai_kit_task == 'assistant'" domain="[('state', '=', 'published')]"/>
+                    </group>
+                    <group>
+                        <field name="ai_kit_user_id" required="state == 'ai_kit'"/>
+                        <field name="ai_kit_model_id" options="{'no_create': True}" placeholder="Default model" invisible="ai_kit_task == 'assistant'"/>
+                        <field name="ai_kit_queue" invisible="ai_kit_task == 'smart_field'"/>
+                    </group>
+                    <field name="ai_kit_prompt" colspan="2" nolabel="1" invisible="ai_kit_task == 'smart_field'" placeholder="e.g. Read the description and set the priority: high when the customer is blocked, low for questions."/>
+                </group>
+                <group name="ai_kit_assistant" invisible="state == 'ai_kit'">
+                    <field name="ai_kit_allowed" groups="ai_kit_community.ai_kit_community_group_admin"/>
+                </group>
+            </notebook>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.ai.kit.community</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="90"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="AI Kit" string="AI Kit" name="ai_kit_community" groups="ai_kit_community.ai_kit_community_group_admin">
+                    <block title="Safety" name="ai_kit_safety">
+                        <setting id="ai_kit_disabled" help="Kill switch: immediately blocks every AI request for all users.">
+                            <field name="ai_kit_disabled"/>
+                        </setting>
+                    </block>
+                    <block title="Assistant Tools" name="ai_kit_tools">
+                        <setting id="ai_kit_tools_enabled" company_dependent="1" help="The assistant looks up and changes data with each user's own access rights. Changes wait for the user's approval.">
+                            <field name="ai_kit_tools_enabled"/>
+                            <div class="mt-2" invisible="not ai_kit_tools_enabled">
+                                <button name="%(ai_kit_tool_action)d" type="action" string="Choose Tools and Approvals" class="btn-link" icon="oi-arrow-right"/>
+                            </div>
+                        </setting>
+                        <setting id="ai_kit_max_steps" help="Rounds of tool use the assistant may take for one answer, and an optional token ceiling (0 = none).">
+                            <div class="d-flex gap-3 align-items-baseline">
+                                <field name="ai_kit_max_steps" class="o_field_integer w-25"/> <span>steps</span>
+                                <field name="ai_kit_max_turn_tokens" class="o_field_integer w-25"/> <span>tokens</span>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Privacy" name="ai_kit_privacy">
+                        <setting id="ai_kit_mask_pii" company_dependent="1" help="E-mail addresses, phone numbers, bank accounts and card numbers are replaced by placeholders before a request leaves, and restored in the answer.">
+                            <field name="ai_kit_mask_pii"/>
+                            <div class="mt-2" invisible="not ai_kit_mask_pii">
+                                <field name="ai_kit_mask_skip_local" class="oe_inline"/> <label for="ai_kit_mask_skip_local"/>
+                                <div class="text-muted mt-2">Extra patterns to mask, one regular expression per line:</div>
+                                <field name="ai_kit_mask_patterns" placeholder="e.g. EMP-\d{5}"/>
+                            </div>
+                        </setting>
+                        <setting id="ai_kit_data_rules" help="Models and fields that must never be sent to AI, or only to local models.">
+                            <button name="%(ai_kit_data_rule_action)d" type="action" string="Manage Data Rules" class="btn-link" icon="oi-arrow-right"/>
+                        </setting>
+                        <setting id="ai_kit_trace_chats" company_dependent="1" help="Keep every model call of the assistant panel step by step, as it was sent. Administrators can then read what users sent. Runs of custom assistants outside the panel and test runs are always traced.">
+                            <field name="ai_kit_trace_chats"/>
+                        </setting>
+                    </block>
+                    <block title="Retention" name="ai_kit_retention">
+                        <setting id="ai_kit_retention_conversations" company_dependent="1" string="Conversations and Runs" help="Deleted after this many days without activity. Pinned conversations and those with a pending approval are kept. 0 keeps everything.">
+                            <field name="ai_kit_retention_conversations" class="o_field_integer w-25"/> <span>days</span>
+                        </setting>
+                        <setting id="ai_kit_retention_usage" company_dependent="1" string="Usage Log" help="Rows older than this are deleted. Budgets only need the current period. 0 keeps everything.">
+                            <field name="ai_kit_retention_usage" class="o_field_integer w-25"/> <span>days</span>
+                        </setting>
+                        <setting id="ai_kit_retention_traces" company_dependent="1" string="Traces" help="Step-by-step traces older than this are deleted. 0 keeps everything.">
+                            <field name="ai_kit_retention_traces" class="o_field_integer w-25"/> <span>days</span>
+                        </setting>
+                        <setting id="ai_kit_retention_documents" company_dependent="1" string="Document Readings" help="Finished readings and their uploaded file are deleted after this many days. The record that was created stays. 0 keeps everything.">
+                            <field name="ai_kit_retention_documents" class="o_field_integer w-25"/> <span>days</span>
+                        </setting>
+                        <setting id="ai_kit_retention_public" company_dependent="1" string="Public Chats" help="Chats of website visitors and unlinked messaging contacts are deleted after this many days. 0 keeps everything.">
+                            <field name="ai_kit_retention_public" class="o_field_integer w-25"/> <span>days</span>
+                        </setting>
+                        <setting id="ai_kit_erasure" help="Remove one person's data from everything AI Kit stores.">
+                            <button name="%(ai_kit_erasure_action)d" type="action" string="Erase Personal Data" class="btn-link" icon="oi-arrow-right"/>
+                        </setting>
+                    </block>
+                    <block title="Models" name="ai_kit_models">
+                        <setting id="ai_kit_chat_model" company_dependent="1" help="Model used by the assistant unless a user picks another one.">
+                            <field name="ai_kit_chat_model_id" options="{'no_create': True}"/>
+                            <div class="mt-2">
+                                <button name="%(ai_kit_provider_action)d" type="action" string="Manage Providers" class="btn-link" icon="oi-arrow-right"/>
+                            </div>
+                        </setting>
+                        <setting id="ai_kit_writing_model" company_dependent="1" help="Model used by the editor commands. Uses the assistant model when empty.">
+                            <field name="ai_kit_writing_model_id" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="ai_kit_history_limit" help="Previous messages of a conversation sent with each new question. Lower values cost less.">
+                            <field name="ai_kit_history_limit"/>
+                        </setting>
+                    </block>
+                    <block title="Knowledge, Documents and Media" name="ai_kit_media">
+                        <setting id="ai_kit_embedding_model" company_dependent="1" help="Lets knowledge search find passages by meaning. Without one, search uses keywords only.">
+                            <field name="ai_kit_embedding_model_id" options="{'no_create': True}"/>
+                            <div class="mt-2">
+                                <button name="%(ai_kit_collection_action)d" type="action" string="Manage Knowledge" class="btn-link" icon="oi-arrow-right"/>
+                            </div>
+                        </setting>
+                        <setting id="ai_kit_extraction_model" company_dependent="1" help="Reads bills, receipts and other documents. Pick a model that reads images for photos and scans. Uses the assistant model when empty.">
+                            <field name="ai_kit_extraction_model_id" options="{'no_create': True}"/>
+                            <div class="mt-2">
+                                <button name="%(ai_kit_extract_template_action_open)d" type="action" string="Manage Document Templates" class="btn-link" icon="oi-arrow-right"/>
+                            </div>
+                        </setting>
+                        <setting id="ai_kit_transcription_model" company_dependent="1" help="Turns dictation and audio attachments into text.">
+                            <field name="ai_kit_transcription_model_id" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="ai_kit_speech_model" company_dependent="1" help="Reads answers aloud. Without one, the browser's own voice is used and nothing is sent anywhere.">
+                            <field name="ai_kit_speech_model_id" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="ai_kit_image_model" company_dependent="1" help="Creates images from a description. Every image is saved as an attachment marked AI-generated.">
+                            <field name="ai_kit_image_model_id" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="ai_kit_mark_generated" company_dependent="1" help="Notes and messages the assistant posts end with a line saying they were written with AI.">
+                            <field name="ai_kit_mark_generated"/>
+                        </setting>
+                    </block>
+                    <block title="Instructions" name="ai_kit_instructions">
+                        <setting id="ai_kit_instructions_setting" company_dependent="1" help="Added to every request: your business context, tone of voice or rules the assistant should follow.">
+                            <field name="ai_kit_instructions" placeholder="e.g. We sell office furniture to businesses in Europe. Use a friendly, professional tone."/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_config_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'ai_kit_community'}</field>
+    </record>
+</odoo>

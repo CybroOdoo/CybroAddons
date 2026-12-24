@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.ApprovalCard">
+        <div class="o_ai_kit_community_card card mb-2" t-att-class="{ 'border-warning': this.props.call.state === 'pending', 'border-danger': this.props.call.state === 'failed' }" t-att-data-call-id="this.props.call.id">
+            <div class="card-body p-2">
+                <div class="d-flex align-items-start gap-2">
+                    <span class="fw-bold flex-grow-1 text-break" t-out="this.props.call.title"/>
+                    <span t-if="this.props.call.state === 'pending'" class="badge text-bg-warning">Needs approval</span>
+                    <span t-elif="this.props.call.state === 'done'" class="badge text-bg-success">Done</span>
+                    <span t-elif="this.props.call.state === 'failed'" class="badge text-bg-danger">Failed</span>
+                    <span t-elif="this.props.call.state === 'rejected'" class="badge text-bg-secondary">Rejected</span>
+                    <span t-elif="this.props.call.state === 'undone'" class="badge text-bg-secondary">Undone</span>
+                    <span t-else="" class="badge text-bg-secondary">Not carried out</span>
+                </div>
+                <div t-if="this.records().length" class="small text-muted text-truncate">
+                    <t t-foreach="this.records()" t-as="record" t-key="record.id"><t t-if="!record_first">, </t><t t-out="record.name"/></t>
+                </div>
+                <table t-if="this.rows().length" class="o_ai_kit_community_card_rows table table-sm table-borderless small mb-1 mt-1">
+                    <tbody>
+                        <tr t-foreach="this.rows()" t-as="row" t-key="this.rowId(row)">
+                            <th class="text-muted fw-normal pe-2 text-nowrap" t-out="row.label"/>
+                            <td class="text-break w-100">
+                                <t t-if="this.state.isEditing and row.editable">
+                                    <select t-if="row.type === 'selection'" class="form-select form-select-sm" t-att-aria-label="row.label" t-on-change="(ev) => this.onEdit(row, ev)">
+                                        <option t-foreach="row.selection" t-as="option" t-key="option[0]" t-att-value="option[0]" t-att-selected="option[0] === this.editedValue(row)" t-out="option[1]"/>
+                                    </select>
+                                    <input t-elif="row.type === 'boolean'" type="checkbox" class="form-check-input" t-att-aria-label="row.label" t-att-checked="this.editedValue(row)" t-on-change="(ev) => this.onEdit(row, ev)"/>
+                                    <textarea t-elif="row.type === 'text' or row.type === 'html'" class="form-control form-control-sm" rows="3" t-att-aria-label="row.label" t-att-value="this.editedValue(row)" t-on-input="(ev) => this.onEdit(row, ev)"/>
+                                    <input t-else="" t-att-type="this.inputType(row)" step="any" class="form-control form-control-sm" t-att-aria-label="row.label" t-att-value="this.editedValue(row)" t-on-input="(ev) => this.onEdit(row, ev)"/>
+                                </t>
+                                <t t-else="">
+                                    <t t-if="row.before"><span class="text-muted text-decoration-line-through" t-out="row.before"/> → </t>
+                                    <span class="o_ai_kit_community_card_after text-prewrap" t-out="row.after || this.emptyLabel"/>
+                                </t>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div t-if="this.props.call.state === 'pending'">
+                    <div class="small mb-2" t-att-class="this.props.call.can_undo ? 'text-muted' : 'text-danger'">
+                        <t t-if="this.props.call.can_undo">You can undo this afterwards.</t>
+                        <t t-else=""><i class="oi me-1" data-icon="warning" aria-hidden="true"/>This cannot be undone.</t>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button class="o_ai_kit_community_approve btn btn-sm btn-primary" t-att-disabled="this.props.isBusy" t-on-click="this.approve">
+                            <i class="oi" data-icon="check" aria-hidden="true"/> <t t-if="this.state.isEditing">Save and approve</t><t t-else="">Approve</t>
+                        </button>
+                        <button t-if="this.hasEditableRows() and !this.state.isEditing" class="o_ai_kit_community_edit btn btn-sm btn-light" t-att-disabled="this.props.isBusy" t-on-click="this.startEditing">
+                            <i class="oi" data-icon="edit" aria-hidden="true"/> Edit
+                        </button>
+                        <button class="o_ai_kit_community_reject btn btn-sm btn-light" t-att-disabled="this.props.isBusy" t-on-click="() => this.props.onReject()">
+                            <i class="oi" data-icon="close" aria-hidden="true"/> Reject
+                        </button>
+                    </div>
+                </div>
+                <div t-else="" class="d-flex align-items-center gap-2 small">
+                    <span class="text-muted flex-grow-1 text-break" t-out="this.props.call.summary"/>
+                    <button t-if="this.props.call.state === 'done' and this.props.call.can_undo" class="o_ai_kit_community_undo btn btn-sm btn-light" t-att-disabled="this.props.isBusy" t-on-click="() => this.props.onUndo()">
+                        <i class="oi" data-icon="undo" aria-hidden="true"/> Undo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

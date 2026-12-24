@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_extract_template_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.extract.template.view.list</field>
+        <field name="model">ai.kit.extract.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="model_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_extract_template_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.extract.template.view.form</field>
+        <field name="model">ai.kit.extract.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Delivery note"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="line_field_id" options="{'no_create': True}" invisible="not model_id"/>
+                            <field name="line_model_name" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="default_values" placeholder='{"move_type": "in_invoice"}'/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="instructions" placeholder="e.g. Our vendors print the bill number top right, after &quot;Invoice no.&quot;"/>
+                    </group>
+                    <notebook>
+                        <page name="fields" string="Fields To Read">
+                            <field name="field_ids" context="{'default_is_line': False}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="field_id" options="{'no_create': True}" domain="[('model', '=', parent.model_name), ('ttype', 'in', ['char', 'text', 'html', 'integer', 'float', 'monetary', 'boolean', 'date', 'datetime', 'selection', 'many2one'])]"/>
+                                    <field name="hint"/>
+                                    <field name="required"/>
+                                    <field name="is_line" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="lines" string="Line Columns" invisible="not line_field_id">
+                            <field name="line_ids" context="{'default_is_line': True}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="field_id" options="{'no_create': True}" domain="[('model', '=', parent.line_model_name), ('ttype', 'in', ['char', 'text', 'html', 'integer', 'float', 'monetary', 'boolean', 'date', 'datetime', 'selection', 'many2one'])]"/>
+                                    <field name="hint"/>
+                                    <field name="required"/>
+                                    <field name="is_line" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_extract_template_action" model="ir.actions.act_window">
+        <field name="name">Document Templates</field>
+        <field name="res_model">ai.kit.extract.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="ai_kit_extract_template_action_open" model="ir.actions.server">
+        <field name="name">Document Templates</field>
+        <field name="model_id" ref="model_ai_kit_extract_template"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_list()</field>
+    </record>
+
+    <record id="ai_kit_extraction_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.extraction.view.list</field>
+        <field name="model">ai.kit.extraction</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-muted="state in ('done', 'discarded')" decoration-danger="state == 'failed'">
+                <field name="create_date" string="Uploaded"/>
+                <field name="name"/>
+                <field name="template_id"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="model_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'extracted'" decoration-danger="state == 'failed'"/>
+                <button name="action_review" type="object" string="Review" icon="oi-arrow-right" invisible="state in ('done', 'discarded')"/>
+                <button name="action_open_record" type="object" string="Open Record" icon="oi-arrow-right" invisible="state != 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_extraction_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.extraction.view.search</field>
+        <field name="model">ai.kit.extraction</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="template_id"/>
+                <field name="user_id"/>
+                <filter name="to_review" string="To Review" domain="[('state', 'in', ('draft', 'extracted', 'failed'))]"/>
+                <filter name="done" string="Record Created" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_template" string="Template" context="{'group_by': 'template_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_extraction_action" model="ir.actions.act_window">
+        <field name="name">Documents Read</field>
+        <field name="res_model">ai.kit.extraction</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_to_review': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No document waits for review</p>
+            <p>Use AI Kit &gt; Read a Document to turn a bill, a receipt or a business card into a record.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_extraction_action_upload" model="ir.actions.client">
+        <field name="name">Read a Document</field>
+        <field name="tag">ai_kit_community.extraction_upload</field>
+    </record>
+</odoo>

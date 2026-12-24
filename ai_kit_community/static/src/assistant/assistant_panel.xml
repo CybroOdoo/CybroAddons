@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.AssistantPanel">
+        <aside t-if="this.state.isOpen" class="o_ai_kit_community_panel d-flex flex-column border-start bg-view shadow" aria-label="AI Kit assistant">
+            <header class="o_ai_kit_community_header d-flex align-items-center gap-1 px-3 py-2 border-bottom flex-shrink-0">
+                <button t-if="this.state.view === 'history'" class="btn btn-link px-1" title="Back to the conversation" aria-label="Back to the conversation" t-on-click="() => this.state.view = 'chat'">
+                    <i class="oi oi-fw" data-icon="arrow_back" aria-hidden="true"/>
+                </button>
+                <span t-else="" class="o_ai_kit_community_ai_icon text-primary" aria-hidden="true"/>
+                <span class="o_ai_kit_community_title flex-grow-1 fw-bold text-truncate">
+                    <t t-if="this.state.view === 'history'">Conversations</t>
+                    <t t-elif="this.state.title" t-out="this.state.title"/>
+                    <t t-else="">AI Kit</t>
+                </span>
+                <button class="o_ai_kit_community_new btn btn-link px-1" title="New conversation" aria-label="New conversation" t-att-disabled="this.state.isStreaming" t-on-click="() => this.assistant.startNewConversation()">
+                    <i class="oi oi-fw" data-icon="add" aria-hidden="true"/>
+                </button>
+                <button class="o_ai_kit_community_history btn btn-link px-1" title="Conversations" aria-label="Conversations" t-att-disabled="this.state.isStreaming" t-on-click="() => this.assistant.showHistory()">
+                    <i class="oi oi-fw" data-icon="schedule" aria-hidden="true"/>
+                </button>
+                <button class="btn btn-link px-1" title="My preferences" aria-label="My preferences" t-on-click="this.openPreferences">
+                    <i class="oi oi-fw" data-icon="tune" aria-hidden="true"/>
+                </button>
+                <button class="o_ai_kit_community_close btn btn-link px-1" title="Close" aria-label="Close" t-on-click="() => this.assistant.close()">
+                    <i class="oi oi-fw" data-icon="close" aria-hidden="true"/>
+                </button>
+            </header>
+
+            <div t-if="!this.state.isReady" class="flex-grow-1 d-flex align-items-center justify-content-center text-muted">
+                <i class="oi oi-spin me-2" data-icon="autorenew" aria-hidden="true"/> Loading…
+            </div>
+
+            <t t-elif="this.state.view === 'history'">
+                <div class="p-2 border-bottom flex-shrink-0">
+                    <input type="search" class="o_ai_kit_community_history_search form-control" placeholder="Search conversations…" aria-label="Search conversations" t-att-value="this.state.historySearch" t-on-input="this.onHistorySearch"/>
+                </div>
+                <div class="o_ai_kit_community_history_list flex-grow-1 overflow-auto">
+                    <div t-if="!this.state.conversations.length" class="p-4 text-center text-muted">No conversation found.</div>
+                    <div t-foreach="this.state.conversations" t-as="conversation" t-key="conversation.id" class="o_ai_kit_community_history_item d-flex align-items-center gap-1 px-2 py-1 border-bottom" t-att-aria-current="conversation.id === this.state.conversationId ? 'true' : undefined" t-att-class="{ 'bg-100': conversation.id === this.state.conversationId }">
+                        <button class="btn btn-link px-1" t-att-title="this.pinLabel(conversation)" t-att-aria-label="this.pinLabel(conversation)" t-att-aria-pressed="conversation.is_pinned ? 'true' : 'false'" t-on-click="() => this.assistant.togglePin(conversation)">
+                            <i class="oi oi-fw" t-att-class="{ 'oi-filled text-warning': conversation.is_pinned, 'text-muted': !conversation.is_pinned }" data-icon="push_pin" aria-hidden="true"/>
+                        </button>
+                        <input t-if="this.local.renamingId === conversation.id" type="text" class="form-control form-control-sm flex-grow-1" aria-label="Conversation name" t-att-value="this.local.renameValue" t-on-input="this.onRenameInput" t-on-keydown="this.onRenameKeydown" t-on-blur="this.commitRename"/>
+                        <button t-else="" class="o_ai_kit_community_history_open btn btn-link flex-grow-1 text-start text-truncate text-body px-1" t-on-click="() => this.assistant.openConversation(conversation.id)" t-out="conversation.name"/>
+                        <button class="btn btn-link px-1 text-muted" title="Rename" aria-label="Rename" t-on-click="() => this.startRename(conversation)">
+                            <i class="oi oi-fw" data-icon="edit" aria-hidden="true"/>
+                        </button>
+                        <button class="btn btn-link px-1 text-muted" title="Export as Markdown" aria-label="Export as Markdown" t-on-click="() => this.assistant.exportConversation(conversation)">
+                            <i class="oi oi-fw" data-icon="download" aria-hidden="true"/>
+                        </button>
+                        <button class="o_ai_kit_community_history_delete btn btn-link px-1 text-muted" title="Delete" aria-label="Delete" t-on-click="() => this.assistant.deleteConversation(conversation)">
+                            <i class="oi oi-fw" data-icon="delete" aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+            </t>
+
+            <t t-else="">
+                <div t-if="this.state.config.disabled" class="alert alert-warning m-2 mb-0 flex-shrink-0" role="alert">
+                    AI Kit is turned off by your administrator.
+                </div>
+                <div t-elif="this.state.config.budget.state === 'blocked'" class="alert alert-danger m-2 mb-0 flex-shrink-0" role="alert">
+                    The AI budget "<t t-out="this.state.config.budget.budget"/>" is used up for this period.
+                </div>
+                <div t-elif="this.state.warning" class="o_ai_kit_community_warning alert alert-warning m-2 mb-0 py-1 small flex-shrink-0" role="status" t-out="this.state.warning"/>
+
+                <div class="o_ai_kit_community_messages flex-grow-1 overflow-auto p-3" t-ref="this.scrollRef">
+                    <div t-if="!this.hasModel()" class="o_ai_kit_community_setup text-center text-muted mt-4">
+                        <i class="oi oi-3x d-block mb-2" data-icon="settings" aria-hidden="true"/>
+                        <p class="mb-2">No AI model is configured yet.</p>
+                        <button t-if="this.state.config.is_admin" class="btn btn-primary" t-on-click="this.openProviders">Connect a provider</button>
+                        <p t-else="" class="mb-0">Ask an AI Kit administrator to connect a provider.</p>
+                    </div>
+                    <div t-elif="!this.state.messages.length" class="o_ai_kit_community_welcome mt-2">
+                        <p class="fs-4 fw-bold mb-1">How can I help?</p>
+                        <p class="text-muted">
+                            <t t-if="this.state.context and this.state.useContext">I can see the document you have open.</t>
+                            <t t-else="">Ask a question, or open a document and ask about it.</t>
+                        </p>
+                        <div class="d-flex flex-column gap-2">
+                            <button t-foreach="this.state.prompts" t-as="prompt" t-key="prompt.id" class="o_ai_kit_community_suggestion btn btn-light border text-start" t-att-disabled="this.isBlocked()" t-on-click="() => this.assistant.usePrompt(prompt)">
+                                <i class="oi oi-fw me-1 text-primary" data-icon="lightbulb" aria-hidden="true"/><t t-out="prompt.name"/>
+                                <span t-if="prompt.command" class="float-end text-muted small">/<t t-out="prompt.command"/></span>
+                            </button>
+                        </div>
+                        <button class="btn btn-link px-0 mt-2 small" t-on-click="this.openPrompts">Manage prompts</button>
+                    </div>
+                    <t t-foreach="this.state.messages" t-as="message" t-key="message.id">
+                        <div t-if="message.role === 'user'" class="o_ai_kit_community_message o_ai_kit_community_message_user d-flex flex-column align-items-end mb-3">
+                            <span t-if="message.context_label" class="badge text-bg-light border mb-1 text-truncate mw-100">
+                                <i class="oi me-1" data-icon="article" aria-hidden="true"/><t t-out="message.context_label"/>
+                            </span>
+                            <div class="o_ai_kit_community_bubble rounded-3 px-3 py-2 text-bg-primary text-break" t-out="message.content"/>
+                        </div>
+                        <div t-else="" class="o_ai_kit_community_message o_ai_kit_community_message_assistant mb-3">
+                            <ul t-if="this.lookups(message).length" class="o_ai_kit_community_lookups list-unstyled small text-muted mb-2">
+                                <li t-foreach="this.lookups(message)" t-as="call" t-key="call.id" class="text-truncate" t-att-title="call.summary">
+                                    <i class="oi oi-fw me-1" t-att-class="{ 'text-danger': call.state === 'failed' }" t-att-data-icon="call.state === 'failed' ? 'warning' : 'search'" aria-hidden="true"/>
+                                    <t t-out="call.title"/><t t-if="call.summary"> · <t t-out="call.summary"/></t>
+                                </li>
+                            </ul>
+                            <div t-if="message.content" class="o_ai_kit_community_answer text-break" t-out="this.renderContent(message)"/>
+                            <div t-if="message.images and message.images.length" class="o_ai_kit_community_images d-flex flex-wrap gap-2 mt-2">
+                                <figure t-foreach="message.images" t-as="image" t-key="image.id" class="mb-0">
+                                    <a t-attf-href="/web/content/{{ image.id }}?download=true" t-att-title="image.name">
+                                        <img class="img-fluid rounded border" t-attf-src="/web/image/{{ image.id }}" t-att-alt="image.name"/>
+                                    </a>
+                                    <figcaption class="small text-muted"><span class="badge text-bg-info">AI-generated</span></figcaption>
+                                </figure>
+                            </div>
+                            <div t-if="message.citations and message.citations.length" class="o_ai_kit_community_citations mt-2 small">
+                                <div class="text-muted mb-1">Sources</div>
+                                <button t-foreach="message.citations" t-as="citation" t-key="citation.ref" class="o_ai_kit_community_citation btn btn-sm btn-light border d-block w-100 text-start text-truncate mb-1" t-att-title="citation.excerpt" t-on-click="() => this.assistant.openCitation(citation)">
+                                    <span class="fw-bold me-1">[<t t-out="citation.ref"/>]</span><t t-out="citation.title"/>
+                                    <span class="text-muted"> · <t t-out="citation.collection"/></span>
+                                </button>
+                            </div>
+                            <div t-if="this.changes(message).length" class="o_ai_kit_community_cards mt-2">
+                                <ApprovalCard t-foreach="this.changes(message)" t-as="call" t-key="call.id"
+                                    call="call" isBusy="this.isBusy()"
+                                    onApprove="(edits) => this.assistant.approveCalls(message, [call], { [call.id]: edits })"
+                                    onReject="() => this.assistant.rejectCalls(message, [call])"
+                                    onUndo="() => this.assistant.undoCall(message, call)"/>
+                                <div t-if="this.assistant.pendingCalls(message).length > 1" class="d-flex gap-1 mb-2">
+                                    <button class="o_ai_kit_community_approve_all btn btn-sm btn-primary" t-att-disabled="this.isBusy()" title="All actions succeed together, or none is kept" t-on-click="() => this.assistant.approveCalls(message, this.assistant.pendingCalls(message))">
+                                        <i class="oi" data-icon="check" aria-hidden="true"/> Approve all (<t t-out="this.assistant.pendingCalls(message).length"/>)
+                                    </button>
+                                    <button class="btn btn-sm btn-light" t-att-disabled="this.isBusy()" t-on-click="() => this.assistant.rejectCalls(message, this.assistant.pendingCalls(message))">Reject all</button>
+                                </div>
+                            </div>
+                            <div t-if="message.state === 'pending'" class="text-muted small" role="status">
+                                <i class="oi oi-spin me-1" data-icon="autorenew" aria-hidden="true"/>
+                                <t t-if="message.content">Writing…</t><t t-else="">Thinking…</t>
+                            </div>
+                            <div t-if="message.state === 'waiting' and this.assistant.pendingCalls(message).length" class="o_ai_kit_community_waiting text-muted small" role="status">Waiting for your decision.</div>
+                            <div t-if="message.state === 'error'" class="o_ai_kit_community_error alert alert-danger py-2 mb-1 small" role="alert" t-out="message.error || this.labels.noAnswer"/>
+                            <div t-if="message.state === 'stopped'" class="text-muted small fst-italic">Stopped.</div>
+                            <div t-if="message.state !== 'pending'" class="o_ai_kit_community_actions d-flex flex-wrap align-items-center gap-1 mt-1">
+                                <button t-if="message.content" class="o_ai_kit_community_copy btn btn-sm btn-light" title="Copy" t-on-click="() => this.assistant.copyMessage(message)">
+                                    <i class="oi" data-icon="content_copy" aria-hidden="true"/> Copy
+                                </button>
+                                <button t-if="message.content and this.canPost(message)" class="o_ai_kit_community_log_note btn btn-sm btn-light" title="Log as an internal note on the document" t-on-click="() => this.assistant.postToRecord(message, true)">
+                                    <i class="oi" data-icon="edit_square" aria-hidden="true"/> Log note
+                                </button>
+                                <button t-if="message.content and this.canPost(message)" class="o_ai_kit_community_send_message btn btn-sm btn-light" title="Send as a message to the followers of the document" t-on-click="() => this.assistant.postToRecord(message, false)">
+                                    <i class="oi" data-icon="send" aria-hidden="true"/> Send message
+                                </button>
+                                <button t-if="message.content and this.canReadAloud()" class="o_ai_kit_community_read_aloud btn btn-sm" t-att-class="this.state.speakingId === message.id ? 'btn-primary' : 'btn-light'" t-att-title="this.readAloudLabel(message)" t-att-aria-label="this.readAloudLabel(message)" t-on-click="() => this.assistant.toggleReadAloud(message)">
+                                    <i class="oi" data-icon="volume_up" aria-hidden="true"/>
+                                </button>
+                                <button t-if="this.isLast(message) and !this.state.isStreaming and !(message.images and message.images.length)" class="o_ai_kit_community_regenerate btn btn-sm btn-light" title="Answer again" t-on-click="() => this.assistant.regenerate()">
+                                    <i class="oi" data-icon="refresh" aria-hidden="true"/> Retry
+                                </button>
+                                <button t-if="this.canRate(message)" class="o_ai_kit_community_feedback_up btn btn-sm" t-att-class="message.feedback === 'up' ? 'btn-success' : 'btn-light'" title="Helpful. Your rating and this answer are shared with AI Kit managers." aria-label="Helpful" t-att-aria-pressed="message.feedback === 'up' ? 'true' : 'false'" t-on-click="() => this.assistant.setFeedback(message, 'up')">
+                                    <i class="oi" data-icon="check" aria-hidden="true"/>
+                                </button>
+                                <button t-if="this.canRate(message)" class="o_ai_kit_community_feedback_down btn btn-sm" t-att-class="message.feedback === 'down' ? 'btn-danger' : 'btn-light'" title="Not helpful. Your rating and this answer are shared with AI Kit managers." aria-label="Not helpful" t-att-aria-pressed="message.feedback === 'down' ? 'true' : 'false'" t-on-click="() => this.startFeedback(message)">
+                                    <i class="oi" data-icon="close" aria-hidden="true"/>
+                                </button>
+                                <span class="ms-auto text-muted smaller" t-att-title="message.model || ''" t-out="this.usageLabel(message)"/>
+                            </div>
+                            <div t-if="this.local.feedbackId === message.id" class="o_ai_kit_community_feedback_form d-flex gap-1 mt-1">
+                                <input type="text" class="form-control form-control-sm" placeholder="What was wrong? (optional)" aria-label="What was wrong?" t-att-value="this.local.feedbackReason" t-on-input="(ev) => this.local.feedbackReason = ev.target.value"/>
+                                <button class="o_ai_kit_community_feedback_send btn btn-sm btn-primary" t-on-click="() => this.sendFeedback(message)">Send</button>
+                                <button class="btn btn-sm btn-light" t-on-click="() => this.local.feedbackId = null">Cancel</button>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+
+                <footer class="o_ai_kit_community_composer border-top p-2 flex-shrink-0">
+                    <div t-if="this.matchingCommands().length" class="o_ai_kit_community_commands list-group mb-2">
+                        <button t-foreach="this.matchingCommands()" t-as="prompt" t-key="prompt.id" class="list-group-item list-group-item-action py-1" t-on-click="() => this.assistant.usePrompt(prompt, { send: false })">
+                            <span class="fw-bold">/<t t-out="prompt.command"/></span> <span class="text-muted" t-out="prompt.name"/>
+                        </button>
+                    </div>
+                    <div t-if="this.state.file" class="o_ai_kit_community_file d-flex align-items-center mb-1 small">
+                        <i class="oi me-1" data-icon="attach_file" aria-hidden="true"/>
+                        <span class="text-truncate flex-grow-1" t-out="this.state.file.name"/>
+                        <button class="btn btn-link btn-sm px-1" title="Do not send this file" aria-label="Do not send this file" t-on-click="() => this.state.file = null">
+                            <i class="oi" data-icon="close" aria-hidden="true"/>
+                        </button>
+                    </div>
+                    <div t-elif="this.state.context" class="d-flex align-items-center mb-1">
+                        <label class="o_ai_kit_community_context form-check mb-0 small text-truncate" title="Send this document and its latest discussion with my question">
+                            <input type="checkbox" class="form-check-input" t-att-checked="this.state.useContext" t-on-change="(ev) => this.state.useContext = ev.target.checked"/>
+                            <span class="form-check-label text-truncate"><i class="oi me-1" data-icon="article" aria-hidden="true"/><t t-out="this.state.context.label"/></span>
+                        </label>
+                    </div>
+                    <div class="d-flex align-items-end gap-2">
+                        <textarea class="o_ai_kit_community_input form-control" rows="2" t-att-placeholder="this.inputPlaceholder()" aria-label="Message to the assistant" t-ref="this.inputRef" t-att-value="this.state.draft" t-att-disabled="this.isBlocked() or !this.hasModel()" t-on-input="this.onInput" t-on-keydown="this.onKeydown" t-on-focus="() => this.assistant.refreshContext()"/>
+                        <button t-if="this.state.isStreaming" class="o_ai_kit_community_stop btn btn-danger" title="Stop" aria-label="Stop" t-on-click="() => this.assistant.stop()">
+                            <i class="oi oi-fw" data-icon="cancel" aria-hidden="true"/>
+                        </button>
+                        <button t-else="" class="o_ai_kit_community_send btn btn-primary" title="Send" aria-label="Send" t-att-disabled="!this.canSend() or this.isBlocked()" t-on-click="() => this.assistant.sendMessage(this.state.draft)">
+                            <i class="oi oi-fw" data-icon="send" aria-hidden="true"/>
+                        </button>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 mt-1">
+                        <button t-if="this.canDictate()" class="o_ai_kit_community_mic btn btn-sm" t-att-class="this.state.isRecording ? 'btn-danger' : 'btn-light'" t-att-disabled="this.state.isTranscribing or this.isBlocked()" t-att-title="this.micLabel()" t-att-aria-label="this.micLabel()" t-on-click="() => this.assistant.toggleRecording()">
+                            <i class="oi" t-att-class="{ 'oi-spin': this.state.isTranscribing }" t-att-data-icon="this.state.isTranscribing ? 'autorenew' : 'mic'" aria-hidden="true"/>
+                        </button>
+                        <button t-if="this.state.config.has_image" class="o_ai_kit_community_image_mode btn btn-sm" t-att-class="this.state.imageMode ? 'btn-primary' : 'btn-light'" t-att-title="this.imageModeLabel()" t-att-aria-label="this.imageModeLabel()" t-att-aria-pressed="this.state.imageMode ? 'true' : 'false'" t-on-click="() => this.state.imageMode = !this.state.imageMode">
+                            <i class="oi" data-icon="image" aria-hidden="true"/>
+                        </button>
+                        <select t-if="this.collections().length" class="o_ai_kit_community_collection form-select form-select-sm w-auto mw-100" aria-label="Knowledge to answer from" title="Answer from a knowledge collection and cite it" t-att-disabled="this.state.isStreaming or this.state.imageMode" t-on-change="this.onCollectionChange">
+                            <option value="" t-att-selected="!this.state.collectionId">No knowledge</option>
+                            <option t-foreach="this.collections()" t-as="collection" t-key="collection.id" t-att-value="collection.id" t-att-selected="collection.id === this.state.collectionId" t-out="collection.name"/>
+                        </select>
+                    </div>
+                    <div t-if="this.assistants().length" class="d-flex align-items-center gap-2 mt-1">
+                        <select class="o_ai_kit_community_assistant form-select form-select-sm w-auto mw-100" aria-label="Assistant" title="Who answers in this conversation" t-att-disabled="!this.canChooseAssistant()" t-on-change="this.onAssistantChange">
+                            <option value="" t-att-selected="!this.state.assistantId">General assistant</option>
+                            <option t-foreach="this.assistants()" t-as="assistant" t-key="assistant.id" t-att-value="assistant.id" t-att-selected="assistant.id === this.state.assistantId" t-att-title="assistant.description" t-out="assistant.name"/>
+                        </select>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mt-1">
+                        <select t-if="this.state.config.models.length > 1" class="o_ai_kit_community_model form-select form-select-sm w-auto mw-100" aria-label="Model" t-att-disabled="this.state.isStreaming" t-on-change="this.onModelChange">
+                            <option t-foreach="this.state.config.models" t-as="model" t-key="model.id" t-att-value="model.id" t-att-selected="model.id === this.state.modelId"><t t-out="model.name"/><t t-if="model.is_local"> (local)</t></option>
+                        </select>
+                        <span t-elif="this.state.config.models.length" class="small text-muted text-truncate" t-out="this.state.config.models[0].name"/>
+                        <span class="ms-auto smaller text-muted text-nowrap">AI can make mistakes. Check important facts.</span>
+                    </div>
+                </footer>
+            </t>
+        </aside>
+    </t>
+
+</templates>

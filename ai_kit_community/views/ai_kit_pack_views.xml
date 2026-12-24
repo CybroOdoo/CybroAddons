@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_quick_action_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.quick.action.view.list</field>
+        <field name="model">ai.kit.quick.action</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="model_id"/>
+                <field name="group_ids" widget="many2many_tags" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_quick_action_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.quick.action.view.form</field>
+        <field name="model">ai.kit.quick.action</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Summarise this ticket"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="kind" invisible="kind == 'prompt'" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="group_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Every AI Kit user"/>
+                            <field name="assistant_id" options="{'no_create': True}" placeholder="General assistant"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="prompt" placeholder="What should the assistant do with the record?"/>
+                    </group>
+                    <div class="text-muted">The action appears in the action menu of the form view. Choosing it opens the assistant, which works on the record with the user's own access rights and asks before any change.</div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_quick_action_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.quick.action.view.search</field>
+        <field name="model">ai.kit.quick.action</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="model_id"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_model" string="Shown On" context="{'group_by': 'model_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_quick_action_action" model="ir.actions.act_window">
+        <field name="name">Quick Actions</field>
+        <field name="res_model">ai.kit.quick.action</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_model': 1}</field>
+    </record>
+
+    <record id="ai_kit_quick_action_action_open" model="ir.actions.server">
+        <field name="name">Quick Actions</field>
+        <field name="model_id" ref="model_ai_kit_quick_action"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_list()</field>
+    </record>
+
+    <record id="ai_kit_digest_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.digest.view.list</field>
+        <field name="model">ai.kit.digest</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="interval"/>
+                <field name="channel"/>
+                <field name="user_ids" widget="many2many_avatar_user"/>
+                <field name="next_run"/>
+                <field name="last_message" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_digest_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.digest.view.form</field>
+        <field name="model">ai.kit.digest</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send_now" type="object" string="Send Now" class="btn-primary" confirm="Send this digest to its recipients now?"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Monday pipeline check"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="kind"/>
+                            <field name="days" invisible="kind != 'stalled_deals'"/>
+                            <field name="model_id" options="{'no_create': True}" invisible="kind != 'records'" required="kind == 'records'"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="domain" widget="domain" options="{'model': 'model_name'}" invisible="kind != 'records' or not model_id"/>
+                        </group>
+                        <group>
+                            <field name="interval"/>
+                            <field name="next_run"/>
+                            <field name="channel"/>
+                            <field name="messaging_channel_id" options="{'no_create': True}" invisible="channel != 'messaging'" required="channel == 'messaging'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="user_ids" widget="many2many_avatar_user" options="{'no_create': True}"/>
+                        <field name="instructions" placeholder="e.g. Point out the three deals I should call first."/>
+                    </group>
+                    <group string="Last Run" invisible="not last_run">
+                        <field name="last_run"/>
+                        <field name="last_message"/>
+                    </group>
+                    <div class="text-muted">Figures are computed by Odoo with each recipient's own access rights; the model only words them. Nothing is sent when there is nothing to report. Every digest carries a link to stop receiving it.</div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_digest_action" model="ir.actions.act_window">
+        <field name="name">Digests</field>
+        <field name="res_model">ai.kit.digest</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Schedule a digest</p>
+            <p>A short summary of stalled deals, overdue invoices or any filtered list, sent by e-mail or in Discuss.</p>
+        </field>
+    </record>
+</odoo>

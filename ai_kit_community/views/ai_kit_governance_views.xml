@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_erasure_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.erasure.view.list</field>
+        <field name="model">ai.kit.erasure</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="erased_on"/>
+                <field name="erased_by_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_erasure_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.erasure.view.form</field>
+        <field name="model">ai.kit.erasure</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_preview" type="object" string="Count What Would Be Erased" invisible="state != 'draft'"/>
+                    <button name="action_erase" type="object" string="Erase" class="btn-danger" invisible="state != 'draft'" confirm="This replaces the identifiers everywhere AI Kit stored them and cannot be undone. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="state == 'done'"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state == 'done'" options="{'no_create': True}"/>
+                            <field name="erased_on" invisible="state != 'done'"/>
+                            <field name="erased_by_id" invisible="state != 'done'" widget="many2one_avatar_user"/>
+                        </group>
+                        <group>
+                            <field name="terms" invisible="state == 'done'" placeholder="One name, e-mail address or phone number per line"/>
+                        </group>
+                    </group>
+                    <group string="Result" invisible="not report">
+                        <field name="report" nolabel="1" colspan="2"/>
+                    </group>
+                    <div class="text-muted">
+                        Covers what AI Kit itself stores: conversations, approval cards, traces, knowledge passages, document readings, public chats and the audit log.
+                        The contact's own record and the documents of other apps are not touched: handle those with Odoo's own tools. Re-index knowledge sources that are built from files or pages mentioning the person.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_erasure_action" model="ir.actions.act_window">
+        <field name="name">Personal Data Erasure</field>
+        <field name="res_model">ai.kit.erasure</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Erase a person's data from AI Kit</p>
+            <p>Use this when someone asks for their data to be removed.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_compliance_action" model="ir.actions.client">
+        <field name="name">Compliance Checklist</field>
+        <field name="tag">ai_kit_community.compliance</field>
+    </record>
+
+    <record id="ai_kit_audit_entry_action_export" model="ir.actions.act_url">
+        <field name="name">Export Audit Log</field>
+        <field name="url">/ai_kit_community/audit/export</field>
+        <field name="target">download</field>
+    </record>
+
+    <record id="ai_kit_requirement_check_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.requirement.check.view.form</field>
+        <field name="model">ai.kit.requirement.check</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_check" type="object" string="Check The Resume" class="btn-primary" invisible="state == 'done'"/>
+                    <button name="action_check" type="object" string="Check Again" invisible="state != 'done'"/>
+                    <button name="action_open_application" type="object" string="Open Application"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-info mb-0" role="alert">
+                    Read by AI: verify each finding against the resume before relying on it. This check gives no score and no ranking, and it does not change the application. The decision is yours.
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="state != 'failed'">
+                    <field name="error" nolabel="1"/>
+                </div>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="job_name"/>
+                            <field name="attachment_id" options="{'no_create': True}"/>
+                            <field name="res_model" invisible="1"/>
+                            <field name="res_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="model_id" invisible="not model_id"/>
+                        </group>
+                    </group>
+                    <group string="Requirements Of The Job">
+                        <field name="requirements" nolabel="1" colspan="2" placeholder="One requirement per line, for example: 3 years of experience with Python"/>
+                    </group>
+                    <separator string="Findings" invisible="state != 'done'"/>
+                    <field name="line_ids" invisible="state != 'done'">
+                        <list default_order="sequence">
+                            <field name="sequence" column_invisible="1"/>
+                            <field name="requirement"/>
+                            <field name="verdict" widget="badge" decoration-success="verdict == 'met'" decoration-danger="verdict == 'not_met'" decoration-muted="verdict == 'unclear'"/>
+                            <field name="evidence"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_requirement_check_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.requirement.check.view.list</field>
+        <field name="model">ai.kit.requirement.check</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="create_date" string="Date"/>
+                <field name="name"/>
+                <field name="job_name"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_requirement_check_action" model="ir.actions.act_window">
+        <field name="name">Resume Checks</field>
+        <field name="res_model">ai.kit.requirement.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No resume check yet</p>
+            <p>Start one from a job application: Action menu &gt; AI: Check the resume against the job.</p>
+        </field>
+    </record>
+</odoo>

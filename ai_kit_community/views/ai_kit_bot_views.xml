@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_bot_session_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.bot.session.view.list</field>
+        <field name="model">ai.kit.bot.session</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="create_date" string="Started"/>
+                <field name="bot_id"/>
+                <field name="source"/>
+                <field name="visitor_name"/>
+                <field name="visitor_email"/>
+                <field name="state" widget="badge" decoration-info="state == 'bot'" decoration-warning="state == 'human'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_bot_session_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.bot.session.view.form</field>
+        <field name="model">ai.kit.bot.session</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_close" type="object" string="Close Chat" invisible="state == 'closed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="bot_id"/>
+                            <field name="source"/>
+                            <field name="create_date" string="Started"/>
+                        </group>
+                        <group>
+                            <field name="visitor_name"/>
+                            <field name="visitor_email" widget="email"/>
+                            <field name="channel_id" invisible="not channel_id"/>
+                        </group>
+                    </group>
+                    <field name="message_ids">
+                        <list>
+                            <field name="create_date" string="Time"/>
+                            <field name="role"/>
+                            <field name="content"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_bot_session_action" model="ir.actions.act_window">
+        <field name="name">Public Chats</field>
+        <field name="res_model">ai.kit.bot.session</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="ai_kit_bot_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.bot.view.list</field>
+        <field name="model">ai.kit.bot</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="collection_ids" widget="many2many_tags"/>
+                <field name="website_enabled"/>
+                <field name="state" widget="badge" decoration-success="state == 'published'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_bot_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.bot.view.form</field>
+        <field name="model">ai.kit.bot</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_publish" type="object" string="Publish" class="btn-primary" invisible="state == 'published'"/>
+                    <button name="action_unpublish" type="object" string="Unpublish" invisible="state != 'published'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_sessions" type="object" class="oe_stat_button">
+                               <i class="oi oi-fw o_button_icon" data-icon="chat_bubble"/>
+                            <field name="session_count" widget="statinfo" string="Chats"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Answers">
+                            <field name="collection_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="model_id" options="{'no_create': True}" placeholder="Default assistant model"/>
+                            <field name="user_id" options="{'no_create': True}" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group string="What Visitors See">
+                            <field name="website_enabled"/>
+                            <field name="greeting"/>
+                            <field name="disclosure"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="A Person Takes Over">
+                            <field name="handoff_enabled"/>
+                            <field name="operator_ids" widget="many2many_avatar_user" options="{'no_create': True}" invisible="not handoff_enabled"/>
+                            <field name="lead_capture"/>
+                        </group>
+                        <group string="Limits">
+                            <field name="messages_per_hour"/>
+                            <field name="sessions_per_hour"/>
+                            <field name="max_message_length"/>
+                        </group>
+                    </group>
+                    <group string="Guidance">
+                        <field name="instructions" nolabel="1" colspan="2" placeholder="Tone and scope, for example: answer about our products only; suggest the contact form for quotes."/>
+                    </group>
+                    <div class="text-muted">The bot has no access to the database. It answers only from the files, web pages and texts of the collections above, never from records.</div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_bot_action" model="ir.actions.act_window">
+        <field name="name">Public Chat Bots</field>
+        <field name="res_model">ai.kit.bot</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Answer your visitors from your own documents</p>
+            <p>A public bot answers from knowledge collections only, tells visitors it is an AI, and passes the chat to a person when asked.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_channel_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.channel.view.list</field>
+        <field name="model">ai.kit.channel</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="assistant_id"/>
+                <field name="bot_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'ok'" decoration-danger="state == 'error'"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_channel_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.channel.view.form</field>
+        <field name="model">ai.kit.channel</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_register_webhook" type="object" string="Connect To Telegram" class="btn-primary" invisible="kind != 'telegram' or not id"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="state != 'error'" groups="ai_kit_community.ai_kit_community_group_admin">
+                    <field name="last_error" nolabel="1"/>
+                </div>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Company Telegram bot"/></h1>
+                    </div>
+                    <group>
+                        <group string="Service">
+                            <field name="kind" widget="radio" readonly="id"/>
+                            <field name="token" password="True"/>
+                            <field name="app_secret" password="True" invisible="kind != 'whatsapp'" required="kind == 'whatsapp'"/>
+                            <field name="phone_number_ref" invisible="kind != 'whatsapp'" required="kind == 'whatsapp'"/>
+                            <field name="api_version" invisible="kind != 'whatsapp'"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Who Answers">
+                            <field name="assistant_id" options="{'no_create': True}" placeholder="General assistant"/>
+                            <field name="bot_id" options="{'no_create': True}" placeholder="Linked users only"/>
+                        </group>
+                    </group>
+                    <group string="Delivery Address" invisible="not id">
+                        <field name="webhook_url" widget="CopyClipboardChar"/>
+                        <field name="webhook_secret" widget="CopyClipboardChar" string="Verify Token" invisible="kind != 'whatsapp'"/>
+                    </group>
+                    <div class="text-muted">
+                        People link their Odoo account from AI Kit &gt; My Settings &gt; Preferences, then act with their own access rights; changes they ask for wait for their approval in Odoo.
+                        Everyone else is answered by the public bot, from its knowledge only.
+                    </div>
+                    <separator string="Contacts" invisible="not id"/>
+                    <field name="contact_ids" invisible="not id">
+                        <list create="0" edit="0">
+                            <field name="name"/>
+                            <field name="external_ref"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <button name="action_unlink_user" type="object" string="Remove Link" icon="fa-chain-broken" invisible="not user_id"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_channel_action" model="ir.actions.act_window">
+        <field name="name">Messaging Channels</field>
+        <field name="res_model">ai.kit.channel</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Talk to your assistant on Telegram or WhatsApp</p>
+        </field>
+    </record>
+</odoo>

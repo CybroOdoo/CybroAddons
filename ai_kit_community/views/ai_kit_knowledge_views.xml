@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_source_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.source.view.list</field>
+        <field name="model">ai.kit.source</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'failed'" decoration-muted="state == 'pending'">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="collection_id" optional="show"/>
+                <field name="kind"/>
+                <field name="chunk_count"/>
+                <field name="last_indexed" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'indexed'" decoration-danger="state == 'failed'"/>
+                <button name="action_index" type="object" string="Index Now" icon="oi-refresh" invisible="state == 'indexed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_source_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.source.view.form</field>
+        <field name="model">ai.kit.source</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_index" type="object" string="Index Now" class="btn-primary" invisible="state == 'indexed'"/>
+                    <button name="action_reindex" type="object" string="Index Again From Scratch" invisible="state != 'indexed'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,indexed"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not error">
+                        <field name="error" nolabel="1"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Returns policy 2026"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="collection_id"/>
+                            <field name="kind" widget="radio"/>
+                        </group>
+                        <group>
+                            <field name="chunk_count"/>
+                            <field name="last_indexed"/>
+                        </group>
+                    </group>
+                    <group invisible="kind != 'file'">
+                        <field name="file" filename="file_name" required="kind == 'file'"/>
+                        <field name="file_name" invisible="1"/>
+                        <div colspan="2" class="text-muted">PDF, Word (.docx), text, Markdown, CSV and HTML files. Scanned PDFs hold no text and cannot be indexed.</div>
+                    </group>
+                    <group invisible="kind != 'url'">
+                        <field name="url" required="kind == 'url'" placeholder="https://www.example.com/help/returns"/>
+                        <div colspan="2" class="text-muted">The page is downloaded once when indexing. Addresses inside private networks are refused.</div>
+                    </group>
+                    <group invisible="kind != 'text'">
+                        <field name="text" required="kind == 'text'" nolabel="1" colspan="2" placeholder="Paste the text to index…"/>
+                    </group>
+                    <group invisible="kind != 'records'">
+                        <group>
+                            <field name="model_id" required="kind == 'records'" options="{'no_create': True}"/>
+                            <field name="model_name" invisible="1"/>
+                            <field name="auto_refresh"/>
+                        </group>
+                        <group>
+                            <field name="field_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Name and every text field"/>
+                            <field name="domain" widget="domain" options="{'model': 'model_name'}" invisible="not model_id"/>
+                        </group>
+                        <div colspan="2" class="text-muted">Everyone searching the collection only gets passages from records they are allowed to read. Fields under a data rule are left out.</div>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_source_action" model="ir.actions.act_window">
+        <field name="name">Knowledge Sources</field>
+        <field name="res_model">ai.kit.source</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="ai_kit_collection_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.collection.view.list</field>
+        <field name="model">ai.kit.collection</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="source_count" string="Sources"/>
+                <field name="chunk_count"/>
+                <field name="search_mode"/>
+                <field name="is_strict" optional="show"/>
+                <field name="group_ids" widget="many2many_tags" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_collection_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.collection.view.form</field>
+        <field name="model">ai.kit.collection</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_reindex" type="object" string="Index Everything Again" confirm="Every source will be read and embedded again. Continue?"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_sources" type="object" class="oe_stat_button" >
+                                    <i class="oi oi-fw o_button_icon" data-icon="article"/>
+
+                            <field name="source_count" widget="statinfo" string="Sources"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Customer service handbook"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="description" placeholder="What the collection covers, so the assistant knows when to search it"/>
+                            <field name="is_strict"/>
+                            <field name="group_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Every AI Kit user"/>
+                        </group>
+                        <group>
+                            <field name="embedding_model_id" options="{'no_create': True}" placeholder="Company default"/>
+                            <field name="search_mode"/>
+                            <field name="chunk_count"/>
+                            <field name="company_id" groups="base.group_multi_company" placeholder="All companies"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="sources" string="Sources">
+                            <field name="source_ids" context="{'default_collection_id': id}">
+                                <list decoration-danger="state == 'failed'" decoration-muted="state == 'pending'">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="kind"/>
+                                    <field name="chunk_count"/>
+                                    <field name="last_indexed"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'indexed'" decoration-danger="state == 'failed'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_collection_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.collection.view.search</field>
+        <field name="model">ai.kit.collection</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_collection_action" model="ir.actions.act_window">
+        <field name="name">Knowledge</field>
+        <field name="res_model">ai.kit.collection</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a knowledge collection</p>
+            <p>Add files, web pages, text or records. The assistant answers from them and cites its sources.</p>
+        </field>
+    </record>
+</odoo>

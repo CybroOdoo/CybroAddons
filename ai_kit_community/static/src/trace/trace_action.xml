@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.TraceAction">
+        <div class="o_ai_kit_community_trace o_action h-100 overflow-auto bg-view">
+            <div class="container py-4">
+                <div t-if="this.state.error" class="o_ai_kit_community_trace_error alert alert-warning" role="alert">
+                    <t t-if="this.state.error === 'missing'">Open a trace from a run, a test scenario or an answer.</t>
+                    <t t-elif="this.state.error === 'error'">This trace cannot be shown.</t>
+                    <t t-else="" t-out="this.state.error"/>
+                </div>
+                <t t-if="this.state.trace">
+                    <h1>Trace: <t t-out="this.state.trace.assistant"/></h1>
+                    <div class="o_ai_kit_community_trace_summary d-flex flex-wrap gap-3 text-muted mb-3">
+                        <span t-foreach="this.summary()" t-as="part" t-key="part_index" t-out="part"/>
+                        <span t-if="this.state.trace.limit_hit" class="o_ai_kit_community_trace_limit badge text-bg-warning" t-out="this.limitLabel()"/>
+                    </div>
+                    <div t-if="!this.state.trace.recorded" class="o_ai_kit_community_trace_unrecorded alert alert-info" role="alert">
+                        The model calls of this answer were not kept, so only its tool calls are shown. Traces are kept for runs of custom assistants and tests, and for panel conversations when the setting is on.
+                    </div>
+                    <h2 class="h5">Request</h2>
+                    <pre class="o_ai_kit_community_trace_text border rounded p-2 bg-100" t-out="this.state.trace.question"/>
+                    <h2 class="h5 mt-4">Steps</h2>
+                    <ol class="list-unstyled">
+                        <li t-foreach="this.state.trace.steps" t-as="step" t-key="step_index" class="o_ai_kit_community_trace_step border rounded mb-2">
+                            <button class="btn btn-link w-100 text-start d-flex align-items-center gap-2 text-reset text-decoration-none" t-att-aria-expanded="this.state.open[step_index] ? 'true' : 'false'" t-on-click="() => this.toggle(step_index)">
+                                <span class="o_ai_kit_community_trace_kind badge" t-att-class="step.kind === 'model' ? 'text-bg-primary' : 'text-bg-secondary'">
+                                    <t t-if="step.kind === 'model'">Model</t>
+                                    <t t-else="">Tool</t>
+                                </span>
+                                <span class="fw-bold text-truncate" t-out="step.title"/>
+                                <span t-if="step.kind === 'model' and step.tools" class="text-muted text-truncate" t-out="this.asksFor(step)"/>
+                                <span t-if="step.kind === 'tool'" class="o_ai_kit_community_trace_state badge" t-att-class="{ 'text-bg-success': step.state === 'done', 'text-bg-danger': step.state === 'failed', 'text-bg-warning': step.state === 'pending', 'text-bg-light': !['done', 'failed', 'pending'].includes(step.state) }" t-out="this.stateLabel(step)"/>
+                                <span class="ms-auto text-muted text-nowrap small" t-out="this.stepMeta(step)"/>
+                            </button>
+                            <div t-if="this.state.open[step_index]" class="px-3 pb-3">
+                                <div class="small text-muted">
+                                    <t t-if="step.kind === 'model'">Sent to the model at this step</t>
+                                    <t t-else="">Arguments</t>
+                                </div>
+                                <pre class="o_ai_kit_community_trace_text border rounded p-2 bg-100" t-out="step.sent"/>
+                                <div class="small text-muted">
+                                    <t t-if="step.kind === 'model'">Model answer</t>
+                                    <t t-else="">Result given to the model</t>
+                                </div>
+                                <pre class="o_ai_kit_community_trace_text border rounded p-2 bg-100 mb-0" t-out="step.received"/>
+                            </div>
+                        </li>
+                    </ol>
+                    <h2 class="h5 mt-4">Answer</h2>
+                    <pre class="o_ai_kit_community_trace_text border rounded p-2 bg-100" t-out="this.state.trace.answer"/>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>

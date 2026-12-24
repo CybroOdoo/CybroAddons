@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="ai_kit_conversation_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.conversation.view.list</field>
+        <field name="model">ai.kit.conversation</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="is_pinned" widget="boolean_favorite" nolabel="1"/>
+                <field name="name"/>
+                <field name="model_id" optional="show"/>
+                <field name="last_activity"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_conversation_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.conversation.view.form</field>
+        <field name="model">ai.kit.conversation</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="active" invisible="1"/>
+                            <field name="model_id" readonly="1"/>
+                            <field name="is_pinned"/>
+                        </group>
+                        <group>
+                            <field name="last_activity" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="message_ids" readonly="1">
+                        <list>
+                            <field name="create_date" string="Date"/>
+                            <field name="role"/>
+                            <field name="context_label" optional="show"/>
+                            <field name="content"/>
+                            <field name="state" widget="badge" decoration-danger="state == 'error'" decoration-warning="state == 'stopped'" optional="show"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_conversation_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.conversation.view.search</field>
+        <field name="model">ai.kit.conversation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('message_ids.content', 'ilike', self)]"/>
+                <filter name="pinned" string="Pinned" domain="[('is_pinned', '=', True)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_conversation_action" model="ir.actions.act_window">
+        <field name="name">My Conversations</field>
+        <field name="res_model">ai.kit.conversation</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No conversation yet</p>
+            <p>Open the assistant from the sparkle icon in the top bar and ask your first question.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_prompt_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.prompt.view.list</field>
+        <field name="model">ai.kit.prompt</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="usage"/>
+                <field name="command" optional="show"/>
+                <field name="model_ids" widget="many2many_tags" optional="show" groups="base.group_erp_manager"/>
+                <field name="user_id" widget="many2one_avatar_user" placeholder="Shared"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_prompt_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.prompt.view.form</field>
+        <field name="model">ai.kit.prompt</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Summarise this document"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="active" invisible="1"/>
+                            <field name="usage"/>
+                            <field name="command" placeholder="summary"/>
+                            <field name="model_ids" widget="many2many_tags" placeholder="Everywhere" groups="base.group_erp_manager"/>
+                        </group>
+                        <group>
+                            <field name="user_id" placeholder="Shared with everyone" groups="ai_kit_community.ai_kit_community_group_manager"/>
+                            <field name="company_id" groups="base.group_multi_company" placeholder="All companies"/>
+                        </group>
+                    </group>
+                    <label for="content"/>
+                    <field name="content" placeholder="Summarise {{record.name}} for {{user.name}} in five bullet points."/>
+                    <div class="text-muted">
+                        Variables: <code>{{record.field_name}}</code>, <code>{{record.partner_id.name}}</code>,
+                        <code>{{user.name}}</code>, <code>{{company.name}}</code>, <code>{{today}}</code>
+                        and, for editor prompts, <code>{{selection}}</code>.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_prompt_view_search" model="ir.ui.view">
+        <field name="name">ai.kit.prompt.view.search</field>
+        <field name="model">ai.kit.prompt</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('content', 'ilike', self)]"/>
+                <field name="command"/>
+                <filter name="mine" string="My Prompts" domain="[('user_id', '=', uid)]"/>
+                <filter name="shared" string="Shared" domain="[('user_id', '=', False)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_usage" string="Used In" context="{'group_by': 'usage'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="ai_kit_prompt_action" model="ir.actions.act_window">
+        <field name="name">Prompt Library</field>
+        <field name="res_model">ai.kit.prompt</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Save a prompt you use often</p>
+            <p>Prompts appear as suggestions in the assistant and can be called with a slash command.</p>
+        </field>
+    </record>
+
+    <record id="ai_kit_user_setting_view_form" model="ir.ui.view">
+        <field name="name">ai.kit.user.setting.view.form</field>
+        <field name="model">ai.kit.user.setting</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="user_id" invisible="1"/>
+                        <field name="response_style" widget="radio" options="{'horizontal': true}"/>
+                        <field name="lang_id" options="{'no_create': True, 'no_open': True}" placeholder="Same language as my question"/>
+                        <field name="model_id" options="{'no_create': True, 'no_open': True}" placeholder="Company default"/>
+                        <field name="custom_instructions" placeholder="e.g. I work in the sales team. Prefer bullet points."/>
+                    </group>
+                    <group string="Telegram and WhatsApp">
+                        <div colspan="2">
+                            <span class="text-muted">To use the assistant from a messaging app with your own access rights, create a code and send it to the bot.</span>
+                            <button name="action_link_code" type="object" string="Create Link Code" class="btn-link"/>
+                        </div>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="ai_kit_user_setting_action_mine" model="ir.actions.server">
+        <field name="name">My AI Preferences</field>
+        <field name="model_id" ref="model_ai_kit_user_setting"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_mine()</field>
+    </record>
+
+    <record id="ai_kit_user_key_view_list" model="ir.ui.view">
+        <field name="name">ai.kit.user.key.view.list</field>
+        <field name="model">ai.kit.user.key</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="user_id" column_invisible="1"/>
+                <field name="provider_id" options="{'no_create': True, 'no_open': True}"/>
+                <field name="new_api_key" password="True" placeholder="Paste a key to store or replace it"/>
+                <field name="has_api_key"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="ai_kit_user_key_action" model="ir.actions.act_window">
+        <field name="name">My API Keys</field>
+        <field name="res_model">ai.kit.user.key</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('user_id', '=', uid)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Use your own API key</p>
+            <p>For providers that allow it, your requests use your key instead of the shared one. A stored key is never shown again.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="ai_kit_community.DashboardChart">
+        <div class="o_ai_kit_community_dashboard_chart">
+            <canvas t-ref="this.chart.ref"/>
+        </div>
+    </t>
+
+    <t t-name="ai_kit_community.DashboardAction">
+        <div class="o_ai_kit_community_dashboard o_action h-100 overflow-auto bg-100">
+            <div class="container-xxl py-4" t-if="this.state.data">
+                <t t-set="mine" t-value="this.state.data.mine"/>
+                <t t-set="team" t-value="this.state.data.team"/>
+                <t t-set="setup" t-value="this.state.data.setup"/>
+
+                <header class="o_ai_kit_community_dashboard_hero d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="o_ai_kit_community_dashboard_new o_ai_kit_community_dashboard_hero_main btn" t-on-click="() => this.newConversation()">
+                            <i class="oi oi-fw" data-icon="add" aria-hidden="true"/> New conversation
+                        </button>
+                        <button type="button" class="o_ai_kit_community_dashboard_read o_ai_kit_community_dashboard_hero_other btn" t-on-click="() => this.openLink({ action: 'ai_kit_community.ai_kit_extraction_action_upload' })">
+                            <i class="oi oi-fw" data-icon="article" aria-hidden="true"/> Read a document
+                        </button>
+                        <button type="button" class="o_ai_kit_community_dashboard_knowledge o_ai_kit_community_dashboard_hero_other btn" t-on-click="() => this.openLink({ action: 'ai_kit_community.ai_kit_collection_action' })">
+                            <i class="oi oi-fw" data-icon="lightbulb" aria-hidden="true"/> Knowledge
+                        </button>
+                    </div>
+                    <div class="o_ai_kit_community_dashboard_periods" role="group" aria-label="Period">
+                        <button t-foreach="this.periods" t-as="period" t-key="period.key" type="button" class="o_ai_kit_community_dashboard_period btn" t-att-class="{ active: this.state.period === period.key }" t-att-data-period="period.key" t-att-aria-pressed="this.state.period === period.key ? 'true' : 'false'" t-on-click="() => this.setPeriod(period.key)" t-out="period.label"/>
+                    </div>
+                </header>
+
+                <div t-if="this.state.data.disabled" class="alert alert-warning" role="alert">
+                    AI Kit is currently turned off: no AI request is answered.
+                </div>
+
+                <section t-if="setup and setup.first_run" class="o_ai_kit_community_dashboard_first_run o_ai_kit_community_dashboard_card p-4 mb-4">
+                    <h2 class="o_ai_kit_community_dashboard_heading">Get started</h2>
+                    <ol class="o_ai_kit_community_dashboard_steps list-unstyled d-flex flex-wrap gap-3 mb-0">
+                        <li t-foreach="setup.first_run" t-as="step" t-key="step.key" class="d-flex align-items-center gap-2" t-att-data-done="step.done ? '1' : '0'">
+                            <span class="o_ai_kit_community_dashboard_chip" t-att-class="step.done ? 'bg-success-subtle text-success' : 'bg-200 text-muted'">
+                                <i class="oi" t-att-data-icon="step.done ? 'check' : 'circle'" aria-hidden="true"/>
+                            </span>
+                            <button t-if="step.action and !step.done" type="button" class="btn btn-link p-0 text-start" t-on-click="() => this.openLink(step)" t-out="step.label"/>
+                            <span t-else="" t-att-class="{ 'text-muted': step.done }" t-out="step.label"/>
+                        </li>
+                    </ol>
+                </section>
+
+                <section t-if="setup and setup.issues.length" class="o_ai_kit_community_dashboard_issues mb-4">
+                    <h2 class="o_ai_kit_community_dashboard_heading">Needs attention</h2>
+                    <div class="row g-3">
+                        <div t-foreach="setup.issues" t-as="issue" t-key="issue.key" class="col-md-6">
+                            <div class="o_ai_kit_community_dashboard_issue o_ai_kit_community_dashboard_card d-flex align-items-center gap-3 h-100 p-3" t-att-data-issue="issue.key" t-att-data-state="issue.state">
+                                <span class="o_ai_kit_community_dashboard_chip" t-att-class="this.issueTone(issue)">
+                                    <i class="oi" t-att-class="this.issueColor(issue)" t-att-data-icon="this.issueIcon(issue)" aria-hidden="true"/>
+                                </span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold" t-out="issue.label"/>
+                                    <div class="text-muted small" t-out="issue.detail"/>
+                                </div>
+                                <button t-if="issue.action or issue.link" type="button" class="btn btn-light btn-sm rounded-pill px-3" t-on-click="() => this.openLink(issue)">Open</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="o_ai_kit_community_dashboard_mine mb-4">
+                    <h2 class="o_ai_kit_community_dashboard_heading">For you</h2>
+                    <div class="row g-3 mb-3">
+                        <div t-foreach="this.mineFigures(mine)" t-as="figure" t-key="figure.key" class="col-6 col-lg-3">
+                            <t t-call="ai_kit_community.DashboardTile" figure="figure"/>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-lg-8">
+                            <div class="o_ai_kit_community_dashboard_card h-100 p-4">
+                                <h3 class="o_ai_kit_community_dashboard_subheading">Recent conversations</h3>
+                                <ul t-if="mine.conversations.length" class="list-unstyled mb-0">
+                                    <li t-foreach="mine.conversations" t-as="conversation" t-key="conversation.id">
+                                        <button type="button" class="o_ai_kit_community_dashboard_conversation o_ai_kit_community_dashboard_row btn w-100 d-flex align-items-center gap-3 text-start" t-on-click="() => this.openConversation(conversation)">
+                                            <span class="o_ai_kit_community_dashboard_chip bg-primary-subtle text-primary">
+                                                <i class="oi" data-icon="chat_bubble" aria-hidden="true"/>
+                                            </span>
+                                            <span class="o_ai_kit_community_dashboard_conversation_name flex-grow-1 text-truncate" t-out="conversation.name"/>
+                                            <span class="text-muted small text-nowrap" t-out="conversation.date"/>
+                                        </button>
+                                    </li>
+                                </ul>
+                                <div t-else="" class="text-muted">No conversation yet.</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="o_ai_kit_community_dashboard_card h-100 p-4">
+                                <h3 class="o_ai_kit_community_dashboard_subheading">Your budget</h3>
+                                <div t-if="mine.budget" class="o_ai_kit_community_dashboard_my_budget">
+                                    <div class="o_ai_kit_community_dashboard_figure"><t t-out="mine.budget.percent"/>%</div>
+                                    <div class="text-muted small mb-2">used of <t t-out="mine.budget.name"/></div>
+                                    <div class="o_ai_kit_community_dashboard_progress progress" role="progressbar" t-att-aria-valuenow="mine.budget.percent" aria-valuemin="0" aria-valuemax="100" t-att-aria-label="mine.budget.name">
+                                        <div class="progress-bar" t-att-class="this.barColor(mine.budget)" t-att-style="this.barWidth(mine.budget)"/>
+                                    </div>
+                                </div>
+                                <div t-else="" class="text-muted">No limit applies to you.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section t-if="team" class="o_ai_kit_community_dashboard_team">
+                    <h2 class="o_ai_kit_community_dashboard_heading">Everyone at <t t-out="this.state.data.company"/></h2>
+                    <div class="row g-3 mb-3">
+                        <div t-foreach="this.teamFigures(team)" t-as="figure" t-key="figure.key" class="col-6 col-md-4 col-xl-2">
+                            <t t-call="ai_kit_community.DashboardTile" figure="figure"/>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-lg-8">
+                            <div class="o_ai_kit_community_dashboard_card h-100 p-4">
+                                <h3 class="o_ai_kit_community_dashboard_subheading">Requests per day</h3>
+                                <DashboardChart t-if="team.chart.datasets.length" labels="team.chart.labels" datasets="team.chart.datasets"/>
+                                <div t-else="" class="text-muted">Nothing in this period.</div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="o_ai_kit_community_dashboard_card d-flex flex-column gap-4 h-100 p-4">
+                                <button type="button" class="o_ai_kit_community_dashboard_actions o_ai_kit_community_dashboard_block btn text-start p-0" t-on-click="() => this.openLink(team.actions.link)">
+                                    <h3 class="o_ai_kit_community_dashboard_subheading">Changes made by AI</h3>
+                                    <div class="row g-2 text-center">
+                                        <div t-foreach="this.actionStats(team.actions)" t-as="stat" t-key="stat.key" class="col-3">
+                                            <div class="o_ai_kit_community_dashboard_stat" t-out="stat.value"/>
+                                            <div class="text-muted small" t-out="stat.label"/>
+                                        </div>
+                                    </div>
+                                </button>
+                                <button type="button" class="o_ai_kit_community_dashboard_feedback o_ai_kit_community_dashboard_block btn text-start p-0" t-on-click="() => this.openLink(team.feedback.link)">
+                                    <h3 class="o_ai_kit_community_dashboard_subheading">Answer quality</h3>
+                                    <div class="o_ai_kit_community_dashboard_progress progress mb-1" aria-hidden="true">
+                                        <div class="progress-bar bg-success" t-att-style="this.feedbackWidth(team.feedback)"/>
+                                    </div>
+                                    <div class="d-flex justify-content-between small">
+                                        <span><t t-out="team.feedback.up"/> helpful</span>
+                                        <span class="text-muted"><t t-out="team.feedback.down"/> not helpful</span>
+                                    </div>
+                                </button>
+                                <button type="button" class="o_ai_kit_community_dashboard_channels o_ai_kit_community_dashboard_block btn text-start p-0" t-on-click="() => this.openLink(team.channels.link)">
+                                    <h3 class="o_ai_kit_community_dashboard_subheading">Public chats</h3>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="badge rounded-pill bg-primary-subtle text-primary"><t t-out="team.channels.website"/> website</span>
+                                        <span class="badge rounded-pill bg-info-subtle text-info"><t t-out="team.channels.telegram"/> Telegram</span>
+                                        <span class="badge rounded-pill bg-success-subtle text-success"><t t-out="team.channels.whatsapp"/> WhatsApp</span>
+                                        <span class="badge rounded-pill bg-warning-subtle text-warning"><t t-out="team.channels.human"/> with a person now</span>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div t-foreach="this.topLists(team)" t-as="top" t-key="top.key" class="col-md-4">
+                            <div class="o_ai_kit_community_dashboard_card h-100 p-4" t-att-data-top="top.key">
+                                <h3 class="o_ai_kit_community_dashboard_subheading" t-out="top.title"/>
+                                <ul t-if="top.rows.length" class="list-unstyled mb-0">
+                                    <li t-foreach="top.rows" t-as="row" t-key="row.id" class="mb-3">
+                                        <div class="d-flex justify-content-between gap-2 mb-1">
+                                            <span class="text-truncate" t-out="row.name"/>
+                                            <span class="fw-bold" t-out="row.requests"/>
+                                        </div>
+                                        <div class="o_ai_kit_community_dashboard_progress progress" aria-hidden="true">
+                                            <div class="progress-bar" t-att-class="top.color" t-att-style="this.rowWidth(row, top.rows)"/>
+                                        </div>
+                                    </li>
+                                </ul>
+                                <div t-else="" class="text-muted">Nothing in this period.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="o_ai_kit_community_dashboard_budgets o_ai_kit_community_dashboard_card p-4">
+                        <h3 class="o_ai_kit_community_dashboard_subheading">Budgets</h3>
+                        <div t-if="team.budgets.length" class="row g-4">
+                            <div t-foreach="team.budgets" t-as="budget" t-key="budget.id" class="col-md-6">
+                                <div class="d-flex justify-content-between gap-2 mb-1">
+                                    <span class="text-truncate" t-out="budget.name"/>
+                                    <span class="text-muted small text-nowrap"><t t-out="budget.spent"/> of <t t-out="budget.amount"/></span>
+                                </div>
+                                <div class="o_ai_kit_community_dashboard_progress progress" role="progressbar" t-att-aria-valuenow="budget.percent" aria-valuemin="0" aria-valuemax="100" t-att-aria-label="budget.name">
+                                    <div class="progress-bar" t-att-class="this.barColor(budget)" t-att-style="this.barWidth(budget)"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div t-else="" class="text-muted">No budget is set.</div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="ai_kit_community.DashboardTile">
+        <button t-if="figure.link" type="button" class="o_ai_kit_community_dashboard_tile o_ai_kit_community_dashboard_card o_ai_kit_community_dashboard_tile_link btn d-flex flex-column align-items-start w-100 h-100 p-3 text-start" t-att-data-figure="figure.key" t-on-click="() => this.openLink(figure.link)">
+            <span class="o_ai_kit_community_dashboard_chip mb-3" t-att-class="figure.tone"><i class="oi" t-att-data-icon="figure.icon" aria-hidden="true"/></span>
+            <span class="o_ai_kit_community_dashboard_figure" t-out="figure.value"/>
+            <span class="text-muted small" t-out="figure.label"/>
+        </button>
+        <div t-else="" class="o_ai_kit_community_dashboard_tile o_ai_kit_community_dashboard_card d-flex flex-column align-items-start h-100 p-3" t-att-data-figure="figure.key">
+            <span class="o_ai_kit_community_dashboard_chip mb-3" t-att-class="figure.tone"><i class="oi" t-att-data-icon="figure.icon" aria-hidden="true"/></span>
+            <span class="o_ai_kit_community_dashboard_figure" t-out="figure.value"/>
+            <span class="text-muted small" t-out="figure.label"/>
+        </div>
+    </t>
+
+</templates>
