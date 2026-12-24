@@ -6,24 +6,28 @@
     :target: https://www.odoo.com
     :alt: Odoo 20.0
 
+.. |edition| image:: https://img.shields.io/badge/Edition-Community-1ABC9C.svg
+    :alt: Community Edition
+
 .. |maintainer| image:: https://img.shields.io/badge/maintainer-Cybrosys-875A7B.svg
     :target: https://cybrosys.com
     :alt: Maintainer: Cybrosys Techno Solutions
 
-|license| |odoo| |maintainer|
+|license| |odoo| |edition| |maintainer|
 
 Freight Management
-=======================
-This module allows run every shipment from first inquiry to final invoice. Compare carrier quotes, plan transport legs,
-track dispatch, check documents and bill, all inside Odoo.
+==================
+
+Manage freight orders, custom clearance documents, shipment tracking and customer invoicing.
 
 Key Features
 ------------
 
-* Multiple Carrier Comparison
-* Handle Shipment
-* Multiple Transport modes
-
+* Manage freight orders with the transport modes Air, Water and Land.
+* Custom clearance with document lines, confirmation and revisions.
+* Shipment tracking (received/delivered) with email notifications.
+* Order lines priced by weight or volume, routes, services and customer invoicing.
+* Two access groups: Freight User and Freight Manager.
 
 Installation
 ------------
@@ -31,7 +35,7 @@ No external dependencies.
 
 Configuration
 -------------
-No additional configuration is required.
+Before creating freight orders, set up the master data (ports, pricing lists, route operations, services and containers) from the Freight Management menus. Assign the Freight User or Freight Manager group to the users on their user form.
 
 Company
 -------
@@ -42,16 +46,19 @@ License
 Lesser General Public License, Version 3 (LGPL v3).
 (http://www.gnu.org/licenses/lgpl-3.0-standalone.html)
 
+Credits
+-------
+* Developer: Cybrosys Techno Solutions
+
 Contacts
 --------
 * Mail Contact : odoo@cybrosys.com
 * Website : https://cybrosys.com
 
 Maintainer
-==========
+----------
 .. image:: https://cybrosys.com/images/logo.png
    :target: https://cybrosys.com
-
 
 This module is maintained by Cybrosys Technologies.
 

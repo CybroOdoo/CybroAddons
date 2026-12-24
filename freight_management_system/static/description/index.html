@@ -1,664 +1,903 @@
 <!DOCTYPE html>
-
 <html lang="en">
+
 <head>
-    <meta charset="utf-8"/>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>Freight Management for Odoo 20</title>
-    <meta content="Freight Management for Odoo 20: leads, shipments, carrier quotes, dispatch, documents and billing."
-          name="description"/>
-    <link href="https://fonts.googleapis.com" rel="preconnect"/>
-    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&amp;family=Figtree:wght@400;500;600;700&amp;display=swap"
-          rel="stylesheet"/>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Freight Management</title>
+    <!-- Google Fonts: Plus Jakarta Sans (Captions/Headings) &amp; Inter (Text) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600;1,700&display=swap"
+            rel="stylesheet"/>
+    <!-- Bootstrap 5.0.2 CSS (used only to power the tab navigation) -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
     <style>
-        .nav-pills .nav-link.active {
-            background-color: #0b2545 !important;
-            color: #fff !important
+        #freight-kit .nav-link.active {
+            background-color: #b12126 !important;
+            border-color: #b12126 !important;
+            color: #ffffff !important;
+            box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28) !important;
         }
 
-        .nav-pills .nav-link {
-            color: #0b2545
+        #freight-kit .d-flex {
+            display: flex;
+        }
+
+        #freight-kit .align-items-center {
+            align-items: center;
+        }
+
+        #freight-kit .justify-content-center {
+            justify-content: center;
+        }
+
+        #freight-kit .gap-1 {
+            gap: 4px;
+        }
+
+        @media screen and (max-width: 768px) {
+            #freight-kit .mob-stack,
+            #freight-kit .mob-stack > tbody,
+            #freight-kit .mob-stack > tbody > tr,
+            #freight-kit .mob-stack > tbody > tr > td {
+                display: block !important;
+                width: 100% !important;
+                padding-left: 0 !important;
+                padding-right: 0 !important;
+            }
+
+            #freight-kit .mob-space {
+                padding-bottom: 20px !important;
+            }
+
+            #freight-kit .mob-text-center {
+                text-align: center !important;
+            }
         }
     </style>
 </head>
-<body style="margin:0">
-<div id="frt"
-     style="font-family:'Figtree',-apple-system,'Segoe UI',Roboto,sans-serif;color:#13233a;background:#fff;-webkit-font-smoothing:antialiased">
-    <div class="wrap" style="max-width:1160px;margin:auto;padding:20px 16px 96px">
-        <!-- 1. BANNER -->
-        <div style="background-color:#fff;border:1px solid #d8e3ee;border-radius:16px;padding:18px 32px;box-shadow:0 6px 22px rgba(11,37,69,.07);margin:16px 0;">
-            <div class="row justify-content-between align-items-center g-3">
-                <div class="col-lg-3 col-md-4 text-center text-md-start">
-                <img src="assets/icons/cybro-logo.png" style="width:230px;max-width:100%;" alt="Cybrosys Technologies">
-            </div>
-                <div class="col-lg-9 col-md-8">
-                    <div class="d-flex flex-column align-items-center align-items-md-end gap-2">
-                        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center justify-content-md-end">
-                            <span style="font-weight:700;color:#334155;">Supports:</span>
-                            <span style="background-color:#0b2545;color:#fff;font-weight:600;padding:8px 22px;border-radius:50px;font-size:.95rem;box-shadow:0 5px 14px rgba(11,37,69,.30);">Community</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-center justify-content-md-end">
-                            <span style="font-weight:700;color:#334155;">Availability:</span>
-                            <span class="hdr-avail"
-                                  style="display:inline-block;padding:7px 15px;border-radius:30px;font-weight:600;font-size:.92rem;background-color:#ecfdf3;border:1px solid #bbf3d0;color:#15803d;"><img
-                                    src="./assets/icons/tick.png" alt="" width="17" height="17"> On Premise</span><span
-                                class="hdr-avail"
-                                style="display:inline-block;padding:7px 15px;border-radius:30px;font-weight:600;font-size:.92rem;background-color:#fef2f2;border:1px solid #fbd5d5;color:#b91c1c;"><img
-                                src="./assets/icons/close.png" alt="" width="17" height="17"> Odoo Online</span>
-                            <span
-                                class="hdr-avail"
-                                style="display:inline-block;padding:7px 15px;border-radius:30px;font-weight:600;font-size:.92rem;background-color:#fef2f2;border:1px solid #fbd5d5;color:#b91c1c;"><img
-                                src="./assets/icons/close.png" alt="" width="17" height="17"> Odoo.sh</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- 2. HERO -->
-        <div class="hero mt-2"
-             style="overflow:hidden;border-radius:26px;background:#0b2545;color:#fff;padding:56px 32px;text-align:center">
-            <h1 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;color:#fff;font-size:44px;font-weight:800;line-height:1.1;margin:0;font-size:clamp(30px,5vw,44px)">
-                Freight Management for Odoo 20</h1>
-            <p style="color:rgba(255,255,255,.82);font-size:18px;line-height:1.65;max-width:700px;margin:16px auto 0">
-                Run every shipment from first inquiry to final invoice. Compare carrier quotes, plan transport legs,
-                track dispatch, check documents and bill, all inside Odoo.</p>
-            <div class="d-flex flex-wrap justify-content-center mt-4" style="gap:14px">
-                <a class="btn btn-w" href="mailto:odoo@cybrosys.com" rel="noopener"
-                   style="background:#fff;color:#0b2545;font-weight:700;border-radius:999px;padding:12px 26px;font-size:14px"
-                   target="_blank">Email us</a>
-                <a class="btn btn-o" href="https://wa.me/919074270811" rel="noopener"
-                   style="border:1px solid rgba(255,255,255,.45);color:#fff;font-weight:700;border-radius:999px;padding:12px 26px;font-size:14px"
-                   target="_blank">WhatsApp</a>
-            </div>
-            <div class="d-flex flex-wrap justify-content-center mt-4" style="gap:10px">
-                <span class="chip"
-                      style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600">Carrier quotes</span><span
-                    class="chip"
-                    style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600">Multi-leg transport</span><span
-                    class="chip"
-                    style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600">Dispatch</span><span
-                    class="chip"
-                    style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600">Documents</span><span
-                    class="chip"
-                    style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600">Billing</span>
-            </div>
-        </div>
-        <!-- 3. KEY HIGHLIGHTS -->
-        <div class="sec" style="margin-top:88px">
-            <h2 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:30px;font-weight:700;text-align:center;margin-bottom:24px">
-                Key highlights</h2>
-            <div class="row g-3">
-                <div class="col-12 col-md-6">
-                    <div class="card2"
-                         style="display:flex;gap:16px;height:100%;border:1px solid #d8e3ee;border-radius:12px;padding:22px;background:#fff;text-decoration:none;color:inherit;transition:box-shadow .15s">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px">
-                            <img alt="" height="22" src="assets/icons/shipment.png" width="22"/></div>
-                        <div><h4
-                                style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:17px;font-weight:700;margin:0 0 4px">
-                            Shipment management</h4>
-                            <p style="font-size:14px;color:#526278;line-height:1.55;margin:0">Manage each shipment from
-                                customer inquiry to final delivery in one system.</p></div>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="card2"
-                         style="display:flex;gap:16px;height:100%;border:1px solid #d8e3ee;border-radius:12px;padding:22px;background:#fff;text-decoration:none;color:inherit;transition:box-shadow .15s">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px">
-                            <img alt="" height="22" src="assets/icons/carrier_quotes.png" width="22"/></div>
-                        <div><h4
-                                style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:17px;font-weight:700;margin:0 0 4px">
-                            Carrier quotes and booking</h4>
-                            <p style="font-size:14px;color:#526278;line-height:1.55;margin:0">Request a price from each
-                                carrier, compare the replies and confirm one.</p></div>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="card2"
-                         style="display:flex;gap:16px;height:100%;border:1px solid #d8e3ee;border-radius:12px;padding:22px;background:#fff;text-decoration:none;color:inherit;transition:box-shadow .15s">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px">
-                            <img alt="" height="22" src="assets/icons/cargo_tracking.png" width="22"/></div>
-                        <div><h4
-                                style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:17px;font-weight:700;margin:0 0 4px">
-                            Cargo tracking</h4>
-                            <p style="font-size:14px;color:#526278;line-height:1.55;margin:0">Follow cargo movement,
-                                shipment status and delivery progress on a central screen.</p></div>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="card2"
-                         style="display:flex;gap:16px;height:100%;border:1px solid #d8e3ee;border-radius:12px;padding:22px;background:#fff;text-decoration:none;color:inherit;transition:box-shadow .15s">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px">
-                            <img alt="" height="22" src="assets/icons/dangerous_goods.png" width="22"/></div>
-                        <div><h4
-                                style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:17px;font-weight:700;margin:0 0 4px">
-                            Dangerous goods</h4>
-                            <p style="font-size:14px;color:#526278;line-height:1.55;margin:0">Record dangerous goods
-                                details and check permits and segregation rules.</p></div>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="card2"
-                         style="display:flex;gap:16px;height:100%;border:1px solid #d8e3ee;border-radius:12px;padding:22px;background:#fff;text-decoration:none;color:inherit;transition:box-shadow .15s">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px">
-                            <img alt="" height="22" src="assets/icons/customs.png" width="22"/></div>
-                        <div><h4
-                                style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:17px;font-weight:700;margin:0 0 4px">
-                            Customs clearance</h4>
-                            <p style="font-size:14px;color:#526278;line-height:1.55;margin:0">Keep customs uploads,
-                                clearance status and broker charges on the shipment.</p></div>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="card2"
-                         style="display:flex;gap:16px;height:100%;border:1px solid #d8e3ee;border-radius:12px;padding:22px;background:#fff;text-decoration:none;color:inherit;transition:box-shadow .15s">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px">
-                            <img alt="" height="22" src="assets/icons/document_verification.png" width="22"/></div>
-                        <div><h4
-                                style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:17px;font-weight:700;margin:0 0 4px">
-                            Document verification</h4>
-                            <p style="font-size:14px;color:#526278;line-height:1.55;margin:0">Check every document on a
-                                shipment, approve what’s correct and send back the rest with a clear reason.</p></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- 4. TABS -->
-        <div class="sec" style="margin-top:88px">
-            <ul class="nav nav-pills" role="tablist"
-                style="display:flex;width:max-content;max-width:100%;flex-wrap:wrap;margin:0 auto 32px;padding:4px;gap:4px;background:#e6f0fa;border-radius:999px">
-                <li class="nav-item" role="presentation"><a class="nav-link active" data-bs-toggle="pill"
-                                                            data-bs-target=".frt-p-shots" type="button" role="tab"
-                                                            style="cursor:pointer;color:#0b2545;font-weight:700;font-size:14px;border-radius:999px;padding:11px 22px">Screenshots</a>
-                </li>
-                <li class="nav-item" role="presentation"><a class="nav-link" data-bs-toggle="pill"
-                                                            data-bs-target=".frt-p-matrix" type="button" role="tab"
-                                                            style="cursor:pointer;color:#0b2545;font-weight:700;font-size:14px;border-radius:999px;padding:11px 22px">Feature Matrix</a></li>
-                <li class="nav-item" role="presentation"><a class="nav-link" data-bs-toggle="pill"
-                                                            data-bs-target=".frt-p-faq" type="button" role="tab"
-                                                            style="cursor:pointer;color:#0b2545;font-weight:700;font-size:14px;border-radius:999px;padding:11px 22px">Frequent Questions</a></li>
-                <li class="nav-item" role="presentation"><a class="nav-link" data-bs-toggle="pill"
-                                                            data-bs-target=".frt-p-rel" type="button" role="tab"
-                                                            style="cursor:pointer;color:#0b2545;font-weight:700;font-size:14px;border-radius:999px;padding:11px 22px">Release Notes</a></li>
-            </ul>
-            <div class="tab-content">
-                <div class="tab-pane active frt-p-shots" id="frt-shots" role="tabpanel">
-                    <!-- Screenshots 2-7 stay hidden until assets/screenshots/N.png exists -->
-                    <div class="shot mb-5"><h3
-                            style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;text-align:center;margin-bottom:4px">
-                        1. Freight Inquiry &amp; Lead</h3>
-                        <p style="max-width:700px;margin:0 auto 14px;text-align:center;font-size:14.5px;color:#526278">
-                            Log customer inquiries as CRM leads with pickup and delivery locations, transport mode, cargo details, and target budget, then convert them into shipments.</p>
-                        <div class="frame"
-                             style="overflow:hidden">
-                            <div class="space"
-                                 style="position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:#e6f0fa;color:#526278;font-weight:600">
-                                <span style="position:absolute">Screenshot 1</span><img alt="Inquiry"
-                                                                                        src="./assets/screenshots/1.png"
-                                                                                        style="position:relative;width:100%;height:auto;display:block"/>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="shot mb-5"><h3
-                            style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;text-align:center;margin-bottom:4px">
-                        2. Shipment &amp; Cargo Details</h3>
-                        <p style="max-width:700px;margin:0 auto 14px;text-align:center;font-size:14.5px;color:#526278">
-                            Define the shipment route, transport mode or intermodal legs, commodities, packaging, weights, volumes, dangerous goods data, and customs clearance points.</p>
-                        <div class="frame"
-                             style="overflow:hidden">
-                            <div class="space"
-                                 style="position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:#e6f0fa;color:#526278;font-weight:600">
-                                <span style="position:absolute">Screenshot 2</span><img alt="Shipment"
-                                                                                        src="./assets/screenshots/2.png"
-                                                                                        style="position:relative;width:100%;height:auto;display:block"/>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="shot mb-5"><h3
-                            style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;text-align:center;margin-bottom:4px">
-                        3. Carrier Quotes &amp; Comparison</h3>
-                        <p style="max-width:700px;margin:0 auto 14px;text-align:center;font-size:14.5px;color:#526278">
-                            Send quote requests to eligible carriers, receive carrier rates through the portal, apply your margin, and compare cost, transit time, and ratings.</p>
-                        <div class="frame"
-                             style="overflow:hidden">
-                            <div class="space"
-                                 style="position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:#e6f0fa;color:#526278;font-weight:600">
-                                <span style="position:absolute">Screenshot 3</span><img alt="Carrier quotes"
-                                                                                        src="./assets/screenshots/3.png"
-                                                                                        style="position:relative;width:100%;height:auto;display:block"/>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="shot mb-5"><h3
-                            style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;text-align:center;margin-bottom:4px">
-                        4. Customer Quote &amp; Carrier Booking</h3>
-                        <p style="max-width:700px;margin:0 auto 14px;text-align:center;font-size:14.5px;color:#526278">
-                            Share shipping options with the customer, build the sales quotation from the selected carrier rate and surcharges, and confirm the booking once accepted.</p>
-                        <div class="frame"
-                             style="overflow:hidden">
-                            <div class="space"
-                                 style="position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:#e6f0fa;color:#526278;font-weight:600">
-                                <span style="position:absolute">Screenshot 4</span><img alt="Booking"
-                                                                                        src="./assets/screenshots/4.png"
-                                                                                        style="position:relative;width:100%;height:auto;display:block"/>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="shot mb-5"><h3
-                            style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;text-align:center;margin-bottom:4px">
-                        5. Operations Console &amp; Dispatch</h3>
-                        <p style="max-width:700px;margin:0 auto 14px;text-align:center;font-size:14.5px;color:#526278">
-                            Track every shipment across all stages from Draft to Delivered in the operations console, with automatic checks for prepayment, customs, and legs.</p>
-                        <div class="frame"
-                             style="overflow:hidden">
-                            <div class="space"
-                                 style="position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:#e6f0fa;color:#526278;font-weight:600">
-                                <span style="position:absolute">Screenshot 5</span><img alt="Dispatch"
-                                                                                        src="./assets/screenshots/5.png"
-                                                                                        style="position:relative;width:100%;height:auto;display:block"/>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="shot mb-5"><h3
-                            style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;text-align:center;margin-bottom:4px">
-                        6. Documents &amp; Verification</h3>
-                        <p style="max-width:700px;margin:0 auto 14px;text-align:center;font-size:14.5px;color:#526278">
-                            Manage customer and carrier documents—including Commercial Invoice, Packing List, BOL / Lorry Receipt, POD, Customs, and Dangerous Goods—with verify and reject tracking.</p>
-                        <div class="frame"
-                             style="overflow:hidden">
-                            <div class="space"
-                                 style="position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:#e6f0fa;color:#526278;font-weight:600">
-                                <span style="position:absolute">Screenshot 6</span><img alt="Documents"
-                                                                                        src="./assets/screenshots/6.png"
-                                                                                        style="position:relative;width:100%;height:auto;display:block"/>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="shot mb-5"><h3
-                            style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;text-align:center;margin-bottom:4px">
-                        7. Invoicing &amp; Carrier Bills</h3>
-                        <p style="max-width:700px;margin:0 auto 14px;text-align:center;font-size:14.5px;color:#526278">
-                            Generate customer invoices on booking, by advance and balance, or after delivery with POD, record carrier bills from the portal, and monitor job margins.</p>
-                        <div class="frame"
-                             style="overflow:hidden">
-                            <div class="space"
-                                 style="position:relative;min-height:320px;display:flex;align-items:center;justify-content:center;background:#e6f0fa;color:#526278;font-weight:600">
-                                <span style="position:absolute">Screenshot 7</span><img alt="Billing"
-                                                                                        src="./assets/screenshots/7.png"
-                                                                                        style="position:relative;width:100%;height:auto;display:block"/>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="tab-pane frt-p-matrix" id="frt-matrix" role="tabpanel">
-                    <div class="row g-3">
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">01</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Shipments managed from inquiry to delivery in one system</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">02</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Freight inquiries captured as CRM leads</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">03</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Carrier quote requests compared and confirmed</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">04</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Customer quotations through sales orders</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">05</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Cargo tracked through each shipment stage</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">06</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Multi-leg transport by truck, ocean, air and rail</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">07</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Dangerous goods details, permits and segregation rules</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">08</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Customs status, charges and broker costs on the shipment</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">09</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Cargo insurance certificate upload</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">10</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    All shipment documents stored in one place</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">11</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Document verification with rejection reasons</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">12</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Customer invoices, carrier bills and shipment margin</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">13</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Carrier portal for quote requests</h4></div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <div class="fm"
-                                 style="display:flex;align-items:center;gap:16px;height:100%;padding:14px 18px;border:1px solid #d8e3ee;border-radius:12px">
-                                <span style="flex:none;width:34px;height:34px;border-radius:8px;background:#e6f0fa;color:#0b2545;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center">14</span>
-                                <h4 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:15px;font-weight:600;margin:0;font-family:'Figtree',sans-serif;letter-spacing:0">
-                                    Dashboard and printable freight reports</h4></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="tab-pane frt-p-faq" id="frt-faq" role="tabpanel">
-                    <div style="max-width:900px;margin:0 auto;">
-                        <details
-                                style="background-color:#fff;border:1px solid #d8e3ee;border-radius:14px;margin-bottom:14px;padding:2px 8px;"
-                                open>
-                            <summary
-                                    style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#13233a;">
-                                What is a freight management ERP?
-                            </summary>
-                            <div style="padding:0 14px 18px;color:#526278;font-size:15px;line-height:1.65;">One system
-                                that links inquiries, quotations, carriers, shipments, documents and billing, so each
-                                shipment can be followed from quote to invoice.
-                            </div>
-                        </details>
-                        <details
-                                style="background-color:#fff;border:1px solid #d8e3ee;border-radius:14px;margin-bottom:14px;padding:2px 8px;">
-                            <summary
-                                    style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#13233a;">
-                                Can it manage air, sea and land freight together?
-                            </summary>
-                            <div style="padding:0 14px 18px;color:#526278;font-size:15px;line-height:1.65;">Yes.
-                                Transport legs cover truck, ocean, air, rail, intermodal and last-mile movements.
-                            </div>
-                        </details>
-                        <details
-                                style="background-color:#fff;border:1px solid #d8e3ee;border-radius:14px;margin-bottom:14px;padding:2px 8px;">
-                            <summary
-                                    style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#13233a;">
-                                Does it track shipments?
-                            </summary>
-                            <div style="padding:0 14px 18px;color:#526278;font-size:15px;line-height:1.65;">Yes.
-                                Shipments move through stages from booking and carrier confirmation to pickup, transit
-                                and delivery.
-                            </div>
-                        </details>
-                        <details
-                                style="background-color:#fff;border:1px solid #d8e3ee;border-radius:14px;margin-bottom:14px;padding:2px 8px;">
-                            <summary
-                                    style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#13233a;">
-                                How are documents and customs handled?
-                            </summary>
-                            <div style="padding:0 14px 18px;color:#526278;font-size:15px;line-height:1.65;">Customs
-                                declarations are uploaded to the shipment and checked there. Export and import customs
-                                status, clearance charges and broker costs are recorded on it, and products carry HS
-                                codes.
-                            </div>
-                        </details>
-                        <details
-                                style="background-color:#fff;border:1px solid #d8e3ee;border-radius:14px;margin-bottom:14px;padding:2px 8px;">
-                            <summary
-                                    style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#13233a;">
-                                Can I see the margin on a shipment?
-                            </summary>
-                            <div style="padding:0 14px 18px;color:#526278;font-size:15px;line-height:1.65;">Yes.
-                                Customer charges and carrier and customs costs are recorded on the shipment, which shows
-                                its margin.
-                            </div>
-                        </details>
-                    </div>
-                </div>
-                <div class="tab-pane frt-p-rel" id="frt-rel" role="tabpanel">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4" style="gap:12px">
-                        <div><h3
-                                style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:21px;font-weight:700;margin:0 0 4px">
-                            Changelog and version history</h3>
-                            <p class="mb-0 text-muted" style="font-size:14.5px">Continuous updates and official
-                                compatibility releases.</p></div>
-                        <span class="pill"
-                              style="display:inline-block;background:#e6f0fa;color:#0b2545;font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:999px;background:#0b2545;color:#fff">Current: v20.0.1.0.0</span>
-                    </div>
-                    <div class="p-3 border rounded-3">
-                        <b style="font-size:17px">v20.0.1.0.0</b> <span class="pill ms-2"
-                                                                        style="display:inline-block;background:#e6f0fa;color:#0b2545;font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:999px;padding:3px 10px;font-size:11px;background:#fdf0d8;color:#a8690a">Release</span>
-                        <p class="mb-0 mt-2 text-muted">Current release of Freight Management for Odoo 20.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- 5. SERVICES -->
-        <div class="sec" style="margin-top:88px">
-            <h2 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:30px;font-weight:700;text-align:center;margin-bottom:24px">
-                Certified Odoo implementation and support</h2>
-            <div class="row g-3">
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#e6f0fa;color:#1565a8">
-                            <img alt="" height="22" src="assets/icons/customization.png" width="22"/></div>
-                        <b style="font-size:13.5px">Odoo customization</b></div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#d5e6f7;color:#0b2545">
-                            <img alt="" height="22" src="assets/icons/implementation.png" width="22"/></div>
-                        <b style="font-size:13.5px">Odoo implementation</b></div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#fdf0d8;color:#a8690a">
-                            <img alt="" height="22" src="assets/icons/support.png" width="22"/></div>
-                        <b style="font-size:13.5px">Odoo support</b></div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#e9eff6;color:#0b2545">
-                            <img alt="" height="22" src="assets/icons/migration.png" width="22"/></div>
-                        <b style="font-size:13.5px">Odoo migration</b></div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#e6f0fa;color:#1565a8">
-                            <img alt="" height="22" src="assets/icons/integration.png" width="22"/></div>
-                        <b style="font-size:13.5px">Odoo integration</b></div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#d5e6f7;color:#0b2545">
-                            <img alt="" height="22" src="assets/icons/consultancy.png" width="22"/></div>
-                        <b style="font-size:13.5px">Odoo consultancy</b></div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#fdf0d8;color:#a8690a">
-                            <img alt="" height="22" src="assets/icons/licensing.png" width="22"/></div>
-                        <b style="font-size:13.5px">Odoo licensing</b></div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="svc"
-                         style="text-align:center;border:1px solid #d8e3ee;border-radius:12px;padding:18px 10px;height:100%">
-                        <div class="ic"
-                             style="flex:none;width:44px;height:44px;border-radius:10px;background:#e6f0fa;color:#0b2545;display:flex;align-items:center;justify-content:center;font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:15px;margin:0 auto 10px;width:46px;height:46px;background:#e6f0fa;color:#1565a8">
-                            <img alt="" height="22" src="assets/icons/developer.png" width="22"/></div>
-                        <b style="font-size:13.5px">Hire developer</b></div>
-                </div>
-            </div>
-        </div>
-        <!-- 6. RELATED MODULES (replace each href="#" with the module's Odoo Apps URL) -->
-        <div class="sec" style="margin-top:88px">
-            <h2 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:30px;font-weight:700;text-align:center;margin-bottom:24px">
-                Related Modules</h2>
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 48px;" class="mob-stack">
-                <tr>
-                    <td width="32%" valign="top" class="mob-space"
-                        style="background-color: #ffffff; border: 1px solid #d8e3ee; border-top: 3px solid #1565a8; border-radius: 14px; box-shadow: 0 10px 26px rgba(11, 37, 69, 0.10);">
-                        <a href="https://apps.odoo.com/apps/modules/19.0/hospitality_base" target="_blank" rel="noopener" style="display: block; text-decoration: none;">
-                            <div style="background-color: #e6f0fa; border-top-left-radius: 11px; border-top-right-radius: 11px; border-bottom: 1px solid #d8e3ee; padding: 20px 20px 18px;">
-                                <div style="width: 40px; height: 40px; border-radius: 11px; background-color: #1565a8; box-shadow: 0 7px 16px rgba(21, 101, 168, 0.28); text-align: center; line-height: 40px; margin-bottom: 15px;">
-                                    <img src="./assets/icons/cubes-sm.svg" alt="" style="width: 21px; height: 21px; display: inline-block; vertical-align: middle;" />
-                                </div>
-                                <div style="font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 19px; font-weight: 800; color: #13233a; line-height: 1.28; letter-spacing: -0.3px;">
-                                    Hospitality Management
 
-                                </div>
-                                <div style="width: 34px; height: 3px; background-color: #1565a8; border-radius: 2px; margin-top: 13px;"></div>
-                            </div>
-                            <div style="padding: 18px 20px 20px; min-height: 124px;">
-                                <div style="font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 13px; color: #526278; line-height: 1.7;">
-                                    Properties, rooms, reservations, housekeeping, folios, rates, night audit and a direct booking engine — one foundation the whole property runs on, built for Odoo 19 Community and Enterprise.
-                                </div>
-                                <div style="border-top: 1px solid #d8e3ee; margin-top: 16px; padding-top: 14px;">
-                                    <span style="font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1565a8;">Explore &nbsp;&rarr;</span>
-                                </div>
-                            </div>
-                        </a>
-                    </td>
-                    <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    <td width="32%" valign="top" class="mob-space"
-                        style="background-color: #ffffff; border: 1px solid #d8e3ee; border-top: 3px solid #1565a8; border-radius: 14px; box-shadow: 0 10px 26px rgba(11, 37, 69, 0.10);">
-                        <a href="https://apps.odoo.com/apps/modules/19.0/pharmaceutical_base" target="_blank" rel="noopener" style="display: block; text-decoration: none;">
-                            <div style="background-color: #e6f0fa; border-top-left-radius: 11px; border-top-right-radius: 11px; border-bottom: 1px solid #d8e3ee; padding: 20px 20px 18px;">
-                                <div style="width: 40px; height: 40px; border-radius: 11px; background-color: #1565a8; box-shadow: 0 7px 16px rgba(21, 101, 168, 0.28); text-align: center; line-height: 40px; margin-bottom: 15px;">
-                                    <img src="./assets/icons/whatsapp.png" alt="" style="width: 21px; height: 21px; display: inline-block; vertical-align: middle;" />
-                                </div>
-                                <div style="font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 19px; font-weight: 800; color: #13233a; line-height: 1.28; letter-spacing: -0.3px;">
-                                    Pharmaceutical ERP
-                                </div>
-                                <div style="width: 34px; height: 3px; background-color: #1565a8; border-radius: 2px; margin-top: 13px;"></div>
-                            </div>
-                            <div style="padding: 18px 20px 20px; min-height: 124px;">
-                                <div style="font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 13px; color: #526278; line-height: 1.7;">
-                                    An all-in-one management system designed for medicine and drug manufacturers to easily run batch production, inspect raw materials, track product quality, and keep every operation compliant with safety standards.
-                                </div>
-                                <div style="border-top: 1px solid #d8e3ee; margin-top: 16px; padding-top: 14px;">
-                                    <span style="font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1565a8;">Explore &nbsp;&rarr;</span>
-                                </div>
-                            </div>
-                        </a>
-                    </td>
-                    <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    <td width="32%" valign="top" class="mob-space"
-                        style="background-color: #ffffff; border: 1px solid #d8e3ee; border-top: 3px solid #1565a8; border-radius: 14px; box-shadow: 0 10px 26px rgba(11, 37, 69, 0.10);">
-                        <a href="https://apps.odoo.com/apps/modules/19.0/odoo_nhs_trust_management" target="_blank" rel="noopener" style="display: block; text-decoration: none;">
-                            <div style="background-color: #e6f0fa; border-top-left-radius: 11px; border-top-right-radius: 11px; border-bottom: 1px solid #d8e3ee; padding: 20px 20px 18px;">
-                                <div style="width: 40px; height: 40px; border-radius: 11px; background-color: #1565a8; box-shadow: 0 7px 16px rgba(21, 101, 168, 0.28); text-align: center; line-height: 40px; margin-bottom: 15px;">
-                                    <img src="./assets/icons/user.png" alt="" style="width: 21px; height: 21px; display: inline-block; vertical-align: middle;" />
-                                </div>
-                                <div style="font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 19px; font-weight: 800; color: #13233a; line-height: 1.28; letter-spacing: -0.3px;">
-                                    NHS Trust Management
+<body style="margin:0; padding:0;">
 
-                                </div>
-                                <div style="width: 34px; height: 3px; background-color: #1565a8; border-radius: 2px; margin-top: 13px;"></div>
-                            </div>
-                            <div style="padding: 18px 20px 20px; min-height: 124px;">
-                                <div style="font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 13px; color: #526278; line-height: 1.7;">
-                                    Manage NHS Trust Structure and its operations easily and efficiently.
-                                </div>
-                                <div style="border-top: 1px solid #d8e3ee; margin-top: 16px; padding-top: 14px;">
-                                    <span style="font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1565a8;">Explore &nbsp;&rarr;</span>
-                                </div>
-                            </div>
-                        </a>
-                    </td>
-                </tr>
-            </table>
+<div id="freight-kit"
+     style="font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background-color:#fafafa; color:#1e293b; margin:0; padding:0; line-height:1.6; -webkit-font-smoothing:antialiased;">
+    <div class="main-container"
+         style="width:100%; max-width:1240px; margin:0 auto; padding:24px 20px 60px; box-sizing:border-box;">
+
+        <!-- 1. HEADER BAR -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="background-color: #ffffff; border: 1px solid #f1ecee; border-radius: 12px; margin-bottom: 28px;">
+            <tr>
+                <td style="padding: 16px 22px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
+                        <tr>
+                            <!-- Brand -->
+                            <td width="24%" valign="middle" class="mob-space mob-text-center">
+                                <a href="https://www.cybrosys.com" target="_blank" rel="noopener"
+                                   style="text-decoration: none;">
+                                    <img src="./assets/icons/cybrosys-logo.png"
+                                         alt="Cybrosys Technologies"
+                                         style="height: 40px; max-width: 100%; border: 0; vertical-align: middle;" />
+                                </a>
+                            </td>
+
+                            <!-- Capability rail -->
+                            <td align="right" valign="middle" class="mob-text-center"
+                                style="padding-left: 26px;">
+                                <table cellpadding="0" cellspacing="0" border="0" style="display: inline-table;">
+                            <tr>
+                                <td align="right" valign="middle"
+                                    style="padding: 0 0 7px; padding-right: 16px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: #f6f2f3; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: #94a3b8; white-space: nowrap;">
+                                    Edition
+                                </td>
+                                <td valign="middle" style="padding: 0 0 7px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: #f6f2f3; white-space: nowrap;">
+                                    <span
+                                        style="display: inline-block; background-color: #fdf3f4; border: 1px solid #f3e0e2; color: #0f172a; border-radius: 20px; padding: 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
+                                        <img src="./assets/icons/ic-6db19ab6-b12126.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
+                                        <span style="vertical-align: middle;">Community</span>
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td align="right" valign="middle"
+                                    style="padding: 7px 0; padding-right: 16px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: #94a3b8; white-space: nowrap;">
+                                    Deploys on
+                                </td>
+                                <td valign="middle" style="padding: 7px 0; white-space: nowrap;">
+                                    <span
+                                        style="display: inline-block; background-color: #fdf3f4; border: 1px solid #f3e0e2; color: #0f172a; border-radius: 20px; padding: 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
+                                        <img src="./assets/icons/ic-6db19ab6-b12126.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
+                                        <span style="vertical-align: middle;">Odoo.sh</span>
+                                    </span>
+                                    <span
+                                        style="display: inline-block; background-color: #fdf3f4; border: 1px solid #f3e0e2; color: #0f172a; border-radius: 20px; padding: 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
+                                        <img src="./assets/icons/ic-6db19ab6-b12126.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
+                                        <span style="vertical-align: middle;">On-Premise</span>
+                                    </span>
+                                    <span
+                                        style="display: inline-block; background-color: #f4f5f7; border: 1px dashed #c9d0d8; color: #7c848f; border-radius: 20px; padding: 6px 12px 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
+                                        <img src="./assets/icons/ic-588e724f-7c848f.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
+                                        <span style="vertical-align: middle; text-decoration: line-through;">Online</span>
+                                        <span
+                                            style="vertical-align: middle; margin-left: 7px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #ffffff; background-color: #9aa2ad; border-radius: 10px; padding: 2px 7px;">Not&nbsp;supported</span>
+                                    </span>
+                                </td>
+                            </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <!-- 2. MINIMAL HERO SECTION -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="border-collapse: separate;background-color: #ffffff; background-repeat: no-repeat; background-position: top center; background-size: cover; border: 1px solid #b221261f; border-radius: 16px; margin-bottom: 28px;">
+            <tr>
+                <td align="center" style="padding: 56px 28px 48px;">
+                    <h1
+                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 40px; font-weight: 900; color: #0f172a; line-height: 1.18; letter-spacing: -0.8px; margin: 0 auto 16px; max-width: 820px;">
+                        Freight Management <span style="color: #b12126;">for Odoo 20</span>
+                    </h1>
+
+                    <p
+                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; color: #666; line-height: 1.65; max-width: 780px; margin: 0 auto 30px; font-weight: 400;">
+                        Manage freight orders, custom clearance and shipment tracking.
+                    </p>
+
+                    <!-- Contact Action Buttons -->
+                    <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto 24px;">
+                        <tr>
+                            <td style="padding: 0 6px;">
+                                <a href="mailto:odoo@cybrosys.com"
+                                   class="d-flex align-items-center justify-content-center gap-1" target="_blank"
+                                   rel="noopener"
+                                   style="width: 160px;text-align: center; text-decoration: unset;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block; background-color: #b12126; color: #ffffff; padding: 10px 26px; border-radius: 30px; font-size: 14px; font-weight: 700; border: 1px solid #b221261f;">
+                                    <img src="./assets/icons/ic-0b4c1767-ffffff.png" alt="" style="width: 18px; height: 18px; display: inline-block; vertical-align: middle; margin-right: 8px;" />
+                                    <span style="vertical-align: middle;">Email Us</span>
+                                </a>
+                            </td>
+                            <td style="padding: 0 6px;">
+                                <a href="https://wa.me/919074270811"
+                                   class="d-flex align-items-center justify-content-center gap-1" target="_blank"
+                                   rel="noopener"
+                                   style="width: 160px;text-align: center; text-decoration: unset;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block; color: #b12126; padding: 10px 26px; border-radius: 30px; font-size: 14px; font-weight: 700; border: 1px solid #b221261f;">
+                                    <img src="./assets/icons/ic-f466c5f2-b12126.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
+                                    <span style="vertical-align: middle;">WhatsApp</span>
+                                </a>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Minimal Bullet Checklist -->
+                    <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto;">
+                        <tr>
+                            <td style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
+                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                                Freight Operations Management
+                            </td>
+                            <td style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
+                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                                Shipping Route Definition
+                            </td>
+                            <td style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
+                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                                Customs Clearance Management
+                            </td>
+                            <td style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
+                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
+                                Shipment Tracking Updates
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <!-- KEY HIGHLIGHTS -->
+        <div style="text-align: center; margin-bottom: 20px; margin-top: 40px;">
+            <h3
+                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; margin: 0;">
+                KEY <span style="color: #b12126;">HIGHLIGHTS</span>
+            </h3>
         </div>
-        <!-- 7. FOOTER CTA -->
-        <div class="sec" style="margin-top:88px">
-            <div class="cta" style="background:#e6f0fa;border-radius:22px;padding:44px">
-                <div class="row align-items-center g-4">
-                    <div class="col-md-8">
-                        <h3 style="font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.015em;color:#13233a;font-size:27px;font-weight:700">
-                            Need customization or migration assistance?</h3>
-                        <p class="text-muted mb-4" style="max-width:600px">Our certified team of 150+ Odoo professionals
-                            can help with deployment, freight workflow customization and migrations.</p>
-                        <a class="btn" href="mailto:odoo@cybrosys.com" rel="noopener"
-                           style="background:#0b2545;color:#fff;font-weight:700;border-radius:999px;padding:12px 26px;font-size:14px"
-                           target="_blank">Get support</a>
-                        <a class="btn ms-2" href="https://wa.me/919074270811" rel="noopener"
-                           style="border:1px solid #0b2545;color:#0b2545;font-weight:700;border-radius:999px;padding:12px 26px;font-size:14px"
-                           target="_blank">WhatsApp</a>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="rounded-4 text-center text-white p-4" style="background:#0b2545">
-                            <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:42px;font-weight:800;line-height:1">
-                                100%
-                            </div>
-                            <div class="fw-bold mt-2">Bug fix commitment</div>
-                            <div class="mt-2" style="font-size:13px;color:rgba(255,255,255,.75)">Guaranteed fixes for
-                                any issue reported during the support window.
-                            </div>
+
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px;"
+               class="mob-stack">
+            <tr><td width="32%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                    <div style="padding: 24px 22px; min-height: 196px;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;"><img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" /></div>
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">Freight Management</h3>
+                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
+                            <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">Manage freight orders, custom clearance and shipment tracking.</p>
                         </div>
                     </div>
-                </div>
-            </div>
+                </td><td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="32%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                    <div style="padding: 24px 22px; min-height: 196px;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;"><img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" /></div>
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">Easy Configuration</h3>
+                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
+                            <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">Set up ports, pricing lists, route operations, services and containers from the Configuration menu.</p>
+                        </div>
+                    </div>
+                </td><td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="32%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                    <div style="padding: 24px 22px; min-height: 196px;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;"><img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" /></div>
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">Odoo 20 Compatible</h3>
+                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
+                            <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">Built for Odoo 20 Community and deployable on Odoo.sh and On-Premise.</p>
+                        </div>
+                    </div>
+                </td></tr>
+<tr><td colspan="5" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td></tr>
+<tr><td width="32%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                    <div style="padding: 24px 22px; min-height: 196px;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;"><img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" /></div>
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">Shipment Tracking</h3>
+                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
+                            <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">Log each shipment event on the order; the order partners are notified by email.</p>
+                        </div>
+                    </div>
+                </td><td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="32%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                    <div style="padding: 24px 22px; min-height: 196px;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;"><img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" /></div>
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">Invoicing Integration</h3>
+                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
+                            <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">Creates customer invoices in the standard Odoo Invoicing app from a confirmed freight order.</p>
+                        </div>
+                    </div>
+                </td><td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="32%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                    <div style="padding: 24px 22px; min-height: 196px;">
+                        <div style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;"><img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" /></div>
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">Access Groups</h3>
+                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
+                            <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">Freight User for daily operations and Freight Manager for master data.</p>
+                        </div>
+                    </div>
+                </td></tr>
+        </table>
+
+        <!-- 7. TAB STRIP — anchors, not form controls. The sanitizer removes a
+             form control along with its label text, but keeps an anchor. On apps.odoo.com Bootstrap
+             turns these into real tabs; in the Odoo Apps list, where the script
+             and stylesheet are stripped and every pane renders stacked, the same
+             anchors still show and jump to their section. Pill styling is inline
+             so it survives either way. The "nav" class is required: Bootstrap's
+             tab plugin walks closest(".nav, .list-group") to find the sibling
+             tabs, and silently throws without it. -->
+        <div id="freightTabs" class="nav" role="tablist"
+             style="text-align: center; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
+            <a href="#freight-pane-2" id="freight-tab-2-btn" class="nav-link active" data-bs-toggle="tab" data-bs-target="#freight-pane-2"
+               role="tab" aria-controls="freight-pane-2" aria-selected="true"
+               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Screenshots</a>
+            <a href="#freight-pane-3" id="freight-tab-3-btn" class="nav-link" data-bs-toggle="tab" data-bs-target="#freight-pane-3"
+               role="tab" aria-controls="freight-pane-3" aria-selected="false"
+               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Feature Matrix</a>
+            <a href="#freight-pane-1" id="freight-tab-1-btn" class="nav-link" data-bs-toggle="tab" data-bs-target="#freight-pane-1"
+               role="tab" aria-controls="freight-pane-1" aria-selected="false"
+               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Frequent Questions</a>
+            <a href="#freight-pane-4" id="freight-tab-4-btn" class="nav-link" data-bs-toggle="tab" data-bs-target="#freight-pane-4"
+               role="tab" aria-controls="freight-pane-4" aria-selected="false"
+               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Release Notes</a>
         </div>
+
+        <!-- Tab Content Box -->
+        <div class="tab-content" id="freightTabsContent"
+             style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 12px; margin-bottom: 48px; padding: 28px 24px; box-sizing:border-box;">
+
+            <!-- TAB PANE: SCREENSHOTS -->
+            <div id="freight-pane-2" class="tab-pane fade show active" role="tabpanel" aria-labelledby="freight-tab-2-btn">
+                
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Freight Access Rights</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Assign the Freight User or Freight Manager group on the Access Rights tab of the user form.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/1.png" alt="Freight Access Rights" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Freight Order Overview</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Create freight orders with shipper, consignee and port details, and follow their state.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/2.png" alt="Freight Order Overview" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Order Cargo & Container Lines</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Add containers, goods, billing criteria (weight or volume), pricing and totals to each order.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/3.png" alt="Order Cargo & Container Lines" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Shipping Route Definition</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Add route operations with source and destination ports and a transport mode on each line.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/4.png" alt="Shipping Route Definition" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Additional Freight Services</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Add services with a vendor, quantity and sale price to the order.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/5.png" alt="Additional Freight Services" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Customs Clearance Management</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Create a custom clearance for the order, attach its documents, confirm it and send revision reasons to the agent by email.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/6.png" alt="Customs Clearance Management" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Customer Freight Invoicing</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Create the customer invoice for the freight, the route operations and the extra services of the order.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/8.png" alt="Customer Freight Invoicing" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Shipment Tracking Update Wizard</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Log shipment events with source, destination, transport mode and received/delivered status; the partners of the order are notified by email.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/9.png" alt="Shipment Tracking Update Wizard" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Report Printing Menu</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Print the Freight Order and Order Tracking reports from the Print menu.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/10.png" alt="Report Printing Menu" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Freight Order Details PDF Report</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Generate and download formatted PDF documents summarizing order cargo, routes, and services.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/11.png" alt="Freight Order Details PDF Report" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Order Tracking Details PDF Report</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Print the tracking history of a shipment, one line per logged event.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/12.png" alt="Order Tracking Details PDF Report" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Freight Port Configuration</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Configure ports with their code and the transport modes (land, air, water) they handle.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/13.png" alt="Freight Port Configuration" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Freight Tariff & Price Matrix</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Set up standard freight tariffs based on unit weight and volumetric pricing rates.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/14.png" alt="Freight Tariff & Price Matrix" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Route Operation Pricing</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Define route operations with a separate sale price for land, air and water transport.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/15.png" alt="Route Operation Pricing" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Freight Containers</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Maintain containers with their size, weight and volume capacity.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/16.png" alt="Freight Containers" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+
+                    <div style="text-align: center; margin-bottom: 16px;">
+                        <h3 style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">Freight Service Master Data</h3>
+                        <p style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">Configure operational freight services with standard sales prices and vendor rate lists.</p>
+                    </div>
+                    <div style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 12px;">
+                        <div style="padding: 0;">
+                            <img src="./assets/screenshots/17.png" alt="Freight Service Master Data" style="width: 100%; display: block;" />
+                        </div>
+                    </div>
+            </div>
+
+            <!-- TAB PANE: FEATURE MATRIX -->
+            <div id="freight-pane-3" class="tab-pane fade" role="tabpanel" aria-labelledby="freight-tab-3-btn">
+                <div style="text-align: center; margin-bottom: 26px;">
+                    <h3
+                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 12px 0 0;">
+                        DETAILED <span style="color: #b12126;">FEATURES</span>
+                    </h3>
+                </div>
+
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
+                    <tr><td width="48%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 20px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="58" valign="top" style="padding-right: 14px;">
+                                            <div style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
+                                                <span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">01</span>
+                                            </div>
+                                        </td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">Freight Management</div>
+                                            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">Manage freight orders, custom clearance and shipment tracking.</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td><td width="4%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="48%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 20px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="58" valign="top" style="padding-right: 14px;">
+                                            <div style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
+                                                <span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">02</span>
+                                            </div>
+                                        </td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">Custom Clearance</div>
+                                            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">Create a clearance from the order, attach its documents and send revision reasons to the agent.</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td></tr>
+<tr><td colspan="3" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td></tr>
+<tr><td width="48%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 20px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="58" valign="top" style="padding-right: 14px;">
+                                            <div style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
+                                                <span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">03</span>
+                                            </div>
+                                        </td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">No Extra Dependencies</div>
+                                            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">Relies only on standard Odoo modules — no third-party libraries required.</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td><td width="4%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="48%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 20px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="58" valign="top" style="padding-right: 14px;">
+                                            <div style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
+                                                <span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">04</span>
+                                            </div>
+                                        </td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">Version Compatibility</div>
+                                            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">Built for Odoo 20.0.</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td></tr>
+<tr><td colspan="3" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td></tr>
+<tr><td width="48%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 20px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="58" valign="top" style="padding-right: 14px;">
+                                            <div style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
+                                                <span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">05</span>
+                                            </div>
+                                        </td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">Access Groups</div>
+                                            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">The Freight User and Freight Manager groups are assigned on the user form.</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td><td width="4%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="48%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 20px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="58" valign="top" style="padding-right: 14px;">
+                                            <div style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
+                                                <span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">06</span>
+                                            </div>
+                                        </td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">PDF Reports</div>
+                                            <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">Print the freight order and its tracking history as PDF reports.</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td></tr>
+                </table>
+            </div>
+
+            <!-- TAB PANE: FAQ -->
+            <div id="freight-pane-1" class="tab-pane fade" role="tabpanel" aria-labelledby="freight-tab-1-btn">
+                <div style="text-align: center; margin-bottom: 26px;">
+                    <h3
+                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0;">
+                        FREQUENT <span style="color: #b12126;">QUESTIONS</span>
+                    </h3>
+                </div>
+
+                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                        <td valign="top" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 22px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="52" valign="top" style="padding-right: 14px;"><div style="width: 38px; height: 38px; border-radius: 10px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;"><span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 800; color: #ffffff; line-height: 38px;">Q</span></div></td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.5; padding-top: 7px;">Is this module compatible with Odoo 20?</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div style="border-top: 1px solid #f6eaea; margin-top: 16px; padding-top: 16px;">
+                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td width="52" valign="top" style="padding-right: 14px;"><div style="width: 36px; height: 36px; border-radius: 10px; background-color: #fdf2f2; border: 1px solid #f3e4e5; text-align: center;"><span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #b12126; line-height: 36px;">A</span></div></td>
+                                            <td valign="top">
+                                                <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">Yes. This module is built for Odoo 20 and tested on the Community edition. It uses only standard Odoo modules.</div>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+<tr><td style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td></tr>
+<tr>
+                        <td valign="top" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 22px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="52" valign="top" style="padding-right: 14px;"><div style="width: 38px; height: 38px; border-radius: 10px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;"><span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 800; color: #ffffff; line-height: 38px;">Q</span></div></td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.5; padding-top: 7px;">Do I need any additional configuration after installation?</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div style="border-top: 1px solid #f6eaea; margin-top: 16px; padding-top: 16px;">
+                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td width="52" valign="top" style="padding-right: 14px;"><div style="width: 36px; height: 36px; border-radius: 10px; background-color: #fdf2f2; border: 1px solid #f3e4e5; text-align: center;"><span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #b12126; line-height: 36px;">A</span></div></td>
+                                            <td valign="top">
+                                                <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">Create the master data (ports, pricing lists, route operations, services and containers) from the Configuration menu and assign the Freight User or Freight Manager group to your users.</div>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+<tr><td style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td></tr>
+<tr>
+                        <td valign="top" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 22px 22px;">
+                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td width="52" valign="top" style="padding-right: 14px;"><div style="width: 38px; height: 38px; border-radius: 10px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;"><span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 800; color: #ffffff; line-height: 38px;">Q</span></div></td>
+                                        <td valign="top">
+                                            <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.5; padding-top: 7px;">Can I get support if something doesn't work as expected?</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <div style="border-top: 1px solid #f6eaea; margin-top: 16px; padding-top: 16px;">
+                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td width="52" valign="top" style="padding-right: 14px;"><div style="width: 36px; height: 36px; border-radius: 10px; background-color: #fdf2f2; border: 1px solid #f3e4e5; text-align: center;"><span style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #b12126; line-height: 36px;">A</span></div></td>
+                                            <td valign="top">
+                                                <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">Yes. Contact Cybrosys Technologies at odoo@cybrosys.com or via WhatsApp for dedicated support within the warranty window.</div>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+<tr><td style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td></tr>
+                </table>
+            </div>
+
+            <!-- TAB PANE: RELEASES -->
+            <div id="freight-pane-4" class="tab-pane fade" role="tabpanel" aria-labelledby="freight-tab-4-btn">
+                <div style="text-align: center; margin-bottom: 26px;">
+                    <h3
+                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0;">
+                        Changelog &amp; <span style="color: #b12126;">Version History</span>
+                    </h3>
+                    <div
+                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6; margin-top: 8px;">
+                        Initial release for Odoo 20. Future fixes and compatibility updates will be listed here.
+                    </div>
+                    <div style="margin-top: 14px;">
+                        <span
+                                style="display: inline-block; background-color: #b12126; color: #ffffff; border-radius: 20px; padding: 7px 16px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28);">
+                            Current: v20.0.1.0.0
+                        </span>
+                    </div>
+                </div>
+
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
+                    <tr><td width="32%" valign="top" class="mob-space" style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
+                            <div style="padding: 26px 24px; min-height: 248px;">
+                                <div style="margin-bottom: 16px;">
+                                    <span style="display: inline-block; background-color: #b12126; color: #ffffff; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; padding: 4px 11px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.06em;">
+                                        Release
+                                    </span>
+                                </div>
+                                <div style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.15;">
+                                    v20.0.1.0.0
+                                </div>
+                                <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color: #94a3b8; margin-top: 6px;">
+                                    October 2026
+                                </div>
+                                <div style="border-top: 1px solid #f6eaea; margin-top: 18px; padding-top: 18px;">
+                                    <div style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">
+                                        Initial release for Odoo 20.
+                                    </div>
+                                </div>
+                            </div>
+                        </td><td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="32%" valign="top">&nbsp;</td><td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td><td width="32%" valign="top">&nbsp;</td><td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td></tr>
+                </table>
+            </div>
+
+        </div>
+
+        <!-- 8. MINIMAL SERVICES GRID -->
+        <div style="text-align: center; margin-bottom: 24px;">
+            <h2
+                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; margin: 0;">
+                Certified Odoo Implementation &amp; <span style="color: #b12126;"> Support</span>
+            </h2>
+        </div>
+
+        <!-- Services Row 1 -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 12px;"
+               class="mob-stack">
+            <tr>
+                <td width="25%" style="padding-right: 8px;" class="mob-space">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-e7da58c3-b12126.png" alt="" style="width: 25px; height: 25px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Odoo Customization
+                        </div>
+                    </div>
+                </td>
+
+                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-afc882f6-b12126.png" alt="" style="width: 28px; height: 28px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Odoo Implementation
+                        </div>
+                    </div>
+                </td>
+
+                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-8432255a-b12126.png" alt="" style="width: 28px; height: 28px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Odoo Support
+                        </div>
+                    </div>
+                </td>
+
+                <td width="25%" style="padding-left:8px;">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-8d47220c-b12126.png" alt="" style="width: 26px; height: 26px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Odoo Migration
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Services Row 2 -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:48px;"
+               class="mob-stack">
+            <tr>
+                <td width="25%" style="padding-right:8px;" class="mob-space">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-910f2a2f-b12126.png" alt="" style="width: 28px; height: 28px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Odoo Integration
+                        </div>
+                    </div>
+                </td>
+
+                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-71169eb4-b12126.png" alt="" style="width: 23px; height: 23px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Odoo Consultancy
+                        </div>
+                    </div>
+                </td>
+
+                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-dbc8ec1a-b12126.png" alt="" style="width: 25px; height: 25px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Odoo Licensing
+                        </div>
+                    </div>
+                </td>
+
+                <td width="25%" style="padding-left:8px;">
+                    <div
+                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
+                        <div
+                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
+                            <img src="./assets/icons/ic-f2398ec8-b12126.png" alt="" style="width: 25px; height: 25px; display: inline-block; vertical-align: middle;" />
+                        </div>
+                        <div
+                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
+                            Hire Developer
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <!-- 10. MINIMAL SUPPORT & GUARANTEE FOOTER -->
+        <table width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 16px; margin-bottom: 20px;">
+            <tr>
+                <td style="padding: 44px 32px;">
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
+                        <tr>
+                            <td width="68%" valign="middle" style="padding-right: 24px;" class="mob-space">
+                                <h3
+                                        style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; margin-top:0; margin-bottom: 8px;">
+                                    Need Customization or <span style="color: #b12126;">Migration Assistance?</span>
+                                </h3>
+                                <p
+                                        style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; line-height: 1.6; margin-top:0; margin-bottom: 22px; max-width: 600px;">
+                                    Our certified team of 150+ Odoo professionals is ready to assist with
+                                    deployment,
+                                    freight logistics and shipment workflow integrations.
+                                </p>
+                                <table cellpadding="0" cellspacing="0" border="0">
+                                    <tr>
+                                        <td style="padding-right: 10px;">
+                                            <a href="mailto:odoo@cybrosys.com" target="_blank" rel="noopener"
+                                               style="text-decoration: unset;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block; background-color: #b12126; color: #ffffff; padding: 11px 22px; border-radius: 30px; font-size: 13px; font-weight: 700;">
+                                                <img src="./assets/icons/ic-0b4c1767-ffffff.png" alt="" style="width: 18px; height: 18px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
+                                                Get Support
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <a href="https://wa.me/919074270811" target="_blank" rel="noopener"
+                                               style="text-decoration: unset; text-align: center;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block; color: #b12126; padding: 10px 26px; border-radius: 30px; font-size: 14px; font-weight: 700; border: 1px solid #b221261f;">
+                                                <img src="./assets/icons/ic-f466c5f2-b12126.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
+                                                WhatsApp
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+
+                            <td width="32%" valign="middle" align="center">
+                                <div
+                                        style="background-color: #fdf2f2; border: 1px solid #b221261f; border-radius: 12px; padding: 24px 20px; text-align: center; max-width: 280px; box-sizing:border-box;">
+                                    <div
+                                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 36px; font-weight: 900; color: #b12126; line-height: 1;">
+                                        100%
+                                    </div>
+                                    <div
+                                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 6px;">
+                                        Bug Fix Commitment
+                                    </div>
+                                    <div
+                                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color: #666; margin-top: 6px; line-height: 1.5;">
+                                        Guaranteed fixes for any issue reported during the support window.
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
     </div>
 </div>
+
+<!-- Bootstrap 5.0.2 JS bundle (required so data-bs-toggle="tab" actually switches panes) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+
 </body>
+
 </html>
