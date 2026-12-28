@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Rebuilds the whole login page wrapper (background, card, brand, footer).
+        It replaces the layout call instead of patching it so that it also wins
+        over the Website module, whose own login layout (priority 20) swaps the
+        page for the website layout and would otherwise drop this design.
+        Same markup as web.login_layout, with the Textile changes applied.
+    -->
+    <template id="textile_login_layout" inherit_id="web.login_layout" priority="30" name="Textile Login Layout">
+        <xpath expr="t[@t-call]" position="replace">
+            <t t-call="web.frontend_layout"
+                html_data="{'style': 'height: 100%;'}"
+                body_classname.f="o_textile_login_body"
+                no_header="True"
+                no_footer="True"
+                head="head">
+                <div class="container o_textile_login_wrapper">
+                    <div t-attf-class="card mx-auto {{login_card_classes}} o_database_list o_textile_login_card" style="max-width: 420px;">
+                        <div class="o_textile_login_header">
+                            <div class="o_textile_brand_row">
+                                <span class="o_textile_logo_badge">
+                                    <img src="/textile_base/static/src/img/textile_logo.png" alt="Textile ERP" class="o_textile_logo_img"/>
+                                </span>
+                                <div class="o_textile_brand_text">
+                                    <div class="o_textile_brand_name">Textile ERP</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="o_textile_login_brand">
+                                <h2 class="o_textile_login_title">Welcome</h2>
+                                <p class="o_textile_login_subtitle">Sign in to your Textile ERP account</p>
+                            </div>
+                            <t t-out="0"/>
+                            <div class="text-center small o_textile_login_footer" t-if="not disable_footer">
+                                <t t-if="not disable_database_manager">
+                                    <a class="pe-2 me-1 o_textile_footer_sep" href="/web/database/manager">Manage Databases</a>
+                                </t>
+                                <a href="https://www.odoo.com?utm_source=db&amp;utm_medium=auth" target="_blank">Powered by <span t-translation="off">Odoo</span></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="textile_login_form" inherit_id="web.login" name="Textile Login Form">
+        <xpath expr="//a[@href='/web/database/selector']" position="replace">
+            <a role="button" href="/web/database/selector" class="btn o_textile_db_select" title="Select Database" aria-label="Select Database">
+                <i class="oi" data-icon="database" role="presentation"/>
+            </a>
+        </xpath>
+        <xpath expr="//div[hasclass('field-login')]" position="attributes">
+            <attribute name="class">mb-3 field-login o_textile_field_login</attribute>
+        </xpath>
+        <xpath expr="//input[@id='login']" position="before">
+            <i class="oi o_textile_field_icon" data-icon="mail" role="presentation"/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_caps_lock_warning')]/div[hasclass('d-flex')]" position="attributes">
+            <attribute name="class">d-flex justify-content-between o_textile_password_header</attribute>
+        </xpath>
+        <xpath expr="//input[@id='password']" position="before">
+            <span class="input-group-text o_textile_input_icon">
+                <i class="oi" data-icon="lock" role="presentation"/>
+            </span>
+        </xpath>
+        <xpath expr="//button[hasclass('o_show_password')]" position="attributes">
+            <attribute name="class">btn btn-sm o_show_password</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('oe_login_buttons')]" position="attributes">
+            <attribute name="class">oe_login_buttons text-center d-grid mb-1 o_textile_login_buttons</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('oe_login_buttons')]/button[hasclass('btn-primary')]" position="replace">
+            <button type="submit" class="btn btn-primary o_textile_login_submit">
+                <span>Log In</span>
+                <i class="oi ms-2" data-icon="arrow_forward" role="presentation"/>
+            </button>
+        </xpath>
+    </template>
+
+    <template id="textile_login_oauth" inherit_id="web.login_oauth" name="Textile Login OAuth">
+        <xpath expr="//div[hasclass('o_login_auth')]/em" position="replace">
+            <div class="o_textile_login_divider" role="separator"><span>or</span></div>
+        </xpath>
+        <xpath expr="//div[hasclass('o_login_auth')]//a" position="attributes">
+            <attribute name="t-attf-class">{{p.get('list_item_class')}} list-group-item list-group-item-action d-flex align-items-center justify-content-center gap-2 o_textile_auth_btn</attribute>
+        </xpath>
+        <!-- auth_passkey uses a QR-code glyph; show a key instead (fingerprint
+             is not part of Odoo's Material Symbols subset). -->
+        <xpath expr="//div[hasclass('o_login_auth')]//a/i" position="attributes">
+            <attribute name="t-att-data-icon">'key' if p.get('list_item_class') == 'passkey_login_link' else (p.get('icon') or 'login')</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_login_auth')]//a/span" position="attributes">
+            <attribute name="class">o_textile_auth_label</attribute>
+        </xpath>
+    </template>
+</odoo>

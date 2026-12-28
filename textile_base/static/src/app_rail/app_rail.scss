@@ -1,0 +1,217 @@
+$o-textile-rail-width: 62px !default;
+$o-textile-rail-expanded-width: 224px !default;
+
+.o_textile_shell {
+    display: flex;
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+
+    > .o_action_manager {
+        direction: ltr;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 100%;
+        overflow: hidden;
+        // Own stacking context so sticky elements inside the action
+        // (e.g. form statusbar, z-index 1020) never paint over the
+        // hover-expanded app rail.
+        position: relative;
+        z-index: 0;
+        isolation: isolate;
+
+        > .o_action {
+            height: 100%;
+            display: flex;
+            flex-flow: column nowrap;
+            overflow: hidden;
+
+            @include media-breakpoint-up(lg) {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+
+                &::-webkit-scrollbar {
+                    display: none;
+                }
+            }
+
+            > .o_control_panel {
+                flex: 0 0 auto;
+            }
+
+            .o_content {
+                overflow: auto;
+                height: 100%;
+            }
+
+            @include media-breakpoint-down(md) {
+                &:not(.o_action_delegate_scroll),
+                .o_form_view_container {
+                    overflow: auto;
+
+                    .o_content {
+                        overflow: initial;
+                    }
+                }
+            }
+        }
+    }
+}
+
+.o_textile_app_rail {
+    position: relative;
+    flex: 0 0 $o-textile-rail-width;
+    width: $o-textile-rail-width;
+    background-color: $o-textile-primary-soft;
+    z-index: 35;
+    user-select: none;
+
+    @include media-breakpoint-down(lg) {
+        display: none;
+    }
+}
+
+.o_textile_app_rail_inner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: $o-textile-rail-width;
+    background-color: $o-textile-primary-soft;
+    border-right: 1px solid rgba($o-textile-primary-dark, 0.25);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(#ffffff, 0.28) transparent;
+    transition: width 0.18s ease, box-shadow 0.18s ease;
+
+    &::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: rgba(#ffffff, 0.28);
+        border-radius: 4px;
+    }
+
+    &:hover {
+        width: $o-textile-rail-expanded-width;
+        box-shadow: 4px 0 18px rgba($o-textile-primary-dark, 0.28);
+
+        .o_textile_app_rail_label {
+            opacity: 1;
+            max-width: 148px;
+        }
+    }
+}
+
+.o_textile_app_rail_list {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+}
+
+.o_textile_app_rail_item {
+    position: relative;
+
+    &.is-active {
+        &::before {
+            content: "";
+            position: absolute;
+            left: -0.45rem;
+            top: 18%;
+            bottom: 18%;
+            width: 3.5px;
+            border-radius: 0 3px 3px 0;
+            background-color: #ffffff;
+        }
+
+        .o_textile_app_rail_link {
+            background-color: rgba(#ffffff, 0.2);
+            color: #ffffff;
+        }
+
+        .o_textile_app_rail_icon_wrap {
+            background-color: #ffffff;
+            box-shadow: 0 0 0 2px #ffffff, 0 4px 10px rgba($o-textile-primary-dark, 0.28);
+        }
+
+        .o_textile_app_rail_label {
+            font-weight: 600;
+        }
+    }
+}
+
+.o_textile_app_rail_link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.35rem 0.45rem;
+    border-radius: 9px;
+    color: rgba(#ffffff, 0.94);
+    text-decoration: none;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover {
+        background-color: rgba(#ffffff, 0.14);
+        color: #ffffff;
+
+        .o_textile_app_rail_icon_wrap {
+            background-color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba($o-textile-primary-dark, 0.28);
+        }
+    }
+}
+
+.o_textile_app_rail_icon_wrap {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    overflow: hidden;
+    background-color: rgba(#ffffff, 0.94);
+    border: 1px solid rgba(#ffffff, 0.6);
+    box-shadow: 0 2px 6px rgba($o-textile-primary-dark, 0.22);
+    transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.o_textile_app_rail_icon {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 6px;
+    display: block;
+}
+
+.o_textile_app_rail_fallback {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: $o-textile-primary;
+}
+
+.o_textile_app_rail_label {
+    opacity: 0;
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.83rem;
+    font-weight: 500;
+    transition: opacity 0.15s ease, max-width 0.18s ease;
+}
+

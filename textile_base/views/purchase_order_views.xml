@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="purchase_order_view_form_textile" model="ir.ui.view">
+        <field name="name">purchase.order.view.form.textile</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="domain">[('is_vendors', '=', True)] if is_material_po else []</attribute>
+                <attribute name="context">{'res_partner_search_mode': 'supplier', 'show_vat': True, 'default_is_vendors': is_material_po}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="is_material_po" readonly="state in ['cancel', 'purchase']"/>
+                <field name="broker_id" invisible="not is_material_po" readonly="state in ['cancel', 'purchase']" context="{'default_is_broker': True}"/>
+                <field name="agent_id" invisible="not is_material_po" readonly="state in ['cancel', 'purchase']" context="{'default_is_agent': True}"/>
+                <field name="transporter_id" invisible="not is_material_po" readonly="locked" context="{'default_is_transporter': True}"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list//field[@name='product_id']" position="attributes">
+                <attribute name="domain">[('purchase_ok', '=', True), ('is_material', '=', True), '|', ('company_id', '=', False), ('company_id', 'parent_of', parent.company_id)] if parent.is_material_po else [('purchase_ok', '=', True), '|', ('company_id', '=', False), ('company_id', 'parent_of', parent.company_id)]</attribute>
+                <attribute name="context">{'partner_id': partner_id, 'quantity': product_qty, 'company_id': parent.company_id, 'default_is_material': parent.is_material_po}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_id']" position="attributes">
+                <attribute name="domain">[('purchase_ok', '=', True), ('is_material', '=', True), '|', ('company_id', '=', False), ('company_id', '=', parent.company_id)] if parent.is_material_po else [('purchase_ok', '=', True), '|', ('company_id', '=', False), ('company_id', '=', parent.company_id)]</attribute>
+                <attribute name="context">{'partner_id': parent.partner_id, 'default_is_material': parent.is_material_po}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list//field[@name='date_planned']" position="after">
+                <field name="material_type" optional="hide" column_invisible="not parent.is_material_po"/>
+                <field name="shade_lot_ref" optional="show" column_invisible="not parent.is_material_po"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_view_search_textile_rfq" model="ir.ui.view">
+        <field name="name">purchase.order.search.rfq.textile</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='my_purchases']" position="after">
+                <filter name="material_purchases" string="Material Purchases" domain="[('is_material_po', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_view_search_textile_po" model="ir.ui.view">
+        <field name="name">purchase.order.search.po.textile</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='my_Orders']" position="after">
+                <filter name="material_purchases" string="Material Purchases" domain="[('is_material_po', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

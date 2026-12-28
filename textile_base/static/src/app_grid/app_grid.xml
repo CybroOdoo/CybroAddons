@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="textile_base.NavBar" t-inherit="web.NavBar" t-inherit-mode="extension">
+        <xpath expr="//DropdownItem[@t-out='this.currentApp.name']" position="attributes">
+            <attribute name="class">'o_menu_brand o_textile_nav_flex'</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_navbar_breadcrumbs')]" position="attributes">
+            <attribute name="class">o_navbar_breadcrumbs o_textile_nav_contents</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="textile_base.NavBar.SectionsMenu" t-inherit="web.NavBar.SectionsMenu" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_menu_sections')]" position="attributes">
+            <attribute name="class">o_menu_sections o_textile_nav_flex flex-grow-1 flex-shrink-1 w-0</attribute>
+        </xpath>
+    </t>
+
+    <t t-name="textile_base.NavBar.AppsMenu" t-inherit="web.NavBar.AppsMenu" t-inherit-mode="extension">
+        <xpath expr="//t[@t-if='this.ui.isSmall']" position="replace">
+            <div t-if="!this.isScopedApp" class="o_navbar_apps_menu">
+                <button
+                    type="button"
+                    class="o_textile_apps_btn"
+                    data-hotkey="h"
+                    title="Applications"
+                    data-available-offline=""
+                    t-on-click="this.openTextileAppGrid">
+                    <i class="oi" data-icon="apps"/>
+                </button>
+            </div>
+        </xpath>
+        <xpath expr="//t[@t-else='']" position="replace"/>
+    </t>
+
+    <t t-name="textile_base.AppGrid">
+        <div t-if="this.state.isOpen" class="o_textile_app_grid d-print-none" role="dialog" aria-label="Applications">
+            <div class="o_textile_app_grid_overlay">
+                <div class="o_textile_app_grid_topbar">
+                    <div class="o_textile_app_grid_search" t-att-class="{ 'has-query': this.state.query }">
+                        <span class="o_textile_app_grid_search_frame" aria-hidden="true"><span class="o_textile_app_grid_search_tag"/></span>
+                        <i class="oi o_textile_app_grid_search_icon" data-icon="search" aria-hidden="true"/>
+                        <input
+                            t-ref="this.searchInputRef"
+                            type="text"
+                            placeholder="Search apps..."
+                            t-att-value="this.state.query"
+                            t-on-input="(ev) => this.onSearchInput(ev)"
+                            t-on-keydown="(ev) => this.onSearchKeydown(ev)"/>
+                        <span
+                            t-if="this.state.query"
+                            class="o_textile_app_grid_search_count"
+                            aria-live="polite"
+                            t-out="this.resultCountLabel"/>
+                        <button
+                            t-if="this.state.query"
+                            type="button"
+                            class="o_textile_app_grid_search_clear"
+                            title="Clear"
+                            t-on-click="this.clearQuery">
+                            <i class="oi" data-icon="close" aria-hidden="true"/>
+                        </button>
+                    </div>
+                </div>
+
+                <div
+                    class="o_textile_app_grid_stage"
+                    t-ref="this.stageRef"
+                    t-on-wheel="this.onWheel"
+                    t-on-touchstart="this.onTouchStart"
+                    t-on-touchmove="this.onTouchMove"
+                    t-on-touchend="this.onTouchEnd"
+                    t-on-touchcancel="this.onTouchEnd">
+                    <div
+                        class="o_textile_app_grid_scroll"
+                        t-ref="this.scrollRef"
+                        t-on-scroll="this.onScroll"
+                        t-on-focusin="this.onFocusIn">
+                        <div t-if="!this.apps.length" class="o_textile_app_grid_empty">
+                            No matching applications
+                        </div>
+                        <div t-else="" class="o_textile_app_grid_container">
+                            <div
+                                t-foreach="this.rows"
+                                t-as="row"
+                                t-key="row.key"
+                                class="o_textile_app_row">
+                                <!-- Filled by TextileAppGrid.buildStrips() while the row bends over a roller. -->
+                                <div class="o_textile_app_row_bend" aria-hidden="true"/>
+                                <a
+                                    t-foreach="row.apps"
+                                    t-as="app"
+                                    t-key="app.id"
+                                    class="o_textile_app_tile"
+                                    t-att-class="{ 'is-active': this.isActive(app) }"
+                                    role="menuitem"
+                                    t-att-href="this.getAppHref(app)"
+                                    t-att-data-menu-xmlid="app.xmlid"
+                                    t-att-data-section="app.id"
+                                    t-on-click.prevent="() => this.onAppClick(app)">
+                                    <div class="o_textile_app_tile_icon_box">
+                                        <img
+                                            t-if="app.webIconData"
+                                            class="o_textile_app_tile_icon"
+                                            t-att-src="app.webIconData"
+                                            t-att-alt="app.name"/>
+                                        <span t-else="" class="o_textile_app_tile_fallback" t-out="this.getAppInitials(app)"/>
+                                    </div>
+                                    <!-- Kept on one line: whitespace here would show inside the name. -->
+                                    <span class="o_textile_app_tile_name"><t t-set="nameParts" t-value="this.getNameParts(app)"/><t t-out="nameParts.before"/><mark t-if="nameParts.match" class="o_textile_app_tile_match" t-out="nameParts.match"/><t t-out="nameParts.after"/></span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>
+

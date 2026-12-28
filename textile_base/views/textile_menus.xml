@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="textile_vendor_action" model="ir.actions.act_window">
+        <field name="name">Vendors</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_vendors', '=', True)]</field>
+        <field name="context">{'default_is_vendors': True}</field>
+    </record>
+
+    <record id="textile_customer_action" model="ir.actions.act_window">
+        <field name="name">Customers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_customer', '=', True)]</field>
+        <field name="context">{'default_is_customer': True}</field>
+    </record>
+
+    <record id="textile_agent_action" model="ir.actions.act_window">
+        <field name="name">Agents</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_agent', '=', True)]</field>
+        <field name="context">{'default_is_agent': True}</field>
+    </record>
+
+    <record id="textile_broker_action" model="ir.actions.act_window">
+        <field name="name">Brokers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_broker', '=', True)]</field>
+        <field name="context">{'default_is_broker': True}</field>
+    </record>
+
+    <record id="textile_job_worker_action" model="ir.actions.act_window">
+        <field name="name">Job Workers</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+
+    <record id="textile_transporter_action" model="ir.actions.act_window">
+        <field name="name">Transporters</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_transporter', '=', True)]</field>
+        <field name="context">{'default_is_transporter': True}</field>
+    </record>
+
+    <record id="textile_product_action" model="ir.actions.act_window">
+        <field name="name">Products</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_material', '=', False)]</field>
+    </record>
+
+    <record id="textile_material_action" model="ir.actions.act_window">
+        <field name="name">Materials</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('is_material', '=', True)]</field>
+        <field name="context">{'default_is_material': True}</field>
+    </record>
+
+    <!-- Sales Actions -->
+    <record id="textile_sale_quotation_action" model="ir.actions.act_window">
+        <field name="name">Quotations</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="sale.view_quotation_tree"/>
+        <field name="search_view_id" ref="sale.sale_order_view_search_inherit_quotation"/>
+        <field name="domain">[('is_textile_order', '=', True), ('state', 'in', ('draft', 'sent', 'cancel'))]</field>
+        <field name="context">{'default_is_textile_order': True}</field>
+    </record>
+
+    <record id="textile_sale_order_action" model="ir.actions.act_window">
+        <field name="name">Sales Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="sale.view_order_tree"/>
+        <field name="search_view_id" ref="sale.sale_order_view_search_inherit_sale"/>
+        <field name="domain">[('is_textile_order', '=', True), ('state', '=', 'sale')]</field>
+        <field name="context">{'default_is_textile_order': True}</field>
+    </record>
+
+    <record id="textile_sale_dispatch_action" model="ir.actions.act_window">
+        <field name="name">Dispatches</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form,calendar</field>
+        <field name="domain">[('sale_id.is_textile_order', '=', True), ('picking_type_code', '=', 'outgoing')]</field>
+        <field name="context">{'restricted_picking_type_code': 'outgoing'}</field>
+    </record>
+
+    <record id="textile_sale_invoice_action" model="ir.actions.act_window">
+        <field name="name">Invoices</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="domain">[('move_type', '=', 'out_invoice'), ('invoice_line_ids.sale_line_ids.order_id.is_textile_order', '=', True)]</field>
+        <field name="context">{'default_move_type': 'out_invoice'}</field>
+    </record>
+
+    <!-- Purchase Actions -->
+    <record id="textile_purchase_action" model="ir.actions.act_window">
+        <field name="name">Material RFQs</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="purchase.purchase_order_kpis_tree"/>
+        <field name="search_view_id" ref="purchase.view_purchase_order_filter"/>
+        <field name="domain">[('is_material_po', '=', True)]</field>
+        <field name="context">{'default_is_material_po': True, 'quotation_only': True}</field>
+    </record>
+
+    <record id="textile_purchase_orders_action" model="ir.actions.act_window">
+        <field name="name">Material Purchase Orders</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar,activity</field>
+        <field name="view_id" ref="purchase.purchase_order_view_tree"/>
+        <field name="search_view_id" ref="purchase.purchase_order_view_search"/>
+        <field name="domain">[('is_material_po', '=', True), ('state', '=', 'purchase')]</field>
+        <field name="context">{'default_is_material_po': True}</field>
+    </record>
+
+    <record id="textile_material_receipts_action" model="ir.actions.act_window">
+        <field name="name">Material Receipts</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,kanban,form,calendar</field>
+        <field name="domain">[('purchase_id.is_material_po', '=', True), ('picking_type_code', '=', 'incoming')]</field>
+        <field name="context">{'restricted_picking_type_code': 'incoming'}</field>
+    </record>
+
+    <menuitem id="textile_menu_root" name="Textile Management" sequence="1"
+              web_icon="textile_base,static/description/icon.png"
+              groups="textile_base.group_textile_operator"/>
+
+    <menuitem id="textile_menu_sale" name="Sales"
+              parent="textile_menu_root" sequence="35"
+              groups="sales_team.group_sale_salesman,stock.group_stock_user"/>
+
+    <menuitem id="textile_menu_sale_quotations" name="Quotations"
+              parent="textile_menu_sale" sequence="10"
+              action="textile_sale_quotation_action"
+              groups="sales_team.group_sale_salesman"/>
+
+    <menuitem id="textile_menu_sale_orders" name="Sales Orders"
+              parent="textile_menu_sale" sequence="20"
+              action="textile_sale_order_action"
+              groups="sales_team.group_sale_salesman"/>
+
+    <menuitem id="textile_menu_sale_dispatches" name="Dispatches"
+              parent="textile_menu_sale" sequence="30"
+              action="textile_sale_dispatch_action"/>
+
+    <menuitem id="textile_menu_sale_invoices" name="Invoices"
+              parent="textile_menu_sale" sequence="40"
+              action="textile_sale_invoice_action"
+              groups="account.group_account_invoice"/>
+
+    <menuitem id="textile_menu_customers" name="Customers"
+              parent="textile_menu_sale" sequence="50"
+              action="textile_customer_action"/>
+
+    <menuitem id="textile_menu_purchase" name="Purchase"
+              parent="textile_menu_root" sequence="36"
+              groups="purchase.group_purchase_user,stock.group_stock_user"/>
+
+    <menuitem id="textile_menu_material_rfq" name="Material RFQs"
+              parent="textile_menu_purchase" sequence="10"
+              action="textile_purchase_action"
+              groups="purchase.group_purchase_user"/>
+
+    <menuitem id="textile_menu_material_po" name="Material Purchase Orders"
+              parent="textile_menu_purchase" sequence="20"
+              action="textile_purchase_orders_action"
+              groups="purchase.group_purchase_user"/>
+
+    <menuitem id="textile_menu_material_receipts" name="Material Receipts"
+              parent="textile_menu_purchase" sequence="30"
+              action="textile_material_receipts_action"
+              groups="stock.group_stock_user,purchase.group_purchase_user"/>
+
+    <menuitem id="textile_menu_vendors" name="Vendors"
+              parent="textile_menu_purchase" sequence="40"
+              action="textile_vendor_action"/>
+
+    <menuitem id="textile_menu_production" name="Production"
+              parent="textile_menu_root" sequence="37"/>
+
+    <menuitem id="textile_menu_products_menu" name="Products"
+              parent="textile_menu_root" sequence="20"/>
+
+    <menuitem id="textile_menu_products" name="Products"
+              parent="textile_menu_products_menu" sequence="10"
+              action="textile_product_action"/>
+
+    <menuitem id="textile_menu_materials" name="Materials"
+              parent="textile_menu_products_menu" sequence="20"
+              action="textile_material_action"/>
+
+    <menuitem id="textile_menu_product_categories" name="Product Categories"
+              parent="textile_menu_products_menu" sequence="30"
+              action="product.product_category_action_form"/>
+
+    <menuitem id="textile_menu_configuration" name="Configuration"
+              parent="textile_menu_root" sequence="100"
+              groups="textile_base.group_textile_manager"/>
+
+    <menuitem id="textile_menu_settings" name="Settings"
+              parent="textile_menu_configuration" sequence="1"
+              action="textile_config_settings_action"
+              groups="base.group_system"/>
+
+    <menuitem id="textile_menu_fabric_types" name="Fabric Types"
+              parent="textile_menu_configuration" sequence="10"
+              action="textile_fabric_type_action"
+              groups="textile_base.group_textile_admin"/>
+
+    <menuitem id="textile_menu_workcenters" name="Work Centers"
+              parent="textile_menu_configuration" sequence="11"
+              action="mrp.mrp_workcenter_action"
+              groups="textile_base.group_textile_admin"/>
+
+    <menuitem id="textile_menu_transporters" name="Transporters"
+              parent="textile_menu_configuration" sequence="12"
+              action="textile_transporter_action"/>
+
+    <menuitem id="textile_menu_bom" name="Bills of Materials"
+              parent="textile_menu_configuration" sequence="13"
+              action="mrp.mrp_bom_form_action"/>
+
+    <menuitem id="textile_menu_reporting" name="Reporting"
+              parent="textile_menu_root" sequence="90"/>
+</odoo>

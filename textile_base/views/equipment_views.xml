@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Equipment Kanban View: standard Odoo UI with requested fields -->
+    <record id="equipment_view_kanban_inherit" model="ir.ui.view">
+        <field name="name">maintenance.equipment.kanban.inherit</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//t[@t-name='card']" position="replace">
+                <t t-name="card">
+                    <field name="image_128" invisible="1"/>
+                    <field name="asset_no" invisible="1"/>
+                    <field name="warranty_date" invisible="1"/>
+                    <field name="unassigned_activity_count" invisible="1"/>
+                    <field name="open_activity_count" invisible="1"/>
+                    <field name="closed_activity_count" invisible="1"/>
+
+                    <div class="d-flex align-items-start gap-2">
+                        <div t-if="record.image_128.raw_value" class="flex-shrink-0" style="width: 48px; height: 48px;">
+                            <field name="image_128" widget="image" alt="Equipment" options="{'img_class': 'w-100 h-100 object-fit-contain rounded'}"/>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <field name="name" class="fw-bold fs-5 d-block text-truncate"/>
+                            <div class="text-muted small" t-if="record.asset_no.raw_value">
+                                <span>[<field name="asset_no"/>]</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-2 small">
+                        <div class="d-flex justify-content-between" t-if="record.model.raw_value">
+                            <span class="text-muted">Model</span>
+                            <field name="model" class="fw-medium text-end"/>
+                        </div>
+                        <div class="d-flex justify-content-between" t-if="record.serial_no.raw_value">
+                            <span class="text-muted">Serial No</span>
+                            <field name="serial_no" class="fw-medium text-end"/>
+                        </div>
+                        <div class="d-flex justify-content-between" t-if="record.asset_no.raw_value">
+                            <span class="text-muted">Asset No</span>
+                            <field name="asset_no" class="fw-medium text-end"/>
+                        </div>
+                        <div class="d-flex justify-content-between" t-if="record.warranty_date.raw_value">
+                            <span class="text-muted">Warranty End</span>
+                            <field name="warranty_date" class="fw-medium text-end"/>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between text-center mt-2 pt-2 border-top small">
+                        <div class="flex-fill">
+                            <div class="fw-bold"><field name="unassigned_activity_count"/></div>
+                            <div class="text-muted">Unassigned</div>
+                        </div>
+                        <div class="flex-fill border-start border-end">
+                            <div class="fw-bold"><field name="open_activity_count"/></div>
+                            <div class="text-muted">Open</div>
+                        </div>
+                        <div class="flex-fill">
+                            <div class="fw-bold"><field name="closed_activity_count"/></div>
+                            <div class="text-muted">Closed</div>
+                        </div>
+                    </div>
+
+                    <footer class="mt-2">
+                        <div class="d-flex ms-auto align-items-center">
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="owner_user_id" widget="many2one_avatar_user" class="ms-1"/>
+                        </div>
+                    </footer>
+                </t>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Equipment Form View Inherit -->
+    <record id="equipment_view_form_inherit" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.inherit</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+            </xpath>
+
+            <xpath expr="//field[@name='scrap_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//group[@name='service_info_group']/group[1]" position="inside">
+                <field name="asset_no"/>
+            </xpath>
+            <xpath expr="//group[@name='service_info_group']/group[2]" position="inside">
+                <field name="workcenter_id"/>
+                <field name="model"/>
+                <field name="serial_no"/>
+            </xpath>
+
+            <xpath expr="//page[@name='product_information']" position="replace"/>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Other Details" name="other_details">
+                    <group>
+                        <group>
+                            <field name="owner_type"/>
+                            <field name="manufacturer_id"/>
+                            <field name="partner_id" string="Vendor"/>
+                            <field name="brand"/>
+                            <field name="cost" string="Purchase Value" groups="maintenance.group_equipment_manager"/>
+                        </group>
+                        <group>
+                            <field name="purchase_date"/>
+                            <field name="install_date"/>
+                            <field name="equipment_age"/>
+                            <field name="warranty_date" string="Warranty End"/>
+                            <field name="has_warranty"/>
+                            <field name="is_telemetry"/>
+                            <field name="is_energy_star"/>
+                        </group>
+                    </group>
+                </page>
+                <page string="Recurring Details" name="recurring_details">
+                    <div class="d-flex justify-content-end mb-2" invisible="not recurring_line_ids">
+                        <button name="action_delete_recurring"
+                                string="Delete Recurring"
+                                type="object"
+                                icon="delete"
+                                groups="maintenance.group_equipment_manager"
+                                class="btn btn-outline-danger btn-sm"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="recurring_type_id" options="{'no_quick_create': False}"/>
+                            <label for="recurring_frequency_label"/>
+                            <div class="o_row">
+                                <field name="recurring_frequency_label" readonly="1" placeholder="Not configured"/>
+                                <button name="action_open_recurring_frequency_wizard"
+                                        string="Configure"
+                                        type="object"
+                                        icon="settings"
+                                        class="btn-primary"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="next_schedule_date"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info d-flex align-items-center gap-2" role="status" invisible="not recurring_message">
+                        <i class="oi me-1" data-icon="calendar_month" title="Recurring Schedule"/>
+                        <span>
+                            <strong>Recurring Message:</strong>
+                            <field name="recurring_message" readonly="1" class="ms-1"/>
+                        </span>
+                    </div>
+                    <field name="recurring_line_ids" invisible="1"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Equipment List View Inherit -->
+    <record id="equipment_view_list_inherit" model="ir.ui.view">
+        <field name="name">maintenance.equipment.list.inherit</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="asset_no" optional="show"/>
+                <field name="model" optional="hide"/>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="warranty_date" optional="show"/>
+                <field name="open_activity_count" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Equipment Search View Inherit -->
+    <record id="equipment_view_search_inherit" model="ir.ui.view">
+        <field name="name">maintenance.equipment.search.inherit</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="asset_no"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
