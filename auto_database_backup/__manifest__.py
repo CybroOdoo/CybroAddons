@@ -18,7 +18,7 @@
 {
     'name': "Automatic Database Backup To Local Server, Remote Server,"
             "Google Drive, Dropbox, Onedrive, Nextcloud and Amazon S3 Odoo20",
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'live_test_url': 'https://youtu.be/Q2yMZyYjuTI',
     'category': 'Extra Tools',
     'summary': """Odoo Database Backup, Automatic Backup, Database Backup, 
