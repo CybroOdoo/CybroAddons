@@ -48,7 +48,7 @@
         'reports/report_invoice_templates.xml',
         'reports/preview_layout_report_templates.xml',
     ],
-    'images': ['static/description/banner.jpg'],
+    'images': ['static/description/banner.gif'],
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,

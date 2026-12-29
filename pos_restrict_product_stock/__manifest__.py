@@ -39,7 +39,7 @@
             'pos_restrict_product_stock/static/src/xml/ProductItem.xml',
         ],
     },
-    'images': ['static/description/banner.jpg'],
+    'images': ['static/description/banner.gif'],
     'license': 'LGPL-3',
     'installable': True,
 }

@@ -167,7 +167,7 @@ class TestInvoiceFormatEditor(TransactionCase):
             'README.rst',
             join('doc', 'RELEASE_NOTES.md'),
             join('static', 'description', 'icon.png'),
-            join('static', 'description', 'banner.jpg'),
+            join('static', 'description', 'banner.gif'),
             join('static', 'description', 'index.html'),
         ]
         for rel_path in required_relative_paths:
@@ -176,17 +176,17 @@ class TestInvoiceFormatEditor(TransactionCase):
                 exists(full_path), f'Missing required file: {rel_path}'
             )
 
-        for i in range(1, 7):
+        for name in ('1.png', '2.png', '3.png', 'invoice_templates.png'):
             screenshot = join(
                 self.module_path,
                 'static',
                 'description',
                 'assets',
                 'screenshots',
-                f'{i}.png',
+                name,
             )
             self.assertTrue(
-                exists(screenshot), f'Missing screenshot {i}.png'
+                exists(screenshot), f'Missing screenshot {name}'
             )
 
     def test_08_doc_layout_access_rights(self):

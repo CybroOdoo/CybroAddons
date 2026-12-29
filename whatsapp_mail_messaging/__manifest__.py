@@ -62,7 +62,7 @@
             "whatsapp_mail_messaging/static/src/js/whatsapp_modal.js",
         ],
     },
-    'images': ['static/description/banner.jpg'],
+    'images': ['static/description/banner.gif'],
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,

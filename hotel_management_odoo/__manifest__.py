@@ -71,7 +71,7 @@
             'hotel_management_odoo/static/src/xml/dashboard_templates.xml',
         ],
     },
-    'images': ['static/description/banner.jpg'],
+    'images': ['static/description/banner.gif'],
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,

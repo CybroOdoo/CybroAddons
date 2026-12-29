@@ -65,7 +65,7 @@
             'odoo_website_helpdesk/static/tests/tours/*.js',
         ],
     },
-    'images': ['static/description/banner.jpg'],
+    'images': ['static/description/banner.gif'],
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,

@@ -2,1362 +2,593 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Login As Any User - Odoo 20</title>
-    <!-- Google Fonts: Plus Jakarta Sans (Captions/Headings) & Inter (Text) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com"/>
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-    <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,600;1,700&display=swap"
-            rel="stylesheet"/>
-    <!-- Bootstrap 5.0.2 CSS (used only to power the tab navigation) -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
-    <!--
-      NOTE: Everything that CAN be an inline style lives directly on the tag.
-      This block only holds what is impossible to write as an inline style="":
-        1) The @media rule for stacking columns on mobile.
-        2) Small overrides so Bootstrap's tab classes match the pill look.
-      Both are presentation-only. Every pane renders correctly with this whole
-      block removed — nothing here is load-bearing.
-    -->
-    <style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login As Any User Odoo 20</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" />
 
-        /* Active tab pill. Must be !important: the pills carry their resting look
-           as inline styles (so it survives the Apps-list sanitizer, which drops
-           this whole block), and an inline style outranks a stylesheet rule.
-           On apps.odoo.com Bootstrap moves .active as you click and this repaints
-           the pill; in the Apps list the block is gone, every pill renders in its
-           resting state, and the anchors act as jump links. */
-        #cybrosys-acc-kit .nav-link.active {
-            background-color: #b12126 !important;
-            border-color: #b12126 !important;
-            color: #ffffff !important;
-            box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28) !important;
-        }
+  <style>
+    /* Cybrosys red active state for all pill tab groups (Bootstrap
+           hardcodes these in 5.0.2, so they cannot be set inline per pill). */
+    .nav-pills .nav-link {
+      color: #334155;
+    }
 
-        @media screen and (max-width: 768px) {
-
-            #cybrosys-acc-kit .mob-stack,
-            #cybrosys-acc-kit .mob-stack > tbody,
-            #cybrosys-acc-kit .mob-stack > tbody > tr,
-            #cybrosys-acc-kit .mob-stack > tbody > tr > td {
-                display: block !important;
-                width: 100% !important;
-                padding-left: 0 !important;
-                padding-right: 0 !important;
-            }
-
-            #cybrosys-acc-kit .mob-space {
-                padding-bottom: 20px !important;
-            }
-
-            #cybrosys-acc-kit .mob-text-center {
-                text-align: center !important;
-            }
-        }
-    </style>
+    .nav-pills .nav-link.active {
+      background-color: #c30010 !important;
+      border-color: #c30010 !important;
+      color: #fff !important;
+    }
+  </style>
 </head>
 
-<body style="margin:0; padding:0;">
 
-<div id="cybrosys-acc-kit"
-     style="font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background-color:#fafafa; color:#1e293b; margin:0; padding:0; line-height:1.6; -webkit-font-smoothing:antialiased;">
-    <div class="main-container"
-         style="width:100%; max-width:1240px; margin:0 auto; padding:24px 20px 60px; box-sizing:border-box;">
+<body style="font-family: &quot;Montserrat&quot;, sans-serif;background-color: #ffffff;">
 
-        <!-- 1. HEADER BAR — logo left, capability rail right on two labelled rows:
-             editions above, deployment targets below. A supported item carries a
-             tick; an unsupported one carries a cross, a dashed edge, a struck
-             label and an explicit tag, so it never reads as supported. -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0"
-               style="background-color: #ffffff; border: 1px solid #f1ecee; border-radius: 12px; margin-bottom: 28px;">
-            <tr>
-                <td style="padding: 16px 22px;">
-                    <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
-                        <tr>
-
-                            <!-- Brand -->
-                            <td width="24%" valign="middle" class="mob-space mob-text-center">
-                                <a href="https://www.cybrosys.com" target="_blank" rel="noopener"
-                                   style="text-decoration: none;">
-                                    <img src="https://apps.odoocdn.com/apps/assets/17.0/theme_boec/images/Cybrosys.png?fcdde35"
-                                         alt="Cybrosys Technologies"
-                                         style="height: 40px; max-width: 100%; border: 0; vertical-align: middle;" />
-                                </a>
-                            </td>
-
-                            <!-- Capability rail -->
-                            <td align="right" valign="middle" class="mob-text-center"
-                                style="padding-left: 26px;">
-                                <table cellpadding="0" cellspacing="0" border="0" style="display: inline-table;">
-                            <tr>
-                                <td align="right" valign="middle"
-                                    style="padding: 0 0 7px; padding-right: 16px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: #f6f2f3; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: #94a3b8; white-space: nowrap;">
-                                    Edition
-                                </td>
-                                <td valign="middle" style="padding: 0 0 7px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: #f6f2f3; white-space: nowrap;">
-                                    <span
-                                        style="display: inline-block; background-color: #fdf3f4; border: 1px solid #f3e0e2; color: #0f172a; border-radius: 20px; padding: 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
-                                        <img src="./assets/icons/ic-6db19ab6-b12126.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
-                                        <span style="vertical-align: middle;">Community</span>
-                                    </span>
-                                    <span
-                                        style="display: inline-block; background-color: #fdf3f4; border: 1px solid #f3e0e2; color: #0f172a; border-radius: 20px; padding: 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
-                                        <img src="./assets/icons/ic-6db19ab6-b12126.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
-                                        <span style="vertical-align: middle;">Enterprise</span>
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td align="right" valign="middle"
-                                    style="padding: 7px 0; padding-right: 16px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.13em; text-transform: uppercase; color: #94a3b8; white-space: nowrap;">
-                                    Deploys on
-                                </td>
-                                <td valign="middle" style="padding: 7px 0; white-space: nowrap;">
-                                    <span
-                                        style="display: inline-block; background-color: #fdf3f4; border: 1px solid #f3e0e2; color: #0f172a; border-radius: 20px; padding: 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
-                                        <img src="./assets/icons/ic-6db19ab6-b12126.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
-                                        <span style="vertical-align: middle;">Odoo.sh</span>
-                                    </span>
-                                    <span
-                                        style="display: inline-block; background-color: #fdf3f4; border: 1px solid #f3e0e2; color: #0f172a; border-radius: 20px; padding: 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
-                                        <img src="./assets/icons/ic-6db19ab6-b12126.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
-                                        <span style="vertical-align: middle;">On-Premise</span>
-                                    </span>
-                                    <span
-                                        style="display: inline-block; background-color: #f4f5f7; border: 1px dashed #c9d0d8; color: #7c848f; border-radius: 20px; padding: 6px 12px 6px 14px; margin-right: 7px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700;">
-                                        <img src="./assets/icons/ic-588e724f-7c848f.png" alt="" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
-                                        <span style="vertical-align: middle; text-decoration: line-through;">Online</span>
-                                        <span
-                                            style="vertical-align: middle; margin-left: 7px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 9px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #ffffff; background-color: #9aa2ad; border-radius: 10px; padding: 2px 7px;">Not&nbsp;supported</span>
-                                    </span>
-                                </td>
-                            </tr>
-                                </table>
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-            </tr>
-        </table>
-
-        <!-- 2. MINIMAL HERO SECTION (TABLE LAYOUT) -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0"
-               style="border-collapse: separate;background-color: #ffffff; background-repeat: no-repeat; background-position: top center; background-size: cover; border: 1px solid #b221261f; border-radius: 16px; margin-bottom: 28px;">
-            <tr>
-                <td align="center" style="padding: 56px 28px 48px;">
-                    <!-- Hero Title (Plus Jakarta Sans) -->
-                    <h1
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 40px; font-weight: 900; color: #0f172a; line-height: 1.18; letter-spacing: -0.8px; margin: 0 auto 16px; max-width: 820px;">
-                        Login As Any User <span style="color: #b12126;">in Odoo 20</span>
-                    </h1>
-
-                    <!-- Hero Subtitle (Inter text font) -->
-                    <p
-                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; color: #666; line-height: 1.65; max-width: 780px; margin: 0 auto 30px; font-weight: 400;">
-                        Now You Can Log In As Any User In Odoo 20. Seamlessly switch between user accounts without
-                        passwords to test permissions, troubleshoot problems, and verify user experience with ease.
-                    </p>
-
-                    <!-- Contact Action Buttons (Plus Jakarta Sans Font) -->
-                    <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto 24px;">
-                        <tr>
-                            <!-- Email Button (Primary #b12126) -->
-                            <td style="padding: 0 6px;">
-                                <a href="mailto:odoo@cybrosys.com"
-                                   class="d-flex align-items-center justify-content-center gap-1" target="_blank"
-                                   rel="noopener"
-                                   style="width: 160px;text-align: center;    text-decoration: unset;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block; background-color: #b12126; color: #ffffff; padding: 10px 26px; border-radius: 30px; font-size: 14px; font-weight: 700; border: 1px solid #b221261f;">
-                                    <img src="./assets/icons/ic-0b4c1767-ffffff.png" alt="" style="width: 18px; height: 18px; display: inline-block; vertical-align: middle; margin-right: 8px;" />
-                                    <span style="vertical-align: middle;">Email Us</span>
-                                </a>
-                            </td>
-                            <!-- WhatsApp Button (ONLY Exception in WhatsApp Green #25d366) -->
-                            <td style="padding: 0 6px;">
-                                <a href="https://wa.me/919074270811"
-                                   class="d-flex align-items-center justify-content-center gap-1" target="_blank"
-                                   rel="noopener"
-                                   style="width: 160px;text-align: center;    text-decoration: unset;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block;  color: #b12126; padding: 10px 26px; border-radius: 30px; font-size: 14px; font-weight: 700; border: 1px solid #b221261f;">
-                                    <img src="./assets/icons/ic-f466c5f2-b12126.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                                    <span style="vertical-align: middle;">Whatsapp</span>
-                                </a>
-                            </td>
-                        </tr>
-                    </table>
-
-                    <!-- Minimal Bullet Checklist (Inter font) -->
-                    <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto;">
-                        <tr>
-                            <td
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
-                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
-                                Test System as Different Users
-                            </td>
-                            <td
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
-                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
-                                Administrative Access Control
-                            </td>
-                            <td
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
-                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
-                                Zero Password Switching
-                            </td>
-                            <td
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; padding: 0 12px; font-size: 13px; font-weight: 600; color: #666;">
-                                <img src="./assets/icons/ic-8a7643e9-b12126.png" alt="" style="width: 14px; height: 14px; display: inline-block; vertical-align: middle; margin-right: 4px;" />
-                                Quick Systray Switch
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-            </tr>
-        </table>
-
-
-        <div style="text-align: center; margin-bottom: 20px; margin-top: 40px;">
-            <h3
-                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; margin: 0;">
-                KEY <span style="color: #b12126;">HIGHLIGHTS</span>
-            </h3>
+  <!-- ===== Header: logo, supported editions, availability (store-safe tiles) ===== -->
+  <div class="container-fluid cmpad">
+    <div style="margin:16px 0;background-color:#fff;border:1px solid #eee3e4;border-radius:16px;padding:14px 32px;">
+      <div class="row justify-content-between align-items-center g-3">
+        <div class="col-lg-3 col-md-4 text-center text-md-start">
+          <img src="https://apps.odoocdn.com/apps/assets/17.0/theme_boec/images/Cybrosys.png?fcdde35"
+            style="width:230px;max-width:100%;" alt="Cybrosys Technologies">
         </div>
-
-        <!-- HIGHLIGHTS GRID — reusable template block: 2 rows x 3 tiles.
-             Card styling sits on the <td> so all three tiles in a row share one
-             height with no percentage-height hack; padding is on an inner <div>
-             so the mobile rule cannot flatten it.
-             PER MODULE, EDIT ONLY: the icon <path>, the <h3> title, and the <p>
-             body of each tile. No CSS, ids or classes need to change. -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 16px;"
-               class="mob-stack">
-            <tr>
-
-                <td width="32%" valign="top" class="mob-space"
-                    style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                    <div style="padding: 24px 22px; min-height: 196px;">
-
-                        <!-- ICON CHIP — swap only the <path> below per module. The chip centres
-                             the glyph with text-align + line-height, so no flexbox is needed. -->
-                        <div
-                                style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;">
-                            <img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                        </div>
-
-                        <h3
-                                style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">
-                            Test the Odoo System as Different Users
-                        </h3>
-                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
-                            <p
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">
-                                Switch to any user profile instantly to test the Odoo system, verify access rights, and
-                                inspect interface views from different perspectives.
-                            </p>
-                        </div>
-                    </div>
-                </td>
-
-                <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                <td width="32%" valign="top" class="mob-space"
-                    style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                    <div style="padding: 24px 22px; min-height: 196px;">
-
-                        <!-- ICON CHIP — swap only the <path> below per module. The chip centres
-                             the glyph with text-align + line-height, so no flexbox is needed. -->
-                        <div
-                                style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;">
-                            <img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                        </div>
-
-                        <h3
-                                style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">
-                            Administrative Access
-                        </h3>
-                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
-                            <p
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">
-                                Strict security checks guarantee that only users with system administrator permissions
-                                can switch to other user accounts.
-                            </p>
-                        </div>
-                    </div>
-                </td>
-
-                <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                <td width="32%" valign="top" class="mob-space"
-                    style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                    <div style="padding: 24px 22px; min-height: 196px;">
-
-                        <!-- ICON CHIP — swap only the <path> below per module. The chip centres
-                             the glyph with text-align + line-height, so no flexbox is needed. -->
-                        <div
-                                style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;">
-                            <img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                        </div>
-
-                        <h3
-                                style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">
-                            User-Friendly and Easy to Use
-                        </h3>
-                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
-                            <p
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">
-                                Simple, intuitive user selection directly from the systray. Switch to any user and return
-                                to the administrator session with a single click.
-                            </p>
-                        </div>
-                    </div>
-                </td>
-            </tr>
-
-            <!-- gutter -->
-            <tr>
-                <td colspan="5" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-            </tr>
-
-            <tr>
-
-                <td width="32%" valign="top" class="mob-space"
-                    style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                    <div style="padding: 24px 22px; min-height: 196px;">
-
-                        <!-- ICON CHIP — swap only the <path> below per module. The chip centres
-                             the glyph with text-align + line-height, so no flexbox is needed. -->
-                        <div
-                                style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;">
-                            <img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                        </div>
-
-                        <h3
-                                style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">
-                            Access Groups Preview
-                        </h3>
-                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
-                            <p
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">
-                                The selection wizard lists the chosen user's access groups before switching, so you know
-                                exactly which rights you are about to test.
-                            </p>
-                        </div>
-                    </div>
-                </td>
-
-                <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                <td width="32%" valign="top" class="mob-space"
-                    style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                    <div style="padding: 24px 22px; min-height: 196px;">
-
-                        <!-- ICON CHIP — swap only the <path> below per module. The chip centres
-                             the glyph with text-align + line-height, so no flexbox is needed. -->
-                        <div
-                                style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;">
-                            <img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                        </div>
-
-                        <h3
-                                style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">
-                            One-Click Return to Admin
-                        </h3>
-                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
-                            <p
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">
-                                Click the same systray icon to switch back to your original administrator account without
-                                logging out.
-                            </p>
-                        </div>
-                    </div>
-                </td>
-
-                <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                <td width="32%" valign="top" class="mob-space"
-                    style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                    <div style="padding: 24px 22px; min-height: 196px;">
-
-                        <!-- ICON CHIP — swap only the <path> below per module. The chip centres
-                             the glyph with text-align + line-height, so no flexbox is needed. -->
-                        <div
-                                style="width: 48px; height: 48px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); color: #ffffff; text-align: center; line-height: 48px; margin-bottom: 16px;">
-                            <img src="./assets/icons/ic-f8f27dd0-ffffff.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                        </div>
-
-                        <h3
-                                style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 17px; font-weight: 700; color: #0f172a; line-height: 1.35; margin: 0;">
-                            Two-Factor Authentication Aware
-                        </h3>
-                        <div style="border-top: 1px solid #f6eaea; margin-top: 14px; padding-top: 14px;">
-                            <p
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.7; margin: 0;">
-                                If the selected user has two-factor authentication enabled, the session is finalized only
-                                after 2FA is completed.
-                            </p>
-                        </div>
-                    </div>
-                </td>
-            </tr>
-        </table>
-
-        <!-- 7. TAB STRIP — anchors, not form controls. The sanitizer removes a
-             form control along with its label text, but keeps an anchor. On apps.odoo.com Bootstrap
-             turns these into real tabs; in the Odoo Apps list, where the script
-             and stylesheet are stripped and every pane renders stacked, the same
-             anchors still show and jump to their section. Pill styling is inline
-             so it survives either way. The "nav" class is required: Bootstrap's
-             tab plugin walks closest(".nav, .list-group") to find the sibling
-             tabs, and silently throws without it. -->
-        <div id="cakTabs" class="nav" role="tablist"
-             style="text-align: center; justify-content: center; flex-wrap: wrap; margin-bottom: 20px;">
-            <a href="#cak-pane-2" id="cak-tab-2-btn" class="nav-link active" data-bs-toggle="tab" data-bs-target="#cak-pane-2"
-               role="tab" aria-controls="cak-pane-2" aria-selected="true"
-               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Screenshots</a>
-            <a href="#cak-pane-3" id="cak-tab-3-btn" class="nav-link" data-bs-toggle="tab" data-bs-target="#cak-pane-3"
-               role="tab" aria-controls="cak-pane-3" aria-selected="false"
-               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Feature Matrix</a>
-            <a href="#cak-pane-1" id="cak-tab-1-btn" class="nav-link" data-bs-toggle="tab" data-bs-target="#cak-pane-1"
-               role="tab" aria-controls="cak-pane-1" aria-selected="false"
-               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Frequent Questions</a>
-            <a href="#cak-pane-4" id="cak-tab-4-btn" class="nav-link" data-bs-toggle="tab" data-bs-target="#cak-pane-4"
-               role="tab" aria-controls="cak-pane-4" aria-selected="false"
-               style="display: inline-block; text-decoration: none; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 700; border-radius: 30px; padding: 10px 24px; margin: 4px 3px; background-color: #ffffff; border: 1px solid #f1dcdf; color: #5b6472;">Release Notes</a>
+        <div class="col-lg-9 col-md-8">
+          <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-end gap-3" style="gap:12px;">
+          <div style="width:118px;text-align:center;padding:12px 8px;border-radius:14px;background-color:#c30010;border:1.5px solid #c30010;"><i class="fa fa-users" style="color:#fff;font-size:20px;"></i><div style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#fff;margin-top:6px;">SUPPORTS</div><div style="font-size:13.5px;font-weight:800;color:#fff;margin-top:2px;">Community</div></div>
+          <div style="width:118px;text-align:center;padding:12px 8px;border-radius:14px;background-color:#c30010;border:1.5px solid #c30010;"><i class="fa fa-building" style="color:#fff;font-size:20px;"></i><div style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#fff;margin-top:6px;">SUPPORTS</div><div style="font-size:13.5px;font-weight:800;color:#fff;margin-top:2px;">Enterprise</div></div>
+          <span class="d-none d-md-inline-block" style="width:1px;height:58px;background-color:#eadfe0;margin:0 4px;"></span>
+          <div style="width:118px;text-align:center;padding:12px 8px;border-radius:14px;background-color:#ecfdf3;border:1.5px solid #bbf3d0;"><i class="fa fa-check-circle" style="color:#15803d;font-size:20px;"></i><div style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#15803d;margin-top:6px;">AVAILABLE</div><div style="font-size:13.5px;font-weight:800;color:#15803d;margin-top:2px;">On Premise</div></div>
+          <div style="width:118px;text-align:center;padding:12px 8px;border-radius:14px;background-color:#ecfdf3;border:1.5px solid #bbf3d0;"><i class="fa fa-check-circle" style="color:#15803d;font-size:20px;"></i><div style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#15803d;margin-top:6px;">AVAILABLE</div><div style="font-size:13.5px;font-weight:800;color:#15803d;margin-top:2px;">Odoo.sh</div></div>
+          <div style="width:118px;text-align:center;padding:12px 8px;border-radius:14px;background-color:#f7f8fa;border:1.5px solid #e3e6ea;"><i class="fa fa-times-circle" style="color:#9aa1ab;font-size:20px;"></i><div style="font-size:10.5px;font-weight:800;letter-spacing:.12em;color:#9aa1ab;margin-top:6px;">NOT ON</div><div style="font-size:13.5px;font-weight:800;color:#9aa1ab;margin-top:2px;">Odoo Online</div></div>
+          </div>
         </div>
-
-        <!-- Tab Content Box -->
-        <div class="tab-content" id="cakTabsContent"
-             style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 12px; margin-bottom: 48px; padding: 28px 24px; box-sizing:border-box;">
-
-            <!-- TAB PANE: SCREENSHOTS -->
-            <div id="cak-pane-2" class="tab-pane fade show active" role="tabpanel" aria-labelledby="cak-tab-2-btn">
-                    <!-- Screenshot Item 1: User Selection Icon -->
-                    <div style="text-align: center; margin-bottom: 16px;">
-                        <h3
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">
-                            User Selection <span style="color: #b12126;">Icon</span>
-                        </h3>
-                        <p
-                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">
-                            An easily accessible User Selection icon is placed in the systray for authorized administrators.
-                        </p>
-                    </div>
-
-                    <div
-                        style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
-                        
-                        <div style="padding: 0;">
-                            <img src="./assets/screenshots/scrn1.png" alt="User Selection Icon"
-                                style="width: 100%; display: block;" />
-                        </div>
-                    </div>
-
-                    <!-- Screenshot Item 2: Switch User Wizard -->
-                    <div style="text-align: center; margin-bottom: 16px;">
-                        <h3
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">
-                            Select a User and Click <span style="color: #b12126;">Switch User</span>
-                        </h3>
-                        <p
-                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">
-                            A clean wizard lists the users and their access groups. Simply select the user and click
-                            "Switch User".
-                        </p>
-                    </div>
-
-                    <div
-                        style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 42px;">
-                       
-                        <div style="padding: 0;">
-                            <img src="./assets/screenshots/scrn2.png" alt="Select a user and click Switch User"
-                                style="width: 100%; display: block;" />
-                        </div>
-                    </div>
-
-                    <!-- Screenshot Item 3: Logged In As Selected User -->
-                    <div style="text-align: center; margin-bottom: 16px;">
-                        <h3
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 8px;">
-                            Logged In as the <span style="color: #b12126;">Selected User</span>
-                        </h3>
-                        <p
-                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; max-width: 720px; margin: 0 auto; line-height: 1.6;">
-                            You are authenticated and redirected straight into the selected user's session without
-                            their password. Only administrators can log in as other users.
-                        </p>
-                    </div>
-
-                    <div
-                        style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 14px; overflow: hidden; margin-bottom: 12px;">
-                        
-                        <div style="padding: 0;">
-                            <img src="./assets/screenshots/scrn3.png" alt="Logged in as the selected user"
-                                style="width: 100%; display: block;" />
-                        </div>
-                    </div>
-            </div>
-
-
-            
-
-<!-- TAB PANE: FEATURE MATRIX -->
-            <div id="cak-pane-3" class="tab-pane fade" role="tabpanel" aria-labelledby="cak-tab-3-btn">
-
-                <!-- Pane heading -->
-                <div style="text-align: center; margin-bottom: 26px;">
-                    <h3
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 12px 0 0;">
-                        DETAILED <span style="color: #b12126;">FEATURES</span>
-                    </h3>
-                </div>
-
-                <!-- Feature grid: card styling lives on the <td> so both cards in a
-                     row share one height, with padding on an inner <div> so the
-                     mobile stacking rule cannot flatten it. -->
-                <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
-
-                    <!-- ROW 1 -->
-                    <tr>
-                        <td width="48%" valign="top" class="mob-space"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 20px;">
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="58" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">01</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">
-                                                Test System as Different Users
-                                            </div>
-                                            <div
-                                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">
-                                                Test the Odoo system from the perspective of different users.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </td>
-
-                        <td width="4%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                        <td width="48%" valign="top"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 20px;">
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="58" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">02</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">
-                                                Troubleshoot User Problems
-                                            </div>
-                                            <div
-                                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">
-                                                Reproduce and troubleshoot the problems other users are facing.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- gutter -->
-                    <tr>
-                        <td colspan="3" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    </tr>
-
-                    <!-- ROW 2 -->
-                    <tr>
-                        <td width="48%" valign="top" class="mob-space"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 20px;">
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="58" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">03</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">
-                                                Passwordless Admin Switching
-                                            </div>
-                                            <div
-                                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">
-                                                Switch to another user without their username or password, available to administrators only.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </td>
-
-                        <td width="4%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                        <td width="48%" valign="top"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 20px;">
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="58" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">04</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">
-                                                Odoo 20 Editions Compatibility
-                                            </div>
-                                            <div
-                                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">
-                                                Available in Odoo 20 Community and Enterprise.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- gutter -->
-                    <tr>
-                        <td colspan="3" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    </tr>
-
-                    <!-- ROW 3 -->
-                    <tr>
-                        <td width="48%" valign="top" class="mob-space"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 20px;">
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="58" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">05</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">
-                                                One-Click Return to Admin
-                                            </div>
-                                            <div
-                                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">
-                                                Return to your administrator account from the systray button without logging out.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </td>
-
-                        <td width="4%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                        <td width="48%" valign="top"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 20px;">
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="58" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 44px; height: 44px; border-radius: 12px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; font-weight: 800; color: #ffffff; line-height: 44px;">06</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.35; margin-bottom: 6px;">
-                                                Safe &amp; Non-Intrusive
-                                            </div>
-                                            <div
-                                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6;">
-                                                Works through session management without altering user records or passwords.
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </div>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            
-
-<!-- TAB PANE: FREQUENT QUESTIONS (static Q&A — no inputs, no stylesheet dependency) -->
-            <div id="cak-pane-1" class="tab-pane fade" role="tabpanel" aria-labelledby="cak-tab-1-btn">
-
-                <!-- Pane heading -->
-                <div style="text-align: center; margin-bottom: 26px;">
-                    <h3
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 12px 0 0;">
-                        Frequently Asked <span style="color: #b12126;">Questions</span>
-                    </h3>
-                </div>
-
-                <!-- Q&A cards. Card styling sits on the <td>; padding on an inner
-                     <div> so the mobile rule cannot flatten it. Every answer is
-                     always visible — nothing here depends on CSS state. -->
-                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-
-                    <!-- Q1 -->
-                    <tr>
-                        <td valign="top"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 22px;">
-
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="52" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 38px; height: 38px; border-radius: 10px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 800; color: #ffffff; line-height: 38px;">Q</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.5; padding-top: 7px;">
-                                                Who is allowed to use the "Login As Any User" feature?
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-
-                                <div style="border-top: 1px solid #f6eaea; margin-top: 16px; padding-top: 16px;">
-                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                        <tr>
-                                            <td width="52" valign="top" style="padding-right: 14px;">
-                                                <div
-                                                        style="width: 36px; height: 36px; border-radius: 10px; background-color: #fdf2f2; border: 1px solid #f3e4e5; text-align: center;">
-                                                        <span
-                                                                style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #b12126; line-height: 36px;">A</span>
-                                                </div>
-                                            </td>
-                                            <td valign="top">
-                                                <div
-                                                        style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">
-                                                    Only users with <strong style="color: #0f172a; font-weight: 600;">System Administrator</strong>
-                                                    privileges can use this feature. The switch is verified on the server, so
-                                                    non-admin users cannot switch accounts.
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </div>
-
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- gutter -->
-                    <tr>
-                        <td style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    </tr>
-
-                    <!-- Q2 -->
-                    <tr>
-                        <td valign="top"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 22px;">
-
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="52" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 38px; height: 38px; border-radius: 10px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 800; color: #ffffff; line-height: 38px;">Q</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.5; padding-top: 7px;">
-                                                Do administrators need passwords to log in as another user?
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-
-                                <div style="border-top: 1px solid #f6eaea; margin-top: 16px; padding-top: 16px;">
-                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                        <tr>
-                                            <td width="52" valign="top" style="padding-right: 14px;">
-                                                <div
-                                                        style="width: 36px; height: 36px; border-radius: 10px; background-color: #fdf2f2; border: 1px solid #f3e4e5; text-align: center;">
-                                                        <span
-                                                                style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #b12126; line-height: 36px;">A</span>
-                                                </div>
-                                            </td>
-                                            <td valign="top">
-                                                <div
-                                                        style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">
-                                                    No. Administrators do not need the user's password or credentials. The module
-                                                    switches the active session to the selected user on the server side.
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </div>
-
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- gutter -->
-                    <tr>
-                        <td style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    </tr>
-
-                    <!-- Q3 -->
-                    <tr>
-                        <td valign="top"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 22px;">
-
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="52" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 38px; height: 38px; border-radius: 10px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 800; color: #ffffff; line-height: 38px;">Q</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.5; padding-top: 7px;">
-                                                How do I return to my original administrator account?
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-
-                                <div style="border-top: 1px solid #f6eaea; margin-top: 16px; padding-top: 16px;">
-                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                        <tr>
-                                            <td width="52" valign="top" style="padding-right: 14px;">
-                                                <div
-                                                        style="width: 36px; height: 36px; border-radius: 10px; background-color: #fdf2f2; border: 1px solid #f3e4e5; text-align: center;">
-                                                        <span
-                                                                style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #b12126; line-height: 36px;">A</span>
-                                                </div>
-                                            </td>
-                                            <td valign="top">
-                                                <div
-                                                        style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">
-                                                    Click the same switch icon in the systray. The module remembers the original
-                                                    administrator and switches you back immediately.
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </div>
-
-                            </div>
-                        </td>
-                    </tr>
-
-                    <!-- gutter -->
-                    <tr>
-                        <td style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    </tr>
-
-                    <!-- Q4 -->
-                    <tr>
-                        <td valign="top"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 22px 22px;">
-
-                                <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td width="52" valign="top" style="padding-right: 14px;">
-                                            <div
-                                                    style="width: 38px; height: 38px; border-radius: 10px; background-color: #b12126; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28); text-align: center;">
-                                                    <span
-                                                            style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 800; color: #ffffff; line-height: 38px;">Q</span>
-                                            </div>
-                                        </td>
-                                        <td valign="top">
-                                            <div
-                                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; line-height: 1.5; padding-top: 7px;">
-                                                Is this module compatible with Odoo 20 Community and Enterprise?
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </table>
-
-                                <div style="border-top: 1px solid #f6eaea; margin-top: 16px; padding-top: 16px;">
-                                    <table width="100%" cellpadding="0" cellspacing="0" border="0">
-                                        <tr>
-                                            <td width="52" valign="top" style="padding-right: 14px;">
-                                                <div
-                                                        style="width: 36px; height: 36px; border-radius: 10px; background-color: #fdf2f2; border: 1px solid #f3e4e5; text-align: center;">
-                                                        <span
-                                                                style="display: inline-block; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; font-weight: 800; color: #b12126; line-height: 36px;">A</span>
-                                                </div>
-                                            </td>
-                                            <td valign="top">
-                                                <div
-                                                        style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">
-                                                    Yes, it works with both <strong style="color: #0f172a; font-weight: 600;">Odoo 20
-                                                    Community</strong> and <strong style="color: #0f172a; font-weight: 600;">Odoo 20
-                                                    Enterprise</strong>, on-premise and on Odoo.sh.
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </table>
-                                </div>
-
-                            </div>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            
-
-<!-- TAB PANE: RELEASES (static cards — no inputs, no svg, no stylesheet dependency) -->
-            <div id="cak-pane-4" class="tab-pane fade" role="tabpanel" aria-labelledby="cak-tab-4-btn">
-
-                <!-- Pane heading -->
-                <div style="text-align: center; margin-bottom: 26px;">
-                    <h3
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 22px; font-weight: 800; color: #0f172a; margin: 0;">
-                        Changelog &amp; <span style="color: #b12126;">Version History</span>
-                    </h3>
-                    <div
-                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.6; margin-top: 8px;">
-                        Version history and updates for Login As Any User.
-                    </div>
-                    <div style="margin-top: 14px;">
-                            <span
-                                    style="display: inline-block; background-color: #b12126; color: #ffffff; border-radius: 20px; padding: 7px 16px; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; font-weight: 700; box-shadow: 0 8px 18px rgba(177, 33, 38, 0.28);">
-                                Current: v20.0.1.0.0
-                            </span>
-                    </div>
-                </div>
-
-                <!--
-                  RELEASE GRID — three tiles per row.
-                  TO ADD THE NEXT RELEASE: copy one "RELEASE TILE" <td> block below
-                  (together with the 2% spacer <td> that follows it) into the slot
-                  marked "NEXT RELEASE GOES HERE", then edit four things inside it:
-                    1. the badge text   (Release / Update / Fix / Latest)
-                    2. the version      (v20.0.1.0.x)
-                    3. the date         (Month Year)
-                    4. the description  (one sentence)
-                  Delete one filler <td> each time so the row still totals 100%.
-                  Nothing else needs to change — no CSS, no ids, no classes.
-                -->
-                <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
-                    <tr>
-
-                        <!-- ===== RELEASE TILE ===== -->
-                        <td width="32%" valign="top" class="mob-space"
-                            style="background-color: #ffffff; border: 1px solid #f3e4e5; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.10);">
-                            <div style="padding: 26px 24px; min-height: 248px;">
-                                <div style="margin-bottom: 16px;">
-                                        <span
-                                                style="display: inline-block; background-color: #b12126; color: #ffffff; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 10px; font-weight: 700; padding: 4px 11px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.06em;">
-                                            Release
-                                        </span>
-                                </div>
-                                <div
-                                        style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.15;">
-                                    v20.0.1.0.0
-                                </div>
-                                <div
-                                        style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color: #94a3b8; margin-top: 6px;">
-                                    Oct 2026
-                                </div>
-                                <div style="border-top: 1px solid #f6eaea; margin-top: 18px; padding-top: 18px;">
-                                    <div
-                                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #64748b; line-height: 1.75;">
-                                        Initial release for Odoo 20.
-                                    </div>
-                                </div>
-                            </div>
-                        </td>
-                        <!-- ===== END RELEASE TILE ===== -->
-
-                        <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-
-                        <!-- NEXT RELEASE GOES HERE (paste a RELEASE TILE <td> + spacer <td>) -->
-
-                        <!-- filler: keeps the single tile at 32% instead of stretching -->
-                        <td width="32%" valign="top">&nbsp;</td>
-                        <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                        <td width="32%" valign="top">&nbsp;</td>
-                    </tr>
-                </table>
-            </div>
-
-        </div>
-
-        <!-- 8. MINIMAL SERVICES GRID -->
-        <div style="text-align: center; margin-bottom: 24px;">
-            <h2
-                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; margin: 0;">
-                Certified Odoo Implementation &amp; <span style="color: #b12126;"> Support</span>
-            </h2>
-        </div>
-
-        <!-- Services Row 1 -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 12px;"
-               class="mob-stack">
-            <tr>
-                <td width="25%" style="padding-right: 8px;" class="mob-space">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-                            <img src="./assets/icons/ic-e7da58c3-b12126.png" alt="" style="width: 25px; height: 25px; display: inline-block; vertical-align: middle;" />
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Odoo Customization
-                        </div>
-                    </div>
-                </td>
-
-                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-
-                            <img src="./assets/icons/ic-afc882f6-b12126.png" alt="" style="width: 28px; height: 28px; display: inline-block; vertical-align: middle;" />
-
-
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Odoo Implementation
-                        </div>
-                    </div>
-                </td>
-
-                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-                            <img src="./assets/icons/ic-8432255a-b12126.png" alt="" style="width: 28px; height: 28px; display: inline-block; vertical-align: middle;" />
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Odoo Support
-                        </div>
-                    </div>
-                </td>
-
-                <td width="25%" style="padding-left:8px;">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-                            <img src="./assets/icons/ic-8d47220c-b12126.png" alt="" style="width: 26px; height: 26px; display: inline-block; vertical-align: middle;" />
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Odoo Migration
-                        </div>
-                    </div>
-                </td>
-            </tr>
-        </table>
-
-        <!-- Services Row 2 -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:48px;"
-               class="mob-stack">
-            <tr>
-                <td width="25%" style="padding-right:8px;" class="mob-space">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-                            <img src="./assets/icons/ic-910f2a2f-b12126.png" alt="" style="width: 28px; height: 28px; display: inline-block; vertical-align: middle;" />
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Odoo Integration
-                        </div>
-                    </div>
-                </td>
-
-                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-
-                            <img src="./assets/icons/ic-71169eb4-b12126.png" alt="" style="width: 23px; height: 23px; display: inline-block; vertical-align: middle;" />
-
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Odoo Consultancy
-                        </div>
-                    </div>
-                </td>
-
-                <td width="25%" style="padding-left:4px; padding-right:4px;" class="mob-space">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-                            <img src="./assets/icons/ic-dbc8ec1a-b12126.png" alt="" style="width: 25px; height: 25px; display: inline-block; vertical-align: middle;" />
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Odoo Licensing
-                        </div>
-                    </div>
-                </td>
-
-                <td width="25%" style="padding-left:8px;">
-                    <div
-                            style="border:1px solid #b221261f; border-radius:10px; background-color:#ffffff; padding:20px 14px; text-align:center; box-sizing:border-box;">
-                        <div
-                                style="background-color:#fdf2f2; color:#b12126; border:1px solid #b221261f; display:inline-flex; align-items:center; justify-content:center; width:56px; height:50px; margin:0 auto 14px; border-radius:6px; box-sizing:border-box; line-height:0;">
-                            <img src="./assets/icons/ic-f2398ec8-b12126.png" alt="" style="width: 25px; height: 25px; display: inline-block; vertical-align: middle;" />
-                        </div>
-                        <div
-                                style="font-family:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size:14px; font-weight:700; color:#0f172a;">
-                            Hire Developer
-                        </div>
-                    </div>
-                </td>
-            </tr>
-        </table>
-
-            <!-- 9. RELATED MODULES — kanban cards in the brand red.
-                 Every colour is a solid fill or a solid border: no gradients. -->
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 14px;">
-                <tr>
-                    <td valign="bottom">
-                        <h2
-                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; margin: 0;">
-                            Related <span style="color: #b12126;">Modules</span>
-                        </h2>
-                    </td>
-                    <td align="right" valign="bottom">
-                        <a href="https://apps.odoo.com/apps/modules/browse?search=cybrosys" target="_blank"
-                            rel="noopener"
-                            style="text-decoration: none; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12.5px; font-weight: 600; color: #5b6472; white-space: nowrap;">All
-                            Cybrosys apps &nbsp;&rarr;</a>
-                    </td>
-                </tr>
-            </table>
-
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: 48px;"
-                class="mob-stack">
-                <tr>
-
-                    <!-- KANBAN CARD — edit href, icon <path>, name and note -->
-                    <td width="32%" valign="top" class="mob-space"
-                        style="background-color: #ffffff; border: 1px solid #f1dcdf; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.13);">
-                        <a href="https://apps.odoo.com/apps/modules/20.0/odoo_readonly_user" target="_blank" rel="noopener" style="display: block; text-decoration: none;">
-
-                            <!-- name zone -->
-                            <div
-                                style="background-color: #fdf3f4; border-top-left-radius: 11px; border-top-right-radius: 11px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: #f6e4e6; padding: 20px 20px 18px;">
-                                <div
-                                    style="width: 40px; height: 40px; border-radius: 11px; background-color: #b12126; box-shadow: 0 7px 16px rgba(177, 33, 38, 0.32); text-align: center; line-height: 40px; margin-bottom: 15px;">
-                                    <img src="./assets/icons/ic-c9b30746-ffffff.png" alt="" style="width: 21px; height: 21px; display: inline-block; vertical-align: middle;" />
-                                </div>
-                                <div
-                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 19px; font-weight: 800; color: #0f172a; line-height: 1.28; letter-spacing: -0.3px;">
-                                    Readonly User Access
-                                </div>
-                                <div
-                                    style="width: 34px; height: 3px; background-color: #b12126; border-radius: 2px; margin-top: 13px;">
-                                </div>
-                            </div>
-
-                            <!-- note + action -->
-                            <div style="padding: 18px 20px 20px; min-height: 124px;">
-                                <div
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #5b6472; line-height: 1.7;">
-                                    Grant read-only access to selected users in Odoo 20 so they can view records without being
-                                    able to create, edit, or delete them.
-                                </div>
-                                <div
-                                    style="border-top-width: 1px; border-top-style: solid; border-top-color: #f6e4e6; margin-top: 16px; padding-top: 14px;">
-                                    <span
-                                        style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #b12126;">Explore
-                                        &nbsp;&rarr;</span>
-                                </div>
-                            </div>
-                        </a>
-                    </td>
-                    <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    <!-- KANBAN CARD — edit href, icon <path>, name and note -->
-                    <td width="32%" valign="top" class="mob-space"
-                        style="background-color: #ffffff; border: 1px solid #f1dcdf; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.13);">
-                        <a href="https://apps.odoo.com/apps/modules/20.0/odoo_mcp_manager" target="_blank" rel="noopener" style="display: block; text-decoration: none;">
-
-                            <!-- name zone -->
-                            <div
-                                style="background-color: #fdf3f4; border-top-left-radius: 11px; border-top-right-radius: 11px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: #f6e4e6; padding: 20px 20px 18px;">
-                                <div
-                                    style="width: 40px; height: 40px; border-radius: 11px; background-color: #b12126; box-shadow: 0 7px 16px rgba(177, 33, 38, 0.32); text-align: center; line-height: 40px; margin-bottom: 15px;">
-                                    <img src="./assets/icons/ic-c9b30746-ffffff.png" alt="" style="width: 21px; height: 21px; display: inline-block; vertical-align: middle;" />
-                                </div>
-                                <div
-                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 19px; font-weight: 800; color: #0f172a; line-height: 1.28; letter-spacing: -0.3px;">
-                                    Odoo MCP Server
-                                </div>
-                                <div
-                                    style="width: 34px; height: 3px; background-color: #b12126; border-radius: 2px; margin-top: 13px;">
-                                </div>
-                            </div>
-
-                            <!-- note + action -->
-                            <div style="padding: 18px 20px 20px; min-height: 124px;">
-                                <div
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #5b6472; line-height: 1.7;">
-                                    Connect AI assistants (Claude, Cursor, Codex) and chat bots (Telegram, WhatsApp, Discord, Web) to your Odoo data through a single, secure Model Context Protocol gateway.
-                                </div>
-                                <div
-                                    style="border-top-width: 1px; border-top-style: solid; border-top-color: #f6e4e6; margin-top: 16px; padding-top: 14px;">
-                                    <span
-                                        style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #b12126;">Explore
-                                        &nbsp;&rarr;</span>
-                                </div>
-                            </div>
-                        </a>
-                    </td>
-                    <td width="2%" style="font-size: 0; line-height: 18px; height: 18px;">&nbsp;</td>
-                    <!-- KANBAN CARD — edit href, icon <path>, name and note -->
-                    <td width="32%" valign="top" class="mob-space"
-                        style="background-color: #ffffff; border: 1px solid #f1dcdf; border-top: 3px solid #b12126; border-radius: 14px; box-shadow: 0 10px 26px rgba(177, 33, 38, 0.13);">
-                        <a href="https://apps.odoo.com/apps/modules/20.0/hide_menu_user" target="_blank" rel="noopener" style="display: block; text-decoration: none;">
-
-                            <!-- name zone -->
-                            <div
-                                style="background-color: #fdf3f4; border-top-left-radius: 11px; border-top-right-radius: 11px; border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: #f6e4e6; padding: 20px 20px 18px;">
-                                <div
-                                    style="width: 40px; height: 40px; border-radius: 11px; background-color: #b12126; box-shadow: 0 7px 16px rgba(177, 33, 38, 0.32); text-align: center; line-height: 40px; margin-bottom: 15px;">
-                                    <img src="./assets/icons/ic-c9b30746-ffffff.png" alt="" style="width: 21px; height: 21px; display: inline-block; vertical-align: middle;" />
-                                </div>
-                                <div
-                                    style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 19px; font-weight: 800; color: #0f172a; line-height: 1.28; letter-spacing: -0.3px;">
-                                    Hide Any Menu User & Group Wise
-                                </div>
-                                <div
-                                    style="width: 34px; height: 3px; background-color: #b12126; border-radius: 2px; margin-top: 13px;">
-                                </div>
-                            </div>
-
-                            <!-- note + action -->
-                            <div style="padding: 18px 20px 20px; min-height: 124px;">
-                                <div
-                                    style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 13px; color: #5b6472; line-height: 1.7;">
-                                    Hide or restrict any menu item on a per-user or per-group basis in Odoo 20 — so each user only sees the parts of the system that are relevant to them.
-                                </div>
-                                <div
-                                    style="border-top-width: 1px; border-top-style: solid; border-top-color: #f6e4e6; margin-top: 16px; padding-top: 14px;">
-                                    <span
-                                        style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #b12126;">Explore
-                                        &nbsp;&rarr;</span>
-                                </div>
-                            </div>
-                        </a>
-                    </td>
-                </tr>
-            </table>
-
-        <!-- 10. MINIMAL SUPPORT & GUARANTEE FOOTER -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0"
-               style="background-color: #ffffff; border: 1px solid #b221261f; border-radius: 16px; margin-bottom: 20px;">
-            <tr>
-                <td style="padding: 44px 32px;">
-                    <table width="100%" cellpadding="0" cellspacing="0" border="0" class="mob-stack">
-                        <tr>
-                            <td width="68%" valign="middle" style="padding-right: 24px;" class="mob-space">
-                                <h3
-                                        style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 26px; font-weight: 800; color: #0f172a; margin-top:0; margin-bottom: 8px;">
-                                    Need Customization or <span style="color: #b12126;">Migration Assistance?</span>
-                                </h3>
-                                <p
-                                        style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 14px; color: #666; line-height: 1.6; margin-top:0; margin-bottom: 22px; max-width: 600px;">
-                                    Our certified team of 150+ Odoo professionals is ready to assist with deployment,
-                                    custom configurations, and version migrations.
-                                </p>
-                                <table cellpadding="0" cellspacing="0" border="0">
-                                    <tr>
-                                        <td style="padding-right: 10px;">
-                                            <a href="mailto:odoo@cybrosys.com" target="_blank" rel="noopener"
-                                               style="    text-decoration: unset;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block; background-color: #b12126; color: #ffffff; padding: 11px 22px; border-radius: 30px; font-size: 13px; font-weight: 700;">
-                                                <img src="./assets/icons/ic-0b4c1767-ffffff.png" alt="" style="width: 18px; height: 18px; display: inline-block; vertical-align: middle; margin-right: 6px;" />
-                                                Get Support
-                                            </a>
-                                        </td>
-                                        <td>
-                                            <a href="https://wa.me/919074270811" target="_blank" rel="noopener"
-                                               style="    text-decoration: unset; text-align: center;font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; display: inline-block;  color: #b12126; padding: 10px 26px; border-radius: 30px; font-size: 14px; font-weight: 700; border: 1px solid #b221261f;">
-                                                <img src="./assets/icons/ic-f466c5f2-b12126.png" alt="" style="width: 24px; height: 24px; display: inline-block; vertical-align: middle;" />
-                                                WhatsApp
-                                            </a>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </td>
-
-                            <td width="32%" valign="middle" align="center">
-                                <div
-                                        style="background-color: #fdf2f2; border: 1px solid #b221261f; border-radius: 12px; padding: 24px 20px; text-align: center; max-width: 280px; box-sizing:border-box;">
-                                    <div
-                                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 36px; font-weight: 900; color: #b12126; line-height: 1;">
-                                        100%
-                                    </div>
-                                    <div
-                                            style="font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 15px; font-weight: 700; color: #0f172a; margin-top: 6px;">
-                                        Bug Fix Commitment
-                                    </div>
-                                    <div
-                                            style="font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 12px; color: #666; margin-top: 6px; line-height: 1.5;">
-                                        Guaranteed fixes for any issue reported during the support window.
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    </table>
-                </td>
-            </tr>
-        </table>
-
+      </div>
     </div>
-</div>
+  </div>
 
-<!-- Bootstrap 5.0.2 JS bundle (required so data-bs-toggle="tab" actually switches panes) -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- ===== Must-Have Apps (store-safe): a small strip of three apps above Cybrosys Top Modules.
+       To change an app, edit its link, image (assets/modules), name and one-line tagline. ===== -->
+  <div class="container-fluid cmpad"><div style="max-width:1000px;margin:6px auto 0;">
+    <div style="background-color:#f3f4f6;border:1.5px solid #c30010;border-radius:22px;padding:14px 16px 16px;">
+      <div style="text-align:left;margin:2px 6px 12px;"><span style="font-size:13px;font-weight:800;letter-spacing:.18em;color:#c30010;vertical-align:middle;"><i class="fa fa-star" style="margin-right:9px;letter-spacing:0;"></i>MUST-HAVE APPS</span><span style="font-size:14px;font-weight:700;font-style:italic;color:#000;margin-left:14px;vertical-align:middle;">Three apps every Odoo Community database should have</span></div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <a href="https://apps.odoo.com/apps/modules/20.0/base_accounting_kit" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;">
+            <div class="d-flex align-items-center" style="display:flex;align-items:center;height:100%;background-color:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:10px 14px;">
+              <img src="./assets/modules/accounting_kit.png" alt="Accounting Kit for Community" class="flex-shrink-0" style="flex:0 0 58px;width:58px;height:58px;border-radius:50%;">
+              <div class="flex-grow-1" style="flex:1;min-width:0;margin:0 10px 0 12px;text-align:left;">
+                <div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;">Accounting Kit for Community</div>
+                <div style="font-size:13px;font-weight:600;color:#334155;line-height:1.4;margin-top:2px;">Full accounting for Odoo Community</div>
+              </div>
+              <span class="flex-shrink-0" style="flex:0 0 auto;display:inline-block;padding:5px 12px;border-radius:50px;border:1.5px solid #c30010;color:#c30010;font-size:12px;font-weight:700;white-space:nowrap;">View<i class="fa fa-angle-right" style="margin-left:6px;"></i></span>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4">
+          <a href="https://apps.odoo.com/apps/modules/20.0/ohrms_core" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;">
+            <div class="d-flex align-items-center" style="display:flex;align-items:center;height:100%;background-color:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:10px 14px;">
+              <img src="./assets/modules/hrms.png" alt="Advanced HRMS Suite" class="flex-shrink-0" style="flex:0 0 58px;width:58px;height:58px;border-radius:50%;">
+              <div class="flex-grow-1" style="flex:1;min-width:0;margin:0 10px 0 12px;text-align:left;">
+                <div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;">Advanced HRMS Suite</div>
+                <div style="font-size:13px;font-weight:600;color:#334155;line-height:1.4;margin-top:2px;">Complete HR management suite</div>
+              </div>
+              <span class="flex-shrink-0" style="flex:0 0 auto;display:inline-block;padding:5px 12px;border-radius:50px;border:1.5px solid #c30010;color:#c30010;font-size:12px;font-weight:700;white-space:nowrap;">View<i class="fa fa-angle-right" style="margin-left:6px;"></i></span>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-4">
+          <a href="https://apps.odoo.com/apps/modules/20.0/auto_database_backup" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;">
+            <div class="d-flex align-items-center" style="display:flex;align-items:center;height:100%;background-color:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:10px 14px;">
+              <img src="./assets/modules/auto_database_backup.png" alt="Automatic Database Backup" class="flex-shrink-0" style="flex:0 0 58px;width:58px;height:58px;border-radius:50%;">
+              <div class="flex-grow-1" style="flex:1;min-width:0;margin:0 10px 0 12px;text-align:left;">
+                <div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;">Automatic Database Backup</div>
+                <div style="font-size:13px;font-weight:600;color:#334155;line-height:1.4;margin-top:2px;">Scheduled cloud backups</div>
+              </div>
+              <span class="flex-shrink-0" style="flex:0 0 auto;display:inline-block;padding:5px 12px;border-radius:50px;border:1.5px solid #c30010;color:#c30010;font-size:12px;font-weight:700;white-space:nowrap;">View<i class="fa fa-angle-right" style="margin-left:6px;"></i></span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- ===== Cybrosys Top Modules (store-safe): Bootstrap carousel, Prev / Next links, no auto-play.
+       30 modules, 5 per slide. Names reserve two lines so every slide is the same height. ===== -->
+  <div class="container-fluid cmpad"><div style="max-width:1130px;margin:30px auto 0;"><div class="d-flex align-items-center" style="display:flex;align-items:center;max-width:1100px;margin:0 auto 20px;"><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span><span style="margin:0 18px;font-size:13px;font-weight:800;letter-spacing:.18em;color:#c30010;white-space:nowrap;">CYBROSYS TOP MODULES</span><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span></div>
+    <div class="d-flex align-items-center" style="display:flex;align-items:center;">
+      <a href="#lauTopModules" role="button" class="flex-shrink-0" data-bs-slide="prev" aria-label="Previous modules" style="flex:0 0 46px;display:block;width:46px;height:46px;padding:0;border:0;border-radius:50%;background-color:transparent;line-height:0;box-shadow:0 6px 16px rgba(195,0,16,.18);cursor:pointer;margin-right:16px;"><img src="./assets/icons/prev.svg" alt="Previous" width="46" height="46" style="display:block;"></a>
+      <div class="flex-grow-1" style="flex:1;min-width:0;background-color:#fff;border:1.5px solid #c30010;border-radius:22px;padding:22px 16px;">
+        <div id="lauTopModules" class="carousel slide" data-bs-interval="false" data-bs-touch="true">
+          <div class="carousel-inner">
+            <div class="carousel-item active">
+              <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 gx-0 gy-4 justify-content-center">
+              <div class="col"><div class="d-flex" style="height:100%;"><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/hide_menu_user" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/hide_menu.png" style="width:88px;height:88px;border-radius:50%;" alt="Hide Any Menu"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Hide Any Menu</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/odoo_mcp_manager" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/mcp.png" style="width:88px;height:88px;border-radius:50%;" alt="Odoo MCP Server"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Odoo MCP Server</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/odoo_dynamic_dashboard" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/dynamic_dashboard.png" style="width:88px;height:88px;border-radius:50%;" alt="AI Dynamic Dashboard"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">AI Dynamic Dashboard</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/ai_kit_community" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/ai_kit.png" style="width:88px;height:88px;border-radius:50%;" alt="AI Assistant"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">AI Assistant</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/whatsapp_community" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/whatsapp.png" style="width:88px;height:88px;border-radius:50%;" alt="WhatsApp Integration"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">WhatsApp Integration</div></div></a></div></div></div>
+              </div>
+            </div>
+            <div class="carousel-item">
+              <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 gx-0 gy-4 justify-content-center">
+              <div class="col"><div class="d-flex" style="height:100%;"><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/responsive_web" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/web_responsive.png" style="width:88px;height:88px;border-radius:50%;" alt="Web Responsive"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Web Responsive</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/dynamic_accounts_report" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/dynamic_report.png" style="width:88px;height:88px;border-radius:50%;" alt="Dynamic Reports"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Dynamic Reports</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/hr_zk_attendance" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/biometric_integration.png" style="width:88px;height:88px;border-radius:50%;" alt="Biometric Integration"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Biometric Integration</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/hr_payroll_community" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/hr_payroll_community.png" style="width:88px;height:88px;border-radius:50%;" alt="HR Payroll Community"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">HR Payroll Community</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/base_account_budget" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/base_account_budget.png" style="width:88px;height:88px;border-radius:50%;" alt="Budget Management"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Budget Management</div></div></a></div></div></div>
+              </div>
+            </div>
+            <div class="carousel-item">
+              <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 gx-0 gy-4 justify-content-center">
+              <div class="col"><div class="d-flex" style="height:100%;"><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/custom_receipts_for_pos" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/custom_receipts_for_pos.png" style="width:88px;height:88px;border-radius:50%;" alt="Custom Receipts for POS"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Custom Receipts for POS</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/crm_dashboard" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/crm_dashboard.png" style="width:88px;height:88px;border-radius:50%;" alt="CRM Dashboard"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">CRM Dashboard</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/pos_restrict_product_stock" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/pos_restrict_product_stock.png" style="width:88px;height:88px;border-radius:50%;" alt="Display Stock in POS"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Display Stock in POS</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/odoo_website_helpdesk" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/odoo_website_helpdesk.png" style="width:88px;height:88px;border-radius:50%;" alt="Website Helpdesk Management"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Website Helpdesk Management</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/hr_payroll_account_community" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/hr_payroll_account_community.png" style="width:88px;height:88px;border-radius:50%;" alt="Payroll Accounting"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Payroll Accounting</div></div></a></div></div></div>
+              </div>
+            </div>
+            <div class="carousel-item">
+              <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 gx-0 gy-4 justify-content-center">
+              <div class="col"><div class="d-flex" style="height:100%;"><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/inventory_barcode_scanning" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/inventory_barcode_scanning.png" style="width:88px;height:88px;border-radius:50%;" alt="Barcode Scanning in Inventory"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Barcode Scanning in Inventory</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/invoice_format_editor" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/invoice_format_editor.png" style="width:88px;height:88px;border-radius:50%;" alt="Invoice Format Editor"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Invoice Format Editor</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/barcode_for_community" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/barcode_for_community.png" style="width:88px;height:88px;border-radius:50%;" alt="Barcode for Community"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Barcode for Community</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/hrms_dashboard" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/hrms_dashboard.png" style="width:88px;height:88px;border-radius:50%;" alt="Open HRMS HR Dashboard"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Open HRMS HR Dashboard</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/hotel_management_odoo" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/hotel_management_odoo.png" style="width:88px;height:88px;border-radius:50%;" alt="Hotel Management"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Hotel Management</div></div></a></div></div></div>
+              </div>
+            </div>
+            <div class="carousel-item">
+              <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 gx-0 gy-4 justify-content-center">
+              <div class="col"><div class="d-flex" style="height:100%;"><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/whatsapp_mail_messaging" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/whatsapp_mail_messaging.png" style="width:88px;height:88px;border-radius:50%;" alt="Odoo WhatsApp Connector"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Odoo WhatsApp Connector</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/base_hospital_management" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/base_hospital_management.png" style="width:88px;height:88px;border-radius:50%;" alt="Hospital Management"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Hospital Management</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/employee_purchase_requisition" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/employee_purchase_requisition.png" style="width:88px;height:88px;border-radius:50%;" alt="Employee Purchase Requisition"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Employee Purchase Requisition</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/pos_kitchen_screen_odoo" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/pos_kitchen_screen_odoo.png" style="width:88px;height:88px;border-radius:50%;" alt="POS Kitchen Screen"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">POS Kitchen Screen</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/19.0/enhanced_document_management" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/enhanced_document_management.png" style="width:88px;height:88px;border-radius:50%;" alt="Document Management"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Document Management</div></div></a></div></div></div>
+              </div>
+            </div>
+            <div class="carousel-item">
+              <div class="row row-cols-2 row-cols-md-3 row-cols-lg-5 gx-0 gy-4 justify-content-center">
+              <div class="col"><div class="d-flex" style="height:100%;"><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/odoo_readonly_user" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/odoo_readonly_user.png" style="width:88px;height:88px;border-radius:50%;" alt="Readonly User Access"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Readonly User Access</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/stock_intercompany_transfer" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/stock_intercompany_transfer.png" style="width:88px;height:88px;border-radius:50%;" alt="Inter Company Stock Transfer"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Inter Company Stock Transfer</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/stock_3d_view" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/stock_3d_view.png" style="width:88px;height:88px;border-radius:50%;" alt="Stock 3D View"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Stock 3D View</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/product_barcode" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/product_barcode.png" style="width:88px;height:88px;border-radius:50%;" alt="Product Barcode Generator"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Product Barcode Generator</div></div></a></div></div></div>
+              <div class="col"><div class="d-flex" style="height:100%;"><span class="d-none d-lg-block flex-shrink-0" style="width:1px;background-color:#f0e2e4;"></span><div class="flex-grow-1"><a href="https://apps.odoo.com/apps/modules/20.0/web_login_styles" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;"><div style="height:100%;padding:4px 8px;text-align:center;"><img src="./assets/modules/web_login_styles.png" style="width:88px;height:88px;border-radius:50%;" alt="Customize Login Page Style"><div style="font-size:14.5px;font-weight:800;color:#1b2233;line-height:1.3;margin-top:10px;min-height:38px;">Customize Login Page Style</div></div></a></div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a href="#lauTopModules" role="button" class="flex-shrink-0" data-bs-slide="next" aria-label="Next modules" style="flex:0 0 46px;display:block;width:46px;height:46px;padding:0;border:0;border-radius:50%;background-color:transparent;line-height:0;box-shadow:0 6px 16px rgba(195,0,16,.18);cursor:pointer;margin-left:16px;"><img src="./assets/icons/next.svg" alt="Next" width="46" height="46" style="display:block;"></a>
+    </div>
+  </div></div>
+
+  <!-- ===== Opening: release stamp and new features (store-safe) ===== -->
+  <div class="container-fluid cmpad" style="padding-top:40px;padding-bottom:10px;">
+    <div style="max-width:1200px;margin:0 auto;text-align:center;">
+      <div class="d-flex align-items-center" style="display:flex;align-items:center;max-width:1100px;margin:0 auto 22px;"><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span><span style="margin:0 18px;font-size:13px;font-weight:800;letter-spacing:.18em;color:#c30010;white-space:nowrap;">WHAT'S NEW IN LOGIN AS ANY USER</span><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span></div>
+      <div style="display:inline-block;max-width:1000px;background-color:#faf8f6;border:1px solid #efebe7;border-radius:12px;padding:22px 28px 12px;">
+        <div>
+          <span style="display:inline-block;border:3px double #c30010;color:#c30010;font-weight:800;font-size:16px;letter-spacing:.14em;padding:7px 20px;border-radius:5px;"><i class="fa fa-star" style="margin-right:10px;letter-spacing:0;"></i>NEW RELEASE &middot; 20.0.1.0.0</span>
+        </div>
+        <div style="margin-top:16px;text-align:left;">
+          <div class="d-flex align-items-start gap-3" style="display:flex;align-items:flex-start;gap:14px;padding:11px 18px;margin-bottom:10px;background-color:#fff;border:1px solid #e9e3e5;border-radius:10px;">
+            <i class="fa fa-user flex-shrink-0" style="color:#c30010;font-size:16px;width:20px;text-align:center;margin-top:3px;flex-shrink:0;"></i>
+            <div style="font-size:14.5px;line-height:1.6;color:#5b6472;"><span style="font-weight:700;color:#1b2233;">Switch User button</span><span style="color:#cfc9cb;margin:0 8px;">&middot;</span>A person icon in the systray opens the Switch User wizard.</div>
+          </div>
+          <div class="d-flex align-items-start gap-3" style="display:flex;align-items:flex-start;gap:14px;padding:11px 18px;margin-bottom:10px;background-color:#fff;border:1px solid #e9e3e5;border-radius:10px;">
+            <i class="fa fa-key flex-shrink-0" style="color:#c30010;font-size:16px;width:20px;text-align:center;margin-top:3px;flex-shrink:0;"></i>
+            <div style="font-size:14.5px;line-height:1.6;color:#5b6472;"><span style="font-weight:700;color:#1b2233;">No password needed</span><span style="color:#cfc9cb;margin:0 8px;">&middot;</span>Log in as the selected user without their password.</div>
+          </div>
+          <div class="d-flex align-items-start gap-3" style="display:flex;align-items:flex-start;gap:14px;padding:11px 18px;margin-bottom:10px;background-color:#fff;border:1px solid #e9e3e5;border-radius:10px;">
+            <i class="fa fa-list-ul flex-shrink-0" style="color:#c30010;font-size:16px;width:20px;text-align:center;margin-top:3px;flex-shrink:0;"></i>
+            <div style="font-size:14.5px;line-height:1.6;color:#5b6472;"><span style="font-weight:700;color:#1b2233;">Access groups preview</span><span style="color:#cfc9cb;margin:0 8px;">&middot;</span>See the selected user's groups before you switch.</div>
+          </div>
+          <div class="d-flex align-items-start gap-3" style="display:flex;align-items:flex-start;gap:14px;padding:11px 18px;margin-bottom:10px;background-color:#fff;border:1px solid #e9e3e5;border-radius:10px;">
+            <i class="fa fa-undo flex-shrink-0" style="color:#c30010;font-size:16px;width:20px;text-align:center;margin-top:3px;flex-shrink:0;"></i>
+            <div style="font-size:14.5px;line-height:1.6;color:#5b6472;"><span style="font-weight:700;color:#1b2233;">One-click return</span><span style="color:#cfc9cb;margin:0 8px;">&middot;</span>Click the same icon to go back to your administrator account.</div>
+          </div>
+          <div class="d-flex align-items-start gap-3" style="display:flex;align-items:flex-start;gap:14px;padding:11px 18px;margin-bottom:10px;background-color:#fff;border:1px solid #e9e3e5;border-radius:10px;">
+            <i class="fa fa-shield flex-shrink-0" style="color:#c30010;font-size:16px;width:20px;text-align:center;margin-top:3px;flex-shrink:0;"></i>
+            <div style="font-size:14.5px;line-height:1.6;color:#5b6472;"><span style="font-weight:700;color:#1b2233;">Administrators only</span><span style="color:#cfc9cb;margin:0 8px;">&middot;</span>The server refuses the switch for anyone who is not an administrator.</div>
+          </div>
+          <div class="d-flex align-items-start gap-3" style="display:flex;align-items:flex-start;gap:14px;padding:11px 18px;margin-bottom:10px;background-color:#fff;border:1px solid #e9e3e5;border-radius:10px;">
+            <i class="fa fa-mobile flex-shrink-0" style="color:#c30010;font-size:16px;width:20px;text-align:center;margin-top:3px;flex-shrink:0;"></i>
+            <div style="font-size:14.5px;line-height:1.6;color:#5b6472;"><span style="font-weight:700;color:#1b2233;">Two-factor aware</span><span style="color:#cfc9cb;margin:0 8px;">&middot;</span>A user with two-factor authentication still needs the second step.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Introduction: red panel with the 8 areas, module name and lead ===== -->
+  <div class="container-fluid cmpad" style="padding-top:0;padding-bottom:0;">
+  <section class="position-relative overflow-hidden" style="position:relative;overflow:hidden;background-color:#9b1422;max-width:1200px;margin:30px auto 0;border-radius:20px;padding:56px 30px 70px;"><div class="position-relative" style="position:relative;z-index:3;max-width:1140px;margin:0 auto;text-align:center;"><div class="d-flex flex-wrap justify-content-center position-relative" style="position:relative;display:flex;flex-wrap:wrap;justify-content:center;"><div class="d-flex flex-grow-1" style="flex:1 1 520px;display:flex;width:100%;max-width:570px;"><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-user" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">Systray button</div></div><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-users" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">Pick any user</div></div><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-key" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">No password</div></div><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-list-ul" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">Groups preview</div></div></div><div class="d-flex flex-grow-1" style="flex:1 1 520px;display:flex;width:100%;max-width:570px;"><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-undo" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">One-click return</div></div><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-shield" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">Admins only</div></div><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-mobile" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">Two-factor aware</div></div><div class="flex-grow-1 position-relative" style="flex:1;min-width:0;width:25%;text-align:center;position:relative;z-index:2;margin-bottom:14px;"><div style="width:54px;height:54px;line-height:54px;margin:0 auto;border-radius:50%;background-color:#fff;box-shadow:0 0 0 6px rgba(255,255,255,.14);"><i class="fa fa-cog" style="color:#c30010;font-size:21px;"></i></div><div style="font-size:12.5px;font-weight:600;color:#fff;margin-top:14px;line-height:1.3;padding:0 4px;">No configuration</div></div></div></div><h1 class="mainhead" style="font-size:2.7rem;font-weight:800;color:#fff;letter-spacing:-.02em;line-height:1.15;margin:30px 0 0;">Login As Any User Odoo 20</h1><p style="font-size:1.12rem;color:#f7dfe2;line-height:1.7;max-width:820px;margin:16px auto 0;">Let administrators log in as any other user in Odoo 20 without that user's password, see the system exactly as they do, and switch back with one click.</p></div></section>
+  </div>
+
+  <!-- ===== Cybrosys Industrial Modules (store-safe) ===== -->
+  <div class="container-fluid cmpad" style="padding-top:0;padding-bottom:0;">
+    <div style="max-width:1200px;margin:0 auto;">
+      <div class="d-flex align-items-center" style="display:flex;align-items:center;max-width:1100px;margin:40px auto 0;"><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span><span style="margin:0 18px;font-size:13px;font-weight:800;letter-spacing:.18em;color:#c30010;white-space:nowrap;">INDUSTRIAL MODULES</span><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span></div>
+      <h2 class="text-center" style="font-size:2.1rem;font-weight:800;color:#1b2233;margin:0;letter-spacing:-.01em;margin:26px 0 0;">Industrial Modules By Cybrosys</h2>
+      <p class="text-center" style="font-size:15.5px;color:#000;margin:10px auto 0;max-width:640px;line-height:1.6;">Ready-made Odoo solutions built for your industry.</p>
+      <div style="background-color:#fff;border:1.5px solid #c30010;border-radius:22px;padding:34px 30px 30px;margin-top:26px;">
+        <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+          <a href="https://apps.odoo.com/apps/modules/19.0/hospitality_base" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;">
+            <div class="overflow-hidden" style="border-radius:14px;overflow:hidden;box-shadow:0 10px 24px rgba(27,34,51,.14);">
+              <img src="./assets/modules/hospitality.jpg" alt="Hospitality Management" style="display:block;width:100%;height:auto;border-radius:14px;">
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-2" style="gap:10px;margin-top:16px;padding:0 4px;">
+              <span style="font-size:1.05rem;font-weight:800;color:#000;line-height:1.3;text-align:left;">Hospitality Management</span>
+              <span class="flex-shrink-0" style="flex:0 0 36px;width:36px;height:36px;line-height:34px;text-align:center;border-radius:50%;border:1.5px solid #c30010;color:#c30010;"><i class="fa fa-long-arrow-right"></i></span>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <a href="https://apps.odoo.com/apps/modules/19.0/pharmaceutical_base" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;">
+            <div class="overflow-hidden" style="border-radius:14px;overflow:hidden;box-shadow:0 10px 24px rgba(27,34,51,.14);">
+              <img src="./assets/modules/pharmaceutical.jpg" alt="Pharmaceutical ERP" style="display:block;width:100%;height:auto;border-radius:14px;">
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-2" style="gap:10px;margin-top:16px;padding:0 4px;">
+              <span style="font-size:1.05rem;font-weight:800;color:#000;line-height:1.3;text-align:left;">Pharmaceutical ERP</span>
+              <span class="flex-shrink-0" style="flex:0 0 36px;width:36px;height:36px;line-height:34px;text-align:center;border-radius:50%;border:1.5px solid #c30010;color:#c30010;"><i class="fa fa-long-arrow-right"></i></span>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <a href="https://apps.odoo.com/apps/modules/19.0/odoo_nhs_trust_management" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;">
+            <div class="overflow-hidden" style="border-radius:14px;overflow:hidden;box-shadow:0 10px 24px rgba(27,34,51,.14);">
+              <img src="./assets/modules/nhs.jpg" alt="NHS Trust Management" style="display:block;width:100%;height:auto;border-radius:14px;">
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-2" style="gap:10px;margin-top:16px;padding:0 4px;">
+              <span style="font-size:1.05rem;font-weight:800;color:#000;line-height:1.3;text-align:left;">NHS Trust Management</span>
+              <span class="flex-shrink-0" style="flex:0 0 36px;width:36px;height:36px;line-height:34px;text-align:center;border-radius:50%;border:1.5px solid #c30010;color:#c30010;"><i class="fa fa-long-arrow-right"></i></span>
+            </div>
+          </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <a href="https://www.cybrosys.com/odoo/industries/oil-erp/" target="_blank" rel="noopener noreferrer" style="display:block;height:100%;text-decoration:none;color:inherit;">
+            <div class="overflow-hidden" style="border-radius:14px;overflow:hidden;box-shadow:0 10px 24px rgba(27,34,51,.14);">
+              <img src="./assets/modules/oil_erp.jpg" alt="Oil ERP" style="display:block;width:100%;height:auto;border-radius:14px;">
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-2" style="gap:10px;margin-top:16px;padding:0 4px;">
+              <span style="font-size:1.05rem;font-weight:800;color:#000;line-height:1.3;text-align:left;">Oil ERP</span>
+              <span class="flex-shrink-0" style="flex:0 0 36px;width:36px;height:36px;line-height:34px;text-align:center;border-radius:50%;border:1.5px solid #c30010;color:#c30010;"><i class="fa fa-long-arrow-right"></i></span>
+            </div>
+          </a>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-fluid cmpad" style="padding-top:0;padding-bottom:10px;">
+    <div style="max-width:1200px;margin:0 auto;text-align:center;">
+      <div class="d-flex align-items-center" style="display:flex;align-items:center;max-width:1100px;margin:40px auto 0;"><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span><span style="margin:0 18px;font-size:13px;font-weight:800;letter-spacing:.18em;color:#c30010;white-space:nowrap;">EXPLORE MODULE</span><span class="flex-grow-1" style="flex:1;height:1px;background-color:#e6d6d8;"></span></div>
+      <!-- Hero animation -->
+      <div style="max-width:1200px;margin:30px auto 0;">
+        <div class="overflow-hidden" style="border:5px solid #1b2233;border-radius:20px;overflow:hidden;background-color:#fff;box-shadow:0 24px 50px rgba(27,34,51,.28);">
+          <img src="./assets/hero.gif" alt="Login As Any User Odoo 20 - feature tour"
+            style="width:100%;height:auto;display:block;border-radius:15px;">
+        </div>
+      </div>
+
+      <!-- Contacts (Instant Support is shown as copyable text: external links are not clickable on the store) -->
+      <div style="margin-top:34px;">
+        <a href="mailto:odoo@cybrosys.com" style="display:inline-block;margin:6px;padding:15px 26px;border-radius:50px;background-color:#fff;border:1px solid #f0e6e6;color:#1b2233;font-size:16.5px;font-weight:700;text-decoration:none;vertical-align:middle;box-shadow:0 4px 12px rgba(27,34,51,.06);"><i class="fa fa-envelope" style="color:#c30010;margin-right:10px;font-size:20px;"></i>odoo@cybrosys.com</a>
+        <a href="https://wa.me/919074270811" style="display:inline-block;margin:6px;padding:15px 26px;border-radius:50px;background-color:#fff;border:1px solid #f0e6e6;color:#1b2233;font-size:16.5px;font-weight:700;text-decoration:none;vertical-align:middle;box-shadow:0 4px 12px rgba(27,34,51,.06);"><i class="fa fa-whatsapp" style="color:#25d366;margin-right:10px;font-size:20px;"></i>+91 9074270811</a>
+        <span style="display:inline-block;margin:6px;padding:15px 26px;border-radius:50px;background-color:#fff;border:1px solid #f0e6e6;color:#1b2233;font-size:16.5px;font-weight:700;text-decoration:none;vertical-align:middle;box-shadow:0 4px 12px rgba(27,34,51,.06);"><i class="fa fa-headphones" style="color:#f97316;margin-right:10px;font-size:20px;"></i>Instant Support<span style="color:#e3c9cc;margin:0 10px;">|</span><span style="color:#1b2233;font-weight:600;user-select:all;word-break:break-all;">https://support.cybrosys.com/instant-support</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== What the Module Does: 12 features in 3 groups (store-safe) ===== -->
+  <div class="container-fluid cmpad" style="background-color:#fff;padding-top:60px;padding-bottom:60px;">
+    <div style="max-width:1200px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:38px;">
+        <h2 style="font-size:2.1rem;font-weight:800;color:#1b2233;margin:0;letter-spacing:-.01em;">What the Module Does</h2>
+        <p style="color:#5b6472;font-size:1.05rem;margin:16px auto 0;max-width:60ch;">How you switch to a user, how you get back and who is allowed to do it.</p>
+      </div>
+      <!-- Log In As a User -->
+      <div style="margin:0 0 16px;text-align:left;">
+        <span style="display:inline-block;font-size:15px;font-weight:800;color:#c30010;letter-spacing:.06em;text-transform:uppercase;">1.&nbsp; <i class="fa fa-sign-in" style="margin-right:10px;font-size:17px;"></i>Log In As a User</span>
+      </div>
+      <div class="row g-3">
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-user" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Switch User Button</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">A person icon in the systray, next to the other top-bar icons.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-users" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Pick Any Other User</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">Choose the user in the Switch User wizard; your own account is left out.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-key" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">No Password Needed</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">The session is switched on the server without the user's password.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-list-ul" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Access Groups Preview</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">The wizard lists the selected user's groups before you switch.</div>
+            </div>
+          </div>
+      </div>
+      <!-- Work and Return -->
+      <div style="margin:34px 0 16px;text-align:left;">
+        <span style="display:inline-block;font-size:15px;font-weight:800;color:#c30010;letter-spacing:.06em;text-transform:uppercase;">2.&nbsp; <i class="fa fa-undo" style="margin-right:10px;font-size:17px;"></i>Work and Return</span>
+      </div>
+      <div class="row g-3">
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-eye" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">See What They See</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">After the switch you work with that user's menus and access rights.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-bug" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Reproduce Issues</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">Check a reported problem from the user's own account.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-undo" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">One-Click Return</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">Click the same systray icon to return to your administrator account.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-sign-out" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">No Logout Needed</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">You go back to your own account without typing your password again.</div>
+            </div>
+          </div>
+      </div>
+      <!-- Safe by Design -->
+      <div style="margin:34px 0 16px;text-align:left;">
+        <span style="display:inline-block;font-size:15px;font-weight:800;color:#c30010;letter-spacing:.06em;text-transform:uppercase;">3.&nbsp; <i class="fa fa-shield" style="margin-right:10px;font-size:17px;"></i>Safe by Design</span>
+      </div>
+      <div class="row g-3">
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-shield" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Administrators Only</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">The Switch User action is checked on the server and refuses non-administrators.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-lock" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Protected Wizard</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">Only administrators have access to the wizard model.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-mobile" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Two-Factor Aware</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">A user with two-factor authentication is not logged in without the second step.</div>
+            </div>
+          </div>
+          <div class="col-md-6 col-lg-3">
+            <div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:16px;padding:18px;">
+              <div class="d-flex align-items-center" style="display:flex;align-items:center;margin-bottom:10px;"><span class="flex-shrink-0" style="display:inline-block;flex:0 0 40px;width:40px;height:40px;line-height:38px;text-align:center;border-radius:11px;background-color:#fdecec;border:1px solid #f4d4d4;"><i class="fa fa-database" style="color:#c30010;font-size:16px;line-height:38px;"></i></span>
+                <div style="font-size:16.5px;font-weight:800;color:#000;margin-left:12px;line-height:1.3;">Passwords Untouched</div>
+              </div>
+              <div style="font-size:14.5px;color:#000;line-height:1.6;">Only the session changes; user records and passwords are not modified.</div>
+            </div>
+          </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Features in Detail: setup guides with screenshots / detailed feature list (store-safe) ===== -->
+  <div class="container-fluid cmpad" style="background-color:#fff;padding-top:60px;padding-bottom:60px;">
+    <div style="max-width:1320px;margin:0 auto;">
+      <ul class="nav nav-pills justify-content-center" style="margin-bottom:40px;" id="lauDetailTabs" role="tablist">
+        <li class="nav-item" role="presentation"><a class="nav-link active" id="lau-shots-tab" data-bs-toggle="pill" data-bs-target="#lau-shots" type="button" role="tab" aria-controls="lau-shots" aria-selected="true" style="width:max-content;border-radius:50px;margin:5px 6px;padding:13px 30px;font-size:16px;font-weight:700;border:1px solid #f0e6e6;"><i class="fa fa-picture-o" style="margin-right:9px;"></i>Workflow Screenshots</a></li>
+        <li class="nav-item" role="presentation"><a class="nav-link" id="lau-list-tab" data-bs-toggle="pill" data-bs-target="#lau-list" type="button" role="tab" aria-controls="lau-list" aria-selected="false" style="width:max-content;border-radius:50px;margin:5px 6px;padding:13px 30px;font-size:16px;font-weight:700;border:1px solid #f0e6e6;"><i class="fa fa-list-ul" style="margin-right:9px;"></i>Detailed Features</a></li>
+      </ul>
+      <div class="tab-content" id="lauDetailTabsContent">
+        <div class="tab-pane fade show active" id="lau-shots" role="tabpanel" aria-labelledby="lau-shots-tab">
+
+      <!-- 1. Log In As Another User -->
+      <div style="margin-bottom:64px;">
+        <div style="max-width:1320px;margin:0 auto 26px;text-align:center;">
+          <h3 style="font-size:1.6rem;font-weight:800;color:#1f3a5f;margin:0;letter-spacing:-.01em;">1. Log In As Another User</h3>
+          <p style="color:#5b6472;font-size:1.02rem;line-height:1.7;margin:12px 0 0;">Log in as an administrator, click the <b style="color:#1b2233;">Switch User</b> icon in the systray, choose the user and click <b style="color:#1b2233;">Switch User</b>.</p>
+        </div>
+        <div style="margin:0 0 12px;text-align:left;"><span style="width:26px;height:26px;border-radius:50%;background-color:#c30010;color:#fff;font-weight:700;font-size:13px;display:inline-block;text-align:center;line-height:26px;vertical-align:middle;margin-right:10px;">1</span><span style="color:#334155;font-size:15px;line-height:1.5;vertical-align:middle;">The Switch User (person) icon in the systray, at the top right.</span></div>
+        <div class="overflow-hidden" style="border:1px solid #d9d4d6;border-radius:12px;overflow:hidden;background-color:#fff;box-shadow:0 18px 40px rgba(27,34,51,.14);">
+          <img src="./assets/screenshots/scrn1.png" alt="Log In As Another User: The Switch User (person) icon in the systray, at the top right."
+            style="display:block;width:100%;height:auto;border-radius:11px;">
+        </div>
+        <div style="margin:34px 0 12px;text-align:left;"><span style="width:26px;height:26px;border-radius:50%;background-color:#c30010;color:#fff;font-weight:700;font-size:13px;display:inline-block;text-align:center;line-height:26px;vertical-align:middle;margin-right:10px;">2</span><span style="color:#334155;font-size:15px;line-height:1.5;vertical-align:middle;">In the Switch User wizard choose the User; their access groups are listed below. Click Switch User.</span></div>
+        <div class="overflow-hidden" style="border:1px solid #d9d4d6;border-radius:12px;overflow:hidden;background-color:#fff;box-shadow:0 18px 40px rgba(27,34,51,.14);">
+          <img src="./assets/screenshots/scrn2.png" alt="Log In As Another User: In the Switch User wizard choose the User; their access groups are listed below. Click Switch User."
+            style="display:block;width:100%;height:auto;border-radius:11px;">
+        </div>
+        <div style="margin:34px 0 12px;text-align:left;"><span style="width:26px;height:26px;border-radius:50%;background-color:#c30010;color:#fff;font-weight:700;font-size:13px;display:inline-block;text-align:center;line-height:26px;vertical-align:middle;margin-right:10px;">3</span><span style="color:#334155;font-size:15px;line-height:1.5;vertical-align:middle;">The page reloads and you are logged in as the selected user, here Marc Demo, with that user's apps.</span></div>
+        <div class="overflow-hidden" style="border:1px solid #d9d4d6;border-radius:12px;overflow:hidden;background-color:#fff;box-shadow:0 18px 40px rgba(27,34,51,.14);">
+          <img src="./assets/screenshots/scrn3.png" alt="Log In As Another User: The page reloads and you are logged in as the selected user, here Marc Demo, with that user&#x27;s apps."
+            style="display:block;width:100%;height:auto;border-radius:11px;">
+        </div>
+      </div>
+
+        </div>
+        <div class="tab-pane fade" id="lau-list" role="tabpanel" aria-labelledby="lau-list-tab">
+          <p style="text-align:center;color:#000;font-size:1.1rem;margin:0 0 28px;">Everything in the module, down to the small details: <b>12 features</b>.</p>
+          <div class="row g-3">
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Systray Icon</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">A person icon titled Switch User in the top bar.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Switch User Wizard</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Opens in a dialog with a User field and two buttons.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>User Field</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Choose any other user; you are not in the list yourself.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Groups List</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Read-only list of the selected user's access groups.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Switch User Button</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Logs you in as the selected user and reloads Odoo.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Cancel Button</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Closes the wizard without switching.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>No Password Prompt</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">The selected user's password is never asked for.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Return with the Same Icon</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Click it again as the switched user to go back.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Original Admin Remembered</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Your administrator account is kept in the session.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Return Check</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Going back works only if that account is still an administrator.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>Server-Side Check</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Switching by a non-administrator raises an access error.</div></div></div>
+            <div class="col-lg-3 col-md-6"><div style="height:100%;background-color:#fff;border:1.5px solid #c30010;border-radius:12px;padding:16px 18px;"><div style="font-size:16px;font-weight:700;color:#000;"><i class="fa fa-star" style="color:#c30010;margin-right:9px;"></i>No Configuration</div><div style="font-size:14.5px;color:#000;line-height:1.55;margin-top:6px;">Install the module and the icon is there; no settings.</div></div></div>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Info tabs: Before Installation (default) / Latest Release / Frequent Questions (Bootstrap pills) ===== -->
+  <div class="container-fluid cmpad" style="padding-top:20px;padding-bottom:40px;">
+    <div style="max-width:1200px;margin:0 auto;">
+      <ul class="nav nav-pills justify-content-start justify-content-md-center" style="flex-flow:nowrap;overflow-x:auto;margin-bottom:24px;" id="lauInfoTabs" role="tablist">
+        
+        <li class="nav-item" role="presentation"><a class="nav-link active" id="latest-release-tab" data-bs-toggle="pill" data-bs-target="#latest-release" type="button" role="tab" aria-controls="latest-release" aria-selected="true" style="width:max-content;border-radius:50px;margin:5px 6px;padding:13px 30px;font-size:16px;font-weight:700;border:1px solid #f0e6e6;"><i class="fa fa-star" style="margin-right:9px;"></i>Latest Release</a></li>
+        <li class="nav-item" role="presentation"><a class="nav-link" id="faq-tab" data-bs-toggle="pill" data-bs-target="#faq" type="button" role="tab" aria-controls="faq" aria-selected="false" style="width:max-content;border-radius:50px;margin:5px 6px;padding:13px 30px;font-size:16px;font-weight:700;border:1px solid #f0e6e6;"><i class="fa fa-question-circle" style="margin-right:9px;"></i>Frequent Questions</a></li>
+      </ul>
+      <div class="tab-content bg-white" style="border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);" id="lauInfoTabsContent">
+        <div class="tab-pane fade show active" id="latest-release" role="tabpanel">
+          <div class="p-3 py-md-5">
+            <h2 class="text-center" style="font-size:2.1rem;font-weight:800;color:#1b2233;margin:0;letter-spacing:-.01em;margin-bottom:30px;">Latest Releases</h2>
+            <div class="row justify-content-center">
+              <div class="col-lg-11 mb-4">
+                <div class="release-item" style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);border-top:3px solid #c30010;padding:30px;">
+                  <div class="release-header d-flex align-items-center flex-wrap gap-3" style="margin-bottom:1rem;">
+                    <div class="version" style="font-size:1.25rem;font-weight:700;color:#1b2233;">Release 20.0.1.0.0</div>
+                    <div style="padding:4px 12px;border-radius:50px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;background-color:#c30010;color:#fff;border:1px solid #c30010;">New</div>
+                    <div class="date" style="color:#5b6472;font-size:.875rem;font-weight:500;">
+                      <img src="./assets/calendar.png" alt="" width="16" height="16" style="margin-right: 5px;">
+                      22nd Oct, 2026
+                    </div>
+                  </div>
+                  <div class="row g-3">
+                      <div class="col-md-6">
+                        <div style="height:100%;border-radius:12px;background-color:#faf5f5;border:1px solid #f0e6e6;padding:14px 16px;text-align:left;color:#334155;line-height:1.6;font-size:.92rem;">
+                          <b style="color:#1b2233;">Initial release:</b> First release of Login As Any User for Odoo 20.
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div style="height:100%;border-radius:12px;background-color:#faf5f5;border:1px solid #f0e6e6;padding:14px 16px;text-align:left;color:#334155;line-height:1.6;font-size:.92rem;">
+                          <b style="color:#1b2233;">Log in as any user:</b> Administrators switch to another user from the Switch User icon in the systray, without a password.
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div style="height:100%;border-radius:12px;background-color:#faf5f5;border:1px solid #f0e6e6;padding:14px 16px;text-align:left;color:#334155;line-height:1.6;font-size:.92rem;">
+                          <b style="color:#1b2233;">Switch back:</b> The same icon returns you to the administrator account you started from.
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div style="height:100%;border-radius:12px;background-color:#faf5f5;border:1px solid #f0e6e6;padding:14px 16px;text-align:left;color:#334155;line-height:1.6;font-size:.92rem;">
+                          <b style="color:#1b2233;">Access groups preview:</b> The wizard lists the selected user's access groups before you switch.
+                        </div>
+                      </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tab-pane fade" id="faq" role="tabpanel">
+          <div class="p-3 py-md-5">
+            <h2 class="text-center" style="font-size:2.1rem;font-weight:800;color:#1b2233;margin:0;letter-spacing:-.01em;margin-bottom:30px;">Frequently Asked Questions</h2>
+            <div style="max-width:900px;margin:0 auto;">
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;" open>
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">How do I log in as another user in Odoo 20 without their password?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">Install the module, log in as an administrator and click the <b>Switch User</b> (person) icon in the systray. Choose the user in the wizard and click <b>Switch User</b>. The page reloads and you are logged in as that user.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Who can use Login As Any User?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">Administrators only. The <b>Switch User</b> action checks on the server that the current user is an administrator and raises an access error otherwise, and only administrators have access to the wizard.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Do I need the user's password to switch?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">No. The session is switched on the server, so neither the user's password nor yours is asked for.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">How do I switch back to my administrator account?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">Click the same <b>Switch User</b> icon in the systray while you are logged in as the other user. You are returned to the administrator account you started from and the page reloads.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Where is the Switch User button in Odoo?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">In the systray, the row of icons at the top right of the backend. It is a person icon with the title <b>Switch User</b>.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Can I see a user's access groups before I log in as them?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">Yes. When you choose a user in the wizard, that user's access groups are listed below the <b>User</b> field, read-only.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Can I impersonate a user to test access rights and record rules?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">Yes. After the switch your session is that user's session, so menus, access rights and record rules apply exactly as they do for that user.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Do normal users see the Switch User icon?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">The icon is shown in the systray for backend users. For a user who is not an administrator and was not switched from an administrator account, clicking it only reloads the page; it cannot open the wizard or change the user.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Does it work for users with two-factor authentication?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">A user with two-factor authentication enabled is not logged in automatically: the session is completed only after that user's second step.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Does the module change the user's password or user record?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">No. It only changes which user the current browser session belongs to. User records and passwords are not modified.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Are my actions recorded under my name or the user's name while switched?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">Under the selected user's name. While switched you are that user for Odoo, so anything you create or change is recorded as theirs. The module does not keep its own log of switches.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Can I switch from one user straight to another user?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">The wizard opens only for administrators. As a non-administrator user, click the icon to return to your administrator account first, then choose the next user.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">What happens if my account is no longer an administrator when I switch back?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">Switching back is allowed only when the original account still exists and is still an administrator. Otherwise the session stays on the current user.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Does it need any configuration or extra Python packages?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">No. It depends only on the base and web modules, has no settings and needs no extra Python packages. After installation the icon appears in the systray.</div>
+              </details>
+              <details style="background-color:#fff;border:1px solid #f0e6e6;border-radius:16px;box-shadow:0 6px 18px rgba(195,0,16,.07);margin-bottom:14px;padding:2px 8px;">
+                <summary style="cursor:pointer;padding:16px 14px;font-weight:700;font-size:1.05rem;color:#1b2233;">Does it work with Odoo 20 Community, Enterprise, Odoo.sh and Odoo Online?</summary>
+                <div style="padding:0 14px 18px;color:#475062;font-size:15px;line-height:1.65;">It works with Odoo 20 Community and Enterprise, On Premise and on Odoo.sh. It is not available for Odoo Online.</div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 
 </body>
 
-</html>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>

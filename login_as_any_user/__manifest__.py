@@ -39,7 +39,7 @@
         ],
     },
     'images': [
-        'static/description/banner.jpg',
+        'static/description/banner.gif',
     ],
     'license': 'LGPL-3',
     'installable': True,

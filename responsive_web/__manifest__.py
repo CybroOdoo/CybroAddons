@@ -52,7 +52,7 @@
             'responsive_web/static/tests/tours/**/*',
         ],
     },
-    'images': ['static/description/banner.jpg'],
+    'images': ['static/description/banner.gif'],
     'license': 'LGPL-3',
     'installable': True,
 
