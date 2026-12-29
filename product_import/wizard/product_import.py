@@ -34,6 +34,15 @@ class ProductImport(models.TransientModel):
         ('xlsx', 'XLSX')], default='csv', required=True,
         help="Choose the file type")
 
+    def download_template(self):
+        """ Download the empty import template of the selected file type """
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_url',
+            'url': '/product_import/static/template/product_import_template.%s' % self.option,
+            'target': 'download',
+        }
+
     def import_file(self):
         """ Import the products of the uploaded file. Columns: name, type,
         barcode, price and an optional image URL or local path. """
@@ -63,6 +72,12 @@ class ProductImport(models.TransientModel):
     def _read_csv_rows(self):
         """ Return the data rows of the CSV file, without the header """
         content = bytes(self.file)
+        # An XLSX file is a zip archive, and text has no NUL bytes. Without
+        # this check the latin-1 fallback would read a binary file as garbage.
+        if content.startswith(b'PK\x03\x04') or b'\x00' in content:
+            raise UserError(self.env._(
+                "This is not a CSV file. For an Excel file, select XLSX. "
+                "Otherwise, save the file as CSV UTF-8 and upload it again."))
         # Files exported from Excel on Windows are frequently cp1252, not
         # UTF-8. 'utf-8-sig' also reads plain UTF-8, and latin-1 maps every
         # byte, so it is the final fallback and cannot fail.
@@ -76,7 +91,7 @@ class ProductImport(models.TransientModel):
             text = content.decode('latin-1')
         # csv.reader keeps quoted fields with commas (e.g. URLs with query
         # strings) in one column, as RFC 4180 requires.
-        return list(csv.reader(io.StringIO(text)))[1:]
+        return list(csv.reader(io.StringIO(text, newline='')))[1:]
 
     def _read_xlsx_rows(self):
         """ Return the data rows of the active XLSX sheet, without the

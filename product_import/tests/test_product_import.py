@@ -20,6 +20,7 @@ import io
 import openpyxl
 from odoo.exceptions import UserError
 from odoo.tests import tagged
+from odoo.tools import file_open
 from .common import MISSING_PATH, NOT_FOUND_URL, OK_URL, ProductImportCommon
 
 HEADER = 'Product name,product type,Barcode,Price,Image'
@@ -58,6 +59,24 @@ class TestProductImportWizard(ProductImportCommon):
 
     def _product(self, name):
         return self.env['product.template'].search([('name', '=', name)])
+
+    def test_download_template(self):
+        for option in ('csv', 'xlsx'):
+            wizard = self.env['product.import'].create({'option': option})
+            url = wizard.download_template()['url']
+            self.assertTrue(url.endswith('static/demo/product.%s' % option))
+            with file_open(url.lstrip('/'), 'rb') as template:
+                self.assertTrue(template.read())
+
+    def test_import_csv_cr_line_endings(self):
+        content = b'name,type,barcode,price\rCR Product,consu,,5\r'
+        self._wizard('csv', content).import_file()
+        self.assertEqual(self._product('CR Product').list_price, 5.0)
+
+    def test_import_binary_file_as_csv(self):
+        wizard = self._wizard('csv', b'PK\x03\x04binary')
+        with self.assertRaises(UserError):
+            wizard.import_file()
 
     def test_import_without_file(self):
         wizard = self.env['product.import'].create({'option': 'csv'})

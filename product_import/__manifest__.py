@@ -17,7 +17,7 @@
 #############################################################################
 {
     'name': 'Product Import with Images',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Sales',
     'summary': 'Import products from CSV or XLSX files with images from web URLs and local paths',
     'description': """This module enables you to add product images from web
