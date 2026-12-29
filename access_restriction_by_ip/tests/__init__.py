@@ -16,3 +16,8 @@
 #
 #############################################################################
 from . import test_access_restriction_by_ip
+from . import test_admin
+from . import test_configurator
+from . import test_ip
+from . import test_mobile
+from . import test_rpc_first_load

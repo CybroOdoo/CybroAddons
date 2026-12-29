@@ -17,7 +17,7 @@
 #############################################################################
 {
     'name': 'Access Restriction By IP',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'category': 'Extra Tools',
     'summary': """Restrict users to log in only from allowed IP addresses""",
     'description': """This module enhances security by allowing administrators
@@ -30,10 +30,11 @@
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': 'https://www.cybrosys.com',
-    'depends': ['base', 'web'],
+    'depends': ['base', 'web', 'bus'],
     'data': [
+        'security/ip_security.xml',
         'security/ir.access.csv',
-        'views/allowed_ips_view.xml'
+        'views/res_users_views.xml'
     ],
     'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',

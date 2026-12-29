@@ -15,10 +15,10 @@
 #    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
 #
 #############################################################################
-import ipaddress
-
-from odoo import api, fields, models
+from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import ValidationError
+
+from .res_users import normalize_ip
 
 
 class AllowedIPs(models.Model):
@@ -43,8 +43,14 @@ class AllowedIPs(models.Model):
     def _check_ip_address(self):
         """Only valid IPv4 / IPv6 addresses can be saved."""
         for record in self:
-            try:
-                ipaddress.ip_address((record.ip_address or '').strip())
-            except ValueError:
+            if not normalize_ip(record.ip_address):
                 raise ValidationError(self.env._(
                     "'%s' is not a valid IP address.", record.ip_address))
+
+    @api.constrains('user_ip_id', 'ip_address')
+    def _check_not_own_ip(self):
+        """Nobody, the IP configurator included, configures their own IPs."""
+        # by uid: constraints run in sudo mode, which keeps the acting user
+        if self.env.uid != SUPERUSER_ID and self.env.uid in self.user_ip_id.ids:
+            raise ValidationError(self.env._(
+                'You cannot configure allowed IP addresses for yourself.'))
