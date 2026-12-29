@@ -1,8 +1,7 @@
 ## Module <theme_velox>
 
-#### 15.12.2026
+#### 11.12.2026
 #### Version 20.0.1.0.0
 #### ADD
 
-- Initial release of Velox Sports Theme.
-- Advanced Sports eCommerce Theme
+- Initial release of Theme Velox for Odoo 20.

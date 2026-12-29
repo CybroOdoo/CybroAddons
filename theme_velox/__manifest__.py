@@ -23,7 +23,6 @@
     'summary': 'Advanced Sports eCommerce Theme',
     # Velox is maintained by Cybrosys and is outside the OCA.
     # pylint: disable-next=manifest-required-author
-    'description': 'A longer description of what this theme provides.',
     'author': 'Cybrosys Techno Solutions',
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
@@ -64,7 +63,4 @@
         'static/description/theme_screenshot.jpg',
     ],
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    'application': False,
 }
