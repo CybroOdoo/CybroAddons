@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #############################################################################
 #
 #    Cybrosys Technologies Pvt. Ltd.
@@ -21,7 +20,7 @@
 #############################################################################
 {
     'name': 'Minimal Backend Theme',
-    'version': '20.0.1.0.1',
+    'version': '20.0.1.0.0',
     'category': 'Theme/Backend',
     'summary': 'Calm backend theme: search menus and records, pins, app board, sidebar, dark mode, mobile and RTL',
     'description': """
@@ -88,6 +87,7 @@ See static/description/index.html for the full description.
             ),
         ],
     },
-    'pre_init_hook': 'pre_init_hook',
     'installable': True,
+    'application': False,
+    'post_init_hook': 'post_init_hook',
 }

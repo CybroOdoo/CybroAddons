@@ -1,20 +1,3 @@
-# -*- coding: utf-8 -*-
-#############################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#############################################################################
 from odoo.tests import tagged
 
 from .common import JS_HELPERS, ThemeHttpCase
@@ -105,9 +88,9 @@ class TestResponsive(ThemeHttpCase):
 
     def test_phone(self):
         self.browser_size = '390x844'
-        self.browser_js('/odoo/action-base.action_country', PHONE_JS, login=self.admin_user.login, timeout=60)
+        self.browser_js('/odoo/action-base.action_country', PHONE_JS, login='admin', timeout=60)
 
     def test_tablet_sidebar_drawer(self):
         self.require_module('contacts', "needs the Contacts app")
         self.browser_size = '820x1180'
-        self.browser_js('/odoo/action-base.action_country', TABLET_JS, login=self.admin_user.login, timeout=60)
+        self.browser_js('/odoo/action-base.action_country', TABLET_JS, login='admin', timeout=60)

@@ -1,20 +1,3 @@
-# -*- coding: utf-8 -*-
-#############################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#############################################################################
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
@@ -68,9 +51,33 @@ class ResConfigSettings(models.TransientModel):
         return res
 
     def set_values(self):
+        ICP = self.env['ir.config_parameter'].sudo()
+        previous_dark = ICP.get_bool(PARAM_PREFIX + 'dark_mode', False)
         super().set_values()
         names = ','.join(self.minimal_theme_search_model_ids.mapped('model'))
-        self.env['ir.config_parameter'].sudo().set_str(SEARCH_MODELS_PARAM, names)
+        ICP.set_str(SEARCH_MODELS_PARAM, names)
+        new_dark = ICP.get_bool(PARAM_PREFIX + 'dark_mode', False)
+        if new_dark != previous_dark:
+            self._minimal_theme_sync_user_color_scheme(new_dark)
+
+    @api.model
+    def _minimal_theme_sync_user_color_scheme(self, dark_mode):
+        """Keep web_enterprise's Theme preference aligned with Dark Mode."""
+        UsersSettings = self.env['res.users.settings'].sudo()
+        if 'color_scheme' not in UsersSettings._fields:
+            return
+        scheme = 'dark' if dark_mode else 'light'
+        targets = UsersSettings.search([
+            ('user_id.share', '=', False),
+            ('color_scheme', 'in', ('light', 'dark')),
+            ('color_scheme', '!=', scheme),
+        ])
+        if not self.env.user._is_public():
+            current = UsersSettings._find_or_create_for_user(self.env.user)
+            if current.color_scheme != scheme:
+                targets |= current
+        if targets:
+            targets.with_context(minimal_theme_skip_sync=True).write({'color_scheme': scheme})
 
     @api.model
     def _minimal_theme_get_settings(self):
@@ -105,6 +112,8 @@ class ResConfigSettings(models.TransientModel):
             if not isinstance(value, bool):
                 raise ValidationError(_("The option %s takes true or false.", key))
             ICP.set_bool(PARAM_PREFIX + key, value)
+            if key == 'dark_mode':
+                self._minimal_theme_sync_user_color_scheme(value)
         else:
             raise ValidationError(_("Unknown backend theme option: %s", key))
         return self._minimal_theme_get_settings()

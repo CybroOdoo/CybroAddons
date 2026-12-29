@@ -1,23 +1,9 @@
-# -*- coding: utf-8 -*-
-#############################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#############################################################################
 import odoo.http
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import TransactionCase, new_test_user, tagged
+
+from .common import ThemeHttpCase
+from odoo.addons.minimal_backend_theme import post_init_hook
 
 
 @tagged('post_install', '-at_install')
@@ -110,3 +96,109 @@ class TestThemeSettings(TransactionCase):
         arch = self.Settings.get_views([(False, 'form')])['views']['form']['arch']
         self.assertIn('minimal_theme_menu_layout', arch)
         self.assertIn('minimal_theme_search_model_ids', arch)
+
+    def _run_post_init(self, cookie=None, uid=None):
+        request = type('Request', (), {})()
+        request.httprequest = type('HttpRequest', (), {'cookies': {'color_scheme': cookie} if cookie else {}})()
+        request.session = type('Session', (), {'uid': uid})()
+        token = odoo.http.request_var.set(request)
+        try:
+            post_init_hook(self.env)
+        finally:
+            odoo.http.request_var.reset(token)
+
+    def test_post_init_preserves_dark_theme(self):
+        ICP = self.env['ir.config_parameter'].sudo()
+        ICP.search([('key', '=', 'minimal_backend_theme.dark_mode')]).unlink()
+        self._run_post_init(cookie='light')
+        self.assertFalse(self.Settings._minimal_theme_get_settings()['dark_mode'])
+
+        self._run_post_init(cookie='dark')
+        self.assertTrue(self.Settings._minimal_theme_get_settings()['dark_mode'])
+
+        # Simulate Registry.new() running post_init_hook outside the HTTP request
+        # followed by ir.module.module.next() inside the HTTP request.
+        ICP.search([('key', '=', 'minimal_backend_theme.dark_mode')]).unlink()
+        post_init_hook(self.env)
+        self.assertFalse(self.Settings._minimal_theme_get_settings()['dark_mode'])
+        request = type('Request', (), {})()
+        request.httprequest = type('HttpRequest', (), {'cookies': {'color_scheme': 'dark'}})()
+        request.session = type('Session', (), {'uid': self.env.uid})()
+        token = odoo.http.request_var.set(request)
+        try:
+            self.env['ir.module.module'].next()
+        finally:
+            odoo.http.request_var.reset(token)
+        self.assertTrue(self.Settings._minimal_theme_get_settings()['dark_mode'])
+
+        # An explicit preference is never overwritten.
+        ICP.set_bool('minimal_backend_theme.dark_mode', False)
+        self._run_post_init(cookie='dark')
+        self.assertFalse(self.Settings._minimal_theme_get_settings()['dark_mode'])
+
+        if 'color_scheme' in self.env['res.users.settings']._fields:
+            ICP.search([('key', '=', 'minimal_backend_theme.dark_mode')]).unlink()
+            self.regular_user.res_users_settings_id.color_scheme = 'dark'
+            self._run_post_init(uid=self.regular_user.id)
+            self.assertTrue(self.Settings._minimal_theme_get_settings()['dark_mode'])
+
+
+@tagged('post_install', '-at_install')
+class TestDarkModeHttp(ThemeHttpCase):
+
+    def test_webclient_sets_matching_color_scheme_cookie_and_bundle(self):
+        if 'color_scheme' in self.env['res.users.settings']._fields:
+            self.env.ref('base.user_admin').res_users_settings_id.color_scheme = 'system'
+        self.authenticate('admin', 'admin')
+
+        response = self.url_open('/odoo')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies.get('color_scheme'), 'light')
+        self.assertIn('web.assets_web.min.css', response.text)
+        self.assertNotIn('web.assets_web_dark.min.css', response.text)
+
+        self.set_option('dark_mode', True)
+        response = self.url_open('/odoo')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies.get('color_scheme'), 'dark')
+        self.assertIn('web.assets_web_dark.min.css', response.text)
+
+    def test_enterprise_preferences_theme_syncs_and_applies(self):
+        if 'color_scheme' not in self.env['res.users.settings']._fields:
+            self.skipTest("requires web_enterprise per-user Theme preference")
+
+        Settings = self.env['res.config.settings']
+        admin = self.env.ref('base.user_admin')
+        admin.with_user(admin).write({'color_scheme': 'dark'})
+        self.assertTrue(Settings._minimal_theme_get_settings()['dark_mode'])
+
+        self.authenticate('admin', 'admin')
+        response = self.url_open('/odoo')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies.get('color_scheme'), 'dark')
+        self.assertIn('web.assets_web_dark.min.css', response.text)
+
+        admin.with_user(admin).write({'color_scheme': 'light'})
+        self.assertFalse(Settings._minimal_theme_get_settings()['dark_mode'])
+        response = self.url_open('/odoo')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies.get('color_scheme'), 'light')
+        self.assertIn('web.assets_web.min.css', response.text)
+
+        # Quick settings / General settings still override an earlier Light preference.
+        Settings.minimal_theme_set_option('dark_mode', True)
+        self.assertEqual(admin.res_users_settings_id.color_scheme, 'dark')
+        response = self.url_open('/odoo')
+        self.assertEqual(response.cookies.get('color_scheme'), 'dark')
+        self.assertIn('web.assets_web_dark.min.css', response.text)
+
+        # Regular users changing their own Theme preference do not alter shared Dark Mode.
+        Settings.minimal_theme_set_option('dark_mode', False)
+        regular = new_test_user(self.env, login='theme_pref_user', password='theme_pref_user', groups='base.group_user')
+        regular.with_user(regular).write({'color_scheme': 'dark'})
+        self.assertFalse(Settings._minimal_theme_get_settings()['dark_mode'])
+        self.authenticate('theme_pref_user', 'theme_pref_user')
+        response = self.url_open('/odoo')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies.get('color_scheme'), 'dark')
+        self.assertIn('web.assets_web_dark.min.css', response.text)

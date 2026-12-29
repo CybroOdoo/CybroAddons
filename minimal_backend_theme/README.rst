@@ -1,4 +1,4 @@
-.. |license| image:: https://img.shields.io/badge/license-LGPL--3-green.svg
+.. |license| image:: https://img.shields.io/badge/license-LGPL--3-blue.svg
     :target: https://www.gnu.org/licenses/lgpl-3.0-standalone.html
     :alt: License: LGPL-3
 
@@ -6,14 +6,11 @@
     :target: https://www.odoo.com
     :alt: Odoo 20.0
 
-.. |edition| image:: https://img.shields.io/badge/Edition-Community-1ABC9C.svg
-    :alt: Community Edition
-
 .. |maintainer| image:: https://img.shields.io/badge/maintainer-Cybrosys-875A7B.svg
     :target: https://cybrosys.com
     :alt: Maintainer: Cybrosys Techno Solutions
 
-|license| |odoo| |edition| |maintainer|
+|license| |odoo| |maintainer|
 
 Minimal Backend Theme
 =====================
@@ -29,9 +26,12 @@ Key Features
 * Dark mode, compact view and full-width forms from quick settings or general settings.
 * Fully responsive on phones and tablets, with right-to-left (RTL) language support.
 
+Installation
+------------
+No external dependencies.
+
 Configuration
 -------------
-* No external dependencies required.
 * Navigate to Settings > General Settings > Backend Theme to configure global theme options.
 
 Company
@@ -48,19 +48,6 @@ Contacts
 * Mail Contact : odoo@cybrosys.com
 * Website : https://cybrosys.com
 
-Credits
--------
-* Developer: (V20) Cybrosys Techno Solutions, Contact: odoo@cybrosys.com
-
-Bug Tracker
------------
-Bugs are tracked on `GitHub Issues <https://github.com/CybroOdoo/CybroAddons/issues>`_.
-In case of trouble, please check there if your issue has already been reported.
-
-Further Information
--------------------
-* HTML Description: `<static/description/index.html>`__
-
 Maintainer
 ==========
 .. image:: https://cybrosys.com/images/logo.png
@@ -70,3 +57,4 @@ Maintainer
 This module is maintained by Cybrosys Technologies.
 
 For support and more information, please visit `Our Website <https://cybrosys.com/>`__
+

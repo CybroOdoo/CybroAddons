@@ -1,20 +1,3 @@
-# -*- coding: utf-8 -*-
-#############################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2026-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Cybrosys Techno Solutions(<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#############################################################################
 from odoo.tests import tagged
 
 from .common import JS_HELPERS, ThemeHttpCase
@@ -114,5 +97,5 @@ class TestPersonalUI(ThemeHttpCase):
         self.set_option('menu_layout', 'vertical')
         self.browser_size = '1440x900'
         self.env['res.partner'].create({'name': 'Zephyr Personal Ltd'})
-        self.browser_js('/odoo/action-base.action_country', PERSONAL_JS, login=self.admin_user.login, timeout=90)
+        self.browser_js('/odoo/action-base.action_country', PERSONAL_JS, login='admin', timeout=90)
         self.assertFalse(self.env['minimal_backend_theme.menu_pin'].search([]), "unpinned in the end")

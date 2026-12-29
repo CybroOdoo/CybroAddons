@@ -184,3 +184,19 @@ export class MinimalSidebar extends Component {
 
 // Rendered by the web.WebClient template extension in sidebar.xml.
 WebClient.components = { ...WebClient.components, MinimalSidebar };
+
+function registerOnEnterprise(module) {
+    if (module?.WebClientEnterprise) {
+        module.WebClientEnterprise.components = {
+            ...module.WebClientEnterprise.components,
+            MinimalSidebar,
+        };
+    }
+}
+
+registerOnEnterprise(odoo.loader?.modules?.get("@web_enterprise/webclient/webclient"));
+odoo.loader?.bus?.addEventListener("module-started", (ev) => {
+    if (ev.detail?.moduleName === "@web_enterprise/webclient/webclient") {
+        registerOnEnterprise(ev.detail.module);
+    }
+});

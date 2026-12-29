@@ -1,8 +1,9 @@
-import { EventBus } from "@odoo/owl";
+import { computed, EventBus } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { cookie } from "@web/core/browser/cookie";
 import { rpc } from "@web/core/network/rpc";
 import { registry } from "@web/core/registry";
+import { patch } from "@web/core/utils/patch";
 import { session } from "@web/session";
 
 /**
@@ -78,9 +79,61 @@ export async function saveOption(key, value) {
         throw error;
     }
     if (key === "dark_mode") {
+        settings.color_scheme = value ? "dark" : "light";
+        cookie.set("color_scheme", value ? "dark" : "light");
         browser.location.reload();
     }
 }
+
+function activeColorScheme() {
+    if (settings.color_scheme === "dark" || settings.color_scheme === "light") {
+        return settings.color_scheme;
+    }
+    return settings.dark_mode ? "dark" : "light";
+}
+
+function syncColorSchemeCookie() {
+    const scheme = activeColorScheme();
+    if (cookie.get("color_scheme") !== scheme) {
+        cookie.set("color_scheme", scheme);
+    }
+}
+
+/**
+ * When web_enterprise is installed alongside minimal_backend_theme without a
+ * hard dependency, its ColorSchemePlugin checks user.settings.color_scheme and
+ * prefers-color-scheme against the color_scheme cookie and triggers an infinite
+ * location.reload() loop whenever it disagrees with the shared Dark Mode
+ * option (which controls ir.http.color_scheme on the server).
+ */
+function patchEnterpriseColorScheme(module) {
+    const ColorSchemePlugin = module?.ColorSchemePlugin;
+    if (!ColorSchemePlugin) {
+        return;
+    }
+    patch(ColorSchemePlugin.prototype, {
+        setup() {
+            if (!session.minimal_backend_theme) {
+                return super.setup();
+            }
+            this.colorScheme = computed(() => activeColorScheme());
+            syncColorSchemeCookie();
+        },
+    });
+}
+
+if (session.minimal_backend_theme) {
+    syncColorSchemeCookie();
+}
+
+patchEnterpriseColorScheme(
+    odoo.loader?.modules?.get("@web_enterprise/webclient/color_scheme/color_scheme_plugin")
+);
+odoo.loader?.bus?.addEventListener("module-started", (ev) => {
+    if (ev.detail?.moduleName === "@web_enterprise/webclient/color_scheme/color_scheme_plugin") {
+        patchEnterpriseColorScheme(ev.detail.module);
+    }
+});
 
 // Apply the options before the web client's first paint.
 registry.category("services").add("minimal_backend_theme.theme_settings", {
@@ -90,6 +143,6 @@ registry.category("services").add("minimal_backend_theme.theme_settings", {
         }
         // Core reads this cookie to style its own widgets (graphs, code
         // editor, PDF viewer) for the color scheme in use.
-        cookie.set("color_scheme", settings.dark_mode ? "dark" : "light");
+        syncColorSchemeCookie();
     },
 });
