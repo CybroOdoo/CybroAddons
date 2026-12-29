@@ -19,14 +19,17 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-
 from odoo import models
 from odoo.fields import Domain
 
-class ThemeWebsiteMenu(models.Model):
+
+class ThemeWebsiteMenu(models.Model):  # pylint: disable=too-few-public-methods
+    """Link CineVerse theme menus to matching website pages."""
+
     _inherit = 'theme.website.menu'
 
     def _convert_to_base_model(self, website, **kwargs):
+        """Convert menu data and link its URL to a website page when present."""
         vals = super()._convert_to_base_model(website, **kwargs)
         if not vals.get('page_id') and vals.get('url') and vals.get('url') != '#':
             domain = website.website_domain() & (
@@ -40,11 +43,18 @@ class ThemeWebsiteMenu(models.Model):
                 vals['manual_url'] = vals['url']
         return vals
 
-class Website(models.Model):
+
+class Website(models.Model):  # pylint: disable=too-few-public-methods
+    """Provide CineVerse movie records to website templates."""
+
     _inherit = 'website'
 
-    def get_cineverse_movies(self, limit=None):
-        """Helper to fetch active cineverse.movie records for templates."""
+    def get_cineverse_movies(self, status='now_showing', limit=None):
+        """Return active movies filtered by screening status."""
         domain = [('active', '=', True)]
-        return self.env['cineverse.movie'].sudo().search(domain, order='sequence, id', limit=limit)
-
+        if status:
+            domain.append(('status', '=', status))
+        order = 'release_date, sequence, id' if status == 'upcoming' else 'sequence, id'
+        return self.env['cineverse.movie'].search(
+            domain, order=order, limit=limit
+        )

@@ -26,12 +26,9 @@ function initCineverse() {
     initFilmStrip();
     initRipple();
     initShowtimeSlots();
-    initTicket3D();
-    initLightbox();
     initTestimonials();
     initTrailerModal();
     initBookingModal();
-    initBookingsDrawer();
 }
 
 if (document.readyState === "loading") {
@@ -94,7 +91,6 @@ function initGrain() {
     if (!ctx) return;
 
     let frame = 0;
-    let animFrameId;
     let w = 0;
     let h = 0;
 
@@ -115,7 +111,7 @@ function initGrain() {
             ctx.putImageData(img, 0, 0);
         }
         frame++;
-        animFrameId = requestAnimationFrame(drawGrain);
+        requestAnimationFrame(drawGrain);
     };
 
     window.addEventListener("resize", onResize, { passive: true });
@@ -462,118 +458,6 @@ function initShowtimeSlots() {
 }
 
 /* ===================================================================
-   8. VIP TICKET 3D TILT & QR
-   =================================================================== */
-function initTicket3D() {
-    const memberTicket = document.querySelector("#memberTicket");
-    if (memberTicket) {
-        memberTicket.addEventListener("mousemove", e => {
-            if (prefersReduced || !window.matchMedia("(pointer:fine)").matches) return;
-            const r = memberTicket.getBoundingClientRect();
-            const px = (e.clientX - r.left) / r.width - 0.5;
-            const py = (e.clientY - r.top) / r.height - 0.5;
-            memberTicket.style.transform = `perspective(900px) rotateY(${px * 10}deg) rotateX(${-py * 8}deg)`;
-        });
-
-        memberTicket.addEventListener("mouseleave", () => {
-            memberTicket.style.transform = "";
-        });
-    }
-
-    const qr = document.querySelector("#ticketQR");
-    if (qr) {
-        const ctx = qr.getContext("2d");
-        if (ctx) {
-            const S = 72, CELL = 6, COLS = S / CELL;
-            const pattern = [
-                1,1,1,1,1,1,1,0,1,0,1,1,1,
-                1,0,0,0,0,0,1,0,0,1,1,0,1,
-                1,0,1,1,1,0,1,0,1,0,0,1,0,
-                1,0,1,1,1,0,1,0,0,1,1,0,1,
-                1,0,1,1,1,0,1,0,1,1,0,0,1,
-                1,0,0,0,0,0,1,0,0,0,1,1,0,
-                1,1,1,1,1,1,1,0,1,0,1,0,1,
-                0,0,0,0,0,0,0,0,1,1,0,1,0,
-                1,0,1,1,0,1,1,0,1,0,1,1,1,
-                0,1,0,1,1,0,0,1,0,1,0,1,0,
-                1,1,1,0,1,1,1,0,1,0,1,0,1,
-                0,1,0,1,0,1,0,1,0,1,0,1,0,
-                1,0,1,0,1,0,1,0,1,0,1,0,1,
-            ];
-            ctx.fillStyle = "#070A13";
-            ctx.fillRect(0, 0, S, S);
-            ctx.fillStyle = "#C9A84C";
-            pattern.forEach((v, i) => {
-                if (!v) return;
-                const col = i % COLS, row = Math.floor(i / COLS);
-                ctx.fillRect(col * CELL, row * CELL, CELL - 1, CELL - 1);
-            });
-        }
-    }
-}
-
-/* ===================================================================
-   9. GALLERY LIGHTBOX
-   =================================================================== */
-function initLightbox() {
-    const lb = document.querySelector("#lightbox");
-    if (!lb) return;
-
-    const lbImg = lb.querySelector("#lbImg");
-    const lbCap = lb.querySelector("#lbCaption");
-    const galItems = Array.from(document.querySelectorAll(".gal-item:not([aria-hidden])"));
-    if (!galItems.length) return;
-
-    const srcs = galItems.map(f => f.dataset.full || (f.querySelector("img") ? f.querySelector("img").src : ""));
-    const caps = galItems.map(f => f.dataset.caption || "");
-    let cur = 0;
-
-    const lbShow = i => {
-        cur = (i + srcs.length) % srcs.length;
-        if (lbImg) {
-            lbImg.src = srcs[cur];
-            lbImg.alt = caps[cur];
-        }
-        if (lbCap) lbCap.textContent = caps[cur];
-    };
-
-    const lbOpen = i => {
-        lbShow(i);
-        lb.classList.add("is-open");
-        lb.setAttribute("aria-hidden", "false");
-        document.body.style.overflow = "hidden";
-    };
-
-    const lbClose = () => {
-        lb.classList.remove("is-open");
-        lb.setAttribute("aria-hidden", "true");
-        document.body.style.overflow = "";
-    };
-
-    galItems.forEach((f, i) => f.addEventListener("click", () => lbOpen(i)));
-
-    const closeBtn = lb.querySelector("#lbClose");
-    if (closeBtn) closeBtn.addEventListener("click", lbClose);
-
-    const prevBtn = lb.querySelector("#lbPrev");
-    if (prevBtn) prevBtn.addEventListener("click", () => lbShow(cur - 1));
-
-    const nextBtn = lb.querySelector("#lbNext");
-    if (nextBtn) nextBtn.addEventListener("click", () => lbShow(cur + 1));
-
-    lb.addEventListener("click", e => {
-        if (e.target === lb) lbClose();
-    });
-
-    document.addEventListener("keydown", e => {
-        if (!lb.classList.contains("is-open")) return;
-        if (e.key === "Escape") lbClose();
-        if (e.key === "ArrowRight") lbShow(cur + 1);
-        if (e.key === "ArrowLeft") lbShow(cur - 1);
-    });
-}
-
-/* ===================================================================
    10. TESTIMONIALS CAROUSEL
    =================================================================== */
 function initTestimonials() {
@@ -687,33 +571,19 @@ function initBookingModal() {
     const VIP_ROWS = ["A", "B"];
     const COLS = 12;
 
-    const FILMS = {
-        "Celestial Drift": { screen: "SCREEN 1 · IMAX", price: 22, vip: 44 },
-        "The Velvet Hour": { screen: "SCREEN 2 · PREMIERE", price: 20, vip: 40 },
-        "Midnight Sonata": { screen: "SCREEN 3 · DOLBY ATMOS", price: 22, vip: 42 },
-        "Golden Empire": { screen: "SCREEN 4 · 4K LASER", price: 20, vip: 40 },
-        "The Last Frame": { screen: "SCREEN 5 · DIRECTOR'S CUT", price: 18, vip: 36 }
-    };
-
-    const TAKEN = {
-        "Celestial Drift": "A3 A8 B2 B7 C4 C10 D1 D6 D11 E5 E9 F3 F8 G2 G7 H5 H11 I4 I9 J3".split(" "),
-        "The Velvet Hour": "A1 A6 B4 B9 C2 C7 D5 D10 E3 E8 F1 F6 F11 G4 G9 H2 H7 I5 I10 J8".split(" "),
-        "Midnight Sonata": "A2 A9 B5 B11 C3 C8 D4 D9 E1 E7 F5 F10 G3 G8 H1 H6 H12 I3 I8 J6".split(" "),
-        "Golden Empire": "A4 A10 B1 B6 C5 C9 D2 D8 E4 E10 F2 F7 G5 G11 H3 H8 I2 I7 J4 J10".split(" "),
-        "The Last Frame": "A5 A11 B3 B8 C1 C6 D3 D7 E2 E6 E12 F4 F9 G2 G7 H4 H10 I1 I6 J9".split(" ")
-    };
+    const DEFAULT_PRICES = { price: 20, vip: 40 };
 
     let selected = [];
     let currentFilm = "";
     let currentTime = "";
-    let currentInfo = { screen: "", price: 20, vip: 40 };
+    let currentInfo = { screen: "SCREEN 1", ...DEFAULT_PRICES };
 
     const bSeatList = document.querySelector("#bSeatList");
     const bTotal = document.querySelector("#bTotal");
     const bNext1 = document.querySelector("#bNext1");
     const bDone = document.querySelector("#bDone");
     const bBack2 = document.querySelector("#bBack2");
-    const bPay = document.querySelector("#bPay");
+    const bSubmit = document.querySelector("#bSubmit");
     const closeBtn = document.querySelector("#bookingClose");
 
     const isVipSeat = id => VIP_ROWS.indexOf(id[0]) !== -1;
@@ -746,8 +616,6 @@ function initBookingModal() {
         map.innerHTML = "";
         const wrap = document.createElement("div");
         wrap.className = "seat-rows";
-        const takenSet = {};
-        (TAKEN[currentFilm] || []).forEach(id => { takenSet[id] = true; });
 
         ROWS.forEach(row => {
             const rowEl = document.createElement("div");
@@ -765,31 +633,26 @@ function initBookingModal() {
                     rowEl.appendChild(gap);
                 }
                 const id = row + c;
-                const isTaken = !!takenSet[id];
                 const isVip = VIP_ROWS.indexOf(row) !== -1;
                 const seat = document.createElement("button");
                 seat.type = "button";
-                seat.className = "seat" + (isVip ? " seat--vip" : "") + (isTaken ? " seat--taken" : "");
+                seat.className = "seat" + (isVip ? " seat--vip" : "");
                 seat.textContent = c;
                 seat.dataset.id = id;
                 seat.dataset.vip = isVip ? "1" : "";
-                seat.setAttribute("aria-label", "Seat " + id + (isVip ? " VIP" : "") + (isTaken ? " — unavailable" : ""));
-                if (isTaken) {
-                    seat.disabled = true;
-                } else {
-                    seat.addEventListener("click", () => {
-                        const idx = selected.indexOf(id);
-                        if (idx === -1) {
-                            if (selected.length >= 8) return;
-                            selected.push(id);
-                            seat.classList.add("seat--sel");
-                        } else {
-                            selected.splice(idx, 1);
-                            seat.classList.remove("seat--sel");
-                        }
-                        updateBar();
-                    });
-                }
+                seat.setAttribute("aria-label", "Seat " + id + (isVip ? " VIP" : ""));
+                seat.addEventListener("click", () => {
+                    const idx = selected.indexOf(id);
+                    if (idx === -1) {
+                        if (selected.length >= 8) return;
+                        selected.push(id);
+                        seat.classList.add("seat--sel");
+                    } else {
+                        selected.splice(idx, 1);
+                        seat.classList.remove("seat--sel");
+                    }
+                    updateBar();
+                });
                 rowEl.appendChild(seat);
             }
             wrap.appendChild(rowEl);
@@ -797,10 +660,10 @@ function initBookingModal() {
         map.appendChild(wrap);
     };
 
-    const openModal = (film, time) => {
-        currentFilm = film || "Celestial Drift";
+    const openModal = (film, time, screen) => {
+        currentFilm = film || "Screening";
         currentTime = time || "19:30";
-        currentInfo = FILMS[currentFilm] || { screen: "SCREEN 1 · IMAX", price: 20, vip: 40 };
+        currentInfo = { screen: screen || "SCREEN 1", ...DEFAULT_PRICES };
         selected = [];
 
         const bFilm = document.querySelector("#bFilm");
@@ -843,17 +706,19 @@ function initBookingModal() {
             const row = btn.closest(".board__row");
             const h3 = row ? row.querySelector("h3") : null;
             const film = h3 ? h3.textContent.trim() : "";
+            const screen = row ? (row.dataset.screen || "") : "";
             const time = btn.textContent.trim();
-            openModal(film, time);
+            openModal(film, time, screen);
         });
     });
 
     document.querySelectorAll(".reserve-btn, .open-booking-modal").forEach(btn => {
         btn.addEventListener("click", ev => {
             ev.preventDefault();
-            const film = btn.dataset.film || "Celestial Drift";
+            const film = btn.dataset.film || "Screening";
             const time = btn.dataset.time || "19:30";
-            openModal(film, time);
+            const screen = btn.dataset.screen || "";
+            openModal(film, time, screen);
         });
     });
 
@@ -868,189 +733,83 @@ function initBookingModal() {
             if (vip.length) html += '<div class="bk-order-row"><span>VIP &times; ' + vip.length + '</span><span>&pound;' + (vip.length * currentInfo.vip) + '</span></div>';
             html += '<div class="bk-order-row"><span>Seats</span><span>' + sorted.join(", ") + '</span></div>';
             html += '<div class="bk-order-row"><span>Showtime</span><span>' + currentTime + '</span></div>';
-            html += '<div class="bk-order-row bk-order-row--total"><span>Total</span><span>&pound;' + calcTotal() + '</span></div>';
+            html += '<div class="bk-order-row bk-order-row--total"><span>Estimated total</span><span>&pound;' + calcTotal() + '</span></div>';
             const orderBox = document.querySelector("#bOrderBox");
             if (orderBox) orderBox.innerHTML = html;
             goStep(2);
         });
     }
 
-    if (bPay) {
-        bPay.addEventListener("click", () => {
-            const nameEl = document.querySelector("#bName");
-            const emailEl = document.querySelector("#bEmail");
-            const cardEl = document.querySelector("#bCard");
-            const expiryEl = document.querySelector("#bExpiry");
-            const cvvEl = document.querySelector("#bCvv");
+    if (bSubmit) {
+        bSubmit.addEventListener("click", async () => {
+            const name = (document.querySelector("#bName")?.value || "").trim();
+            const email = (document.querySelector("#bEmail")?.value || "").trim();
+            const phone = (document.querySelector("#bPhone")?.value || "").trim();
             const errEl = document.querySelector("#bError");
 
-            const name = (nameEl ? nameEl.value : "").trim();
-            const email = (emailEl ? emailEl.value : "").trim();
-            const card = (cardEl ? cardEl.value : "").trim();
-            const expiry = (expiryEl ? expiryEl.value : "").trim();
-            const cvv = (cvvEl ? cvvEl.value : "").trim();
-
             if (!name) { if (errEl) errEl.textContent = "Please enter your full name."; return; }
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (errEl) errEl.textContent = "Please enter a valid email address."; return; }
-            if (!/^[\d ]{15,19}$/.test(card)) { if (errEl) errEl.textContent = "Please enter a valid card number."; return; }
-            if (!/^\d{2}\s*\/\s*\d{2}$/.test(expiry)) { if (errEl) errEl.textContent = "Please enter expiry as MM / YY."; return; }
-            if (!/^\d{3,4}$/.test(cvv)) { if (errEl) errEl.textContent = "Please enter a valid CVV."; return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                if (errEl) errEl.textContent = "Please enter a valid email address.";
+                return;
+            }
+            if (!selected.length) {
+                if (errEl) errEl.textContent = "Please select at least one seat.";
+                return;
+            }
             if (errEl) errEl.textContent = "";
 
-            const ref = "CV-" + Math.random().toString(36).substring(2, 8).toUpperCase();
-            const sorted = selected.slice().sort();
-            const bTicket = document.querySelector("#bTicket");
-            if (bTicket) {
-                bTicket.innerHTML =
-                    '<div class="bt-ref">' + ref + '</div>' +
-                    '<div class="bt-row"><span>FILM</span><span>' + currentFilm + '</span></div>' +
-                    '<div class="bt-row"><span>SCREEN</span><span>' + (currentInfo.screen || "") + '</span></div>' +
-                    '<div class="bt-row"><span>SHOWTIME</span><span>' + currentTime + '</span></div>' +
-                    '<div class="bt-row"><span>SEATS</span><span>' + sorted.join(", ") + '</span></div>' +
-                    '<div class="bt-row"><span>GUEST</span><span>' + name + '</span></div>' +
-                    '<div class="bt-row"><span>EMAIL</span><span>' + email + '</span></div>' +
-                    '<div class="bt-row bt-total"><span>TOTAL PAID</span><span>&pound;' + calcTotal() + '</span></div>';
+            const originalText = bSubmit.textContent;
+            bSubmit.disabled = true;
+            bSubmit.textContent = "Submitting…";
+            try {
+                const csrfToken = document.querySelector("#cineverseBookingCsrf")?.value || "";
+                const payload = new URLSearchParams({
+                    csrf_token: csrfToken,
+                    name: name,
+                    email: email,
+                    phone: phone,
+                    film: currentFilm,
+                    screen: currentInfo.screen || "",
+                    showtime: currentTime,
+                    seats: selected.slice().sort().join(", "),
+                    total: String(calcTotal()),
+                });
+                const response = await fetch("/cineverse/booking/submit", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+                    body: payload.toString(),
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "Unable to submit your request. Please try again.");
+                }
+
+                const sorted = selected.slice().sort();
+                const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
+                    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+                }[char]));
+                const bTicket = document.querySelector("#bTicket");
+                if (bTicket) {
+                    bTicket.innerHTML =
+                        '<div class="bt-ref">' + escapeHtml(result.reference) + '</div>' +
+                        '<div class="bt-row"><span>FILM</span><span>' + escapeHtml(currentFilm) + '</span></div>' +
+                        '<div class="bt-row"><span>SCREEN</span><span>' + escapeHtml(currentInfo.screen || "") + '</span></div>' +
+                        '<div class="bt-row"><span>SHOWTIME</span><span>' + escapeHtml(currentTime) + '</span></div>' +
+                        '<div class="bt-row"><span>SEATS REQUESTED</span><span>' + escapeHtml(sorted.join(", ")) + '</span></div>' +
+                        '<div class="bt-row"><span>GUEST</span><span>' + escapeHtml(name) + '</span></div>' +
+                        '<div class="bt-row"><span>EMAIL</span><span>' + escapeHtml(email) + '</span></div>' +
+                        '<div class="bt-row bt-total"><span>ESTIMATED TOTAL</span><span>&pound;' + escapeHtml(calcTotal()) + '</span></div>';
+                }
+                goStep(3);
+            } catch (error) {
+                if (errEl) errEl.textContent = error.message || "Unable to submit your request. Please try again.";
+            } finally {
+                bSubmit.disabled = false;
+                bSubmit.textContent = originalText;
             }
-
-            const booking = {
-                ref: ref,
-                film: currentFilm,
-                screen: currentInfo.screen || "",
-                time: currentTime,
-                seats: sorted,
-                total: calcTotal(),
-                name: name,
-                email: email,
-                bookedAt: new Date().toISOString()
-            };
-            const all = JSON.parse(localStorage.getItem("cv_bookings") || "[]");
-            all.unshift(booking);
-            localStorage.setItem("cv_bookings", JSON.stringify(all));
-            window.dispatchEvent(new CustomEvent("cv_booking_updated"));
-
-            goStep(3);
         });
     }
 
-    const cardInput = document.querySelector("#bCard");
-    if (cardInput) {
-        cardInput.addEventListener("input", () => {
-            let v = cardInput.value.replace(/\D/g, "").slice(0, 16);
-            cardInput.value = v.replace(/(.{4})/g, "$1 ").trim();
-        });
-    }
-
-    const expiryInput = document.querySelector("#bExpiry");
-    if (expiryInput) {
-        expiryInput.addEventListener("input", () => {
-            let v = expiryInput.value.replace(/\D/g, "").slice(0, 4);
-            if (v.length > 2) v = v.slice(0, 2) + " / " + v.slice(2);
-            expiryInput.value = v;
-        });
-    }
 }
 
-/* ===================================================================
-   13. BOOKINGS DRAWER
-   =================================================================== */
-function initBookingsDrawer() {
-    const ticketBtn = document.querySelector("#ticketBtn");
-    const ticketBadge = document.querySelector("#ticketBadge");
-    const drawer = document.querySelector("#bookingsDrawer");
-    const drawerClose = document.querySelector("#bookingsClose");
-    const drawerBody = document.querySelector("#bookingsBody");
-    const drawerBackdrop = document.querySelector("#bookingsBackdrop");
-
-    const renderDrawer = () => {
-        const bookings = JSON.parse(localStorage.getItem("cv_bookings") || "[]");
-        const count = bookings.length;
-
-        if (ticketBadge && ticketBtn) {
-            if (count > 0) {
-                ticketBadge.textContent = count > 99 ? "99+" : String(count);
-                ticketBadge.hidden = false;
-                ticketBtn.classList.add("has-tickets");
-            } else {
-                ticketBadge.hidden = true;
-                ticketBtn.classList.remove("has-tickets");
-            }
-        }
-
-        if (!drawerBody) return;
-        if (count === 0) {
-            drawerBody.innerHTML =
-                '<div class="bookings-empty">' +
-                '<div class="bookings-empty__icon">🎟</div>' +
-                '<p>NO BOOKINGS YET<br>YOUR TICKETS WILL<br>APPEAR HERE</p>' +
-                '</div>';
-            return;
-        }
-
-        let html = "";
-        bookings.forEach(b => {
-            let dateStr = "";
-            try { dateStr = new Date(b.bookedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) {}
-            html +=
-                '<div class="booking-card">' +
-                '<div class="booking-card__top">' +
-                '<p class="booking-card__ref">' + b.ref + '</p>' +
-                '<p class="booking-card__film">' + b.film + '</p>' +
-                '<p class="booking-card__meta">' +
-                (b.screen ? b.screen + '<br>' : '') +
-                b.time + (dateStr ? '  ·  ' + dateStr : '') +
-                '</p>' +
-                '</div>' +
-                '<div class="booking-card__footer">' +
-                '<span class="booking-card__seats">Seats: ' + b.seats.join(", ") + '</span>' +
-                '<span class="booking-card__price">&pound;' + b.total + '</span>' +
-                '</div>' +
-                '</div>';
-        });
-        drawerBody.innerHTML = html;
-    };
-
-    const openDrawer = () => {
-        if (!drawer) return;
-        renderDrawer();
-        drawer.classList.add("is-open");
-        drawer.setAttribute("aria-hidden", "false");
-        if (ticketBtn) ticketBtn.setAttribute("aria-expanded", "true");
-        if (drawerBackdrop) drawerBackdrop.classList.add("is-open");
-        document.body.style.overflow = "hidden";
-    };
-
-    const closeDrawer = () => {
-        if (!drawer) return;
-        drawer.classList.remove("is-open");
-        drawer.setAttribute("aria-hidden", "true");
-        if (ticketBtn) ticketBtn.setAttribute("aria-expanded", "false");
-        if (drawerBackdrop) drawerBackdrop.classList.remove("is-open");
-        document.body.style.overflow = "";
-    };
-
-    if (ticketBtn) {
-        ticketBtn.addEventListener("click", () => {
-            if (drawer && drawer.classList.contains("is-open")) {
-                closeDrawer();
-            } else {
-                openDrawer();
-            }
-        });
-    }
-
-    if (drawerClose) drawerClose.addEventListener("click", closeDrawer);
-    if (drawerBackdrop) drawerBackdrop.addEventListener("click", closeDrawer);
-
-    window.addEventListener("cv_booking_updated", renderDrawer);
-    window.addEventListener("storage", ev => {
-        if (ev.key === "cv_bookings") renderDrawer();
-    });
-
-    document.addEventListener("keydown", e => {
-        if (e.key === "Escape" && drawer && drawer.classList.contains("is-open")) {
-            closeDrawer();
-        }
-    });
-
-    renderDrawer();
-}

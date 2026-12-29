@@ -22,16 +22,27 @@
 from . import models
 from . import controllers
 
+
 def post_init_hook(env):
-    website = env['website'].get_current_website()
-    theme = env['ir.module.module'].search([('name', '=', 'theme_cineverse')], limit=1)
+    """Apply CineVerse to the current website after installation."""
+    website = env['website'].browse(env.context.get('website_id')).exists()
+    if not website:
+        website = env['website'].search([], limit=1)
+    theme = env['ir.module.module'].search(
+        [('name', '=', 'theme_cineverse')], limit=1
+    )
     if website and theme:
         website.theme_id = theme.id
 
 
 def uninstall_hook(env):
-    cineverse_theme_menus = env['theme.website.menu'].search([])
-    menus = env['website.menu'].search([
-        ('theme_template_id', 'in', cineverse_theme_menus.ids)
+    """Remove menus created from CineVerse theme menu templates."""
+    theme_menu_data = env['ir.model.data'].search([
+        ('module', '=', 'theme_cineverse'),
+        ('model', '=', 'theme.website.menu'),
     ])
-    menus.unlink()
+    if theme_menu_data:
+        menus = env['website.menu'].search([
+            ('theme_template_id', 'in', theme_menu_data.mapped('res_id'))
+        ])
+        menus.unlink()

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# pylint: disable=missing-module-docstring,C8101
 #############################################################################
 #
 #    Cybrosys Technologies Pvt. Ltd.
@@ -19,20 +20,19 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-
 {
     'name': 'CineVerse Theme',
     'version': '20.0.1.0.0',
     'category': 'Theme/Entertainment',
-    'summary': 'Premium Cinema & Entertainment Odoo Theme',
-    'description': 'Premium Cinema & Entertainment Odoo Theme with immersive animations, 3D tickets, and cinematic galleries.',
+    'summary': 'Premium Cinema & Entertainment Website Theme',
     'author': 'Cybrosys Techno Solutions',
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': 'https://www.cybrosys.com',
-    'depends': ['website'],
+    'depends': ['website', 'portal', 'website_mass_mailing', 'crm'],
     'data': [
         'security/ir.access.csv',
+        'data/mailing_list_data.xml',
         'data/cineverse_movie_data.xml',
         'views/cineverse_movie_views.xml',
         'views/layout.xml',
@@ -69,14 +69,10 @@
         ],
     },
     'images': [
-    	'static/description/banner.jpg',
+        'static/description/banner.jpg',
         'static/description/theme_screenshot.jpg',
     ],
     'license': 'LGPL-3',
-    'installable': True,
-    'application': False,
-    'auto_install': False,
     'post_init_hook': 'post_init_hook',
     'uninstall_hook': 'uninstall_hook',
 }
-
