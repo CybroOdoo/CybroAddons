@@ -15,7 +15,7 @@
 #    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
 #
 #############################################################################
-from odoo.tests import HttpCase
+from odoo.tests import HttpCase, new_test_user
 
 # Helpers shared by the browser checks (pasted at the top of each script).
 JS_HELPERS = r"""
@@ -52,6 +52,9 @@ class ThemeHttpCase(HttpCase):
             [('key', '=like', 'minimal_backend_theme.%')],
         ).unlink()
         self.env['minimal_backend_theme.menu_pin'].search([]).unlink()
+        self.admin_user = new_test_user(
+            self.env, login='theme_admin_user', groups='base.group_system',
+        )
 
     def set_option(self, key, value):
         ICP = self.env['ir.config_parameter'].sudo()

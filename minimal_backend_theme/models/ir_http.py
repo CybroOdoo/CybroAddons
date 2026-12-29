@@ -30,13 +30,6 @@ class IrHttp(models.AbstractModel):
             return 'dark'
         return 'light'
 
-    def _register_hook(self):
-        super()._register_hook()
-        # When installed alongside web_enterprise without a hard dependency,
-        # web_enterprise may be loaded after this module in the MRO.
-        # Ensure minimal_backend_theme's color_scheme takes precedence.
-        type(self).color_scheme = IrHttp.color_scheme
-
     def session_info(self):
         info = super().session_info()
         if self.env.user._is_internal():

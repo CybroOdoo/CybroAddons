@@ -66,5 +66,5 @@ class TestFullWidthForms(ThemeHttpCase):
         partner = self.env['res.partner'].create({'name': 'Full Width Partner'})
         self.browser_js(
             f'/odoo/action-base.action_partner_form/{partner.id}',
-            FULL_WIDTH_JS, login='admin', timeout=90,
+            FULL_WIDTH_JS, login=self.admin_user.login, timeout=90,
         )

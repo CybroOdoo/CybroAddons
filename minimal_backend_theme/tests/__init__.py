@@ -15,13 +15,11 @@
 #    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
 #
 #############################################################################
-from . import (
-    test_full_width,
-    test_global_search,
-    test_personal,
-    test_personal_ui,
-    test_responsive,
-    test_rtl,
-    test_settings,
-    test_ui,
-)
+from . import test_full_width
+from . import test_global_search
+from . import test_personal
+from . import test_personal_ui
+from . import test_responsive
+from . import test_rtl
+from . import test_settings
+from . import test_ui

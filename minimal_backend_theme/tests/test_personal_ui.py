@@ -114,5 +114,5 @@ class TestPersonalUI(ThemeHttpCase):
         self.set_option('menu_layout', 'vertical')
         self.browser_size = '1440x900'
         self.env['res.partner'].create({'name': 'Zephyr Personal Ltd'})
-        self.browser_js('/odoo/action-base.action_country', PERSONAL_JS, login='admin', timeout=90)
+        self.browser_js('/odoo/action-base.action_country', PERSONAL_JS, login=self.admin_user.login, timeout=90)
         self.assertFalse(self.env['minimal_backend_theme.menu_pin'].search([]), "unpinned in the end")

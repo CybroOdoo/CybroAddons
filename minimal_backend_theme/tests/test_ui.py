@@ -301,7 +301,7 @@ class TestMinimalBackendTheme(ThemeHttpCase):
     def test_menu_search_and_quick_settings(self):
         # Walks real menus of the Contacts app (Countries...).
         self.require_module('contacts', "needs the Contacts app")
-        self.browser_js('/odoo', UI_CHECK_JS, login='admin', timeout=60)
+        self.browser_js('/odoo', UI_CHECK_JS, login=self.admin_user.login, timeout=60)
         # Saved on the server, for everyone.
         ICP = self.env['ir.config_parameter'].sudo()
         self.assertTrue(ICP.get_bool('minimal_backend_theme.compact'))
@@ -317,4 +317,4 @@ class TestMinimalBackendTheme(ThemeHttpCase):
 
     def test_record_search(self):
         self.env['res.partner'].create({'name': 'Zephyr Minimal Corp'})
-        self.browser_js('/odoo', RECORD_SEARCH_JS, login='admin', timeout=60)
+        self.browser_js('/odoo', RECORD_SEARCH_JS, login=self.admin_user.login, timeout=60)
