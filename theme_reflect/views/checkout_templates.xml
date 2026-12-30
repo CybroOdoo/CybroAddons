@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Override Checkout Layout
+        Creating the primary 2-column structure for the entire checkout flow.
+    -->
+    <template id="reflect_checkout_layout" inherit_id="website_sale.checkout_layout" name="Reflect Checkout Layout" priority="99">
+
+        <!-- 1. Remove standard breadcrumbs / wizard checkout -->
+        <xpath expr="//div[hasclass('o_website_sale_checkout_container')]//t[@t-call='website_sale.wizard_checkout']/.." position="replace"/>
+
+        <!-- 2. Refactor the main row to be full height and borderless -->
+        <xpath expr="//div[hasclass('o_website_sale_checkout_container')]/div[1]" position="attributes">
+            <attribute name="t-attf-class" add="g-0 flex-grow-1" separator=" "/>
+        </xpath>
+
+        <!-- 3. Left Column (Form Content) Style - White Background -->
+        <xpath expr="//div[contains(@t-attf-class, 'oe_cart')]" position="attributes">
+            <attribute name="t-attf-class">oe_clear_stucture oe_cart col-12 #{'col-lg-7' if website_sale_order and website_sale_order.website_order_line and not hide_cart else ''}</attribute>
+            <attribute name="t-attf-class" add="px-lg-5 py-4 bg-white" separator=" "/>
+        </xpath>
+
+        <!-- 4. Right Column (Summary Content) Style -->
+        <xpath expr="//div[hasclass('o_website_sale_checkout_container')]/div[1]/div[hasclass('col-lg-5')]" position="attributes">
+            <attribute name="class" remove="col-lg-5 col-xxl-4 rounded offset-xxl-1" separator=" "/>
+            <attribute name="class" add="col-lg-5 reflect-checkout-summary-section" separator=" "/>
+            <attribute name="t-attf-class" add="#{'d-none' if hide_cart else ''}" separator=" "/>
+        </xpath>
+
+        <!-- 5. Remove the card styling from the summary -->
+        <xpath expr="//div[hasclass('o_total_card')]" position="attributes">
+            <attribute name="class" remove="card border shadow-sm" separator=" "/>
+        </xpath>
+        <xpath expr="//div[hasclass('o_total_card')]/div[hasclass('card-body')]" position="attributes">
+            <attribute name="class" remove="card-body p-lg-4 pt-lg-3" separator=" "/>
+            <attribute name="class" add="p-0" separator=" "/>
+        </xpath>
+        <!-- 6. Secure checkout badge in the summary -->
+        <xpath expr="//t[@t-call='website_sale.total']" position="after">
+            <div class="reflect-secure-checkout mt-4 text-muted small px-0 text-start d-flex align-items-center opacity-75">
+                <i class="oi oi-filled me-2" data-icon="lock"/>Secure checkout
+            </div>
+        </xpath>
+    </template>
+
+    <template id="reflect_shorter_cart_summary" inherit_id="website_sale.shorter_cart_summary"
+              name="Reflect Short Cart Summary" priority="99">
+        <!-- 4b. Ensure shorter cart summary is full-width and stacks correctly on mobile -->
+        <xpath expr="//div[contains(@t-attf-class, 'o_wsale_shorter_cart_summary')]" position="attributes">
+            <attribute name="t-attf-class">o_wsale_shorter_cart_summary col-12 #{'col-lg-5' if website_sale_order and website_sale_order.website_order_line else ''}</attribute>
+        </xpath>
+
+    </template>
+
+    <!--
+        Override Cart Summary Content
+        Implementing quantity bubbles and premium type.
+    -->
+    <template id="reflect_cart_summary_content" inherit_id="website_sale.cart_summary_content" name="Reflect Cart Summary Content" priority="99">
+        <xpath expr="//td[hasclass('td-product_name')]" position="attributes">
+            <attribute name="class" add="ps-3" separator=" "/>
+        </xpath>
+        <xpath expr="//td[hasclass('td-price')]" position="attributes">
+            <attribute name="class" add="text-dark" separator=" "/>
+        </xpath>
+    </template>
+
+    <!--
+        Checkout Page Header — title + return to cart (restored)
+    -->
+    <template id="reflect_checkout_header" inherit_id="website_sale.checkout" priority="99">
+        <xpath expr="//div[@id='shop_checkout']" position="before">
+            <div class="d-flex justify-content-between align-items-center mb-5 mt-4">
+                <h2 class="mb-0 fw-bold font-head h1 text-black">Checkout</h2>
+                <a href="/shop?open_cart=1" class="text-muted small text-decoration-none reflect_cart_link">
+                    <span class="me-1 opacity-50">&lt;</span> Return to cart
+                </a>
+            </div>
+        </xpath>
+    </template>
+
+    <!--
+        Payment Page Header — title + return to cart (restored)
+    -->
+    <template id="reflect_payment_header" inherit_id="website_sale.payment" priority="99">
+        <xpath expr="//div[@id='payment_method']" position="before">
+            <div class="d-flex justify-content-between align-items-center mb-5 mt-4">
+                <h2 class="mb-0 fw-bold font-head h1 text-black">Checkout</h2>
+                <a href="/shop?open_cart=1" class="text-muted small text-decoration-none reflect_cart_link">
+                    <span class="me-1 opacity-50">&lt;</span>
+                    Return to cart
+                </a>
+            </div>
+        </xpath>
+    </template>
+
+    <!--
+        Confirmation Page (/shop/confirmation)
+        Styled to match order-success reference design.
+    -->
+    <template id="reflect_shop_confirmation" inherit_id="website_sale.confirmation" priority="99">
+        <xpath expr="//t[@t-call='website_sale.cart_summary_content']" position="replace">
+        </xpath>
+        <xpath expr="//t[@t-call='website_sale.checkout_layout']" position="replace">
+            <t t-call="website_sale.checkout_layout"
+               show_wizard_checkout="False"
+               show_mobile_cart_summary="False"
+               show_navigation_button="False"
+               show_footer="True"
+               additional_title.translate="Shop - Confirmed"
+               hide_promotions="True"
+               oe_structure="oe_structure">
+                <div class="cmpad">
+                    <div class="reflect-os-wrap">
+                        <div t-set="tx_sudo" t-value="order.get_portal_last_transaction()"/>
+                        <div class="reflect-os-check">
+                            <i class="oi" data-icon="check"/>
+                        </div>
+
+                        <p class="reflect-os-order-num">
+                            <span>Order </span><span t-field="order.name"/>
+                        </p>
+                        <h1 class="reflect-os-title">
+                            <span>Thank you, </span><span t-out="order.partner_id.name or 'Customer'"/>!
+                        </h1>
+                        <p class="reflect-os-desc">Your order is confirmed. We've accepted your order and we're getting it ready.</p>
+
+                        <div class="reflect-os-card">
+                            <div class="reflect-os-card-title">Customer information</div>
+                            <div class="reflect-os-grid">
+                                <div>
+                                    <div class="reflect-os-label">Contact information</div>
+                                    <div class="reflect-os-value" t-out="order.partner_id.email or '-'"/>
+                                </div>
+                                <div>
+                                    <div class="reflect-os-label">Payment method</div>
+                                    <div class="reflect-os-value">
+                                        <t t-if="tx_sudo and tx_sudo.provider_id">
+                                            <span t-out="tx_sudo.provider_id.name"/>
+                                        </t>
+                                        <t t-else="">Payment</t>
+                                        <br/>
+                                        <span t-field="order.amount_total" t-options="{'widget': 'monetary', 'display_currency': order.currency_id}"/>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="reflect-os-label">Shipping address</div>
+                                    <div class="reflect-os-value">
+                                        <span t-out="order.partner_shipping_id.name or '-'"/><br/>
+                                        <span t-out="order.partner_shipping_id.street or ''"/><br t-if="order.partner_shipping_id.street2"/>
+                                        <span t-if="order.partner_shipping_id.street2" t-out="order.partner_shipping_id.street2"/><br/>
+                                        <span t-out="order.partner_shipping_id.city or ''"/>
+                                        <t t-if="order.partner_shipping_id.state_id">
+                                            <span>, </span><span t-out="order.partner_shipping_id.state_id.name"/>
+                                        </t>
+                                        <span t-if="order.partner_shipping_id.zip"> <span t-out="order.partner_shipping_id.zip"/></span><br/>
+                                        <span t-out="order.partner_shipping_id.country_id.name or ''"/>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="reflect-os-label">Shipping method</div>
+                                    <div class="reflect-os-value">
+                                        <span t-out="order.carrier_id.name or 'Standard Shipping'"/><br/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <a href="/shop" class="reflect-os-btn">Continue shopping</a>
+
+                        <div class="reflect-os-links">
+                            <a href="/terms">Refund policy</a>
+                            <a href="/terms">Shipping policy</a>
+                            <a href="/privacy">Privacy policy</a>
+                            <a href="/terms">Terms of service</a>
+                        </div>
+
+                        <div class="oe_structure clearfix mt-3" id="oe_structure_website_sale_confirmation_1"/>
+                        <div class="oe_structure mt-3" id="oe_structure_website_sale_confirmation_2"/>
+                        <input t-if='website.plausible_shared_key' type='hidden' class='js_plausible_push' data-event-name='Shop' t-attf-data-event-params='{"CTA": "Order Confirmed", "amount": "#{"%3s-%3s" % (max(0, round(website_sale_order.amount_total/100)*100 - 50), round(website_sale_order.amount_total/100)*100 + 50)}"}' />
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+
+</odoo>
