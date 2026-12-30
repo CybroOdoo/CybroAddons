@@ -1,19 +1,18 @@
 // ==========================================================================
-// Pharmaceutical ERP — Quality Dashboard ("petrol & gold" theme)
-// Layout and sizes follow the approved dashboard design: a main area
-// (release card + KPI row, then batches/expiring + QC schedule) beside a
-// full-height Quality Overview column, with Recent Batches underneath.
+// Pharmaceutical ERP — Quality Dashboard ("petrol & gold" palette preserved)
+// Layout: header and period filter, "Needs attention" queue, "Now" backlog
+// strip, then one section per domain (left) beside the sticky "Due this week"
+// list (right).
+// Every colour comes from the --pd-* properties below; dark mode overrides
+// them in backend_theme.dark.scss.
 // ==========================================================================
 
-// Every colour is a CSS custom property so dark mode can swap the whole
-// palette in one place (see backend_theme.dark.scss). The SCSS names below
-// only point at those properties.
-$pd-hero: var(--pd-hero);               // release card fill
-$pd-hero-600: var(--pd-hero-600);       // badge tile / progress track on the hero
-$pd-primary: var(--pd-primary);         // petrol fills: icon tiles, active pill, today
-$pd-primary-text: var(--pd-primary-text); // petrol used as text (links, chips)
-$pd-hover-border: var(--pd-hover-border); // hover border on tiles and cards
-$pd-strong: var(--pd-strong);           // KPI values
+$pd-hero: var(--pd-hero);
+$pd-hero-600: var(--pd-hero-600);
+$pd-primary: var(--pd-primary);
+$pd-primary-text: var(--pd-primary-text);
+$pd-hover-border: var(--pd-hover-border);
+$pd-strong: var(--pd-strong);
 $pd-aqua: var(--pd-aqua);
 $pd-gold: var(--pd-gold);
 $pd-gold-light: var(--pd-gold-light);
@@ -26,13 +25,10 @@ $pd-on-dark: var(--pd-on-dark);
 $pd-ink: var(--pd-ink);
 $pd-muted: var(--pd-muted);
 $pd-border: var(--pd-border);
-$pd-soft: var(--pd-soft);               // inner tiles
-$pd-page: var(--pd-page);               // board background
-$pd-surface: var(--pd-surface);         // cards
+$pd-soft: var(--pd-soft);
+$pd-page: var(--pd-page);
+$pd-surface: var(--pd-surface);
 
-// One column grid for the whole board so every card edge lines up.
-$pd-left-col: 303px;
-$pd-right-col: 300px;
 $pd-gap: 20px;
 
 .pharma-dashboard-wrapper {
@@ -56,9 +52,9 @@ $pd-gap: 20px;
     --pd-muted: #56696c;
     --pd-border: #dce7e6;
     --pd-gridline: #e3eceb;
-    --pd-chart-released: #0b4650; // read by dashboard.js for the chart
-    --pd-soft: #f4f7f7;
-    --pd-page: #f4f7f7;
+    --pd-chart-released: #0b4650;
+    --pd-soft: #f3f7f7;
+    --pd-page: #eaf1f1;
     --pd-surface: #ffffff;
 
     background-color: $pd-page;
@@ -68,18 +64,33 @@ $pd-gap: 20px;
     min-height: 100%;
     overflow-y: auto !important;
     color: $pd-ink;
+    display: flex;
+    flex-direction: column;
+    gap: $pd-gap;
 
-    // ---- Header: greeting + period ----
+    .pd-now-value,
+    .pd-stat-value,
+    .pd-stage-value,
+    .pd-attention-age {
+        font-variant-numeric: tabular-nums;
+    }
+
+    // ---- Top Header ----
     .dash-top-nav {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        margin-bottom: 20px;
+
+        .user-greeting-header {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
 
         .greeting-title {
             margin: 0;
-            font-size: 28px;
+            font-size: 26px;
             font-weight: 700;
             line-height: 1.2;
             letter-spacing: -0.4px;
@@ -91,8 +102,21 @@ $pd-gap: 20px;
 
             .user-name-text {
                 color: $pd-ink;
-                margin-left: 0.28em;
+                margin-left: 0.25em;
             }
+        }
+
+        .greeting-sub {
+            font-size: 13px;
+            color: $pd-muted;
+            font-weight: 500;
+        }
+
+        .nav-user-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
         .date-filter-pill {
@@ -102,7 +126,8 @@ $pd-gap: 20px;
             background: $pd-surface;
             border: 1px solid $pd-border;
             border-radius: 999px;
-            padding: 6px 18px;
+            padding: 6px 16px;
+            box-shadow: 0 2px 8px rgba(7, 43, 51, 0.03);
 
             .date-sep {
                 font-weight: 700;
@@ -114,13 +139,12 @@ $pd-gap: 20px;
                 background: transparent;
                 color: $pd-primary-text;
                 font-weight: 600;
-                font-size: 15px;
+                font-size: 14px;
                 outline: none;
                 cursor: pointer;
-                width: 128px;
+                width: 124px;
                 padding: 0 2px;
 
-                // Recolour the native calendar glyph to petrol.
                 &::-webkit-calendar-picker-indicator {
                     cursor: pointer;
                     margin-left: 4px;
@@ -130,16 +154,18 @@ $pd-gap: 20px;
         }
     }
 
-    // ---- Shared card chrome ----
+    // ---- Shared Bento Card Chrome ----
     .card-box {
         background: $pd-surface;
         border: 1px solid $pd-border;
-        border-radius: 16px;
-        padding: 20px;
+        border-radius: 22px;
+        padding: 22px;
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
         min-width: 0;
+        box-shadow: 0 2px 10px rgba(7, 43, 51, 0.03);
+        transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
 
     .card-header {
@@ -152,6 +178,13 @@ $pd-gap: 20px;
         background: transparent;
         border: none;
 
+        .header-title-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
         .card-header-title {
             display: flex;
             align-items: center;
@@ -159,12 +192,12 @@ $pd-gap: 20px;
             font-size: 17px;
             font-weight: 700;
             color: $pd-ink;
-            white-space: nowrap;
+            line-height: 1.25;
         }
 
         .header-icon {
-            width: 32px;
-            height: 32px;
+            width: 30px;
+            height: 30px;
             border-radius: 9px;
             flex: none;
             display: inline-flex;
@@ -173,22 +206,27 @@ $pd-gap: 20px;
             background: $pd-primary;
 
             i {
-                // !important: the theme paints every content .fa petrol with !important
                 color: #ffffff !important;
-                font-size: 15px;
+                font-size: 14px;
             }
         }
 
+        .card-header-sub {
+            font-size: 12.5px;
+            color: $pd-muted;
+            font-weight: 500;
+        }
+
         .header-link {
-            font-size: 15px;
+            font-size: 14px;
             font-weight: 700;
             color: $pd-primary-text;
+            cursor: pointer;
+            white-space: nowrap;
 
             i {
                 color: inherit !important;
             }
-            cursor: pointer;
-            white-space: nowrap;
 
             &:hover {
                 color: $pd-aqua;
@@ -197,7 +235,7 @@ $pd-gap: 20px;
 
         .header-nav-arrows {
             display: flex;
-            gap: 8px;
+            gap: 6px;
 
             .arrow-btn {
                 width: 32px;
@@ -206,12 +244,16 @@ $pd-gap: 20px;
                 border: 1px solid $pd-border;
                 background: $pd-surface;
                 color: $pd-primary-text;
-                font-size: 16px;
+                font-size: 15px;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
                 cursor: pointer;
-                transition: background 0.15s ease;
+                transition: background 0.15s ease, border-color 0.15s ease;
+
+                &.is-circle {
+                    border-radius: 50%;
+                }
 
                 i {
                     color: $pd-primary-text !important;
@@ -225,659 +267,783 @@ $pd-gap: 20px;
         }
     }
 
-    // ---- Grid ----
+
     .dash-main-grid {
         display: flex;
         flex-direction: column;
         gap: $pd-gap;
     }
 
-    .top-columns-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) $pd-right-col;
-        gap: $pd-gap;
-        align-items: stretch;
+    // ---- Shared small parts ----
+    // Status is always carried by a word or an icon as well as by colour.
+    .pd-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex: none;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+
+        i {
+            font-size: 12px;
+            color: inherit !important;
+        }
+
+        &.tag-gold {
+            background: $pd-gold-tint;
+            color: $pd-gold-dark;
+        }
+
+        &.tag-teal {
+            background: $pd-teal-tint;
+            color: $pd-primary-text;
+        }
+
+        &.tag-danger {
+            background: $pd-danger-tint;
+            color: $pd-danger;
+        }
+
+        &.tag-soft {
+            background: $pd-surface;
+            color: $pd-ink;
+            border: 1px solid $pd-border;
+        }
     }
 
-    .dash-main-area {
+    .pd-pill-group {
         display: flex;
-        flex-direction: column;
-        gap: $pd-gap;
-        min-width: 0;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
     }
 
-    // Both rows share the same left column width and gap, so the release
-    // card lines up with Batches and the KPI row with the QC schedule.
-    .dash-top-row,
-    .dash-mid-row {
-        display: grid;
-        grid-template-columns: $pd-left-col minmax(0, 1fr);
-        gap: $pd-gap;
-    }
-
-    .dash-mid-row {
-        flex: 1;
-    }
-
-    .col-stack {
-        display: flex;
-        flex-direction: column;
-        gap: $pd-gap;
-        min-width: 0;
-    }
-
-    // ---- Hero: today's releases ----
-    .hero-release-card {
-        background: $pd-hero;
-        border-radius: 16px;
-        // Compact spacing so the card's content fits the 146px row height;
-        // anything taller would stretch the KPI tiles beside it.
-        padding: 13px 18px 14px;
-        min-height: 146px;
-        border: 2px solid transparent;
-        color: #ffffff;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
+    .pd-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: $pd-primary-text;
+        background: $pd-surface;
+        border: 1px solid $pd-border;
+        border-radius: 999px;
+        padding: 5px 13px;
         cursor: pointer;
-        transition: transform 0.2s ease, border-color 0.2s ease;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease;
 
-        // Gold ring on hover only, no shadow.
+        i {
+            font-size: 12px;
+            color: inherit !important;
+        }
+
         &:hover {
-            transform: translateY(-2px);
+            border-color: $pd-hover-border;
+        }
+
+        &.state-warning,
+        &.state-offline {
             border-color: $pd-gold;
         }
 
-        .hero-badge {
+        &.state-excursion {
+            border-color: $pd-danger;
+            color: $pd-danger;
+        }
+
+        &.active {
+            background: $pd-primary;
+            border-color: $pd-primary;
+            color: #ffffff;
+        }
+    }
+
+    .pd-select {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: $pd-ink;
+        background: $pd-soft;
+        border: 1px solid $pd-border;
+        border-radius: 999px;
+        padding: 5px 12px;
+        outline: none;
+        cursor: pointer;
+        max-width: 320px;
+    }
+
+    .pd-refresh {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: $pd-primary-text;
+        background: $pd-surface;
+        border: 1px solid $pd-border;
+        border-radius: 999px;
+        padding: 6px 14px;
+        cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 2px 8px rgba(7, 43, 51, 0.03);
+
+        i {
+            font-size: 14px;
+            color: inherit !important;
+        }
+
+        &:hover:not(:disabled) {
+            border-color: $pd-hover-border;
+        }
+
+        &:disabled {
+            cursor: default;
+            opacity: 0.75;
+        }
+
+        .pd-spin {
+            animation: pd-spin 0.9s linear infinite;
+        }
+    }
+
+    @keyframes pd-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .pd-banner {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: 14px;
+        padding: 10px 16px;
+
+        i {
+            font-size: 16px;
+            color: inherit !important;
+        }
+
+        &.pd-banner-danger {
+            background: $pd-danger-tint;
+            color: $pd-danger;
+        }
+
+        &.pd-banner-warn {
+            background: $pd-gold-tint;
+            color: $pd-gold-dark;
+        }
+
+        .pd-banner-link {
+            margin-left: auto;
+            text-decoration: underline;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+    }
+
+    .pd-empty {
+        font-size: 13px;
+        font-weight: 500;
+        color: $pd-muted;
+        padding: 6px 0;
+    }
+
+    // ---- Needs attention ----
+    // Priority area: the exception queue, and beside it any card promoted
+    // to the top (for example customer licences once one has expired).
+    .pd-top-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: $pd-gap;
+        align-items: stretch;
+
+        &.has-top {
+            grid-template-columns: minmax(0, 1fr) 230px;
+        }
+    }
+
+    .pd-top-side {
+        display: flex;
+        flex-direction: column;
+        gap: $pd-gap;
+        min-width: 0;
+    }
+
+    .pd-top-widget {
+        flex: 1 1 auto;
+
+        > .pd-stat-grid {
+            flex: 1 1 auto;
+        }
+    }
+
+    .pd-attention-card {
+        .card-header {
+            flex-wrap: wrap;
+        }
+
+        .pd-title-row {
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 14px;
+        }
+
+        .pd-attention-empty {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
             font-weight: 600;
-            color: #ffffff;
+            color: $pd-primary-text;
 
-            .badge-icon {
-                width: 22px;
-                height: 22px;
-                border-radius: 7px;
-                background: $pd-hero-600;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
+            i {
+                font-size: 18px;
+                color: $pd-aqua !important;
+            }
+        }
 
-                i {
-                    font-size: 9px;
-                    color: $pd-gold !important;
+        .pd-attention-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pd-attention-row {
+            display: grid;
+            grid-template-columns: 128px minmax(0, 1fr) auto auto;
+            align-items: center;
+            gap: 14px;
+            padding: 10px 8px;
+            border-top: 1px solid $pd-border;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+
+            &:first-child {
+                border-top: none;
+            }
+
+            &:hover {
+                background: $pd-soft;
+
+                .pd-action-btn {
+                    border-color: $pd-hover-border;
+                }
+            }
+
+            .pd-tag {
+                justify-self: start;
+            }
+        }
+
+        .pd-attention-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: $pd-ink;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pd-attention-age {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: $pd-muted;
+            white-space: nowrap;
+        }
+
+        .pd-action-btn {
+            font-size: 12px;
+            font-weight: 700;
+            color: $pd-primary-text;
+            background: $pd-surface;
+            border: 1px solid $pd-border;
+            border-radius: 9px;
+            padding: 4px 12px;
+            white-space: nowrap;
+            min-width: 84px;
+            text-align: center;
+        }
+
+        .pd-attention-more {
+            display: flex;
+            justify-content: center;
+            padding-top: 10px;
+            border-top: 1px solid $pd-border;
+
+            .header-link {
+                font-size: 13px;
+                font-weight: 700;
+                color: $pd-primary-text;
+                cursor: pointer;
+
+                &:hover {
+                    color: $pd-aqua;
                 }
             }
         }
-
-        // Count on the left, status text right-aligned on the right,
-        // both resting on the same bottom line above the progress bar.
-        .hero-mid {
-            display: flex;
-            flex-direction: row;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: flex-end;
-            gap: 4px 12px;
-            margin-top: 2px;
-        }
-
-        .hero-count-group {
-            display: flex;
-            align-items: baseline;
-            gap: 4px;
-
-            .hero-count {
-                font-size: 36px;
-                font-weight: 600;
-                line-height: 1;
-                color: #ffffff;
-            }
-
-            .hero-total {
-                font-size: 18px;
-                font-weight: 400;
-                color: $pd-on-dark;
-            }
-        }
-
-        .hero-info {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: flex-end;
-            margin-left: auto;
-            text-align: right;
-            line-height: 1.2;
-
-            .hero-subtext {
-                font-size: 14px;
-                font-weight: 700;
-                color: $pd-gold-light;
-            }
-
-            .hero-rate {
-                font-size: 13px;
-                color: $pd-on-dark;
-            }
-        }
-
-        .hero-progress-track {
-            margin-top: 8px;
-            height: 8px;
-            border-radius: 99px;
-            background: $pd-hero-600;
-            overflow: hidden;
-
-            .hero-progress-bar {
-                height: 100%;
-                border-radius: 99px;
-                background: $pd-gold;
-            }
-        }
     }
 
-    // ---- KPI tiles ----
-    .qms-metrics-row {
+    // ---- Now strip ----
+    .pd-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .pd-now-strip {
         display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
-        gap: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
     }
 
-    .qms-kpi-card {
-        padding: 14px 16px 16px;
-        min-height: 146px;
-        justify-content: space-between;
+    .pd-now-tile {
+        background: $pd-surface;
+        border: 1px solid $pd-border;
+        border-radius: 16px;
+        padding: 13px 15px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
         cursor: pointer;
-        transition: transform 0.2s ease, border-color 0.2s ease;
+        box-shadow: 0 2px 10px rgba(7, 43, 51, 0.03);
+        transition: border-color 0.15s ease, transform 0.15s ease;
 
-        // Petrol border on hover only, no shadow.
         &:hover {
             transform: translateY(-2px);
             border-color: $pd-hover-border;
         }
 
-        .kpi-header-row {
+        .pd-now-top {
             display: flex;
             align-items: flex-start;
             justify-content: space-between;
-            gap: 8px;
-        }
-
-        .kpi-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            flex: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 16px;
-            background: $pd-teal-tint;
-            color: $pd-primary-text;
+            gap: 6px;
 
             i {
-                color: inherit !important;
-            }
-
-            &.kpi-icon-gold {
-                background: $pd-gold-tint;
-                color: $pd-gold-dark;
+                font-size: 15px;
+                color: $pd-aqua !important;
             }
         }
 
-        .kpi-title {
-            font-size: 12px;
+        .pd-now-label {
+            font-size: 12.5px;
             font-weight: 700;
             color: $pd-ink;
-            text-transform: uppercase;
-            letter-spacing: 0.2px;
             line-height: 1.3;
-            text-align: right;
-            min-width: 0;
-            overflow-wrap: break-word;
-            padding-top: 8px;
         }
 
-        .kpi-footer-row {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        .kpi-value {
-            font-size: 34px;
-            font-weight: 600;
-            line-height: 1;
+        .pd-now-value {
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1.15;
             color: $pd-strong;
         }
 
-        .kpi-subtext {
-            font-size: 12.5px;
-            font-weight: 400;
-            line-height: 1.3;
-            color: $pd-muted;
-        }
-    }
-
-    // ---- Batches chart ----
-    .batch-output-chart-card {
-        flex: 1;
-
-        .chart-filter-pills {
-            display: flex;
-            gap: 2px;
-            background: $pd-soft;
-            padding: 3px;
-            border-radius: 10px;
-
-            .filter-pill {
-                font-size: 13px;
-                font-weight: 500;
-                color: $pd-muted;
-                padding: 4px 10px;
-                border-radius: 8px;
-                cursor: pointer;
-                transition: color 0.15s ease, background 0.15s ease;
-
-                &:hover {
-                    color: $pd-primary-text;
-                }
-
-                &.active {
-                    background: $pd-primary;
-                    color: #ffffff;
-                    font-weight: 600;
-                }
+        &.level-danger {
+            .pd-now-value,
+            .pd-now-top i {
+                color: $pd-danger !important;
             }
         }
 
-        .chart-canvas-wrapper {
-            position: relative;
-            flex: 1;
-            min-height: 180px;
+        &.level-warn {
+            .pd-now-value,
+            .pd-now-top i {
+                color: $pd-gold-dark !important;
+            }
         }
     }
 
-    // ---- Expiring batches ----
-    .expiring-batches-card {
-        .expiring-pills-row {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 10px;
+    // ---- Domain sections and widgets ----
+    .pd-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: $pd-gap;
+        align-items: start;
+    }
+
+    .pd-shell-main {
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+        min-width: 0;
+    }
+
+    // The due list follows the page while the sections scroll.
+    .pd-shell-side {
+        position: sticky;
+        top: 0;
+
+        .pd-due-card {
+            max-height: calc(100vh - 140px);
+
+            .pd-list {
+                overflow-y: auto;
+                min-height: 0;
+            }
+        }
+    }
+
+    // Twelve columns shared by every card. The client packs the cards into
+    // rows and gives each one its share of the row as --pd-span, so a row
+    // is always filled whatever cards are present.
+    .pd-widget-grid {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: $pd-gap;
+        align-items: stretch;
+    }
+
+    .pd-widget {
+        grid-column: span var(--pd-span, 6);
+        display: flex;
+        flex-direction: column;
+
+        // The body of a card fills whatever height its row gives it.
+        > .pd-stat-grid,
+        > .pd-pipeline {
+            flex: 1 1 auto;
         }
 
-        .exp-pill {
-            border-radius: 12px;
-            padding: 12px 6px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        .card-header {
+            align-items: flex-start;
+        }
+    }
+
+    // Says whether a widget shows the current position or the chosen period.
+    .pd-scope {
+        flex: none;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        padding: 3px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+        background: $pd-teal-tint;
+        color: $pd-primary-text;
+
+        &.pd-scope-period {
+            background: $pd-soft;
+            color: $pd-muted;
+            border: 1px solid $pd-border;
+        }
+    }
+
+    .pd-stat-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        grid-auto-rows: 1fr;
+        gap: 10px;
+
+        // Two figures one above the other, each taking half the card.
+        &.pd-stat-stack {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .pd-stat {
+        background: $pd-soft;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        transition: border-color 0.15s ease, transform 0.15s ease;
+
+        &.is-link {
             cursor: pointer;
-            border: 1px solid transparent;
-            transition: transform 0.2s ease, border-color 0.15s ease;
 
             &:hover {
-                transform: translateY(-2px);
                 border-color: $pd-hover-border;
+                transform: translateY(-1px);
             }
+        }
 
-            .exp-pill-label {
-                font-size: 13px;
-                font-weight: 600;
-            }
+        .pd-stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.15;
+            color: $pd-strong;
+        }
 
-            .exp-pill-val {
-                font-size: 22px;
-                font-weight: 600;
-                line-height: 1.15;
-                margin-top: 2px;
-            }
+        .pd-stat-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: $pd-muted;
+            margin-top: 2px;
+            line-height: 1.3;
+        }
 
-            &.exp-today {
-                background: $pd-danger-tint;
-                color: $pd-danger;
-            }
+        &.level-warn {
+            background: $pd-gold-tint;
 
-            &.exp-30 {
-                background: $pd-gold-tint;
+            .pd-stat-value,
+            .pd-stat-label {
                 color: $pd-gold-dark;
             }
+        }
 
-            &.exp-60 {
-                background: $pd-teal-tint;
-                color: $pd-primary-text;
+        &.level-danger {
+            background: $pd-danger-tint;
+
+            .pd-stat-value,
+            .pd-stat-label {
+                color: $pd-danger;
             }
         }
     }
 
-    // ---- QC schedule ----
-    .qc-schedule-card {
-        .card-header {
-            margin-bottom: 16px;
-        }
+    .pd-pipeline {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+        flex-wrap: wrap;
 
-        .calendar-days-row {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            margin-bottom: 18px;
+        .pd-stage {
+            flex: 1 1 120px;
+            background: $pd-soft;
+            border: 1px solid $pd-border;
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            cursor: pointer;
+            min-width: 0;
+            transition: border-color 0.15s ease, transform 0.15s ease;
 
-            .day-col {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 8px;
+            &:hover {
+                border-color: $pd-hover-border;
+                transform: translateY(-1px);
             }
 
-            .dow {
-                font-size: 13px;
-                font-weight: 500;
-                color: $pd-muted;
-            }
+            &.level-danger {
+                background: $pd-danger-tint;
+                border-color: transparent;
 
-            .num {
-                width: 34px;
-                height: 34px;
-                border-radius: 50%;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 15px;
-                font-weight: 700;
-                color: $pd-ink;
-                transition: background 0.15s ease;
-
-                &.today {
-                    background: $pd-primary;
-                    color: #ffffff;
+                .pd-stage-value,
+                .pd-stage-label {
+                    color: $pd-danger;
                 }
             }
 
-            .day-col:not(.active):hover .num {
+            &.level-warn {
+                background: $pd-gold-tint;
+                border-color: transparent;
+
+                .pd-stage-value,
+                .pd-stage-label {
+                    color: $pd-gold-dark;
+                }
+            }
+        }
+
+        .pd-stage-value {
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.15;
+            color: $pd-strong;
+        }
+
+        .pd-stage-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: $pd-muted;
+            margin-top: 2px;
+        }
+
+        .pd-stage-arrow {
+            align-self: center;
+            flex: none;
+            font-size: 16px;
+            color: $pd-aqua !important;
+        }
+    }
+
+    .pd-list {
+        display: flex;
+        flex-direction: column;
+
+        .pd-list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 8px;
+            border-top: 1px solid $pd-border;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+
+            &:first-child {
+                border-top: none;
+            }
+
+            &:hover {
                 background: $pd-soft;
             }
         }
 
-        .schedule-items-list {
+        .pd-list-text {
             display: flex;
             flex-direction: column;
-            gap: 14px;
-            flex: 1;
-            justify-content: space-between;
+            gap: 1px;
+            min-width: 0;
         }
 
-        .schedule-item-card {
-            background: $pd-soft;
-            border: 1px solid transparent;
-            border-radius: 14px;
-            padding: 14px 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            cursor: pointer;
-            transition: border-color 0.15s ease;
+        .pd-list-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: $pd-ink;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
 
-            &:hover {
-                border-color: $pd-hover-border;
-            }
-
-            .sched-time {
-                font-size: 12.5px;
-                font-weight: 500;
-                color: $pd-muted;
-            }
-
-            .sched-body {
-                display: flex;
-                align-items: center;
-                gap: 14px;
-            }
-
-            .sched-icon {
-                width: 22px;
-                flex: none;
-                display: inline-flex;
-                justify-content: center;
-                font-size: 20px;
-                color: $pd-aqua;
-
-                i {
-                    color: inherit !important;
-                }
-            }
-
-            .sched-details {
-                flex: 1;
-                display: flex;
-                flex-direction: column;
-                min-width: 0;
-
-                .sched-title {
-                    font-size: 16px;
-                    font-weight: 600;
-                    color: $pd-ink;
-                    line-height: 1.25;
-                }
-
-                .sched-sub {
-                    font-size: 12.5px;
-                    color: $pd-muted;
-                }
-            }
-
-            .sched-chip {
-                font-size: 12.5px;
-                font-weight: 600;
-                padding: 4px 11px;
-                border-radius: 999px;
-                white-space: nowrap;
-
-                &.chip-gold {
-                    background: $pd-gold-tint;
-                    color: $pd-gold-dark;
-                }
-
-                &.chip-teal {
-                    background: $pd-teal-tint;
-                    color: $pd-primary-text;
-                }
-            }
+        .pd-list-sub {
+            font-size: 12px;
+            color: $pd-muted;
         }
     }
 
-    // ---- Quality overview ----
-    .quality-alerts-card {
-        padding: 20px 20px 20px;
+    .pd-chart-wrap {
+        position: relative;
+        height: 200px;
 
-        .card-header {
-            margin-bottom: 18px;
-
-            .card-header-title {
-                font-size: 18px;
-            }
-
-            .header-icon {
-                width: 34px;
-                height: 34px;
-            }
-        }
-
-        .alerts-list {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            flex: 1;
-        }
-
-        .alert-item {
-            flex: 1;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            background: $pd-soft;
-            border: 1px solid transparent;
-            border-radius: 14px;
-            padding: 14px 18px;
-            cursor: pointer;
-            transition: border-color 0.15s ease;
-
-            &:hover {
-                border-color: $pd-hover-border;
-            }
-
-            .alert-icon {
-                width: 34px;
-                height: 34px;
-                flex: none;
-                border-radius: 10px;
-                background: $pd-surface;
-                box-shadow: 0 1px 2px rgba(7, 43, 51, 0.06);
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 15px;
-                color: $pd-primary-text;
-
-                i {
-                    color: inherit !important;
-                }
-            }
-
-            .alert-info {
-                display: flex;
-                flex-direction: column;
-                min-width: 0;
-
-                .alert-title {
-                    font-size: 16px;
-                    font-weight: 600;
-                    color: $pd-ink;
-                    line-height: 1.25;
-                }
-
-                .alert-sub {
-                    font-size: 12.5px;
-                    color: $pd-muted;
-                }
-            }
-        }
-    }
-
-    // ---- Recent batches ----
-    .recent-batches-table-card {
-        padding: 20px 20px 18px;
-
-        .card-header {
-            margin-bottom: 18px;
-        }
-
-        .recent-batches-table {
+        // Doughnut, pie and polar-area charts: legend to the right, or
+        // underneath in a narrow card.
+        &.pd-chart-round {
+            height: 215px;
+            max-width: 460px;
+            margin: 0 auto;
             width: 100%;
-            margin: 0;
-            font-size: 15px;
-            --bs-table-bg: transparent;
-            --bs-table-hover-bg: #{$pd-soft};
+        }
 
-            th {
-                padding: 10px 12px;
-                font-size: 13px;
-                font-weight: 500;
-                color: $pd-muted;
-                background: transparent;
-                border-bottom: 1.5px solid $pd-border;
-                text-transform: none;
+        // Nothing to draw: only the placeholder, so the card stays short and
+        // simply follows the height of its row.
+        &.is-empty {
+            height: auto;
+            min-height: 96px;
+            max-width: none;
+            flex: 1 1 auto;
+
+            canvas {
+                display: none;
             }
+        }
+    }
 
-            td {
-                padding: 13px 12px;
-                border-bottom: 1px solid $pd-border;
-                vertical-align: middle;
-                background: transparent;
+    // Figures shown above the rows of a list widget.
+    .pd-list-summary {
+        margin-bottom: 10px;
+
+        .pd-stat {
+            padding: 9px 12px;
+
+            .pd-stat-value {
+                font-size: 19px;
             }
+        }
+    }
 
-            tbody tr {
-                cursor: pointer;
-                transition: background 0.15s ease;
+    .pd-point-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
 
-                &:hover td {
-                    background: $pd-soft;
-                }
-            }
+        .pd-point-summary {
+            font-size: 12.5px;
+            font-weight: 500;
+            color: $pd-muted;
 
-            .batch-name {
+            .header-link {
                 font-weight: 700;
                 color: $pd-primary-text;
-            }
+                cursor: pointer;
 
-            .batch-product {
-                color: $pd-ink;
-            }
-
-            .batch-date {
-                color: $pd-muted;
-            }
-
-            .empty-row {
-                text-align: center;
-                color: $pd-muted;
-                padding: 18px;
-            }
-        }
-
-        .status-pill {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 12.5px;
-            font-weight: 600;
-            background: $pd-teal-tint;
-            color: $pd-primary-text;
-
-            &.status-quarantine,
-            &.status-on_hold {
-                background: $pd-gold-tint;
-                color: $pd-gold-dark;
-            }
-
-            &.status-rejected,
-            &.status-recalled {
-                background: $pd-danger-tint;
-                color: $pd-danger;
-            }
-
-            &.status-released {
-                background: $pd-primary;
-                color: #ffffff;
+                &:hover {
+                    color: $pd-aqua;
+                }
             }
         }
     }
 
-    // ======================================================================
-    // Narrower screens
-    // ======================================================================
-    @media (max-width: 1399.98px) {
-        .top-columns-grid {
-            grid-template-columns: minmax(0, 1fr) 270px;
-        }
+    // Friendly chart empty state overlay
+    .chart-empty-overlay {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        background: $pd-surface;
+        opacity: 0.92;
+        border-radius: 12px;
+        color: $pd-muted;
+        font-size: 13px;
+        font-weight: 600;
+        pointer-events: none;
 
-        .dash-top-row,
-        .dash-mid-row {
-            grid-template-columns: 270px minmax(0, 1fr);
+        i {
+            font-size: 24px;
+            color: $pd-aqua !important;
+            opacity: 0.7;
+        }
+    }
+
+    // ---- Responsive Breakpoints ----
+    @media (max-width: 1399.98px) {
+        .pd-shell {
+            grid-template-columns: minmax(0, 1fr) 300px;
         }
     }
 
     @media (max-width: 1199.98px) {
-        .top-columns-grid,
-        .dash-top-row,
-        .dash-mid-row {
+        .pd-shell {
             grid-template-columns: minmax(0, 1fr);
         }
 
-        .qms-metrics-row {
-            grid-auto-flow: row;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+        .pd-shell-side {
+            position: static;
+
+            .pd-due-card {
+                max-height: none;
+            }
+        }
+
+        .dash-top-nav {
+            flex-wrap: wrap;
+        }
+    }
+
+    @media (max-width: 991.98px) {
+        .pd-top-row.has-top {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .pd-widget-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .pd-widget {
+            grid-column: 1 / -1;
         }
     }
 
@@ -885,8 +1051,6 @@ $pd-gap: 20px;
         padding: 14px 12px 32px;
 
         .dash-top-nav {
-            flex-wrap: wrap;
-
             .greeting-title {
                 font-size: 21px;
             }
@@ -909,18 +1073,32 @@ $pd-gap: 20px;
         }
 
         .card-box {
-            padding: 14px;
+            padding: 16px;
+            border-radius: 18px;
         }
 
-        .qms-kpi-card,
-        .hero-release-card {
-            min-height: 140px;
-        }
-    }
+        // The queue stacks: tag and age on the first line, title below.
+        .pd-attention-card .pd-attention-row {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+            gap: 6px 10px;
 
-    @media (max-width: 420px) {
-        .qms-metrics-row {
-            grid-template-columns: minmax(0, 1fr);
+            .pd-attention-title {
+                grid-column: 1 / -1;
+                grid-row: 2;
+                white-space: normal;
+            }
+
+            .pd-attention-age {
+                justify-self: end;
+            }
+        }
+
+        .pd-now-strip {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .pd-pipeline .pd-stage-arrow {
+            display: none;
         }
     }
 }

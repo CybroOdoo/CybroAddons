@@ -232,7 +232,9 @@ class PharmaOosInvestigation(models.Model):
             if not rec.lab_error_found:
                 raise ValidationError(self.env._("You must select 'Lab Error Found' to invalidate and re-test."))
 
-            rec.result_line_id.write({
+            # QA has no write right on result lines: clear the invalidated
+            # result elevated once the QA role check above has passed.
+            rec.result_line_id.sudo().write({
                 'actual_value': 0.0,
                 'result_entered': False,
             })
@@ -285,7 +287,9 @@ class PharmaOosInvestigation(models.Model):
             test_order = rec.result_line_id.test_order_id
             if test_order:
                 if rec.disposition == 'reject':
-                    test_order.write({'status': 'failed'})
+                    # Failing the order rejects the lot and moves its stock to
+                    # the Rejected location (stock rights QA does not hold).
+                    test_order.sudo().write({'status': 'failed'})
                 elif rec.disposition == 'release':
                     other_open = self.env['pharma.oos.investigation'].search([
                         ('result_line_id.test_order_id', '=', test_order.id),
@@ -299,12 +303,14 @@ class PharmaOosInvestigation(models.Model):
                             ('disposition', '=', 'reject'),
                             ('lab_error_found', '=', False)
                         ])
+                        # Passing or failing the order approves or rejects its
+                        # lot (stock rights QA does not hold): written elevated.
                         if other_failed:
-                            test_order.write({'status': 'failed'})
+                            test_order.sudo().write({'status': 'failed'})
                         else:
                             # Released with no rejected investigations: no deviation
                             # is raised, so the batch passes directly.
-                            test_order.write({'status': 'passed'})
+                            test_order.sudo().write({'status': 'passed'})
 
     def _create_oos_deviation(self):
         """Hook: raise a deviation for a rejected OOS investigation; no-op in core."""

@@ -31,3 +31,4 @@ from . import pharma_qc_result_line
 from . import pharma_qc_spec_line
 from . import pharma_qc_test_order
 from . import res_config_settings
+from . import pharma_dashboard

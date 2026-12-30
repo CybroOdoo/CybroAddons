@@ -21,7 +21,6 @@
 #############################################################################
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.tools.translate import _
 
 
 class MrpRoutingWorkcenter(models.Model):
@@ -36,10 +35,10 @@ class MrpRoutingWorkcenter(models.Model):
     sop_id = fields.Many2one(
         comodel_name='pharma.sop',
         string='Linked SOP',
-        required=True,
         domain="[('id', 'in', allowed_sop_ids)]",
         help='Approved SOP detailing how this routing operation must be executed. '
-             'Filtered by Effective status and matching Work Center.',
+             'Filtered by Effective status and matching Work Center. Required '
+             'on every operation before its formula can be approved.',
     )
 
     @api.depends('workcenter_id')
@@ -81,20 +80,20 @@ class MrpRoutingWorkcenter(models.Model):
         for rec in self:
             if rec.sop_id:
                 if rec.sop_id.status != 'effective' or not rec.sop_id.active:
-                    raise ValidationError(_(
+                    raise ValidationError(self.env._(
                         "The selected SOP '%s' is not Effective or has been archived and cannot be used in manufacturing operations.",
                         rec.sop_id.display_name or rec.sop_id.name
                     ))
                 if rec.workcenter_id and rec.sop_id.workcenter_id != rec.workcenter_id:
-                    raise ValidationError(_(
+                    raise ValidationError(self.env._(
                         "The selected SOP '%(sop)s' belongs to Work Center '%(sop_wc)s', "
                         "which does not match the operation Work Center '%(op_wc)s'.",
                         sop=rec.sop_id.display_name or rec.sop_id.name,
-                        sop_wc=rec.sop_id.workcenter_id.display_name if rec.sop_id.workcenter_id else _("None"),
+                        sop_wc=rec.sop_id.workcenter_id.display_name if rec.sop_id.workcenter_id else self.env._("None"),
                         op_wc=rec.workcenter_id.display_name,
                     ))
                 elif not rec.workcenter_id and rec.sop_id.workcenter_id:
-                    raise ValidationError(_(
+                    raise ValidationError(self.env._(
                         "The selected SOP '%(sop)s' is specific to Work Center '%(sop_wc)s'. "
                         "Please select Work Center '%(sop_wc)s' on the operation.",
                         sop=rec.sop_id.display_name or rec.sop_id.name,
@@ -107,7 +106,7 @@ class MrpProduction(models.Model):
     _inherit = 'mrp.production'
 
     def action_create_bmr(self):
-        """Executes the action_create_bmr operation."""
+        """Create the BMR, then copy each operation's SOP onto the matching BMR step."""
         res = super().action_create_bmr()
         for production in self:
             if not production.bom_id or not production.bom_id.operation_ids:
@@ -117,8 +116,8 @@ class MrpProduction(models.Model):
                 continue
             for step in bmr.step_ids:
                 operation = production.bom_id.operation_ids.filtered(
-                    lambda op: op.sequence == step.sequence
-                    and op.name == step.description
+                    lambda op, s=step: op.sequence == s.sequence
+                    and op.name == s.description
                 )[:1]
                 if operation and operation.sop_id:
                     step.sop_id = operation.sop_id.id

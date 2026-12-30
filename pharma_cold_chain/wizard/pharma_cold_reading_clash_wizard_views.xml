@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="pharma_cold_reading_clash_wizard_view_form" model="ir.ui.view">
+        <field name="name">pharma.cold.reading.clash.wizard.form</field>
+        <field name="model">pharma.cold.reading.clash.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Possible Wrong Logger File">
+                <field name="has_out_of_range" invisible="1"/>
+                <div class="alert alert-warning mb-3" role="alert">
+                    <strong><i class="fa fa-exclamation-triangle me-1"/> Possible wrong logger file</strong>
+                    <p class="mb-0">
+                        Some readings in this file have the same time as readings already recorded,
+                        but a different temperature. A logger records only one temperature at a time,
+                        so this file may be from another logger or another delivery.
+                        These readings will <strong>not</strong> be imported.
+                    </p>
+                </div>
+                <div class="alert alert-danger mb-3" role="alert" invisible="not has_out_of_range">
+                    <strong><i class="fa fa-ban me-1"/> Out-of-range temperatures will be skipped.</strong>
+                    If you continue, this is logged and QA gets an activity to review it.
+                </div>
+                <group>
+                    <group>
+                        <field name="filename"/>
+                        <field name="picking_id" invisible="not picking_id"/>
+                        <field name="point_id" invisible="picking_id"/>
+                    </group>
+                    <group>
+                        <field name="logger_id"/>
+                        <field name="new_count"/>
+                    </group>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list decoration-danger="is_out_of_range">
+                        <field name="read_on"/>
+                        <field name="existing_value"/>
+                        <field name="new_value"/>
+                        <field name="is_out_of_range"/>
+                    </list>
+                </field>
+                <footer>
+                    <button string="Cancel" class="btn-primary" special="cancel"/>
+                    <button name="action_import_anyway" string="Import Anyway"
+                            type="object" class="btn-warning"
+                            confirm="The clashing readings will be skipped and this will be logged. Continue?"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

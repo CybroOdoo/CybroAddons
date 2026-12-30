@@ -6,6 +6,11 @@ Pharmaceutical ERP — Trend Monitoring (OOT)
 ===========================================
 Flags QC results outside the normal range QA approved for a watched parameter, with a trend chart and an APQR trending export.
 
+Installation
+============
+Requires the Pharmaceutical ERP base module (``pharmaceutical_base``).
+No external Python libraries are required.
+
 Configuration
 =============
 * Enable *Trend Monitoring* in Settings > Pharmaceutical ERP.

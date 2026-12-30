@@ -53,12 +53,28 @@ class PharmaTestCommon(TransactionCase):
     @classmethod
     def create_spec(cls, template, stage, min_value=98.0, max_value=102.0):
         """Create a draft specification with one Assay parameter."""
+        param_vals = {
+            'parameter_name': 'Assay', 'min_value': min_value, 'max_value': max_value,
+        }
+        if 'default_instrument_id' in cls.env['pharma.qc.spec.line']._fields:
+            instrument = getattr(cls, '_default_test_instrument', None)
+            if not instrument or not instrument.exists():
+                cat = cls.env['maintenance.equipment.category'].search(
+                    [('equipment_class', '=', 'testing')], limit=1)
+                if not cat:
+                    cat = cls.env['maintenance.equipment.category'].create({
+                        'name': 'Test Instruments', 'equipment_class': 'testing',
+                    })
+                instrument = cls.env['maintenance.equipment'].create({
+                    'name': 'Default Test Balance', 'category_id': cat.id,
+                    'calibration_required': False, 'cleaning_required': False,
+                })
+                cls._default_test_instrument = instrument
+            param_vals['default_instrument_id'] = instrument.id
         return cls.env['pharma.qc.spec'].create({
             'product_id': template.id,
             'stage': stage,
-            'parameter_ids': [(0, 0, {
-                'parameter_name': 'Assay', 'min_value': min_value, 'max_value': max_value,
-            })],
+            'parameter_ids': [(0, 0, param_vals)],
         })
 
     def create_lot(self, product=None, name='LOT-1'):

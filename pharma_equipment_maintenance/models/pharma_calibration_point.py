@@ -24,6 +24,10 @@ from odoo.exceptions import ValidationError
 from odoo.tools import float_compare
 
 RESULT = [('pass', 'Within Tolerance'), ('fail', 'Out of Tolerance')]
+COMPUTED_RESULT_FIELDS = {
+    'as_found_deviation', 'as_left_deviation',
+    'as_found_result', 'as_left_result',
+}
 
 
 class PharmaCalibrationPoint(models.Model):
@@ -96,12 +100,16 @@ class PharmaCalibrationPoint(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         """Add points only to an open calibration."""
+        if not self.env.su and any(COMPUTED_RESULT_FIELDS & set(vals) for vals in vals_list):
+            raise ValidationError(self.env._('Calibration results are computed from the readings, not entered.'))
         points = super().create(vals_list)
         points.result_id._check_open()
         return points
 
     def write(self, vals):
         """Change points only on an open calibration, and never move them to a closed one."""
+        if not self.env.su and COMPUTED_RESULT_FIELDS & set(vals):
+            raise ValidationError(self.env._('Calibration results are computed from the readings, not entered.'))
         self.result_id._check_open()
         res = super().write(vals)
         self.result_id._check_open()

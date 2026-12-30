@@ -34,53 +34,51 @@ class PharmaVendorQualificationResponse(models.Model):
         required=True,
         ondelete='cascade',
         index=True,
-        help='Specifies the Vendor Qualification for this record.',
+        help='Qualification this answer belongs to.',
     )
     question_id = fields.Many2one(
         comodel_name='pharma.questionnaire.question',
         string='Question Reference',
         required=True,
         ondelete='restrict',
-        help='Specifies the Question Reference for this record.',
+        help='Template question being answered.',
     )
-    # Display fields related to the question
     section = fields.Char(
         related='question_id.section',
         string='Section',
         readonly=True,
-        help='Specifies the Section for this record.',
+        help='Section of the question, from the template.',
     )
     sequence = fields.Integer(
         related='question_id.sequence',
         string='Sequence',
         readonly=True,
-        help='Specifies the Sequence for this record.',
+        help='Order of the question, from the template.',
     )
     question_text = fields.Char(
         related='question_id.question_text',
         string='Question',
         readonly=True,
-        help='Specifies the Question for this record.',
+        help='Text of the question, from the template.',
     )
     answer_type = fields.Selection(
         related='question_id.answer_type',
         string='Answer Type',
         readonly=True,
-        help='Specifies the Answer Type for this record.',
+        help='How the question is answered, from the template.',
     )
-    # Answer fields
     answer_yes_no = fields.Selection(
         selection=[('yes', 'Yes'), ('no', 'No')],
         string='Yes/No Answer',
-        help='Specifies the Yes/No Answer for this record.',
+        help="Vendor's yes/no answer.",
     )
     answer_text = fields.Text(
         string='Text Answer',
-        help='Specifies the Text Answer for this record.',
+        help="Vendor's written answer.",
     )
     answer_number = fields.Float(
         string='Number Answer',
-        help='Specifies the Number Answer for this record.',
+        help="Vendor's numeric answer.",
     )
     answer_file = fields.Binary(
         string='File',

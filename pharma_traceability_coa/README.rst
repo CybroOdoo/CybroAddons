@@ -1,14 +1,43 @@
-.. image:: https://img.shields.io/badge/license-LGPL--3-green.svg
-    :target: https://www.gnu.org/licenses/lgpl-3.0-standalone.html
+.. |license| image:: https://img.shields.io/badge/license-LGPL--3-blue.svg
+    :target: http://www.gnu.org/licenses/lgpl-3.0-standalone.html
     :alt: License: LGPL-3
 
+.. |odoo| image:: https://img.shields.io/badge/Odoo-19.0-875A7B.svg
+    :target: https://www.odoo.com
+    :alt: Odoo 19.0
+
+.. |edition| image:: https://img.shields.io/badge/Edition-Community-1ABC9C.svg
+    :alt: Community Edition
+
+.. |maintainer| image:: https://img.shields.io/badge/maintainer-Cybrosys-875A7B.svg
+    :target: https://cybrosys.com
+    :alt: Maintainer: Cybrosys Techno Solutions
+
+|license| |odoo| |edition| |maintainer|
+
+
 Pharmaceutical ERP — Traceability, CoA & Audit Trail
-==================
-Certificate of Analysis, batch genealogy and audit trail for the Pharmaceutical ERP.
+====================================================
+Certificate of Analysis, batch genealogy and audit trail for the Pharmaceutical ERP suite.
+
+Key Features
+------------
+* Certificate of Analysis (CoA) generated per batch, carrying the QC result lines for that lot.
+* Printable CoA PDF report with its own dedicated paper format.
+* QA release queue consolidating the checks required before final batch disposition.
+* Batch genealogy view tracing a lot upstream to its components and downstream to its products.
+* Audit trail of tracked field changes, built on Odoo's mail tracking values.
+* Deviation and CAPA relations surfaced directly on the CoA and genealogy records.
+
+Installation
+------------
+Requires the Pharmaceutical ERP base module (pharmaceutical_base), the CAPA &
+Deviation module (pharma_capa_deviation), and the Odoo Inventory, Manufacturing
+and Purchase apps. No external Python libraries are required.
 
 Configuration
-===============
-No additional configuration needed
+-------------
+No additional configuration is required.
 
 Company
 -------
@@ -16,8 +45,8 @@ Company
 
 License
 -------
-GNU LESSER GENERAL PUBLIC LICENSE Version 3 (LGPL v3)
-(https://www.gnu.org/licenses/lgpl-3.0-standalone.html)
+Lesser General Public License, Version 3 (LGPL v3).
+(http://www.gnu.org/licenses/lgpl-3.0-standalone.html)
 
 Credits
 -------
@@ -41,8 +70,7 @@ Maintainer
 
 This module is maintained by Cybrosys Technologies.
 
-For support and more information, please
-visit `Our Website <https://cybrosys.com/>`__
+For support and more information, please visit `Our Website <https://cybrosys.com/>`__
 
 Further information
 ===================

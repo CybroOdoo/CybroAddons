@@ -223,7 +223,9 @@ class PharmaQcTestOrder(models.Model):
                         raise ValidationError(self.env._("Cannot approve: OOS result has no 'Release' "
                                                 "disposition and was not resolved as a lab error."))
 
-            rec.write({
+            # Passing the order approves its lot (a stock.lot write QA has no
+            # right to), so it is written elevated after the QA role check.
+            rec.sudo().write({
                 'reviewed_by': self.env.user.id,
                 'status': 'passed',
             })
@@ -243,12 +245,14 @@ class PharmaQcTestOrder(models.Model):
                 raise ValidationError(self.env._("Only test orders in 'In Progress' or 'Under Investigation' "
                                         "status can be rejected."))
 
+            # Rejecting the lot and the segregation move need stock rights QA
+            # does not hold, so they run elevated after the QA role check.
             if rec.lot_id:
-                rec.lot_id.action_reject_lot()
+                rec.lot_id.sudo().action_reject_lot()
             # The segregation move is fired by write() below, so every path that
             # fails a test order — this button and the OOS auto-fail in
             # pharma.oos.investigation.action_close_investigation — segregates.
-            rec.write({
+            rec.sudo().write({
                 'reviewed_by': self.env.user.id,
                 'status': 'failed',
             })

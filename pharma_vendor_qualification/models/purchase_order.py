@@ -21,14 +21,13 @@
 #############################################################################
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools.translate import _
+from odoo.fields import Domain
 
 
 class PurchaseOrder(models.Model):
     """Extends purchase.order with pharma approval state and AVL enforcement."""
     _inherit = 'purchase.order'
 
-    # ── Unified Statusbar Field ───────────────────────────────────────────────
     pharma_po_state = fields.Selection(
         selection=[
             ('rfq', 'RFQ'),
@@ -44,7 +43,6 @@ class PurchaseOrder(models.Model):
         help='Unified purchase statusbar combining the Odoo PO state and the '
              'pharma QA approval workflow.',
     )
-    # ── Pharma Approval State ─────────────────────────────────────────────────
     pharma_approval_state = fields.Selection(
         selection=[
             ('draft', 'Draft'),
@@ -60,18 +58,16 @@ class PurchaseOrder(models.Model):
     )
     pharma_approved_by = fields.Many2one(
         comodel_name='res.users',
-        string='Pharma Approved By',
         copy=False,
         tracking=True,
         readonly=True,
-        help='Specifies the Pharma Approved By for this record.',
+        help='QA Director who approved the purchase order.',
     )
     pharma_approval_date = fields.Date(
-        string='Pharma Approval Date',
         copy=False,
         tracking=True,
         readonly=True,
-        help='Specifies the Pharma Approval Date for this record.',
+        help='Date QA approved the purchase order.',
     )
     pharma_notes = fields.Text(
         string='Pharma / QA Notes',
@@ -81,10 +77,9 @@ class PurchaseOrder(models.Model):
         comodel_name='res.partner',
         compute='_compute_approved_vendor_ids',
         string='Approved Vendors',
-        help='Specifies the Approved Vendors for this record.',
+        help='Vendors approved on the AVL, plus vendors marked Not Qualified.',
     )
     is_vendor_not_qualified = fields.Boolean(
-        string='Is Vendor Not Qualified',
         compute='_compute_is_vendor_not_qualified',
         store=False,
         help='Indicates if the selected vendor is marked as Not Qualified in Vendor Qualification.',
@@ -111,10 +106,15 @@ class PurchaseOrder(models.Model):
 
     @api.depends('partner_id')
     def _compute_allowed_product_ids(self):
-        """Compute products allowed for the selected vendor (AVL approved or Vendor Qualification assigned)."""
+        """Compute products allowed for the selected vendor (AVL approved or Vendor Qualification assigned).
+
+        No vendor means no allowed product: lines can only be filled once the
+        vendor is known, and then only with the materials that vendor is
+        qualified to supply.
+        """
         for order in self:
             if not order.partner_id:
-                order.allowed_product_ids = self.env['product.product'].search([])
+                order.allowed_product_ids = self.env['product.product'].browse()
                 continue
 
             # 1. Approved products from AVL
@@ -124,14 +124,16 @@ class PurchaseOrder(models.Model):
             ])
             approved_tmpl_ids = approved_avls.mapped('product_id').ids
 
-            # 2. Assigned products from Vendor Qualification (Not Qualified status)
+            # 2. Assigned products from Vendor Qualification (Approved or Not
+            #    Qualified status — a Not Qualified vendor stays selectable but
+            #    raises the warning banner on the PO).
             qualifications = self.env['pharma.vendor.qualification'].search([
                 ('vendor_id', '=', order.partner_id.id),
-                ('status', '=', 'not_qualified'),
+                ('status', 'in', ('approved', 'not_qualified')),
             ])
-            not_qual_tmpl_ids = qualifications.mapped('product_ids').ids
+            qualified_tmpl_ids = qualifications.mapped('product_ids').ids
 
-            total_tmpl_ids = list(set(approved_tmpl_ids + not_qual_tmpl_ids))
+            total_tmpl_ids = list(set(approved_tmpl_ids + qualified_tmpl_ids))
 
             if total_tmpl_ids:
                 order.allowed_product_ids = self.env['product.product'].search([
@@ -140,14 +142,19 @@ class PurchaseOrder(models.Model):
             else:
                 order.allowed_product_ids = self.env['product.product'].browse()
 
-    def _compute_approved_vendor_ids(self):
-        """Assign vendors who are approved in the AVL or have a Not Qualified status."""
-        for order in self:
-            avls = self.env['pharma.avl'].search([('status', '=', 'approved')])
-            not_qual = self.env['pharma.vendor.qualification'].search([('status', '=', 'not_qualified')])
-            order.approved_vendor_ids = avls.mapped('vendor_id') | not_qual.mapped('vendor_id')
+    def _get_product_catalog_domain(self):
+        """Keep the product catalog in step with the qualified-vendor product list."""
+        return super()._get_product_catalog_domain() & Domain('id', 'in', self.allowed_product_ids.ids)
 
-    # ── Compute Unified Statusbar ─────────────────────────────────────────────
+    @api.depends('company_id')
+    def _compute_approved_vendor_ids(self):
+        """Vendors approved on the AVL or marked Not Qualified; the same for every order."""
+        vendors = (
+            self.env['pharma.avl'].search([('status', '=', 'approved')]).vendor_id
+            | self.env['pharma.vendor.qualification'].search([('status', '=', 'not_qualified')]).vendor_id
+        )
+        self.approved_vendor_ids = vendors
+
     @api.depends('state', 'pharma_approval_state')
     def _compute_pharma_po_state(self):
         """Derive the 4-stage pharma statusbar from Odoo state and approval state."""
@@ -168,7 +175,7 @@ class PurchaseOrder(models.Model):
         """Restrict modifications to pharma approval fields to workflow actions only."""
         protected_fields = {'pharma_approval_state', 'pharma_approved_by', 'pharma_approval_date'}
         if protected_fields.intersection(vals) and not self.env.context.get('pharma_po_workflow_action'):
-            raise UserError(_('Pharma PO approval fields can only be changed by workflow actions.'))
+            raise UserError(self.env._('Pharma PO approval fields can only be changed by workflow actions.'))
         return super().write(vals)
 
     def _check_group(self, group_xmlid, message):
@@ -176,33 +183,31 @@ class PurchaseOrder(models.Model):
         if not self.env.user.has_group(group_xmlid):
             raise UserError(message)
 
-    # ── Submit for QA Approval ────────────────────────────────────────────────
     def action_submit_pharma_approval(self):
         """Procurement submits the PO for QA Director review."""
         self._check_group(
             'pharmaceutical_base.group_pharma_procurement',
-            _('Only Pharma Procurement users can submit POs for QA approval.'),
+            self.env._('Only Pharma Procurement users can submit POs for QA approval.'),
         )
         for order in self:
             if order.pharma_approval_state != 'draft':
-                raise UserError(_('Only draft POs can be submitted for QA approval.'))
+                raise UserError(self.env._('Only draft POs can be submitted for QA approval.'))
             if not order.order_line:
-                raise UserError(_('Cannot submit a PO with no order lines.'))
+                raise UserError(self.env._('Cannot submit a PO with no order lines.'))
             order.with_context(pharma_po_workflow_action=True).pharma_approval_state = 'waiting_approval'
             order.message_post(
-                body=_('PO submitted for QA Director approval by %s.') % self.env.user.name
+                body=self.env._('PO submitted for QA Director approval by %s.', self.env.user.name)
             )
 
-    # ── QA Director Approve ───────────────────────────────────────────────────
     def action_pharma_approve(self):
         """QA Director approves the PO after verifying the vendor's AVL entry."""
         self._check_group(
             'pharmaceutical_base.group_pharma_qa_director',
-            _('Only the Pharma QA Director can approve POs.'),
+            self.env._('Only the Pharma QA Director can approve POs.'),
         )
         for order in self:
             if order.pharma_approval_state != 'waiting_approval':
-                raise UserError(_('Only POs waiting for approval can be approved.'))
+                raise UserError(self.env._('Only POs waiting for approval can be approved.'))
             # AVL check — non-approved vendors are blocked here
             order._check_avl()
             order.with_context(pharma_po_workflow_action=True).write({
@@ -211,67 +216,64 @@ class PurchaseOrder(models.Model):
                 'pharma_approval_date': fields.Date.today(),
             })
             order.message_post(
-                body=_('PO approved by QA Director %s. Vendor is on the Approved Vendor List.') % self.env.user.name
+                body=self.env._('PO approved by QA Director %s. Vendor is on the Approved Vendor List.', self.env.user.name)
             )
 
-    # ── QA Director Reject ────────────────────────────────────────────────────
     def action_pharma_reject(self):
         """QA Director rejects the PO for revision and resubmission."""
         self._check_group(
             'pharmaceutical_base.group_pharma_qa_director',
-            _('Only the Pharma QA Director can reject POs.'),
+            self.env._('Only the Pharma QA Director can reject POs.'),
         )
         for order in self:
             if order.pharma_approval_state != 'waiting_approval':
-                raise UserError(_('Only POs waiting for approval can be rejected.'))
+                raise UserError(self.env._('Only POs waiting for approval can be rejected.'))
             order.with_context(pharma_po_workflow_action=True).write({
                 'pharma_approval_state': 'rejected',
                 'pharma_approved_by': False,
                 'pharma_approval_date': False,
             })
             order.message_post(
-                body=_('PO rejected by QA Director %s. Please revise and resubmit.') % self.env.user.name
+                body=self.env._('PO rejected by QA Director %s. Please revise and resubmit.', self.env.user.name)
             )
 
-    # ── Reset to Draft (after rejection) ─────────────────────────────────────
     def action_pharma_reset_draft(self):
         """Reset a rejected PO back to draft for revision."""
         self._check_group(
             'pharmaceutical_base.group_pharma_procurement',
-            _('Only Pharma Procurement users can reset rejected POs to draft.'),
+            self.env._('Only Pharma Procurement users can reset rejected POs to draft.'),
         )
         for order in self:
             if order.pharma_approval_state != 'rejected':
-                raise UserError(_('Only rejected POs can be reset to draft.'))
+                raise UserError(self.env._('Only rejected POs can be reset to draft.'))
             order.with_context(pharma_po_workflow_action=True).write({
                 'pharma_approval_state': 'draft',
                 'pharma_approved_by': False,
                 'pharma_approval_date': False,
             })
             order.message_post(
-                body=_('PO reset to draft for revision by %s.') % self.env.user.name
+                body=self.env._('PO reset to draft for revision by %s.', self.env.user.name)
             )
 
-    # ── Block Confirm Unless QA Approved ─────────────────────────────────────
     def button_confirm(self):
         """Block PO confirmation unless approved, then run a final AVL check."""
         for order in self:
-            if self.env.su or self.env.context.get('install_mode'):
+            if self.env.context.get('install_mode'):
                 continue
 
             if order.pharma_approval_state != 'approved':
-                raise UserError(_(
-                    'Purchase Order "%s" must be approved by the QA Director '
+                raise UserError(self.env._(
+                    'Purchase Order "%(order)s" must be approved by the QA Director '
                     'before it can be confirmed.\n\n'
-                    'Current status: %s\n\n'
-                    'Please submit for QA approval first.'
-                ) % (order.name, dict(order._fields['pharma_approval_state'].selection).get(
-                    order.pharma_approval_state, order.pharma_approval_state
-                )))
+                    'Current status: %(status)s\n\n'
+                    'Please submit for QA approval first.',
+                    order=order.name,
+                    status=dict(order._fields['pharma_approval_state'].selection).get(
+                        order.pharma_approval_state, order.pharma_approval_state),
+                ))
             order._check_avl()
         return super().button_confirm()
 
-    # ── AVL Check ─────────────────────────────────────────────────────────────
     def _check_avl(self):
         """Verify each pharma line's vendor is approved on the AVL or has a Not Qualified qualification."""
         partner = self.partner_id
@@ -290,7 +292,7 @@ class PurchaseOrder(models.Model):
                     ('status', '=', 'not_qualified'),
                 ], limit=1)
                 if not not_qual:
-                    raise UserError(_(
+                    raise UserError(self.env._(
                         'AVL Check Failed: Vendor "%(vendor)s" is not on the '
                         'Approved Vendor List for product "%(product)s".\n\n'
                         'Only approved vendors can create a Purchase Order. '

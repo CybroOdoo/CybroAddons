@@ -6,6 +6,11 @@ Pharmaceutical ERP — Retention Samples
 ======================================
 Reserve sample register for released batches: storage, withdrawals, periodic examination and approved disposal.
 
+Installation
+============
+Requires the Pharmaceutical ERP base module (``pharmaceutical_base``) and the Traceability & CoA module (``pharma_traceability_coa``).
+No external Python libraries are required.
+
 Configuration
 =============
 * Enable *Retention Samples* in Settings > Pharmaceutical ERP and choose the default retention location.

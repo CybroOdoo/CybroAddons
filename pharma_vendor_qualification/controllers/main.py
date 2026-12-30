@@ -22,7 +22,8 @@
 import base64
 from odoo import fields, http
 from odoo.http import request
-from odoo.tools.translate import _
+from odoo.tools import consteq
+
 
 class PharmaVendorPortal(http.Controller):
     """Controller for handling public vendor access to qualification questionnaires."""
@@ -39,11 +40,17 @@ class PharmaVendorPortal(http.Controller):
         """Validates the qualification record and token securely."""
         if not qualification_id or not access_token:
             return None
-        # Must use sudo() to bypass record rules for the public user, relying strictly on the token
+        # sudo() bypasses record rules for the public user; the token is the access check.
         qual_sudo = request.env['pharma.vendor.qualification'].sudo().browse(qualification_id)
-        if not qual_sudo.exists() or qual_sudo.access_token != access_token:
+        if not qual_sudo.exists() or not qual_sudo.access_token or not consteq(qual_sudo.access_token, access_token):
             return None
         return qual_sudo
+
+    def _render_closed(self, qualification):
+        """Tell the vendor the questionnaire no longer accepts answers."""
+        return request.render('pharma_vendor_qualification.portal_vendor_questionnaire_closed', {
+            'qualification': qualification,
+        })
 
     @http.route(['/pharma/vendor/questionnaire/<int:qualification_id>'], type='http', auth="public", website=True)
     def vendor_questionnaire(self, qualification_id, access_token=None, **kwargs):
@@ -51,6 +58,8 @@ class PharmaVendorPortal(http.Controller):
         qual_sudo = self._check_access(qualification_id, access_token)
         if not qual_sudo:
             return request.render('http_routing.403')
+        if qual_sudo.status != 'questionnaire_sent':
+            return self._render_closed(qual_sudo)
 
         return self._render_questionnaire(qual_sudo, access_token)
 
@@ -61,6 +70,10 @@ class PharmaVendorPortal(http.Controller):
         qual_sudo = self._check_access(qualification_id, access_token)
         if not qual_sudo:
             return request.render('http_routing.403')
+        # Answers QA has started reviewing must not change: only an open
+        # questionnaire accepts a submission.
+        if qual_sudo.status != 'questionnaire_sent':
+            return self._render_closed(qual_sudo)
 
         file_answer_values = {}
         for response in qual_sudo.response_ids.filtered(
@@ -70,7 +83,7 @@ class PharmaVendorPortal(http.Controller):
                 return self._render_questionnaire(
                     qual_sudo,
                     access_token,
-                    _("A file is required for: %s", response.question_text),
+                    request.env._("A file is required for: %s", response.question_text),
                 )
 
             content = uploaded_file.read()
@@ -78,14 +91,25 @@ class PharmaVendorPortal(http.Controller):
                 return self._render_questionnaire(
                     qual_sudo,
                     access_token,
-                    _("A file is required for: %s", response.question_text),
+                    request.env._("A file is required for: %s", response.question_text),
                 )
             file_answer_values[response.id] = {
                 'answer_file': base64.b64encode(content),
                 'answer_file_filename': uploaded_file.filename,
             }
 
-        # Process the submitted responses
+        for response in qual_sudo.response_ids.filtered(
+                lambda response: response.answer_type == 'number'):
+            val = post.get(f'answer_number_{response.id}')
+            try:
+                float(val or 0)
+            except ValueError:
+                return self._render_questionnaire(
+                    qual_sudo,
+                    access_token,
+                    request.env._("Enter a number for: %s", response.question_text),
+                )
+
         for response in qual_sudo.response_ids:
             answer_type = response.question_id.answer_type
             if answer_type == 'yes_no':
@@ -99,24 +123,16 @@ class PharmaVendorPortal(http.Controller):
             elif answer_type == 'number':
                 val = post.get(f'answer_number_{response.id}')
                 if val:
-                    try:
-                        response.answer_number = float(val)
-                    except ValueError:
-                        pass # Ignore invalid numbers
+                    response.answer_number = float(val)
             elif answer_type == 'file':
                 response.write(file_answer_values[response.id])
 
-        # Set submission date
         qual_sudo.submission_date = fields.Datetime.now()
 
-        # Log action in chatter
-        qual_sudo.message_post(body=_("Vendor has submitted the qualification questionnaire via the portal."))
+        qual_sudo.message_post(body=request.env._("Vendor has submitted the qualification questionnaire via the portal."))
 
-        # Advance the workflow status if it was in 'questionnaire_sent'
-        if qual_sudo.status == 'questionnaire_sent':
-            qual_sudo.status = 'documents_received'
+        qual_sudo.status = 'documents_received'
 
-        # Send Notification to QA
         if qual_sudo.create_uid and qual_sudo.create_uid.email:
             template = request.env.ref('pharma_vendor_qualification.email_template_vendor_submission_notification',
                                        raise_if_not_found=False)

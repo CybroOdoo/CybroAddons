@@ -114,6 +114,39 @@ class TestRetentionSample(PharmaRetentionCommon):
         with self.assertRaises(UserError):
             sample.unlink()
 
+    def test_recalled_batch_can_still_record_its_sample(self):
+        """A recalled batch was released: its reserve sample can be recorded
+        late; a batch rejected or still in quarantine cannot get one."""
+        lot = self.released_lot(name='RS-RECALLED')
+        lot.lot_status = 'recalled'
+        self.assertTrue(lot.show_retain_sample)
+        lot.with_user(self.operator).action_create_retention_sample()
+        self.assertEqual(len(lot.retention_sample_ids), 1)
+        rejected = self.released_lot(name='RS-REJECTED')
+        rejected.lot_status = 'rejected'
+        self.assertFalse(rejected.show_retain_sample)
+        with self.assertRaises(UserError):
+            rejected.action_create_retention_sample()
+
+    def test_register_not_forged(self):
+        """No context key, direct write or direct create changes the register."""
+        sample = self.retained_sample(lot=self.released_lot(expiry=date(2999, 1, 1)))
+        as_operator = sample.with_user(self.operator)
+        for vals in ({'state': 'disposed', 'disposed_by': self.qa_user.id},
+                     {'retained_qty': 500.0}):
+            with self.assertRaises(UserError):
+                as_operator.with_context(pharma_retention_internal=True).write(vals)
+        for vals in ({'remaining_qty': 999.0}, {'disposal_due_date': date(2000, 1, 1)}):
+            with self.assertRaises(UserError):
+                as_operator.write(vals)
+        with self.assertRaises(UserError):
+            self.env['pharma.retention.sample'].with_user(self.operator).create({
+                'lot_id': self.create_lot(name='RS-FORGED').id,
+                'state': 'disposed', 'disposed_by': self.qa_user.id,
+            })
+        self.assertEqual((sample.state, sample.remaining_qty, sample.is_disposal_due),
+                         ('retained', 10.0, False))
+
     def test_actions(self):
         """Batch and sample navigation actions."""
         sample = self.draft_sample()

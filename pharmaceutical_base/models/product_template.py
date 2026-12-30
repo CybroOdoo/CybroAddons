@@ -51,10 +51,6 @@ class ProductTemplate(models.Model):
         help='International standard this product is tested against.',
         tracking=True,
     )
-    storage_conditions = fields.Char(
-        help='Temperature, light, and humidity conditions (e.g. "Store below 25°C, protect from light").',
-        tracking=True,
-    )
     storage_category_id = fields.Many2one(
         comodel_name='stock.storage.category',
         string='Storage Class',

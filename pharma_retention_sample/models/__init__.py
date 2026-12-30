@@ -27,3 +27,4 @@ from . import stock_lot
 from . import res_company
 from . import res_config_settings
 from . import pharma_qa_release
+from . import pharma_dashboard

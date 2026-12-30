@@ -11,7 +11,7 @@
                 <header>
                     <button name="action_raise_calibration" type="object" string="Raise Calibration"
                             invisible="not calibration_required" class="btn-secondary"
-                            groups="pharmaceutical_base.group_pharma_role_user"/>
+                            groups="pharmaceutical_base.group_pharma_role_user,pharmaceutical_base.group_pharma_role_admin"/>
                     <button name="action_raise_cleaning" type="object" string="Raise Cleaning"
                             invisible="not cleaning_required" class="btn-secondary"/>
                     <button name="%(pharma_equipment_maintenance.pharma_equipment_requalify_wizard_action)d"
@@ -82,10 +82,15 @@
             </xpath>
             <xpath expr="//field[@name='category_id']" position="after">
                 <field name="equipment_class" invisible="not equipment_class"/>
-                <field name="gmp_critical"/>
+                <field name="gmp_critical" groups="pharmaceutical_base.group_pharma_role_qa"/>
+                <field name="gmp_critical" readonly="1" groups="!pharmaceutical_base.group_pharma_role_qa"/>
                 <field name="calibration_required"/>
                 <field name="cleaning_required"
-                       invisible="not equipment_class or equipment_class == 'utility'"/>
+                       invisible="not equipment_class or equipment_class == 'utility'"
+                       groups="pharmaceutical_base.group_pharma_role_qa"/>
+                <field name="cleaning_required" readonly="1"
+                       invisible="not equipment_class or equipment_class == 'utility'"
+                       groups="!pharmaceutical_base.group_pharma_role_qa"/>
                 <field name="sterilisation_required" invisible="equipment_class != 'manufacturing'"
                        groups="pharma_equipment_maintenance.group_pharma_sterile_mfg"/>
                 <field name="product_dedicated" invisible="equipment_class != 'manufacturing'"/>
@@ -99,12 +104,20 @@
                             <field name="oq_done" readonly="qualification_record_count"/>
                             <field name="pq_done" readonly="qualification_record_count"/>
                         </group>
-                        <group string="Dates">
+                        <group string="Dates" groups="pharmaceutical_base.group_pharma_role_qa">
                             <field name="qualification_date"/>
                             <field name="requalification_date"/>
                             <label for="requalification_reminder_days"/>
                             <div class="o_row">
                                 <field name="requalification_reminder_days"/> days before
+                            </div>
+                        </group>
+                        <group string="Dates" groups="!pharmaceutical_base.group_pharma_role_qa">
+                            <field name="qualification_date" readonly="1"/>
+                            <field name="requalification_date" readonly="1"/>
+                            <label for="requalification_reminder_days"/>
+                            <div class="o_row">
+                                <field name="requalification_reminder_days" readonly="1"/> days before
                             </div>
                         </group>
                     </group>

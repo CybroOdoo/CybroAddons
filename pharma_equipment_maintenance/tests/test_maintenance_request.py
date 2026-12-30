@@ -34,6 +34,34 @@ from .common import EquipmentCommon
 class TestMaintenanceRequest(EquipmentCommon):
     """GMP maintenance: engineering completes, QA releases."""
 
+    def test_fitness_not_forged(self):
+        """Direct writes/creates cannot forge equipment, request, calibration, or qualification status."""
+        machine = self.machine()
+        as_operator = machine.with_user(self.operator)
+        for vals in ({'cleaning_status': 'clean'}, {'calibration_state': 'ok'},
+                     {'qualification_state': 'qualified'}, {'gmp_critical': False},
+                     {'cleaning_required': False}, {'qualification_date': self.days(0)}):
+            with self.assertRaises(ValidationError):
+                as_operator.write(vals)
+        with self.assertRaises(ValidationError):
+            self.Equipment.with_user(self.operator).create({
+                'name': 'Forged', 'category_id': self.cat_mfg.id,
+                'cleaning_status': 'clean',
+            })
+        req = self.request(machine, 'cleaning')
+        with self.assertRaises(UserError):
+            req.with_user(self.operator).with_context(pharma_stage_sync=True).write({
+                'stage_id': self.env.ref('pharma_equipment_maintenance.stage_pharma_qa_verified').id,
+            })
+        with self.assertRaises(UserError):
+            req.with_user(self.operator).write({'pharma_state': 'qa_verified'})
+        cal = self.calibration(self.instrument())
+        with self.assertRaises(UserError):
+            cal.with_user(self.operator).write({'state': 'qa_verified'})
+        qual = machine.qualification_ids[0]
+        with self.assertRaises(UserError):
+            qual.with_user(self.operator).write({'state': 'passed'})
+
     def test_workflow(self):
         """New, In Progress, Completed, QA Verified; the stage mirrors the state."""
         machine = self.machine()

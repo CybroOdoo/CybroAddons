@@ -35,7 +35,7 @@ class ProductTemplate(models.Model):
     avl_count = fields.Integer(
         string='AVL Count',
         compute='_compute_avl_count',
-        help='Specifies the AVL Count for this record.',
+        help='Number of Approved Vendor List entries for this product.',
     )
 
     @api.depends('avl_ids')

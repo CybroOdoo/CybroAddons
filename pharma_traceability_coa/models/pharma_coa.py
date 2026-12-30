@@ -20,46 +20,75 @@
 #
 #############################################################################
 from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class PharmaCoA(models.Model):
     """Certificate of Analysis for a released batch."""
+
     _name = 'pharma.coa'
     _description = 'Certificate of Analysis'
     _inherit = ['mail.thread']
 
-    name = fields.Char(string='Reference', required=True, tracking=True, default='New', copy=False,
-        help='Specifies the Reference for this record.')
-    batch_id = fields.Many2one('mrp.production', string='Production Batch', tracking=True,
-        help='Specifies the Production Batch for this record.')
-    product_id = fields.Many2one('product.template', string='Product', tracking=True,
-        help='Specifies the Product for this record.')
-    lot_id = fields.Many2one('stock.lot', string='Lot/Batch', tracking=True,
-        help='Specifies the Lot/Batch for this record.')
-    released_by = fields.Many2one('res.users', string='Released By', tracking=True,
-        help='Specifies the Released By for this record.')
-    release_date = fields.Datetime(string='Release Date', tracking=True,
-        help='Specifies the Release Date for this record.')
-    qc_test_order_id = fields.Many2one('pharma.qc.test.order', string='QC Test Order', tracking=True,
-        help='Specifies the QC Test Order for this record.')
-    is_locked = fields.Boolean(string='Locked', default=False, tracking=True,
-        help='Specifies the Locked for this record.')
-    coa_line_ids = fields.One2many('pharma.coa.line', 'coa_id', string='Test Results',
-        help='Specifies the Test Results for this record.')
-    qc_result_ids = fields.Many2many(help='Specifies the Qc Result Ids for this record.',
+    name = fields.Char(
+        string='Reference',
+        required=True,
+        tracking=True,
+        default='New',
+        copy=False,
+        help='Unique CoA reference, generated from a sequence.',
+    )
+    batch_id = fields.Many2one(
+        'mrp.production',
+        string='Production Batch',
+        tracking=True,
+        help='Manufacturing order that produced the certified batch.',
+    )
+    product_id = fields.Many2one(
+        'product.template', tracking=True, help='Product the certificate is issued for.'
+    )
+    lot_id = fields.Many2one(
+        'stock.lot', string='Lot/Batch', tracking=True, help='Finished-goods lot covered by this certificate.'
+    )
+    released_by = fields.Many2one(
+        'res.users', tracking=True, help='QA user who released the batch and issued the certificate.'
+    )
+    release_date = fields.Datetime(tracking=True, help='Date and time the batch was released.')
+    qc_test_order_id = fields.Many2one(
+        'pharma.qc.test.order',
+        string='QC Test Order',
+        tracking=True,
+        help='Primary passed QC test order the certificate is based on.',
+    )
+    is_locked = fields.Boolean(
+        string='Locked',
+        default=False,
+        tracking=True,
+        help='Locked certificates were issued at QA release and cannot be edited.',
+    )
+    coa_line_ids = fields.One2many(
+        'pharma.coa.line',
+        'coa_id',
+        string='Test Results',
+        help='Test parameters and results printed on the certificate.',
+    )
+    qc_result_ids = fields.Many2many(
+        help='QC result lines of the batch and its raw-material lots.',
         comodel_name='pharma.qc.result.line',
         compute='_compute_related_quality_records',
-        string='All QC Results'
+        string='All QC Results',
     )
-    qc_test_ids = fields.Many2many(help='Specifies the Qc Test Ids for this record.',
+    qc_test_ids = fields.Many2many(
+        help='QC test orders of the batch and its raw-material lots.',
         comodel_name='pharma.qc.test.order',
         compute='_compute_related_quality_records',
-        string='All QC Tests'
+        string='All QC Tests',
     )
-    oos_ids = fields.Many2many(help='Specifies the Oos Ids for this record.',
+    oos_ids = fields.Many2many(
+        help='OOS investigations raised on the QC results of the batch and its raw-material lots.',
         comodel_name='pharma.oos.investigation',
         compute='_compute_related_quality_records',
-        string='OOS Investigations'
+        string='OOS Investigations',
     )
     ipqc_ids = fields.Many2many(
         comodel_name='pharma.ipqc.result',
@@ -67,20 +96,27 @@ class PharmaCoA(models.Model):
         string='IPQC Results',
         help='In-Process Quality Control check results for this batch.',
     )
-    # Deviation / CAPA relations for the batch. This tier depends on
-    # pharma_capa_deviation, so pharma.deviation / pharma.capa are always present
-    # and these are plain computed relations (no bridge, no runtime guard). They
-    # back both the inline-list tabs and the smart buttons on the CoA form.
-    deviation_ids = fields.Many2many(help='Specifies the Deviation Ids for this record.',
+    deviation_ids = fields.Many2many(
+        help='Deviations raised on the batch or its raw-material lots.',
         comodel_name='pharma.deviation',
-        compute='_compute_deviation_capa', string='Deviations')
-    capa_ids = fields.Many2many(help='Specifies the Capa Ids for this record.',
+        compute='_compute_deviation_capa',
+        string='Deviations',
+    )
+    capa_ids = fields.Many2many(
+        help='CAPAs raised from the deviations of the batch or its raw-material lots.',
         comodel_name='pharma.capa',
-        compute='_compute_deviation_capa', string='CAPAs')
-    deviation_count = fields.Integer(help='Specifies the Deviation Count for this record.',
-        string='Deviation Count', compute='_compute_deviation_capa')
-    capa_count = fields.Integer(help='Specifies the Capa Count for this record.',
-        string='CAPA Count', compute='_compute_deviation_capa')
+        compute='_compute_deviation_capa',
+        string='CAPAs',
+    )
+    deviation_count = fields.Integer(
+        help='Number of deviations linked to the batch or its raw-material lots.',
+        compute='_compute_deviation_capa',
+    )
+    capa_count = fields.Integer(
+        help='Number of CAPAs linked to the batch or its raw-material lots.',
+        string='CAPA Count',
+        compute='_compute_deviation_capa',
+    )
 
     @api.depends('batch_id', 'lot_id')
     def _compute_deviation_capa(self):
@@ -106,8 +142,7 @@ class PharmaCoA(models.Model):
                 domain = [('lot_id', 'in', lot_ids.ids)]
             if domain:
                 devs = self.env['pharma.deviation'].search(domain)
-                capas = self.env['pharma.capa'].search(
-                    [('deviation_id', 'in', devs.ids)])
+                capas = self.env['pharma.capa'].search([('deviation_id', 'in', devs.ids)])
             rec.deviation_ids = devs.ids
             rec.capa_ids = capas.ids
             rec.deviation_count = len(devs)
@@ -118,7 +153,7 @@ class PharmaCoA(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Deviations',
+            'name': self.env._('Deviations'),
             'res_model': 'pharma.deviation',
             'view_mode': 'list,form',
             'domain': [('id', 'in', self.deviation_ids.ids)],
@@ -129,7 +164,7 @@ class PharmaCoA(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': 'CAPAs',
+            'name': self.env._('CAPAs'),
             'res_model': 'pharma.capa',
             'view_mode': 'list,form',
             'domain': [('id', 'in', self.capa_ids.ids)],
@@ -137,7 +172,7 @@ class PharmaCoA(models.Model):
 
     @api.depends('batch_id', 'lot_id')
     def _compute_related_quality_records(self):
-        """Executes the _compute_related_quality_records operation."""
+        """Collect the QC results, test orders and OOS investigations of the batch and its raw-material lots."""
         for rec in self:
             lot_ids = self.env['stock.lot']
             if rec.lot_id:
@@ -159,7 +194,9 @@ class PharmaCoA(models.Model):
                 rec.qc_test_ids = qc_tests.ids
                 rec.qc_result_ids = qc_tests.mapped('result_line_ids').ids
 
-                oos = self.env['pharma.oos.investigation'].search([('result_line_id.test_order_id', 'in', qc_tests.ids)])
+                oos = self.env['pharma.oos.investigation'].search(
+                    [('result_line_id.test_order_id', 'in', qc_tests.ids)]
+                )
                 rec.oos_ids = oos.ids
             else:
                 rec.qc_test_ids = False
@@ -186,18 +223,20 @@ class PharmaCoA(models.Model):
 
     def write(self, vals):
         """Override write to enforce business rules and protect locked CoA records."""
-        from odoo.exceptions import ValidationError
         allowed_fields = {'message_follower_ids', 'message_ids', 'access_token', 'message_attachment_count'}
         if any(f not in allowed_fields for f in vals):
             for rec in self:
                 if rec.is_locked:
-                    raise ValidationError("Certificates of Analysis are permanently locked and cannot be modified.")
+                    raise ValidationError(
+                        self.env._("Certificates of Analysis are permanently locked and cannot be modified.")
+                    )
         return super().write(vals)
 
-    def unlink(self):
+    @api.ondelete(at_uninstall=False)
+    def _unlink_except_locked(self):
         """Prevent deletion of CoA records to preserve the audit trail."""
-        from odoo.exceptions import ValidationError
         for rec in self:
             if rec.is_locked:
-                raise ValidationError("Certificates of Analysis are permanent records and cannot be deleted.")
-        return super().unlink()
+                raise ValidationError(
+                    self.env._("Certificates of Analysis are permanent records and cannot be deleted.")
+                )

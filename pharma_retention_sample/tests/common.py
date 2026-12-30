@@ -50,7 +50,8 @@ class PharmaRetentionCommon(PharmaTestCommon):
     def released_lot(self, name='RS-LOT-1', expiry=date(2020, 1, 31)):
         """A released batch of the product (expired by default)."""
         lot = self.create_lot(name=name)
-        lot.write({'lot_status': 'released', 'expiry_date': expiry})
+        lot.write({'expiry_date': expiry})
+        lot.write({'lot_status': 'released'})
         return lot
 
     def draft_sample(self, lot=None, qty=10.0):

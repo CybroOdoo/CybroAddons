@@ -20,8 +20,8 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Traceability, CoA & Audit Trail',
-    'version': '19.0.1.0.0',
+    'name': 'Pharmaceutical ERP - Traceability, CoA & Audit Trail',
+    'version': '19.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Certificate of Analysis, Batch Genealogy and Audit Trail for '
                'the Pharmaceutical ERP suite.',
@@ -31,10 +31,11 @@
     'maintainer': 'Cybrosys Techno Solutions',
     'website': 'https://www.cybrosys.com',
     'depends': [
+        'mail',
+        'stock',
+        'mrp',
+        'purchase_stock',
         'pharmaceutical_base',
-        # CoA/genealogy surface Deviation & CAPA relations directly, so this tier
-        # requires the CAPA & Deviation tier. Installing CoA installs it too;
-        # pharma_capa_deviation stays independently installable without CoA.
         'pharma_capa_deviation',
     ],
     'data': [
@@ -47,13 +48,18 @@
         'views/mrp_production_views.xml',
         'views/pharma_qa_release_views.xml',
         'views/menus.xml',
+        'views/pharma_reporting_views.xml',
     ],
+    'demo': [
+        'demo/pharma_traceability_coa_demo.xml',
+    ],
+
+    'assets': {
+        'web.report_assets_common': [
+            'pharma_traceability_coa/static/src/css/pharma_coa_report.css',
+        ],
+    },
     'images': ['static/description/banner.jpg'],
     'post_init_hook': 'post_init_hook',
     'license': 'LGPL-3',
-    'installable': True,
-    'auto_install': False,
-    # Not a standalone application: this module only grafts its menus onto the
-    # core Pharmaceutical ERP "Quality" app and the Inventory Traceability menu.
-    'application': False,
 }

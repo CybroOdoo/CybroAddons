@@ -43,3 +43,7 @@ from . import stock_move
 from . import stock_move_line
 from . import stock_picking
 from . import stock_quant
+from . import stock_storage_category
+from . import qa_disposition
+from . import pharma_dashboard
+from . import pharma_ai_verification

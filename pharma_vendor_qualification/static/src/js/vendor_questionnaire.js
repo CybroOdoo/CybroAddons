@@ -1,7 +1,6 @@
-/** @odoo-module **/
-
 import { Interaction } from "@web/public/interaction";
 import { registry } from "@web/core/registry";
+import { _t } from "@web/core/l10n/translation";
 
 export class VendorQuestionnaire extends Interaction {
     static selector = "[data-vq-form]";
@@ -31,7 +30,10 @@ export class VendorQuestionnaire extends Interaction {
             "t-att-aria-valuenow": () => String(this.percentage),
         },
         "[data-vq-progress-text]": {
-            "t-out": () => `${this.answeredQuestions} / ${this.totalQuestions} questions answered`,
+            "t-out": () => _t("%(answered)s / %(total)s questions answered", {
+                answered: this.answeredQuestions,
+                total: this.totalQuestions,
+            }),
         },
         "[data-vq-progress-percentage]": {
             "t-out": () => `${this.percentage}%`,
@@ -58,7 +60,7 @@ export class VendorQuestionnaire extends Interaction {
         const sectionGroups = [];
         const sectionsByName = new Map();
         questionSource.querySelectorAll("[data-vq-section]").forEach((question) => {
-            const sectionName = question.dataset.vqSection || "Questions";
+            const sectionName = question.dataset.vqSection || _t("Questions");
             if (!sectionsByName.has(sectionName)) {
                 const group = { name: sectionName, questions: [] };
                 sectionsByName.set(sectionName, group);
@@ -92,7 +94,9 @@ export class VendorQuestionnaire extends Interaction {
             title.textContent = section.name;
             const meta = document.createElement("span");
             meta.className = "vq-accordion-meta";
-            meta.textContent = `${section.questions.length} ${section.questions.length === 1 ? "question" : "questions"}`;
+            meta.textContent = section.questions.length === 1
+                ? _t("1 question")
+                : _t("%s questions", section.questions.length);
             title.appendChild(meta);
             button.appendChild(title);
             heading.appendChild(button);

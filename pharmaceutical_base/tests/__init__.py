@@ -23,4 +23,7 @@ from . import common
 from . import test_qc
 from . import test_manufacturing
 from . import test_stock
+from . import test_storage_class_merge
 from . import test_settings
+from . import test_ai_settings
+from . import test_ai_verification_service

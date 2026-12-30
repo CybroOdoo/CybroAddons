@@ -33,6 +33,9 @@ WORKFLOW_FIELDS = {
     'state', 'completed_by', 'completed_on', 'qa_verified_by', 'qa_verified_on',
     'impact_reference_date', 'message_main_attachment_id',
 }
+SYSTEM_FIELDS = (WORKFLOW_FIELDS - {'message_main_attachment_id'}) | {
+    'calibration_as_found_result', 'calibration_as_left_result', 'calibration_passed',
+}
 
 
 class PharmaCalibrationResult(models.Model):
@@ -197,6 +200,10 @@ class PharmaCalibrationResult(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         """Number the calibration."""
+        if not self.env.su and any(SYSTEM_FIELDS & set(vals) for vals in vals_list):
+            raise UserError(self.env._(
+                'Calibration status and outcomes are set by the Start, '
+                'Complete and QA Verify actions, not entered.'))
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code(
@@ -205,6 +212,10 @@ class PharmaCalibrationResult(models.Model):
 
     def write(self, vals):
         """Lock the calibration once the work is completed."""
+        if not self.env.su and SYSTEM_FIELDS & set(vals):
+            raise UserError(self.env._(
+                'Calibration status and outcomes are set by the Start, '
+                'Complete and QA Verify actions, not entered.'))
         if not set(vals) <= WORKFLOW_FIELDS:
             self._check_open()
         return super().write(vals)
@@ -219,13 +230,15 @@ class PharmaCalibrationResult(models.Model):
     # ------------------------------------------------------------------
     def action_start(self):
         """Start the calibration."""
+        self.check_access('write')
         for result in self:
             if result.state != 'new':
                 raise UserError(self.env._('Only a new calibration can be started.'))
-            result.state = 'in_progress'
+            result.sudo().write({'state': 'in_progress'})
 
     def action_complete(self):
         """Engineering has finished; the calibration waits for QA."""
+        self.check_access('write')
         for result in self:
             if result.state != 'in_progress':
                 raise UserError(self.env._('Only a calibration in progress can be completed.'))
@@ -233,7 +246,7 @@ class PharmaCalibrationResult(models.Model):
                 raise UserError(self.env._('Enter the calibration results before completing.'))
             if result.calibration_passed and not result.certificate_number:
                 raise UserError(self.env._('Enter the calibration certificate number.'))
-            result.write({
+            result.sudo().write({
                 'state': 'completed',
                 'completed_by': self.env.user.id,
                 'completed_on': fields.Datetime.now(),

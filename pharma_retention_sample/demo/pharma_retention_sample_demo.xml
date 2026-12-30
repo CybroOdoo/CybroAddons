@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo data: Medilane Pharmaceuticals Inc. (Princeton, NJ) reserve
+         sample program per 21 CFR 211.170(b): a representative sample of
+         each released drug product batch, at least twice the quantity
+         needed for all required tests (except sterility and pyrogens),
+         kept in the market container under labeled storage conditions for
+         1 year after the batch expiry date, with at least an annual visual
+         examination. Samples are recorded, withdrawn and disposed through
+         the register's own buttons. -->
+    <data noupdate="1">
+
+        <!-- Reserve sample room beside WH/Stock (not reservable stock) -->
+        <record id="demo_location_retention_crt" model="stock.location">
+            <field name="name">Reserve Sample Room RS-1, Cabinet A (CRT 68-77°F)</field>
+            <field name="usage">internal</field>
+            <field name="location_id" model="res.partner" eval="obj().env.ref('stock.warehouse0').view_location_id.id"/>
+            <field name="pharma_is_retention_location" eval="True"/>
+        </record>
+        <record id="demo_location_retention_cool" model="stock.location">
+            <field name="name">Reserve Sample Room RS-1, Cabinet B (Cool 46-59°F)</field>
+            <field name="usage">internal</field>
+            <field name="location_id" model="res.partner" eval="obj().env.ref('stock.warehouse0').view_location_id.id"/>
+            <field name="pharma_is_retention_location" eval="True"/>
+        </record>
+
+        <!-- Retention rules: drug products, and APIs (211.170(a)) -->
+        <function model="product.template" name="write">
+            <value eval="[ref('pharmaceutical_base.demo_prod_apap_tab'), ref('pharmaceutical_base.demo_prod_ibu_tab')]"/>
+            <value eval="{'retention_required': True, 'retention_period_months': 12, 'retention_exam_interval_months': 12, 'retention_container': 'Market pack: 100-count 75 cc white HDPE bottle, CR cap, induction sealed (4 bottles = 2x full USP release testing)', 'retention_location_id': ref('demo_location_retention_crt')}"/>
+        </function>
+        <function model="product.template" name="write">
+            <value eval="[ref('pharmaceutical_base.demo_prod_apap'), ref('pharmaceutical_base.demo_prod_ibuprofen')]"/>
+            <value eval="{'retention_required': True, 'retention_period_months': 12, 'retention_exam_interval_months': 12, 'retention_container': 'Amber glass jar, 4 oz, PTFE-lined cap, in heat-sealed foil pouch (2x full monograph testing)', 'retention_location_id': ref('demo_location_retention_crt')}"/>
+        </function>
+
+        <!-- ============================================================
+             APT500-26101 (released by QA in the CoA demo): reserve sample
+             recorded by QC, then one bottle withdrawn for a complaint
+             investigation.
+             ============================================================ -->
+        <function model="stock.lot" name="action_create_retention_sample" eval="[[ref('pharmaceutical_base.demo_lot_apap_tab_1')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.retention.sample" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.retention.sample" eval="obj().search([('lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1'))]).ids"/>
+            <value eval="{'retained_qty': 4.0}"/>
+        </function>
+        <function model="pharma.retention.sample" name="action_confirm" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.retention.sample" eval="obj().search([('lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1'))]).ids"/>
+        </function>
+        <record id="demo_withdrawal_apap_tab_1_complaint" model="pharma.retention.withdrawal">
+            <field name="sample_id" model="pharma.retention.sample" eval="obj().search([('lot_id', '=', ref('pharmaceutical_base.demo_lot_apap_tab_1'))]).id"/>
+            <field name="purpose">complaint</field>
+            <field name="quantity" eval="1.0"/>
+            <field name="reference">CMP-2026-0187</field>
+            <field name="reason">Pharmacy complaint via Atlantic Health Distributors Inc. (Baltimore, MD): two chipped tablets in one bottle. One reserve bottle pulled for side-by-side comparison of appearance, hardness and friability with the complaint sample. Assessed for MedWatch / Field Alert (21 CFR 314.81) reportability per SOP QA-031.</field>
+            <field name="owner_id" ref="pharmaceutical_base.demo_user_analyst"/>
+        </record>
+
+        <!-- ============================================================
+             APT500-22114: a 2022 batch migrated from the legacy QMS as
+             released (it predates this system, so it has no MO/BMR here),
+             now 1 year past its expiry date. Its reserve sample has run its retention period:
+             final visual examination, then QA-approved destruction.
+             ============================================================ -->
+        <record id="demo_lot_apap_tab_legacy" model="stock.lot">
+            <field name="name">APT500-22114</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-1500)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=-405)).strftime('%Y-%m-%d')"/>
+            <field name="lot_status">released</field>
+            <field name="disposition_remarks">Batch made and released in 2022, before go-live. Migrated from the legacy QMS during data conversion (release record QAR-22-0317; executed batch record and CoA archived in the legacy QMS).</field>
+        </record>
+        <!-- Reserve sample of APT500-22114 -->
+        <function model="stock.lot" name="action_create_retention_sample" eval="[[ref('demo_lot_apap_tab_legacy')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.retention.sample" name="write" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.retention.sample" eval="obj().search([('lot_id', '=', ref('demo_lot_apap_tab_legacy'))]).ids"/>
+            <value eval="{'retained_qty': 4.0}"/>
+        </function>
+        <function model="pharma.retention.sample" name="action_confirm" uid="pharmaceutical_base.demo_user_analyst">
+            <value model="pharma.retention.sample" eval="obj().search([('lot_id', '=', ref('demo_lot_apap_tab_legacy'))]).ids"/>
+        </function>
+        <!-- Annual visual examination before destruction (no quantity consumed) -->
+        <record id="demo_withdrawal_apap_tab_legacy_exam" model="pharma.retention.withdrawal">
+            <field name="sample_id" model="pharma.retention.sample" eval="obj().search([('lot_id', '=', ref('demo_lot_apap_tab_legacy'))]).id"/>
+            <field name="purpose">periodic_exam</field>
+            <field name="quantity" eval="0.0"/>
+            <field name="exam_result">satisfactory</field>
+            <field name="reference">RSE-2026-044</field>
+            <field name="reason">Annual visual examination per 21 CFR 211.170(b) and SOP QC-058: seals intact, labels legible, tablets white and intact through the HDPE bottle wall, no evidence of deterioration. Final examination before destruction.</field>
+            <field name="owner_id" ref="pharmaceutical_base.demo_user_analyst"/>
+        </record>
+        <!-- Retention period (expiry + 12 months) has run: QA approves destruction -->
+        <record id="demo_disposal_apap_tab_legacy" model="pharma.retention.disposal.wizard">
+            <field name="sample_id" model="pharma.retention.sample" eval="obj().search([('lot_id', '=', ref('demo_lot_apap_tab_legacy'))]).id"/>
+            <field name="disposal_method">contractor</field>
+            <field name="disposal_reference">COD-26-11873 (Garden State Environmental Services, Linden, NJ)</field>
+            <field name="disposal_note">Retention period ended 1 year after expiry. 4 bottles (400 tablets) destroyed by incineration through a licensed non-hazardous pharmaceutical waste contractor; certificate of destruction filed with the batch record. Non-controlled substance (no DEA Form 41 required).</field>
+        </record>
+        <function model="pharma.retention.disposal.wizard" name="action_confirm" eval="[[ref('demo_disposal_apap_tab_legacy')]]" uid="pharmaceutical_base.demo_user_qa"/>
+    </data>
+</odoo>

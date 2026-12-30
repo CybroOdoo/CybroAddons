@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_recall_reconciliation_document">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-family: Arial, sans-serif;">
+                        <div class="text-center mb-4">
+                            <h2 style="color: #dc3545;">PRODUCT RECALL REPORT</h2>
+                            <h5><t t-out="doc.name"/></h5>
+                        </div>
+
+                        <table class="table table-bordered table-sm mb-4">
+                            <tr>
+                                <th style="width: 25%;">Recall Classification</th>
+                                <td><span t-field="doc.recall_class"/></td>
+                                <th style="width: 25%;">Destination Location</th>
+                                <td><span t-field="doc.location_dest_id"/></td>
+                            </tr>
+                            <tr>
+                                <th>Recovery Status</th>
+                                <td colspan="3"><strong><t t-out="'%.2f' % doc.mock_reconciled_percentage"/>%</strong></td>
+                            </tr>
+                        </table>
+
+                        <h5>Recall Justification / Defect Narrative</h5>
+                        <p class="border p-2 bg-light"><t t-out="doc.reason"/></p>
+
+                        <h5 class="mt-4">Batches in Scope</h5>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr class="table-active">
+                                    <th>Batch / Lot</th>
+                                    <th>Product</th>
+                                    <th class="text-end">Produced Qty</th>
+                                    <th class="text-end">Dispatched Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.batch_ids" t-as="b">
+                                    <td><span t-field="b.lot_id.name"/></td>
+                                    <td><span t-field="b.product_id.display_name"/></td>
+                                    <td class="text-end"><span t-field="b.total_produced_qty"/></td>
+                                    <td class="text-end"><span t-field="b.total_delivered_qty"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h5 class="mt-4">Customer Distribution &amp; Recovery Traceability</h5>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr class="table-active">
+                                    <th>Customer / Facility</th>
+                                    <th>Batch</th>
+                                    <th class="text-end">Delivered</th>
+                                    <th>Ack Status</th>
+                                    <th class="text-end">Recovered</th>
+                                    <th class="text-end">Unaccounted</th>
+                                    <th>Explanation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.customer_ids" t-as="c">
+                                    <td><span t-field="c.partner_id.name"/></td>
+                                    <td><span t-field="c.lot_id.name"/></td>
+                                    <td class="text-end"><span t-field="c.delivered_qty"/></td>
+                                    <td><span t-field="c.acknowledgement_status"/></td>
+                                    <td class="text-end"><span t-field="c.recovered_qty"/></td>
+                                    <td class="text-end"><span t-field="c.unaccounted_qty"/></td>
+                                    <td><span t-field="c.unaccounted_explanation"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="row mt-5">
+                            <div class="col-6">
+                                <p><strong>QA Sign-off Authority:</strong></p>
+                                <p><span t-field="doc.qa_closed_by.name"/> (<span t-field="doc.qa_closed_on"/>)</p>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
+

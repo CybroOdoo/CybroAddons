@@ -104,6 +104,8 @@ class TestPremiumFeature(PharmaTestCommon):
 
     def test_settings_toggle_found(self):
         """The Device Capture toggle is offered only when its module is on the server."""
+        if self.feature.is_installed:
+            self.skipTest('Test applies only when pharma_device_capture is not installed.')
         settings = self.env['res.config.settings'].create({})
         self.assertEqual(settings.pharma_device_capture_found,
                          self.feature.module_state != 'not_available')
@@ -130,6 +132,8 @@ class TestValueSource(PharmaTestCommon):
 
     def test_sources_locked_without_addon(self):
         """Without Device Capture no source can be registered and views hide create."""
+        if self.env['pharma.value.source']._pharma_device_capture_enabled():
+            self.skipTest('Test applies only when pharma_device_capture is not installed.')
         Source = self.env['pharma.value.source']
         with self.assertRaises(UserError):
             Source.create({'name': 'Balance', 'code': 'BAL-1'})

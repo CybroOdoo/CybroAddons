@@ -20,8 +20,8 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — SOP & Training',
-    'version': '19.0.1.0.0',
+    'name': 'Pharmaceutical ERP - SOP & Training',
+    'version': '19.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Standard Operating Procedure lifecycle and employee training '
                'compliance for the Pharmaceutical ERP suite.',
@@ -45,14 +45,17 @@
         'views/pharma_bmr_step_views.xml',
         'views/pharma_bmr_views.xml',
         'views/menus.xml',
+        'views/pharma_reporting_views.xml',
     ],
     'post_init_hook': 'post_init_hook',
     'uninstall_hook': 'uninstall_hook',
     'images': ['static/description/banner.jpg'],
+    'demo': [
+        'demo/pharma_sop_training_demo.xml',
+    ],
+
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,
-    # Not a standalone application: this module only grafts its "SOPs & Training"
-    # section onto the core Pharmaceutical ERP "Quality" app.
     'application': False,
 }

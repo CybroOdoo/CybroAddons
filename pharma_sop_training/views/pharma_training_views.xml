@@ -17,6 +17,7 @@
                            decoration-warning="status == 'failed'"
                            decoration-danger="status == 'expired'"
                            decoration-muted="status == 'pending'"/>
+                    <field name="total_score" optional="show"/>
                     <field name="score" optional="show"/>
                     <field name="assessor_id" optional="show"/>
                     <field name="completed_on" optional="show"/>
@@ -31,13 +32,11 @@
         <field name="arch" type="xml">
             <form string="Training Record" create="0">
                 <header>
-                    <!-- Assessor (QA) records the score and submits assessment -->
                     <button name="action_record_assessment" type="object"
                             string="Record Assessment" class="btn-primary"
                             invisible="not active or status not in ('pending', 'failed')"
                             groups="pharmaceutical_base.group_pharma_role_qa"/>
 
-                    <!-- Allow re-take of a failed or expired training -->
                     <button name="action_retake" type="object"
                             string="Reset for Re-take"
                             invisible="not active or status not in ('failed', 'expired', 'passed')"
@@ -69,15 +68,13 @@
                         </group>
                         <group string="Assessment">
                             <field name="assessor_id" readonly="not active or status == 'passed'"/>
+                            <field name="total_score" required="1"
+                                   readonly="not active or status == 'passed'"/>
                             <field name="score" readonly="not active or status == 'passed'"/>
                             <field name="completed_on" readonly="1"/>
                         </group>
                     </group>
 
-                    <!-- Embedded SOP document viewer / download link -->
-                    <group string="SOP Document" invisible="not sop_id">
-                        <field name="sop_id" readonly="1" string="SOP"/>
-                    </group>
                 </sheet>
                 <chatter/>
             </form>
@@ -124,8 +121,8 @@
                 No training records yet.
             </p>
             <p>Training records are created automatically when an SOP reaches
-               Effective status. Employees with expired training are blocked
-               from signing BMR steps and QC results.</p>
+               Effective status. Employees without passed, current training
+               are blocked from signing BMR steps that use the SOP.</p>
         </field>
     </record>
     <!-- Action opening the current user's trainings. -->

@@ -19,6 +19,9 @@
 #    If not, see <https://www.gnu.org/licenses/>.
 #
 #############################################################################
+from odoo.tools import SQL
+
+
 def post_init_hook(env):
     """Bring existing equipment and requests into the GMP register.
 
@@ -42,3 +45,26 @@ def post_init_hook(env):
            AND r.pharma_state = 'new'
            AND r.qa_verified_by IS NULL
     """, [env.ref('maintenance.stage_1').id])
+
+
+def uninstall_hook(env):
+    """Give back what the module changed outside itself.
+
+    The Maintenance app menu is restricted to pharma roles while the module
+    is installed; Odoo does not restore another module's record on
+    uninstall, so its original group is set back here. The sterile switch
+    implies its group into every internal user, which keeps the group from
+    being removed with the module's data; it is removed here instead.
+    """
+    menu = env.ref('maintenance.menu_maintenance_title', raise_if_not_found=False)
+    internal = env.ref('base.group_user', raise_if_not_found=False)
+    if menu and internal:
+        menu.sudo().group_ids = [(6, 0, internal.ids)]
+    sterile = env.ref('pharma_equipment_maintenance.group_pharma_sterile_mfg',
+                      raise_if_not_found=False)
+    if sterile:
+        # The ORM refuses to delete a group behind a settings toggle, and this
+        # module's toggle is still loaded while the module is removed, so the
+        # group would outlive it. Its user, menu and implication links cascade.
+        env.cr.execute(SQL('DELETE FROM res_groups WHERE id = %s', sterile.id))
+        env.invalidate_all()

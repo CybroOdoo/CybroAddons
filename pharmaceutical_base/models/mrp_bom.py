@@ -145,7 +145,9 @@ class MrpBom(models.Model):
             'pharmaceutical_base.group_pharma_role_qa',
             self.env._('Only QA can approve a manufacturing formula.'),
         )
-        for rec in self:
+        # mrp.bom needs Manufacturing Administrator rights: the formula status
+        # is written elevated once the QA role check above has passed.
+        for rec in self.sudo():
             rec.write({
                 'formula_status': 'approved',
                 'approved_by': self.env.user.id,
@@ -159,7 +161,7 @@ class MrpBom(models.Model):
             'pharmaceutical_base.group_pharma_role_qa',
             self.env._('Only QA can mark a manufacturing formula obsolete.'),
         )
-        self.write({'formula_status': 'obsolete'})
+        self.sudo().write({'formula_status': 'obsolete'})
 
     def action_reset_draft(self):
         """Revert the formula to Draft, increment the version, and clear approvals."""
@@ -167,7 +169,7 @@ class MrpBom(models.Model):
             'pharmaceutical_base.group_pharma_role_qa',
             self.env._('Only QA can reset a manufacturing formula to draft.'),
         )
-        for rec in self:
+        for rec in self.sudo():
             rec.write({
                 'formula_status': 'draft',
                 'formula_version': rec.formula_version + 1,

@@ -38,6 +38,7 @@ class TrendCommon(PharmaTestCommon):
     def setUpClass(cls):
         """Approve a specification that watches the Assay."""
         super().setUpClass()
+        cls.env.company.pharma_trend_min_history = 2
         cls.Parameter = cls.env['pharma.trend.parameter']
         cls.qa_only = cls.env['res.users'].create({
             'name': 'QA Only', 'login': 'pharma_trend_qa_only',

@@ -37,6 +37,10 @@ class EquipmentCommon(PharmaManufacturingCommon):
         cls.Calibration = cls.env['pharma.calibration.result']
         cls.qa_only = cls.env['res.users'].create({
             'name': 'QA Only', 'login': 'pharma_equipment_qa_only',
+            'group_ids': [(4, ref('pharmaceutical_base.group_pharma_role_qa').id)],
+        })
+        cls.qa_mrp = cls.env['res.users'].create({
+            'name': 'QA MRP', 'login': 'pharma_equipment_qa_mrp',
             'group_ids': [(4, ref('pharmaceutical_base.group_pharma_role_qa').id),
                           (4, ref('stock.group_stock_user').id),
                           (4, ref('mrp.group_mrp_user').id)],

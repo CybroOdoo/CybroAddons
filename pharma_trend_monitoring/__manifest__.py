@@ -20,8 +20,8 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Trend Monitoring (OOT)',
-    'version': '19.0.1.0.0',
+    'name': 'Pharmaceutical ERP - Trend Monitoring (OOT)',
+    'version': '19.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Flags QC results outside the normal range QA approved for a '
                'watched parameter, with a trend chart.',
@@ -47,6 +47,10 @@ trending XLSX export.""",
         'wizard/pharma_trend_apqr_export_views.xml',
         'views/menus.xml',
     ],
+    'demo': [
+        'demo/pharma_trend_monitoring_demo.xml',
+    ],
+
     'assets': {
         'web.assets_backend': [
             'pharma_trend_monitoring/static/src/control_chart/control_chart.scss',

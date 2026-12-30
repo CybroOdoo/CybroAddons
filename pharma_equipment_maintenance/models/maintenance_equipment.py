@@ -40,6 +40,26 @@ SETTING_DEFAULTS = {
 
 STAGE_LABEL_MAP = {'iq': 'IQ', 'oq': 'OQ', 'pq': 'PQ'}
 
+# Stored computed fields accept a write too; set by hand, any of these would
+# make unfit equipment pass the fitness check.
+SYSTEM_FIELDS = {
+    'equipment_class', 'qualification_state', 'calibration_state',
+    'cleaning_status', 'cleaning_state', 'sterile_state',
+    'sterilisation_required', 'last_calibration_result_id',
+    'last_calibration_date', 'next_calibration_date', 'calibration_failed_on',
+    'last_cleaning_request_id', 'last_cleaned_on', 'clean_valid_until',
+    'dirty_hold_until', 'last_sterilisation_request_id', 'last_sterilised_on',
+    'sterile_valid_until', 'last_product_id', 'last_used_on',
+}
+# Read-only in the form once the signed IQ/OQ/PQ records exist.
+QUALIFICATION_FLAGS = {'iq_done', 'oq_done', 'pq_done'}
+# Decide whether, and against which dates, the equipment is checked before a
+# batch; set by QA. Unticked or moved by others, unfit equipment would pass.
+QA_FIELDS = {
+    'gmp_critical', 'cleaning_required', 'qualification_date',
+    'requalification_date', 'requalification_reminder_days',
+}
+
 
 class MaintenanceEquipment(models.Model):
     """GMP register on top of the maintenance equipment.
@@ -51,6 +71,7 @@ class MaintenanceEquipment(models.Model):
     The states below depend on today's date, so the crons recompute them; the
     fitness checks always recompute before reading.
     """
+    _name = 'maintenance.equipment'
     _inherit = ['maintenance.equipment', 'pharma.workflow.mixin']
     _rec_names_search = ['name', 'equipment_code', 'serial_no']
 
@@ -605,6 +626,12 @@ class MaintenanceEquipment(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         """Number new equipment and take the category GMP flag."""
+        if not self.env.su and any(SYSTEM_FIELDS & set(vals) for vals in vals_list):
+            raise ValidationError(self.env._(
+                'The calibration, cleaning and qualification status of equipment '
+                'is set by its QA-verified records, not entered.'))
+        if any(QA_FIELDS & set(vals) for vals in vals_list):
+            self._pharma_check_qa_fields()
         Category = self.env['maintenance.equipment.category']
         for vals in vals_list:
             if vals.get('category_id'):
@@ -618,10 +645,29 @@ class MaintenanceEquipment(models.Model):
 
     def write(self, vals):
         """Registering equipment as GMP critical generates its qualification records."""
+        if not self.env.su:
+            if SYSTEM_FIELDS & set(vals):
+                raise ValidationError(self.env._(
+                    'The calibration, cleaning and qualification status of '
+                    'equipment is set by its QA-verified records, not entered.'))
+            if QUALIFICATION_FLAGS & set(vals) and any(
+                    e.qualification_record_count for e in self):
+                raise ValidationError(self.env._(
+                    'IQ, OQ and PQ follow their signed qualification records.'))
+        if QA_FIELDS & set(vals):
+            self._pharma_check_qa_fields()
         result = super().write(vals)
         if vals.get('gmp_critical'):
             self._pharma_generate_qualification_records()
         return result
+
+    def _pharma_check_qa_fields(self):
+        """Only QA decides what is checked before a batch and its qualification dates."""
+        if not self.env.su and not self.env.user.has_group(
+                'pharmaceutical_base.group_pharma_role_qa'):
+            raise ValidationError(self.env._(
+                'GMP Critical, Cleaning Required and the qualification dates are '
+                'set by QA.'))
 
     @api.model
     def _pharma_next_code(self, company_id):

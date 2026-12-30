@@ -66,10 +66,10 @@ class PharmaEquipmentOverrideWizard(models.TransientModel):
     def _compute_issues(self):
         """List the equipment that fails the check now."""
         for wizard in self:
-            issues = wizard.production_id._pharma_equipment_issues() \
-                if wizard.production_id else {}
+            production = wizard.production_id.sudo()
+            issues = production._pharma_equipment_issues() if production else {}
             wizard.equipment_ids = [(6, 0, [e.id for e in issues])]
-            wizard.issues_text = wizard.production_id._pharma_issues_text(issues) \
+            wizard.issues_text = production._pharma_issues_text(issues) \
                 if issues else self.env._('All equipment is currently fit for use.')
 
     def action_confirm_override(self):
@@ -79,7 +79,7 @@ class PharmaEquipmentOverrideWizard(models.TransientModel):
             'pharmaceutical_base.group_pharma_qa_manager',
             self.env._('Only QA can override the equipment check.'),
         )
-        production = self.production_id
+        production = self.production_id.sudo()
         if production.state != 'draft':
             raise UserError(self.env._('Only a draft manufacturing order can be confirmed.'))
         justification = (self.justification or '').strip()
@@ -89,7 +89,7 @@ class PharmaEquipmentOverrideWizard(models.TransientModel):
         if not issues:
             return production.action_confirm()
         with equipment_override():
-            production.sudo().write({
+            production.write({
                 'pharma_equipment_override_by': self.env.user.id,
                 'pharma_equipment_override_on': fields.Datetime.now(),
                 'pharma_equipment_override_reason': justification,

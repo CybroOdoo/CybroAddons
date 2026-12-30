@@ -21,6 +21,7 @@
 #############################################################################
 from odoo import fields, models
 
+
 class PharmaQuestionnaireQuestion(models.Model):
     """Model to define individual questions within a questionnaire template."""
     _name = 'pharma.questionnaire.question'
@@ -29,19 +30,16 @@ class PharmaQuestionnaireQuestion(models.Model):
 
     template_id = fields.Many2one(
         comodel_name='pharma.questionnaire.template',
-        string='Template',
         required=True,
         ondelete='cascade',
         index=True,
-        help='Specifies the Template for this record.',
+        help='Questionnaire template this question belongs to.',
     )
     sequence = fields.Integer(
-        string='Sequence',
         default=10,
-        help='Specifies the Sequence for this record.',
+        help='Order of the question within its template.',
     )
     section = fields.Char(
-        string='Section',
         help='Used to group questions together (e.g., "Quality Management", "Facilities").',
         translate=True
     )
@@ -49,7 +47,7 @@ class PharmaQuestionnaireQuestion(models.Model):
         string='Question',
         required=True,
         translate=True,
-        help='Specifies the Question for this record.',
+        help='Question shown to the vendor on the portal.',
     )
     answer_type = fields.Selection(
         selection=[
@@ -58,8 +56,7 @@ class PharmaQuestionnaireQuestion(models.Model):
             ('number', 'Number'),
             ('file', 'Upload file'),
         ],
-        string='Answer Type',
         required=True,
         default='yes_no',
-        help='Specifies the Answer Type for this record.',
+        help='How the vendor answers: yes/no, text, number or a file upload.',
     )

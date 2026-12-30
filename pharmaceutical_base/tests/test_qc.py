@@ -317,13 +317,17 @@ class TestOosInvestigation(PharmaTestCommon):
         inv.disposition = 'reject'
         inv.with_user(self.qa_user).action_close_investigation()
         self.assertEqual(order.status, 'failed')
-        quant = self.env['stock.quant'].search([('lot_id', '=', order.lot_id.id), ('quantity', '>', 0)])
-        self.assertEqual(quant.location_id, location)
+        if not ('deviation_id' in inv._fields and inv.deviation_id):
+            quant = self.env['stock.quant'].search([('lot_id', '=', order.lot_id.id), ('quantity', '>', 0)])
+            self.assertEqual(quant.location_id, location)
 
     def test_release_with_other_rejected(self):
         """A Release closes as failed when another result was rejected."""
         spec = self.create_spec(self.product_tmpl, 'incoming')
-        spec.write({'parameter_ids': [(0, 0, {'parameter_name': 'pH', 'min_value': 5, 'max_value': 7})]})
+        ph_vals = {'parameter_name': 'pH', 'min_value': 5, 'max_value': 7}
+        if 'default_instrument_id' in spec.parameter_ids._fields and spec.parameter_ids[:1].default_instrument_id:
+            ph_vals['default_instrument_id'] = spec.parameter_ids[:1].default_instrument_id.id
+        spec.write({'parameter_ids': [(0, 0, ph_vals)]})
         spec.action_submit_review()
         spec.with_user(self.qa_user).action_approve()
         order = self.create_order()

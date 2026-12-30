@@ -22,6 +22,7 @@
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, tagged
 
+from odoo.addons.pharmaceutical_base.models.qa_disposition import qa_disposition
 from .common import PharmaTestCommon
 
 
@@ -97,7 +98,10 @@ class TestPharmaStock(PharmaTestCommon):
         picking = self._picking(internal, self.stock, self.rejected, lot)
         with self.assertRaises(UserError):
             picking._action_done()
-        picking.with_context(pharma_qa_disposition=True)._action_done()
+        with self.assertRaises(UserError):
+            picking.with_context(pharma_qa_disposition=True)._action_done()
+        with qa_disposition():
+            picking._action_done()
         self.assertEqual(picking.state, 'done')
 
     def test_storage_class_enforcement(self):
@@ -247,10 +251,24 @@ class TestCompanyAndProduct(PharmaTestCommon):
         order.action_start_test()
         order.result_line_ids.write({'actual_value': 100.0})
         order.with_user(self.qa_user).action_approve()
+        op_vals = {
+            'name': 'Mix',
+            'workcenter_id': self.env['mrp.workcenter'].create({'name': 'WC'}).id,
+        }
+        if 'sop_id' in self.env['mrp.routing.workcenter']._fields:
+            sop = self.env['pharma.sop'].search([('status', '=', 'effective')], limit=1)
+            if not sop:
+                sop = self.env['pharma.sop'].create({
+                    'name': 'Mix SOP',
+                    'author_id': self.env.user.id,
+                    'reviewer_id': self.qa_user.id,
+                })
+                sop.action_submit_review()
+                sop.with_user(self.qa_user).action_approve()
+            op_vals['sop_id'] = sop.id
         bom = self.env['mrp.bom'].create({
             'product_tmpl_id': self.product_tmpl.id,
-            'operation_ids': [(0, 0, {'name': 'Mix', 'workcenter_id': self.env['mrp.workcenter'].create(
-                {'name': 'WC'}).id})],
+            'operation_ids': [(0, 0, op_vals)],
         })
         bom.with_user(self.qa_user).sudo().action_approve_formula()
         self.assertTrue(self.product_tmpl.has_approved_bom)

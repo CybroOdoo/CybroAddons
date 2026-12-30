@@ -9,11 +9,11 @@ import {_t} from "@web/core/l10n/translation";
 // Trend chart of one watched parameter: recent approved results with the
 // QA-approved normal range and the specification limits drawn on it.
 const COLORS = {
-    value: "#5295f8",
-    outside: "#dc2626",
-    mean: "#1f2937",
-    range: "#f59e0b",
-    spec: "#7c3aed",
+    value: "#0b4650",
+    outside: "#b42318",
+    mean: "#13292d",
+    range: "#e6a23c",
+    spec: "#2a7f86",
 };
 
 export class PharmaTrendControlChart extends Component {
@@ -204,11 +204,11 @@ export class PharmaTrendControlChart extends Component {
                 scales: {
                     x: {
                         grid: {display: false},
-                        ticks: {color: "#6b7280", maxRotation: 60, autoSkip: true},
+                        ticks: {color: "#56696c", maxRotation: 60, autoSkip: true},
                     },
                     y: {
-                        grid: {color: "rgba(82, 149, 248, 0.12)"},
-                        ticks: {color: "#6b7280"},
+                        grid: {color: "rgba(11, 70, 80, 0.10)"},
+                        ticks: {color: "#56696c"},
                         title: {display: !!data.uom, text: data.uom},
                     },
                 },

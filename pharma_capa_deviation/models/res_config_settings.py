@@ -30,3 +30,15 @@ class ResConfigSettings(models.TransientModel):
         string='Preventive Action',
         help='Installs the paid Preventive Action add-on.',
     )
+    pharma_capa_preventive_found = fields.Boolean(
+        compute='_compute_pharma_premium_found',
+        help='Specifies whether the Preventive Action module is on this server.',
+    )
+
+    def _compute_pharma_premium_found(self):
+        """Offer the Preventive Action toggle only once its module is on the server."""
+        res = super()._compute_pharma_premium_found()
+        found = self.env['pharma.premium.feature']._pharma_feature_on_server('capa_preventive')
+        for rec in self:
+            rec.pharma_capa_preventive_found = found
+        return res

@@ -19,6 +19,9 @@
 #    If not, see <https://www.gnu.org/licenses/>.
 #
 #############################################################################
+from contextlib import contextmanager
+from contextvars import ContextVar
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -29,6 +32,25 @@ STAGE_BY_STATE = {
     'in_progress': 'maintenance.stage_1',
     'completed': 'pharma_equipment_maintenance.stage_pharma_completed',
     'qa_verified': 'pharma_equipment_maintenance.stage_pharma_qa_verified',
+}
+
+# Server-only flag: env.context comes from the RPC request, ContextVar does not.
+_STAGE_SYNC = ContextVar('pharma_stage_sync', default=False)
+
+
+@contextmanager
+def stage_sync():
+    """Allow stage_id writes for the enclosed state-sync operation."""
+    token = _STAGE_SYNC.set(True)
+    try:
+        yield
+    finally:
+        _STAGE_SYNC.reset(token)
+
+
+WORKFLOW_FIELDS = {
+    'pharma_state', 'completed_by', 'completed_on',
+    'qa_verified_by', 'qa_verified_on', 'dirty_hold_exceeded',
 }
 
 
@@ -161,6 +183,10 @@ class MaintenanceRequest(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         """Start every request as New, whatever stage the caller passed."""
+        if not self.env.su and any(WORKFLOW_FIELDS & set(vals) for vals in vals_list):
+            raise UserError(self.env._(
+                'Move a maintenance request with its buttons (Start, Complete, '
+                'QA Verify) rather than by setting its status.'))
         for vals in vals_list:
             state = vals.get('pharma_state') or 'new'
             stage = self._pharma_stage_for(state)
@@ -170,7 +196,11 @@ class MaintenanceRequest(models.Model):
 
     def write(self, vals):
         """Keep the stage a mirror of the pharma state."""
-        if 'stage_id' in vals and not self.env.context.get('pharma_stage_sync'):
+        if not self.env.su and WORKFLOW_FIELDS & set(vals):
+            raise UserError(self.env._(
+                'Move a maintenance request with its buttons (Start, Complete, '
+                'QA Verify) rather than by setting its status.'))
+        if 'stage_id' in vals and not _STAGE_SYNC.get():
             raise UserError(self.env._(
                 'Move a maintenance request with its buttons (Start, Complete, '
                 'QA Verify) rather than by changing its stage.'))
@@ -178,7 +208,8 @@ class MaintenanceRequest(models.Model):
             stage = self._pharma_stage_for(vals['pharma_state'])
             if stage:
                 vals['stage_id'] = stage.id
-            self = self.with_context(pharma_stage_sync=True)
+            with stage_sync():
+                return super().write(vals)
         return super().write(vals)
 
     def archive_equipment_request(self):
@@ -196,10 +227,12 @@ class MaintenanceRequest(models.Model):
 
     def reset_equipment_request(self):
         """Reopen a cancelled request from New."""
-        self.with_context(pharma_stage_sync=True).write({
-            'archive': False,
-            'pharma_state': 'new',
-        })
+        self.check_access('write')
+        with stage_sync():
+            self.sudo().write({
+                'archive': False,
+                'pharma_state': 'new',
+            })
 
     @api.depends('equipment_id', 'maintenance_type')
     def _compute_cleaning_settings(self):
@@ -235,17 +268,18 @@ class MaintenanceRequest(models.Model):
     def action_pharma_start(self):
         """Start the work. A cleaning puts the equipment in cleaning, and is
         flagged when the equipment's dirty hold has already run out."""
+        self.check_access('write')
         for request in self:
             if request.pharma_state != 'new':
                 raise UserError(self.env._('Only a new request can be started.'))
             if request.archive:
                 raise UserError(self.env._('A cancelled request cannot be started.'))
-            request.write({'pharma_state': 'in_progress'})
+            request.sudo().write({'pharma_state': 'in_progress'})
             equipment = request.equipment_id.sudo()
             if request.maintenance_type == 'cleaning' and equipment.cleaning_required:
                 equipment._pharma_refresh_states()
                 if equipment.cleaning_state == 'dirty_hold_expired':
-                    request.dirty_hold_exceeded = True
+                    request.sudo().dirty_hold_exceeded = True
                     request.message_post(body=self.env._(
                         'Cleaning started after the dirty hold ran out on %s. '
                         'QA to confirm the cleaning was effective.',
@@ -255,6 +289,7 @@ class MaintenanceRequest(models.Model):
 
     def action_pharma_complete(self):
         """Engineering has finished; the request waits for QA."""
+        self.check_access('write')
         for request in self:
             if request.pharma_state != 'in_progress':
                 raise UserError(self.env._('Only a request in progress can be completed.'))
@@ -263,7 +298,7 @@ class MaintenanceRequest(models.Model):
             if not request.work_done:
                 raise UserError(self.env._('Describe the work performed before completing.'))
             request._pharma_check_sterilisation_record()
-            request.write({
+            request.sudo().write({
                 'pharma_state': 'completed',
                 'completed_by': self.env.user.id,
                 'completed_on': fields.Datetime.now(),
@@ -306,7 +341,7 @@ class MaintenanceRequest(models.Model):
                 raise UserError(self.env._(
                     'The person who completed the work cannot verify it. '
                     'Ask another QA reviewer.'))
-            request.write({
+            request.sudo().write({
                 'pharma_state': 'qa_verified',
                 'qa_verified_by': self.env.user.id,
                 'qa_verified_on': fields.Datetime.now(),

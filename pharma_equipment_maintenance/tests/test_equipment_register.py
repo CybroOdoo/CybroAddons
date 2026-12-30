@@ -27,7 +27,8 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import Form, tagged
 from odoo.tools import mute_logger
 
-from odoo.addons.pharma_equipment_maintenance.hooks import post_init_hook
+from odoo.addons.pharma_equipment_maintenance.hooks import post_init_hook, uninstall_hook
+from odoo.addons.pharma_equipment_maintenance.models.maintenance_request import stage_sync
 
 from .common import EquipmentCommon
 
@@ -209,7 +210,8 @@ class TestEquipmentRegister(EquipmentCommon):
         # A request closed before the module was installed: done stage, state New.
         old = self.Request.create({'name': 'Old repair', 'equipment_id': balance.id,
                                    'maintenance_type': 'corrective'})
-        old.with_context(pharma_stage_sync=True).write({'stage_id': done_stage.id})
+        with stage_sync():
+            old.write({'stage_id': done_stage.id})
         self.env.flush_all()
         post_init_hook(self.env)
         old.invalidate_recordset(['pharma_state'])
@@ -218,3 +220,22 @@ class TestEquipmentRegister(EquipmentCommon):
         sequence = self.env.ref('pharma_equipment_maintenance.seq_pharma_equipment')
         self.assertGreater(sequence.number_next_actual,
                            self.Equipment.with_context(active_test=False).search_count([]))
+
+    def test_uninstall_hook(self):
+        """Uninstall restores the Maintenance menu group and drops the sterile group."""
+        menu = self.env.ref('maintenance.menu_maintenance_title')
+        internal = self.env.ref('base.group_user')
+        self.enable_sterile()
+        uninstall_hook(self.env)
+        self.assertEqual(menu.group_ids, internal)
+        self.assertFalse(self.env.ref(
+            'pharma_equipment_maintenance.group_pharma_sterile_mfg', raise_if_not_found=False))
+
+    def test_check_settings_admin_only(self):
+        """Administrators save the equipment check; QA has no access to the Settings."""
+        with self.assertRaises(AccessError):
+            Form(self.env['res.config.settings'].with_user(self.qa_only))
+        form = Form(self.env['res.config.settings'])
+        form.pharma_equipment_check = 'warn'
+        form.save().execute()
+        self.assertEqual(self.Equipment._pharma_equipment_settings()['check'], 'warn')

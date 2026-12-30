@@ -32,12 +32,11 @@ class PharmaQuestionnaireTemplate(models.Model):
         string='Template Name',
         required=True,
         translate=True,
-        help='Specifies the Template Name for this record.',
+        help='Name of the questionnaire template.',
     )
     description = fields.Text(
-        string='Description',
         translate=True,
-        help='Specifies the Description for this record.',
+        help='What the questionnaire covers and when to use it.',
     )
     active = fields.Boolean(
         default=True,
@@ -48,5 +47,5 @@ class PharmaQuestionnaireTemplate(models.Model):
         inverse_name='template_id',
         string='Questions',
         copy=True,
-        help='Specifies the Questions for this record.',
+        help='Questions sent to the vendor with this template.',
     )

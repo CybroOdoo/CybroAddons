@@ -84,20 +84,26 @@ class TestCapa(PharmaCapaCommon):
         self.assertEqual(capa.root_cause, 'Worn gasket')
 
     def test_preventive_without_addon(self):
-        """A preventive CAPA starts on its action plan after the add-on dialog."""
+        """Without the add-on a preventive CAPA cannot start."""
         capa = self.investigated().capa_ids.with_user(self.qa_only)
         capa.capa_type = 'preventive'
         self.assertTrue(capa.preventive_premium_locked)
         self.assertFalse(capa.preventive_managed)
         self.assertIn('No recurring checks', capa.effectiveness_check)
-        action = capa.action_start()
-        self.assertEqual(action['context']['pharma_capa_start_ids'], capa.ids)
-        self.assertEqual(capa.status, 'open')
         self.assertTrue(capa.action_open_preventive_feature())
-        feature = self.env.ref('pharma_capa_deviation.pharma_premium_feature_capa_preventive')
-        feature.with_user(self.qa_only).with_context(
-            pharma_capa_start_ids=capa.ids).action_start_capa_with_action_plan()
+        with self.assertRaises(UserError):
+            capa.action_start()
+        self.assertEqual(capa.status, 'open')
+        capa.capa_type = 'corrective'
+        capa.action_start()
         self.assertEqual(capa.status, 'in_progress')
+
+    def test_preventive_toggle_found(self):
+        """The Preventive Action toggle is offered only when its module is on the server."""
+        feature = self.env.ref('pharma_capa_deviation.pharma_premium_feature_capa_preventive')
+        settings = self.env['res.config.settings'].create({})
+        self.assertEqual(settings.pharma_capa_preventive_found,
+                         feature.module_state != 'not_available')
 
     def test_plan_summaries(self):
         """Scope and schedule read as one line for each kind of plan."""

@@ -1,0 +1,869 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo data: Medilane Pharmaceuticals Inc. (Princeton, NJ) out-of-trend
+         monitoring. A year of acetaminophen API receipts and Acetaminophen
+         Tablets USP 500 mg batches feeds the control charts and the APQR
+         trending export (21 CFR 211.180(e)). Trend parameters, normal ranges
+         and OOT flags are all computed by the module; nothing is forged. -->
+    <data noupdate="1">
+
+        <!-- Site settings: 15 approved results before QA may set a normal range
+             (mean +/- 3 sigma), per SOP QA-045 -->
+        <record id="base.main_company" model="res.company">
+            <field name="pharma_trend_min_history" eval="15"/>
+            <field name="pharma_trend_range_sigma" eval="3.0"/>
+        </record>
+
+        <!-- Rev. 2.0 specifications tick the parameters to watch. Approving them
+             starts the trend histories; Rev. 1.0 is then made obsolete. -->
+        <record id="demo_spec_apap_in_v2" model="pharma.qc.spec">
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Rev. 2.0 (CC-2026-031): assay, water and 4-aminophenol designated for statistical trending per SOP QA-045 to support the Annual Product Quality Review (21 CFR 211.180(e)). Sampling unchanged: per USP &lt;1097&gt;, sqrt(n)+1 drums; composite for assay, identity on each drum.</field>
+        </record>
+        <record id="demo_spec_apap_in_v2_id" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Identification (IR)</field>
+            <field name="test_method">USP &lt;197K&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.0"/>
+            <field name="is_trended" eval="False"/>
+            <field name="acceptance_criteria">IR spectrum matches USP Acetaminophen RS</field>
+        </record>
+        <record id="demo_spec_apap_in_v2_assay" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Assay (anhydrous basis, %)</field>
+            <field name="test_method">HPLC, USP &lt;621&gt;</field>
+            <field name="min_value" eval="98.0"/>
+            <field name="max_value" eval="101.0"/>
+            <field name="is_trended" eval="True"/>
+        </record>
+        <record id="demo_spec_apap_in_v2_water" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="sequence" eval="30"/>
+            <field name="parameter_name">Water (%)</field>
+            <field name="test_method">USP &lt;921&gt; Method I</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.5"/>
+            <field name="is_trended" eval="True"/>
+        </record>
+        <record id="demo_spec_apap_in_v2_roi" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="sequence" eval="40"/>
+            <field name="parameter_name">Residue on Ignition (%)</field>
+            <field name="test_method">USP &lt;281&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.1"/>
+            <field name="is_trended" eval="False"/>
+        </record>
+        <record id="demo_spec_apap_in_v2_pap" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="sequence" eval="50"/>
+            <field name="parameter_name">4-Aminophenol (ppm)</field>
+            <field name="test_method">HPLC, USP monograph</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="50.0"/>
+            <field name="is_trended" eval="True"/>
+        </record>
+        <record id="demo_spec_apap_tab_fg_v2" model="pharma.qc.spec">
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="stage">finished</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Rev. 2.0 (CC-2026-031): release testing per USP monograph Acetaminophen Tablets. Assay, dissolution and content uniformity (AV) designated for statistical trending per SOP QA-045 (APQR, 21 CFR 211.180(e)).</field>
+        </record>
+        <record id="demo_spec_apap_tab_fg_v2_desc" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Description</field>
+            <field name="test_method">Visual</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.0"/>
+            <field name="is_trended" eval="False"/>
+            <field name="acceptance_criteria">White, capsule-shaped tablet debossed "ML 500"</field>
+        </record>
+        <record id="demo_spec_apap_tab_fg_v2_assay" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Assay (% of label claim)</field>
+            <field name="test_method">HPLC, USP &lt;621&gt;</field>
+            <field name="min_value" eval="90.0"/>
+            <field name="max_value" eval="110.0"/>
+            <field name="is_trended" eval="True"/>
+        </record>
+        <record id="demo_spec_apap_tab_fg_v2_diss" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="sequence" eval="30"/>
+            <field name="parameter_name">Dissolution, 30 min (% dissolved)</field>
+            <field name="test_method">USP &lt;711&gt; Apparatus 2, 50 rpm</field>
+            <field name="min_value" eval="80.0"/>
+            <field name="max_value" eval="100.0"/>
+            <field name="is_trended" eval="True"/>
+        </record>
+        <record id="demo_spec_apap_tab_fg_v2_uod" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="sequence" eval="40"/>
+            <field name="parameter_name">Uniformity of Dosage Units (AV)</field>
+            <field name="test_method">USP &lt;905&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="15.0"/>
+            <field name="is_trended" eval="True"/>
+        </record>
+        <function model="pharma.qc.spec" name="action_submit_review" eval="[[ref('demo_spec_apap_in_v2'), ref('demo_spec_apap_tab_fg_v2')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.spec" name="action_approve" eval="[[ref('demo_spec_apap_in_v2'), ref('demo_spec_apap_tab_fg_v2')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <function model="pharma.qc.spec" name="action_obsolete" eval="[[ref('pharmaceutical_base.demo_spec_apap_in'), ref('pharmaceutical_base.demo_spec_apap_tab_fg')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- Acetaminophen USP receipts from Keystone Fine Chemicals over the past
+             year: own lot, back-dated manufacture, tested and released by QA -->
+        <record id="demo_trend_lot_apap_h01" model="stock.lot">
+            <field name="name">APAP-25-0102</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-385)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1088)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25313A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=378)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h01" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h01"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.19, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.02, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 21.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-350)).strftime('%Y-%m-%d 11:12:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h01')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h01')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h02" model="stock.lot">
+            <field name="name">APAP-25-0127</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-372)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1107)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25327A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=397)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h02" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h02"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 20.4, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-331)).strftime('%Y-%m-%d 10:55:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h02')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h02')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h03" model="stock.lot">
+            <field name="name">APAP-26-0151</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-347)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1126)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25336A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=416)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h03" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h03"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.24, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.02, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 19.3, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-312)).strftime('%Y-%m-%d 14:55:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h03')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h03')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h04" model="stock.lot">
+            <field name="name">APAP-26-0176</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-340)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1145)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25343A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=435)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h04" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h04"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.18, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.04, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 14.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-293)).strftime('%Y-%m-%d 10:05:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h04')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h04')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h05" model="stock.lot">
+            <field name="name">APAP-26-0201</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-308)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1164)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25351A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=454)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h05" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h05"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.21, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 13.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-274)).strftime('%Y-%m-%d 11:12:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h05')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h05')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h06" model="stock.lot">
+            <field name="name">APAP-26-0225</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-290)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1183)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25362A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=473)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h06" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h06"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.18, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.04, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 12.6, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-255)).strftime('%Y-%m-%d 10:41:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h06')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h06')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h07" model="stock.lot">
+            <field name="name">APAP-26-0250</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-274)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1202)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25374A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=492)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h07" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h07"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 15.6, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-236)).strftime('%Y-%m-%d 09:41:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h07')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h07')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h08" model="stock.lot">
+            <field name="name">APAP-26-0275</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-248)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1221)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25380A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=511)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h08" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h08"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.15, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.02, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 19.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-217)).strftime('%Y-%m-%d 10:55:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h08')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h08')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h09" model="stock.lot">
+            <field name="name">APAP-26-0300</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-241)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1240)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25392A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=530)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h09" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h09"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.3, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.22, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.04, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 14.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-198)).strftime('%Y-%m-%d 11:48:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h09')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h09')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h10" model="stock.lot">
+            <field name="name">APAP-26-0324</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-218)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1259)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25402A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=549)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h10" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h10"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.4, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 14.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-179)).strftime('%Y-%m-%d 09:41:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h10')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h10')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h11" model="stock.lot">
+            <field name="name">APAP-26-0349</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-194)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1278)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25413A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=568)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h11" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h11"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.3, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.21, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.02, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 19.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-160)).strftime('%Y-%m-%d 11:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h11')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h11')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h12" model="stock.lot">
+            <field name="name">APAP-26-0374</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-169)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1297)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25423A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=587)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h12" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h12"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.17, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 9.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-141)).strftime('%Y-%m-%d 09:41:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h12')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h12')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h13" model="stock.lot">
+            <field name="name">APAP-26-0398</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-163)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1316)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25435A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=606)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h13" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h13"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.17, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.04, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 18.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-122)).strftime('%Y-%m-%d 09:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h13')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h13')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h14" model="stock.lot">
+            <field name="name">APAP-26-0423</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-149)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1335)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25448A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=625)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h14" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h14"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.28, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.02, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 16.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-103)).strftime('%Y-%m-%d 11:34:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h14')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h14')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h15" model="stock.lot">
+            <field name="name">APAP-26-0448</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-113)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1354)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25455A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=644)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h15" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h15"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.16, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.04, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 16.6, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-84)).strftime('%Y-%m-%d 11:12:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h15')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h15')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h16" model="stock.lot">
+            <field name="name">APAP-26-0472</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-108)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1373)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25462A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=663)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h16" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h16"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.27, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.02, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 21.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-65)).strftime('%Y-%m-%d 14:12:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h16')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h16')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h17" model="stock.lot">
+            <field name="name">APAP-26-0497</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-88)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1392)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25468A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=682)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h17" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h17"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.16, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.02, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 10.9, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-46)).strftime('%Y-%m-%d 11:55:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h17')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h17')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_h18" model="stock.lot">
+            <field name="name">APAP-26-0522</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-74)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1411)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-25477A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=701)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_h18" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_h18"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.1, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.16, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 17.9, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-27)).strftime('%Y-%m-%d 09:48:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_h18')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_h18')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- Acetaminophen Tablets USP 500 mg batches over the past year, released
+             by QA on finished-goods testing -->
+        <record id="demo_trend_lot_apap_tab_h01" model="stock.lot">
+            <field name="name">APT500-26085</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-340)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=755)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h01" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h01"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 100.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 93.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 4.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-337)).strftime('%Y-%m-%d 15:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h01')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h01')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h02" model="stock.lot">
+            <field name="name">APT500-26086</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-319)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=776)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h02" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h02"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 96.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 4.6, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-316)).strftime('%Y-%m-%d 09:55:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h02')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h02')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h03" model="stock.lot">
+            <field name="name">APT500-26087</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-298)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=797)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h03" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h03"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 100.6, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 96.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 5.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-295)).strftime('%Y-%m-%d 13:05:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h03')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h03')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h04" model="stock.lot">
+            <field name="name">APT500-26088</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-277)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=818)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h04" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h04"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 101.1, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 96.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 6.3, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-274)).strftime('%Y-%m-%d 15:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h04')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h04')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h05" model="stock.lot">
+            <field name="name">APT500-26089</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-256)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=839)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h05" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h05"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 94.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 2.4, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-253)).strftime('%Y-%m-%d 09:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h05')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h05')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h06" model="stock.lot">
+            <field name="name">APT500-26090</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-235)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=860)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h06" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h06"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.9, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 93.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 4.4, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-232)).strftime('%Y-%m-%d 09:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h06')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h06')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h07" model="stock.lot">
+            <field name="name">APT500-26091</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-214)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=881)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h07" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h07"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 92.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 3.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-211)).strftime('%Y-%m-%d 13:34:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h07')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h07')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h08" model="stock.lot">
+            <field name="name">APT500-26092</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-193)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=902)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h08" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h08"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 98.9, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 87.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 4.1, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-190)).strftime('%Y-%m-%d 10:41:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h08')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h08')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h09" model="stock.lot">
+            <field name="name">APT500-26093</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-172)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=923)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h09" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h09"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 101.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 88.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 4.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-169)).strftime('%Y-%m-%d 15:12:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h09')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h09')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h10" model="stock.lot">
+            <field name="name">APT500-26094</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-151)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=944)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h10" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h10"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 102.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 94.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 3.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-148)).strftime('%Y-%m-%d 13:34:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h10')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h10')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h11" model="stock.lot">
+            <field name="name">APT500-26095</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-130)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=965)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h11" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h11"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 96.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 5.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-127)).strftime('%Y-%m-%d 13:55:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h11')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h11')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h12" model="stock.lot">
+            <field name="name">APT500-26096</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-109)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=986)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h12" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h12"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 101.1, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 93.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 4.9, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-106)).strftime('%Y-%m-%d 15:41:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h12')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h12')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h13" model="stock.lot">
+            <field name="name">APT500-26097</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-88)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1007)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h13" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h13"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 91.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 3.6, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-85)).strftime('%Y-%m-%d 15:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h13')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h13')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h14" model="stock.lot">
+            <field name="name">APT500-26098</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-67)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1028)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h14" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h14"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 93.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 5.3, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-64)).strftime('%Y-%m-%d 15:12:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h14')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h14')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h15" model="stock.lot">
+            <field name="name">APT500-26099</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-46)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1049)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h15" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h15"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.9, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 96.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 4.4, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-43)).strftime('%Y-%m-%d 10:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h15')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h15')]]" uid="pharmaceutical_base.demo_user_qa"/>
+        <record id="demo_trend_lot_apap_tab_h16" model="stock.lot">
+            <field name="name">APT500-26100</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-25)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1070)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_h16" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_h16"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 100.5, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 89.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 5.7, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+            <field name="create_date" eval="(DateTime.today() + relativedelta(days=-22)).strftime('%Y-%m-%d 13:20:00')"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_h16')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_h16')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- QA approves the normal ranges from the history (mean +/- 3 sigma, kept
+             inside the specification). 4-Aminophenol and content uniformity are
+             left collecting results for the APQR. -->
+        <function model="pharma.trend.parameter" name="action_approve_range" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.trend.parameter" eval="obj().search([('spec_line_id', 'in', [ref('demo_spec_apap_in_v2_assay'), ref('demo_spec_apap_in_v2_water'), ref('demo_spec_apap_tab_fg_v2_assay'), ref('demo_spec_apap_tab_fg_v2_diss')])]).ids"/>
+        </function>
+
+        <!-- New receipt APAP-26-0560: assay 98.8% passes the specification (98.0-101.0)
+             but is below the normal range. QA reviewed it and released the lot. -->
+        <record id="demo_trend_lot_apap_oot1" model="stock.lot">
+            <field name="name">APAP-26-0560</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-9)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1431)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-26044A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=721)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_oot1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_oot1"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 98.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.19, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 15.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_oot1')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.qc.test.order" eval="[ref('demo_trend_qc_apap_oot1')]"/>
+            <value eval="{'normal_range_note': 'Assay 98.8% is within specification (98.0-101.0%) but below the approved normal range; third consecutive low result from Keystone Fine Chemicals. HPLC system suitability, standard preparation and integration verified - no laboratory error. Vendor confirmed a crystallization solvent change in September (notified late); supplier corrective action request SCAR-2026-007 issued and change evaluated under CC-2026-044. Lot released; next three receipts on tightened testing. - S. Mitchell, QA', 'normal_range_reviewed': True}"/>
+        </function>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_oot1')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- New receipt APAP-26-0566: water 0.36% passes (NMT 0.5%) but is above
+             the normal range. Not yet reviewed by QA: the lot stays on hold. -->
+        <record id="demo_trend_lot_apap_oot2" model="stock.lot">
+            <field name="name">APAP-26-0566</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-5)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1435)).strftime('%Y-%m-%d')"/>
+            <field name="vendor_lot_number">KFC-26051A</field>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=725)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_oot2" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_oot2"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in_v2"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_v2_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.3, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.36, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.04, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_balance').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_in_v2_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 19.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_oot2')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+
+        <!-- Batch APT500-26103: dissolution 83% meets Q (NLT 80%) but is below the
+             normal range. Reviewed by QA (granulation end-point) and released. -->
+        <record id="demo_trend_lot_apap_tab_oot1" model="stock.lot">
+            <field name="name">APT500-26103</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-4)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1091)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_oot1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_oot1"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 99.8, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 83.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 5.2, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_oot1')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="write" uid="pharmaceutical_base.demo_user_qa">
+            <value model="pharma.qc.test.order" eval="[ref('demo_trend_qc_apap_tab_oot1')]"/>
+            <value eval="{'normal_range_note': 'Dissolution mean 83% at 30 min (n=6, all units NLT Q+5%) meets USP &lt;711&gt; stage S1 but is below the normal range. BMR review: granulation end-point power reading at the upper limit and tablet hardness 13.2 kp (in range, upper end). Deviation DEV-2026-118 opened to evaluate granulation end-point control; batch released. Trend to be re-checked in the next APQR. - S. Mitchell, QA', 'normal_range_reviewed': True}"/>
+        </function>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_trend_qc_apap_tab_oot1')]]" uid="pharmaceutical_base.demo_user_qa"/>
+
+        <!-- Batch APT500-26104: assay 96.6% of label claim meets 90.0-110.0% but is
+             below the normal range. Awaiting QA review: the batch is on hold. -->
+        <record id="demo_trend_lot_apap_tab_oot2" model="stock.lot">
+            <field name="name">APT500-26104</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-2)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1093)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_trend_qc_apap_tab_oot2" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_trend_lot_apap_tab_oot2"/>
+            <field name="product_id" ref="pharmaceutical_base.demo_prod_apap_tab"/>
+            <field name="spec_id" ref="demo_spec_apap_tab_fg_v2"/>
+            <field name="stage">finished</field>
+            <field name="entered_by" ref="pharmaceutical_base.demo_user_analyst"/>
+            <field name="result_line_ids" model="res.partner" eval="[Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_desc'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, }), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_assay'), 'expected_min': 90.0, 'expected_max': 110.0, 'has_min': True, 'has_max': True, 'actual_value': 96.6, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_diss'), 'expected_min': 80.0, 'expected_max': 100.0, 'has_min': True, 'has_max': True, 'actual_value': 92.0, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})}), Command.create({'parameter_id': ref('demo_spec_apap_tab_fg_v2_uod'), 'expected_min': 0.0, 'expected_max': 15.0, 'has_min': True, 'has_max': True, 'actual_value': 6.1, **({'instrument_id': obj().env.ref('pharma_equipment_maintenance.demo_eq_hplc').id} if 'instrument_id' in obj().env['pharma.qc.result.line']._fields else {})})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_trend_qc_apap_tab_oot2')]]" uid="pharmaceutical_base.demo_user_analyst"/>
+    </data>
+</odoo>

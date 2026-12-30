@@ -20,6 +20,7 @@
 #
 #############################################################################
 from odoo import api, fields, models
+from .pharma_retention_sample import SAMPLE_LOT_STATUSES
 
 
 class StockLot(models.Model):
@@ -29,20 +30,29 @@ class StockLot(models.Model):
     retention_sample_ids = fields.One2many('pharma.retention.sample', 'lot_id',
                                            string='Retention Samples',
                                            help='Reserve samples recorded for this batch.')
+    # Computed as superuser: Inventory users outside the pharma roles open
+    # batches too, and may not read the samples themselves.
     retention_sample_count = fields.Integer(compute='_compute_retention_sample',
+                                            compute_sudo=True,
                                             help='Number of reserve samples of this batch.')
     show_retain_sample = fields.Boolean(compute='_compute_retention_sample',
-                                        help='Released and no reserve sample created yet.')
+                                        compute_sudo=True,
+                                        help='Released or recalled, and no reserve sample created yet.')
+
+    def _pharma_sample_allowed(self):
+        """True when a reserve sample can be recorded for this batch."""
+        self.ensure_one()
+        return self.lot_status in SAMPLE_LOT_STATUSES
 
     @api.depends('lot_status', 'retention_sample_ids')
     def _compute_retention_sample(self):
         """Count samples and decide whether the Retain Sample button shows."""
         for lot in self:
             lot.retention_sample_count = len(lot.retention_sample_ids)
-            # Offered on every released batch; the product's retention rule
-            # only decides whether a missing sample is chased.
+            # Offered on released (and recalled) batches; the product's
+            # retention rule only decides whether a missing sample is chased.
             lot.show_retain_sample = bool(
-                lot.lot_status == 'released' and not lot.retention_sample_ids)
+                lot._pharma_sample_allowed() and not lot.retention_sample_ids)
 
     @api.model
     def _pharma_retention_missing_domain(self):

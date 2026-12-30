@@ -20,69 +20,66 @@
 #
 #############################################################################
 from odoo import fields, models, tools
+from odoo.tools import SQL
+from odoo.tools.sql import table_exists
 
 
 class PharmaAuditTrail(models.Model):
     """Read-only audit trail of changes across the regulated pharma models."""
+
     _name = 'pharma.audit.trail'
     _description = 'Audit Trail'
     _auto = False
     _order = 'changed_on desc'
 
     changed_on = fields.Datetime(
-        string='Changed On',
         readonly=True,
-        help='Specifies the Changed On for this record.',
+        help='Date and time of the change.',
     )
     model_id = fields.Many2one(
         comodel_name='ir.model',
         string='Model Name',
         readonly=True,
-        help='Specifies the Model Name for this record.',
+        help='Model of the changed record.',
     )
     model = fields.Char(
         related='model_id.model',
         string='Model Technical Name',
         readonly=True,
-        help='Specifies the Model Technical Name for this record.',
+        help='Technical name of the changed model.',
     )
     res_id = fields.Integer(
         string='Record ID',
         readonly=True,
-        help='Specifies the Record ID for this record.',
+        help='Database ID of the changed record.',
     )
     record_name = fields.Char(
-        string='Record Name',
         readonly=True,
-        help='Specifies the Record Name for this record.',
+        help='Display name of the changed record.',
     )
     field_id = fields.Many2one(
         comodel_name='ir.model.fields',
-        string='Field',
         readonly=True,
-        help='Specifies the Field for this record.',
+        help='Field that was changed.',
     )
     field_name = fields.Char(
         related='field_id.field_description',
         string='Field Name',
         readonly=True,
-        help='Specifies the Field Name for this record.',
+        help='Label of the changed field.',
     )
     old_value = fields.Char(
-        string='Old Value',
         readonly=True,
-        help='Specifies the Old Value for this record.',
+        help='Value before the change.',
     )
     new_value = fields.Char(
-        string='New Value',
         readonly=True,
-        help='Specifies the New Value for this record.',
+        help='Value after the change.',
     )
     changed_by = fields.Many2one(
         comodel_name='res.users',
-        string='Changed By',
         readonly=True,
-        help='Specifies the Changed By for this record.',
+        help='User who made the change.',
     )
 
     def init(self, _excluded_tables=None):
@@ -102,27 +99,32 @@ class PharmaAuditTrail(models.Model):
             'pharma.deviation': 'pharma_deviation',
             'pharma.capa': 'pharma_capa',
         }
-        model_tables = {}
-        for model, table in candidate_tables.items():
-            if table in excluded:
-                continue
-            self.env.cr.execute(
-                "SELECT 1 FROM information_schema.tables WHERE table_name = %s",
-                (table,),
-            )
-            if self.env.cr.fetchone():
-                model_tables[model] = table
+        model_tables = {
+            model: table
+            for model, table in candidate_tables.items()
+            if table not in excluded and table_exists(self.env.cr, table)
+        }
 
-        when_clauses = "\n".join(
-            "                        WHEN m.model = '%s' THEN "
-            "(SELECT name FROM %s WHERE id = m.res_id)" % (model, table)
-            for model, table in model_tables.items()
-        ) or "                        WHEN FALSE THEN NULL"
-        model_in_list = ", ".join(
-            "'%s'" % model for model in model_tables) or 'NULL'
+        when_clauses = (
+            SQL(' ').join(
+                SQL(
+                    "WHEN m.model = %s THEN (SELECT name FROM %s WHERE id = m.res_id)",
+                    model,
+                    SQL.identifier(table),
+                )
+                for model, table in model_tables.items()
+            )
+            if model_tables
+            else SQL("WHEN FALSE THEN NULL")
+        )
+        model_in_list = (
+            SQL(', ').join(SQL('%s', model) for model in model_tables) if model_tables else SQL('NULL')
+        )
 
         tools.drop_view_if_exists(self.env.cr, self._table)
-        self.env.cr.execute("""
+        self.env.cr.execute(
+            SQL(
+                """
             CREATE OR REPLACE VIEW %s AS (
                 SELECT
                     v.id AS id,
@@ -153,4 +155,9 @@ class PharmaAuditTrail(models.Model):
                 LEFT JOIN ir_model im ON im.model = m.model
                 WHERE m.model IN (%s)
             )
-        """ % (self._table, when_clauses, model_in_list))
+        """,
+                SQL.identifier(self._table),
+                when_clauses,
+                model_in_list,
+            )
+        )

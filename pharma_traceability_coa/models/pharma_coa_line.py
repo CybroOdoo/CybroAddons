@@ -24,33 +24,39 @@ from odoo import fields, models
 
 class PharmaCoaLine(models.Model):
     """A single line of a Certificate of Analysis."""
+
     _name = 'pharma.coa.line'
     _description = 'CoA Result Line'
 
-    coa_id = fields.Many2one('pharma.coa', string='CoA', required=True, ondelete='cascade',
-        help='Specifies the CoA for this record.')
+    coa_id = fields.Many2one(
+        'pharma.coa',
+        string='CoA',
+        required=True,
+        ondelete='cascade',
+        help='Certificate this result line belongs to.',
+    )
     parameter = fields.Char(
-        string='Parameter',
-        help='Specifies the Parameter for this record.',
+        help='Name of the tested parameter.',
     )
     expected_min = fields.Float(
-        string='Expected Min',
-        help='Specifies the Expected Min for this record.',
+        help='Lower specification limit.',
     )
     expected_max = fields.Float(
-        string='Expected Max',
-        help='Specifies the Expected Max for this record.',
+        help='Upper specification limit.',
     )
     actual_value = fields.Float(
-        string='Actual Value',
-        help='Specifies the Actual Value for this record.',
+        help='Measured value.',
     )
     uom = fields.Char(
         string='UoM',
-        help='Specifies the UoM for this record.',
+        help='Unit of measure of the values.',
     )
-    status = fields.Selection([
-        ('pass', 'Pass'),
-        ('fail', 'Fail'),
-        ('oos', 'OOS')
-    ], string='Status', help='Specifies the Status for this record.')
+    status = fields.Selection(
+        [
+            ('pass', 'Pass'),
+            ('fail', 'Fail'),
+            ('oos', 'OOS'),
+            ('pending', 'Pending'),
+        ],
+        help='Outcome of the test against its limits; Pending when no value was recorded.',
+    )

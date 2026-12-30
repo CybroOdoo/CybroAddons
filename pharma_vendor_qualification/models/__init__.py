@@ -23,7 +23,7 @@ from . import pharma_avl
 from . import pharma_questionnaire
 from . import pharma_questionnaire_question
 from . import pharma_vendor_qualification
-from . import pharma_vendor_qualification_confirm_wizard
 from . import pharma_vendor_qualification_response
 from . import product_template
 from . import purchase_order
+from . import pharma_dashboard

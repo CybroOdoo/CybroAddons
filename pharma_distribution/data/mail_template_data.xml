@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- 1. Request for Customer License Criteria & Document Upload -->
+        <record id="email_template_customer_approval_request" model="mail.template">
+            <field name="name">Customer Registration: Document Request</field>
+            <field name="model_id" ref="pharma_distribution.model_customer"/>
+            <field name="subject">Pharmaceutical Compliance &amp; License Verification Request - {{ object.name }}</field>
+            <field name="email_from">{{ object.env.company.catchall_formatted or object.env.user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to customers requesting mandatory license details and documents upload</field>
+            <field name="body_html" type="html">
+                <div style="margin: 0px; padding: 0px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; color: #333333; line-height: 1.6;">
+                    <p>Dear <strong t-out="object.name or 'Valued Customer'"/>,</p>
+                    <p>
+                        As part of our Good Distribution Practice (GDP) and pharmaceutical regulatory compliance, we require all our customers to complete verification of their operational licenses and regulatory permits.
+                    </p>
+                    <p>
+                        Your registered customer type is: <strong><t t-out="dict(object._fields['customer_type'].selection).get(object.customer_type)"/></strong>.
+                    </p>
+                    <p style="margin-bottom: 6px;">
+                        <strong>Required Documents &amp; Question Answers to Submit:</strong>
+                    </p>
+                    <ul style="margin-top: 4px; padding-left: 20px;">
+                        <t t-foreach="object._get_requested_documents_summary()" t-as="doc_item">
+                            <li style="margin-bottom: 4px;"><t t-out="doc_item"/></li>
+                        </t>
+                    </ul>
+                    <t t-if="object.question_ids">
+                        <p style="margin-bottom: 4px;">
+                            <strong>Specific Compliance Questions to Answer:</strong>
+                        </p>
+                        <ol style="margin-top: 4px; padding-left: 20px;">
+                            <t t-foreach="object.question_ids" t-as="q_item">
+                                <li style="margin-bottom: 4px;">
+                                    <t t-out="q_item.question"/>
+                                    <span t-if="q_item.is_required" style="color: #d9534f; font-weight: bold;">* (Required)</span>
+                                </li>
+                            </t>
+                        </ol>
+                    </t>
+                    <t t-if="object.custom_question_notes">
+                        <div style="background-color: #f0f7f7; border-left: 4px solid #007A78; padding: 12px; margin: 16px 0; border-radius: 3px;">
+                            <strong>Special Instructions / Notes from QA Team:</strong>
+                            <p style="margin: 6px 0 0 0; white-space: pre-wrap;"><t t-out="object.custom_question_notes"/></p>
+                        </div>
+                    </t>
+                    <p>
+                        Please click the button below to open your secure portal form, provide the requested details, and upload the certificates:
+                    </p>
+                    <div style="margin: 24px 0px; text-align: center;">
+                        <a t-attf-href="{{ object.get_base_url() }}/pharma/customer/registration/{{ object.id }}?access_token={{ object.access_token }}"
+                           style="background-color: #007A78; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">
+                            Upload Files &amp; Answer Questions
+                        </a>
+                    </div>
+                    <p style="font-size: 12px; color: #777777;">
+                        If the button above does not work, copy and paste this link into your browser:<br/>
+                        <a t-attf-href="{{ object.get_base_url() }}/pharma/customer/registration/{{ object.id }}?access_token={{ object.access_token }}"
+                           style="color: #007A78;">
+                            <t t-out="object.get_base_url()"/>/pharma/customer/registration/<t t-out="object.id"/>?access_token=<t t-out="object.access_token"/>
+                        </a>
+                    </p>
+                    <br/>
+                    <p>
+                        Thank you for your cooperation in maintaining pharmaceutical safety and compliance.
+                    </p>
+                    <p>
+                        Best regards,<br/>
+                        <strong>Quality Assurance &amp; Regulatory Affairs</strong><br/>
+                        <t t-out="object.env.company.name"/>
+                    </p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+        <!-- 2. Customer Approval Notification Email -->
+        <record id="email_template_customer_approved" model="mail.template">
+            <field name="name">Customer Registration: Approval Notification</field>
+            <field name="model_id" ref="pharma_distribution.model_customer"/>
+            <field name="subject">Customer Account Approved - {{ object.name }}</field>
+            <field name="email_from">{{ object.env.company.catchall_formatted or object.env.user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to customers notifying them that their license review and account registration has been approved</field>
+            <field name="body_html" type="html">
+                <div style="margin: 0px; padding: 0px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; color: #333333; line-height: 1.6;">
+                    <p>Dear <strong t-out="object.name or 'Valued Customer'"/>,</p>
+                    <p style="color: #2e7d32; font-weight: bold; font-size: 16px;">
+                        Congratulations! Your Pharmaceutical Customer Account has been Approved.
+                    </p>
+                    <p>
+                        Our Quality Assurance and Compliance department has reviewed and verified your submitted license criteria and documents.
+                    </p>
+                    <table style="width: 100%; max-width: 500px; margin: 16px 0px; border-collapse: collapse; font-size: 13px;">
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold; width: 40%;">Registration Ref:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0;"><t t-out="object.reference"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold;">Customer Type:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0;"><t t-out="dict(object._fields['customer_type'].selection).get(object.customer_type)"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold;">Approval Date:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0;"><t t-out="object.approval_date"/></td>
+                        </tr>
+                    </table>
+                    <p>
+                        Your account is now fully approved and eligible for placing pharmaceutical sale orders with us.
+                    </p>
+                    <br/>
+                    <p>
+                        Warm regards,<br/>
+                        <strong>Quality Assurance &amp; Regulatory Compliance</strong><br/>
+                        <t t-out="object.env.company.name"/>
+                    </p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+
+        <!-- 3. Customer License Expiring in 2 Days Reminder -->
+        <record id="email_template_customer_license_expiring_soon" model="mail.template">
+            <field name="name">Customer Registration: License Expiring in 2 Days Warning</field>
+            <field name="model_id" ref="pharma_distribution.model_customer"/>
+            <field name="subject">Urgent: Pharmaceutical License Expiring in 2 Days - Immediate Renewal Required - {{ object.name }}</field>
+            <field name="email_from">{{ object.env.company.catchall_formatted or object.env.user.email_formatted }}</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="description">Sent to customers 2 days before license expiry advising them to take necessary action and renew immediately</field>
+            <field name="body_html" type="html">
+                <div style="margin: 0px; padding: 0px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; color: #333333; line-height: 1.6;">
+                    <p>Dear <strong t-out="object.name or 'Valued Customer'"/>,</p>
+                    <div style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 12px 16px; margin: 16px 0; border-radius: 4px;">
+                        <strong style="color: #856404; font-size: 15px;">
+                            Notice: Your Statutory Pharmaceutical License Will Expire in Two Days!
+                        </strong>
+                        <p style="margin: 6px 0 0 0; color: #856404;">
+                            Please take necessary actions and renew your license immediately. Failure to submit an approved renewed license before expiration will strictly block all sales orders and commercial shipments under pharmaceutical Good Distribution Practice (GDP) regulatory mandates.
+                        </p>
+                    </div>
+                    <table style="width: 100%; max-width: 550px; margin: 16px 0px; border-collapse: collapse; font-size: 13px;">
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold; width: 40%;">Customer Name:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0;"><t t-out="object.name"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold;">Registration Ref:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0;"><t t-out="object.reference"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold;">Customer Type:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0;"><t t-out="dict(object._fields['customer_type'].selection).get(object.customer_type)"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold;">Expiring License Details:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; color: #b71c1c; font-weight: bold;"><t t-out="object.expiring_soon_license_info or 'License expiring within 2 days'"/></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold;">Earliest Expiry Date:</td>
+                            <td style="padding: 6px 12px; border-bottom: 1px solid #e0e0e0; font-weight: bold;"><t t-out="object.earliest_license_expiry"/></td>
+                        </tr>
+                    </table>
+                    <p>
+                        Please click the button below to open your secure portal form and upload your renewed license documents:
+                    </p>
+                    <div style="margin: 24px 0px; text-align: center;">
+                        <a t-attf-href="{{ object.get_base_url() }}/pharma/customer/registration/{{ object.id }}?access_token={{ object.access_token }}"
+                           style="background-color: #d9534f; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; display: inline-block;">
+                            Renew License &amp; Upload Documents
+                        </a>
+                    </div>
+                    <p style="font-size: 12px; color: #777777;">
+                        If the button above does not work, copy and paste this link into your browser:<br/>
+                        <a t-attf-href="{{ object.get_base_url() }}/pharma/customer/registration/{{ object.id }}?access_token={{ object.access_token }}"
+                           style="color: #d9534f;">
+                            <t t-out="object.get_base_url()"/>/pharma/customer/registration/<t t-out="object.id"/>?access_token=<t t-out="object.access_token"/>
+                        </a>
+                    </p>
+                    <br/>
+                    <p>
+                        Warm regards,<br/>
+                        <strong>Quality Assurance &amp; Regulatory Compliance</strong><br/>
+                        <t t-out="object.env.company.name"/>
+                    </p>
+                </div>
+            </field>
+            <field name="auto_delete" eval="False"/>
+        </record>
+    </data>
+</odoo>
+

@@ -159,14 +159,14 @@ class PharmaTrendApqrExport(models.TransientModel):
             'title': book.add_format({'bold': True, 'font_size': 14}),
             'bold': book.add_format({'bold': True}),
             'note': book.add_format({'italic': True, 'text_wrap': True, 'valign': 'top',
-                                     'font_color': '#555555'}),
-            'head': book.add_format({'bold': True, 'bg_color': '#DCE6F1', 'border': 1,
+                                     'font_color': '#56696C'}),
+            'head': book.add_format({'bold': True, 'bg_color': '#DDEFEC', 'border': 1,
                                      'text_wrap': True, 'valign': 'vcenter'}),
             'cell': book.add_format({'border': 1}),
             'num': book.add_format({'border': 1, 'num_format': '0.0000'}),
             'date': book.add_format({'border': 1, 'num_format': 'yyyy-mm-dd'}),
-            'flag': book.add_format({'border': 1, 'bg_color': '#FCE4D6'}),
-            'flag_num': book.add_format({'border': 1, 'bg_color': '#FCE4D6', 'num_format': '0.0000'}),
+            'flag': book.add_format({'border': 1, 'bg_color': '#FDECEA'}),
+            'flag_num': book.add_format({'border': 1, 'bg_color': '#FDECEA', 'num_format': '0.0000'}),
         }
         stages = dict(params._fields['stage'].selection)
         period = '%s to %s' % (self.date_from, self.date_to)
@@ -297,19 +297,19 @@ class PharmaTrendApqrExport(models.TransientModel):
                 'values': [name, first, col, last, col],
             }, **style))
 
-        series(3, self.env._('Result'), line={'color': '#1F4E79', 'width': 1.75},
+        series(3, self.env._('Result'), line={'color': '#0B4650', 'width': 1.75},
                marker={'type': 'circle', 'size': 5,
-                       'fill': {'color': '#1F4E79'}, 'border': {'color': '#1F4E79'}})
-        series(4, self.env._('Normal Range Low'), line={'color': '#C55A11', 'dash_type': 'dash'})
-        series(5, self.env._('Normal Range High'), line={'color': '#C55A11', 'dash_type': 'dash'})
+                       'fill': {'color': '#0B4650'}, 'border': {'color': '#0B4650'}})
+        series(4, self.env._('Normal Range Low'), line={'color': '#E6A23C', 'dash_type': 'dash'})
+        series(5, self.env._('Normal Range High'), line={'color': '#E6A23C', 'dash_type': 'dash'})
         if param.has_spec_min:
-            series(6, self.env._('Spec. Min'), line={'color': '#C00000', 'width': 1.25})
+            series(6, self.env._('Spec. Min'), line={'color': '#B42318', 'width': 1.25})
         if param.has_spec_max:
-            series(7, self.env._('Spec. Max'), line={'color': '#C00000', 'width': 1.25})
+            series(7, self.env._('Spec. Max'), line={'color': '#B42318', 'width': 1.25})
         chart.set_title({'name': param.parameter_name, 'name_font': {'size': 12}})
         chart.set_x_axis({'name': self.env._('Batch'), 'num_font': {'rotation': -45}})
         chart.set_y_axis({'name': param.uom or self.env._('Result'),
-                          'major_gridlines': {'visible': True, 'line': {'color': '#E0E0E0'}}})
+                          'major_gridlines': {'visible': True, 'line': {'color': '#E3ECEB'}}})
         chart.set_legend({'position': 'bottom'})
         chart.show_blanks_as('gap')
         chart.set_size({'width': 760, 'height': 380})

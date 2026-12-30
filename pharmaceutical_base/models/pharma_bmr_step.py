@@ -119,7 +119,9 @@ class PharmaBMRStep(models.Model):
             if held_step:
                 raise UserError(self.env._('Cannot sign this step — Step %s is currently on Hold. Release it before proceeding.', held_step[0].sequence))
 
-            step.write({
+            # QA has no write right on BMR steps: the sign-off itself is
+            # written elevated once the QA role check above has passed.
+            step.sudo().write({
                 'operator_id': self.env.user.id,
                 'operator_signed_on': fields.Datetime.now(),
             })
@@ -150,7 +152,9 @@ class PharmaBMRStep(models.Model):
             # gate lives in the optional pharma_capa_deviation module (no-op
             # here when that module is not installed).
             step._check_open_deviations_capas()
-            step.write({
+            # QA has no write right on BMR steps: the sign-off itself is
+            # written elevated once the QA role check above has passed.
+            step.sudo().write({
                 'supervisor_id': self.env.user.id,
                 'supervisor_signed_on': fields.Datetime.now(),
                 'status': 'done',
@@ -171,7 +175,9 @@ class PharmaBMRStep(models.Model):
                 raise UserError(self.env._('Completed steps cannot be placed on hold.'))
             if step.status == 'hold':
                 raise UserError(self.env._('Step is already on hold.'))
-            step.write({
+            # QA has no write right on BMR steps: the sign-off itself is
+            # written elevated once the QA role check above has passed.
+            step.sudo().write({
                 'status': 'hold',
                 'hold_source_step_id': False,
             })
@@ -228,7 +234,9 @@ class PharmaBMRStep(models.Model):
         for step in self:
             if step.status in ('done', 'hold'):
                 continue
-            step.write({'status': 'hold', 'hold_source_step_id': False})
+            # QA has no write right on BMR steps: the sign-off itself is
+            # written elevated once the QA role check above has passed.
+            step.sudo().write({'status': 'hold', 'hold_source_step_id': False})
             cascaded = step.bmr_id.step_ids.filtered(
                 lambda s: s.status == 'pending' and s.sequence > step.sequence
             )

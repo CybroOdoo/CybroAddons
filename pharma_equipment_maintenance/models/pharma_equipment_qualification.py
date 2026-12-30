@@ -18,6 +18,7 @@
 #    (LGPL v3) along with this program.
 #    If not, see <https://www.gnu.org/licenses/>.
 #
+#############################################################################
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
@@ -29,6 +30,7 @@ STAGE_TITLE = {
     'oq': 'Operational Qualification',
     'pq': 'Performance Qualification',
 }
+SIGN_OFF_FIELDS = {'state', 'signed_by', 'signed_on', 'stage', 'equipment_id'}
 
 
 class PharmaEquipmentQualification(models.Model):
@@ -89,6 +91,13 @@ class PharmaEquipmentQualification(models.Model):
     # ------------------------------------------------------------------
     # Sign-off
     # ------------------------------------------------------------------
+    def write(self, vals):
+        """Sign-off outcome, signer and stage belong to the Pass/Fail/Reopen actions."""
+        if not self.env.su and SIGN_OFF_FIELDS & set(vals):
+            raise UserError(self.env._(
+                'Qualification sign-offs are recorded with Pass, Fail or Reopen.'))
+        return super().write(vals)
+
     def _check_sign_off(self):
         """Only QA signs off, and only a complete, pending record."""
         self._check_pharma_group(
@@ -135,12 +144,12 @@ class PharmaEquipmentQualification(models.Model):
         for rec in self:
             if rec.state != 'failed':
                 raise UserError(self.env._('Only a failed record can be reopened.'))
-            rec.write({'state': 'pending', 'signed_by': False, 'signed_on': False})
+            rec.sudo().write({'state': 'pending', 'signed_by': False, 'signed_on': False})
 
     def _sign(self, state):
         """Record the outcome and write it back to the equipment."""
         self.ensure_one()
-        self.write({
+        self.sudo().write({
             'state': state,
             'signed_by': self.env.user.id,
             'signed_on': fields.Datetime.now(),

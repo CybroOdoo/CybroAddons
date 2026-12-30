@@ -1,8 +1,11 @@
 ## Module <pharma_trend_monitoring>
 
-#### 26.10.2026
+#### 23.10.2026
 #### Version 19.0.1.0.0
-#### ADD
+##### ADD
+- Initial commit for Pharmaceutical ERP — Trend Monitoring (OOT)
 
-- Initial release of Pharmaceutical ERP — Trend Monitoring (OOT).
-- Flags QC results outside the normal range QA approved for a watched parameter, with a trend chart.
+#### 19.11.2026
+#### Version 19.0.1.0.1
+##### UPDT
+- Updated the app description page design.

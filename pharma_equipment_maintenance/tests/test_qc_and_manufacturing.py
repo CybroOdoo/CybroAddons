@@ -21,6 +21,7 @@
 #############################################################################
 from odoo.exceptions import AccessError, RedirectWarning, UserError, ValidationError
 from odoo.tests import Form, tagged
+from odoo.tools import mute_logger
 
 from .common import EquipmentCommon
 
@@ -33,8 +34,7 @@ class TestQcResults(EquipmentCommon):
 
     def started_order(self, instrument=None):
         """A started test order whose Assay proposes ``instrument``."""
-        if instrument:
-            self.spec.parameter_ids.default_instrument_id = instrument
+        self.spec.parameter_ids.default_instrument_id = instrument
         type(self).lot_seq += 1
         order = self.create_order(lot=self.create_lot(name='LOT-EQ-%s' % self.lot_seq))
         order.action_start_test()
@@ -75,7 +75,10 @@ class TestQcResults(EquipmentCommon):
         helper = self.instrument(name='Pipette')
         with self.assertRaises(ValidationError):
             line.write({'support_instrument_ids': [(6, 0, helper.ids)]})
-        with Form(line.test_order_id) as form, form.result_line_ids.edit(0) as edit:
+        with self.assertRaises(ValidationError):
+            line.with_user(self.operator).write({'instrument_calibration_ok': True})
+        with mute_logger('odoo.tests.form.onchange'), \
+                Form(line.test_order_id) as form, form.result_line_ids.edit(0) as edit:
             edit.instrument_id = helper
             edit.instrument_id = balance
 
@@ -123,10 +126,10 @@ class TestManufacturingCheck(EquipmentCommon):
         with self.assertRaises(UserError):
             mo.with_user(self.operator).action_confirm()
         with self.assertRaises(RedirectWarning):
-            mo.with_user(self.qa_only).action_confirm()
+            mo.with_user(self.qa_mrp).action_confirm()
         with self.assertRaises(UserError):
             mo.write({'pharma_equipment_override_reason': 'Sneaky'})
-        action = mo.with_user(self.qa_only).action_pharma_open_override()
+        action = mo.with_user(self.qa_mrp).action_pharma_open_override()
         self.assertEqual(action['context'], {'default_production_id': mo.id})
         Wizard = self.env['pharma.equipment.override.wizard']
         wizard = Wizard.with_user(self.qa_only).create({'production_id': mo.id, 'justification': 'ok'})

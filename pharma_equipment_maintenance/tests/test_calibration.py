@@ -69,14 +69,19 @@ class TestCalibration(EquipmentCommon):
         with self.assertRaises(AccessError):
             result.with_user(self.operator).action_qa_verify()
         # The QA reviewer who completed it cannot verify it.
-        own = self.Calibration.with_user(self.qa_user).create({
+        qa_and_user = self.env['res.users'].create({
+            'name': 'QA and User', 'login': 'pharma_cal_qa_user',
+            'group_ids': [(4, self.env.ref('pharmaceutical_base.group_pharma_role_qa').id),
+                          (4, self.env.ref('pharmaceutical_base.group_pharma_role_user').id)],
+        })
+        own = self.Calibration.with_user(qa_and_user).create({
             'equipment_id': balance.id, 'certificate_number': 'C-10',
             'point_ids': [(0, 0, {'nominal_value': 1.0, 'as_found': 1.0, 'as_left': 1.0,
                                   'tolerance': 0.1})]})
         own.action_start()
         own.action_complete()
         with self.assertRaises(UserError):
-            own.with_user(self.qa_user).action_qa_verify()
+            own.with_user(qa_and_user).action_qa_verify()
         with self.assertRaises(ValidationError):
             self.Calibration.create({'equipment_id': balance.id,
                                      'calibration_performed_on': self.days(1)})

@@ -20,8 +20,8 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — CAPA & Deviations',
-    'version': '19.0.2.0.0',
+    'name': 'Pharmaceutical ERP - CAPA & Deviations',
+    'version': '19.0.2.1.1',
     'category': 'Manufacturing',
     'summary': 'Quality Deviation and Corrective & Preventive Action (CAPA) '
                'management for the Pharmaceutical ERP suite.',
@@ -49,6 +49,10 @@
     'post_init_hook': 'post_init_hook',
     'uninstall_hook': 'uninstall_hook',
     'images': ['static/description/banner.jpg'],
+    'demo': [
+        'demo/pharma_capa_deviation_demo.xml',
+    ],
+
     'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,

@@ -21,7 +21,6 @@
 #############################################################################
 from odoo import api, models
 from odoo.exceptions import ValidationError
-from odoo.tools.translate import _
 
 
 class MrpBom(models.Model):
@@ -36,6 +35,6 @@ class MrpBom(models.Model):
                 continue
             for op in rec.operation_ids:
                 if not op.sop_id or op.sop_id.status != 'effective':
-                    raise ValidationError(_(
+                    raise ValidationError(self.env._(
                         "Cannot approve the formula: Operation '%s' uses an SOP "
-                        "that is not currently Effective.") % op.name)
+                        "that is not currently Effective.", op.name))

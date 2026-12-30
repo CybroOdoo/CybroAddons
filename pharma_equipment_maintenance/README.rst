@@ -6,6 +6,11 @@ Pharmaceutical ERP — Equipment Qualification & Maintenance
 ==========================================================
 GMP equipment register with IQ / OQ / PQ qualification records, calibration, cleaning and QA-verified maintenance, with fitness checks on manufacturing orders and QC results.
 
+Installation
+============
+Requires the Pharmaceutical ERP base module (``pharmaceutical_base``) and the Odoo Maintenance and Manufacturing apps.
+No external Python libraries are required.
+
 Configuration
 =============
 * Enable *Equipment Qualification & Maintenance* in Settings > Pharmaceutical ERP.

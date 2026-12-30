@@ -433,11 +433,6 @@ class PharmaCapa(models.Model):
             'pharmaceutical_base.group_pharma_role_qa',
             self.env._('Only QA can start a CAPA.'),
         )
-        locked = self.filtered('preventive_premium_locked')
-        if locked and not self.env.context.get('pharma_preventive_acknowledged'):
-            # Without the Preventive Action add-on a preventive CAPA runs on
-            # its action plan; say so before starting, from the feature dialog.
-            return locked._pharma_open_preventive_start_dialog()
         for rec in self:
             if rec.status != 'open':
                 raise UserError(self.env._('Only Open CAPAs can be started.'))
@@ -447,21 +442,18 @@ class PharmaCapa(models.Model):
             rec._pharma_after_start()
 
     def _pharma_check_can_start(self):
-        """Hook: raise when this CAPA may not start yet."""
+        """Hook: raise when this CAPA may not start yet. A preventive CAPA
+        needs the Preventive Action add-on to start."""
         self.ensure_one()
+        if self.preventive_premium_locked:
+            raise UserError(self.env._(
+                '%s is a preventive CAPA. Preventive Action is a premium '
+                'add-on: install it to start this CAPA, or change its type '
+                'to Corrective to run it on an action plan.', self.name))
 
     def _pharma_after_start(self):
         """Hook: act on a CAPA that has just started."""
         self.ensure_one()
-
-    def _pharma_open_preventive_start_dialog(self):
-        """Open the Preventive Action dialog, offering to start these CAPAs
-        with their action plan."""
-        action = self.env.ref(
-            'pharma_capa_deviation.pharma_premium_feature_capa_preventive'
-        ).action_open_dialog()
-        action['context'] = {'pharma_capa_start_ids': self.ids}
-        return action
 
     def action_open_preventive_feature(self):
         """Describe the Preventive Action add-on."""

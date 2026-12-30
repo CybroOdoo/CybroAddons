@@ -22,7 +22,7 @@
 from odoo import fields, models
 from odoo.exceptions import UserError
 
-from ..models.pharma_retention_sample import INTERNAL_CTX
+from ..models.pharma_retention_sample import internal_write
 
 
 class PharmaRetentionDisposalWizard(models.TransientModel):
@@ -59,14 +59,15 @@ class PharmaRetentionDisposalWizard(models.TransientModel):
             raise UserError(self.env._(
                 "The retention period of %(ref)s has not expired (due %(due)s).",
                 ref=sample.name, due=sample.disposal_due_date or self.env._('— no batch expiry set')))
-        sample.with_context(**{INTERNAL_CTX: True}).write({
-            'state': 'disposed',
-            'disposed_by': self.env.user.id,
-            'disposed_on': fields.Datetime.now(),
-            'disposal_method': self.disposal_method,
-            'disposal_reference': self.disposal_reference,
-            'disposal_note': self.disposal_note,
-        })
+        with internal_write():
+            sample.write({
+                'state': 'disposed',
+                'disposed_by': self.env.user.id,
+                'disposed_on': fields.Datetime.now(),
+                'disposal_method': self.disposal_method,
+                'disposal_reference': self.disposal_reference,
+                'disposal_note': self.disposal_note,
+            })
         sample.message_post(body=self.env._(
             "Disposal approved and recorded by %(user)s (%(qty)s %(uom)s destroyed).",
             user=self.env.user.name, qty=sample.remaining_qty, uom=sample.product_uom_id.name))

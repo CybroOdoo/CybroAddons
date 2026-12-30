@@ -325,7 +325,9 @@ class PharmaBMR(models.Model):
             rec.status = 'completed'
             rec.message_post(body=self.env._('BMR completed by %s.', self.env.user.name))
 
-            mo = rec.production_id
+            # Closing the MO needs Manufacturing rights QA does not hold; it
+            # runs elevated once the QA role check above has passed.
+            mo = rec.production_id.sudo()
             if mo and mo.state not in ('done', 'cancel'):
                 # Ensure the MO is fully produced and lands in the 'done' state.
                 # Set the producing quantity if missing and skip the
@@ -369,8 +371,10 @@ class PharmaBMR(models.Model):
     def _create_fg_qc_test_order(self):
         """Auto-create a Finished Goods QC Test Order when the BMR completes."""
         lot = None
-        if self.production_id and self.production_id.lot_producing_ids:
-            lot = self.production_id.lot_producing_ids[0]
+        # Read through sudo: QA completes the BMR without Manufacturing rights.
+        production = self.production_id.sudo()
+        if production and production.lot_producing_ids:
+            lot = production.lot_producing_ids[0]
 
         if not lot:
             self.message_post(body=self.env._(

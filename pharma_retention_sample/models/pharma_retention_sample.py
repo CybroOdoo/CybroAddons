@@ -19,6 +19,8 @@
 #    If not, see <https://www.gnu.org/licenses/>.
 #
 #############################################################################
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models
@@ -26,18 +28,32 @@ from odoo.exceptions import UserError
 from odoo.tools import float_compare
 
 # Fields fixed when the sample is recorded (or by the disposal action). They
-# are only written by this module's own flows, under INTERNAL_CTX.
+# are only written by this module's own flows, inside internal_write().
 PROTECTED_FIELDS = {
     'name', 'lot_id', 'qa_release_id', 'production_id', 'state',
-    'retained_qty',
+    'retained_qty', 'withdrawn_qty', 'remaining_qty', 'disposal_due_date',
     'retained_by', 'retained_on', 'retention_period_months',
     'exam_interval_months', 'last_exam_date', 'next_exam_date',
     'disposed_by', 'disposed_on', 'disposal_method', 'disposal_reference',
     'disposal_note',
 }
-INTERNAL_CTX = 'pharma_retention_internal'
+# Server-only flag: env.context is client-controllable over RPC, ContextVar is not.
+_INTERNAL_WRITE = ContextVar('pharma_retention_internal', default=False)
+
+
+@contextmanager
+def internal_write():
+    """Allow writes to register-protected fields for the enclosed server flow."""
+    token = _INTERNAL_WRITE.set(True)
+    try:
+        yield
+    finally:
+        _INTERNAL_WRITE.reset(token)
+
+
 # Proposed on creation and still adjustable until the sample is confirmed.
 DRAFT_EDITABLE_FIELDS = {'retained_qty'}
+SAMPLE_LOT_STATUSES = ('released', 'recalled')
 
 
 class PharmaRetentionSample(models.Model):
@@ -170,6 +186,11 @@ class PharmaRetentionSample(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         """Number the sample."""
+        if not _INTERNAL_WRITE.get():
+            for vals in vals_list:
+                if (PROTECTED_FIELDS - DRAFT_EDITABLE_FIELDS) & set(vals):
+                    raise UserError(self.env._(
+                        "Retention samples cannot be created with register-protected fields directly."))
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code(
@@ -178,7 +199,7 @@ class PharmaRetentionSample(models.Model):
 
     def write(self, vals):
         """Protect the register: recorded facts change only through its own actions."""
-        if not self.env.context.get(INTERNAL_CTX):
+        if not _INTERNAL_WRITE.get():
             protected = PROTECTED_FIELDS & set(vals)
             if all(rec.state == 'draft' for rec in self):
                 protected -= DRAFT_EDITABLE_FIELDS
@@ -204,7 +225,7 @@ class PharmaRetentionSample(models.Model):
         location are confirmed (or chosen) on the sample before it counts as
         retained.
         """
-        if lot.lot_status != 'released':
+        if not lot._pharma_sample_allowed():
             raise UserError(self.env._("Batch %s has not been released.", lot.name))
         if lot.retention_sample_ids:
             raise UserError(self.env._("A reserve sample is already recorded for batch %s.", lot.name))
@@ -212,17 +233,18 @@ class PharmaRetentionSample(models.Model):
         qa_release = self.env['pharma.qa.release'].search(
             [('lot_id', '=', lot.id)], order='id desc', limit=1)
         company = lot.company_id or self.env.company
-        return self.with_context(**{INTERNAL_CTX: True}).create({
-            'lot_id': lot.id,
-            'qa_release_id': qa_release.id,
-            'production_id': qa_release.production_id.id,
-            'company_id': company.id,
-            'container': tmpl.retention_container,
-            'location_id': (tmpl.retention_location_id
-                            or company.pharma_retention_location_id).id,
-            'retention_period_months': tmpl.retention_period_months,
-            'exam_interval_months': tmpl.retention_exam_interval_months,
-        })
+        with internal_write():
+            return self.create({
+                'lot_id': lot.id,
+                'qa_release_id': qa_release.id,
+                'production_id': qa_release.production_id.id,
+                'company_id': company.id,
+                'container': tmpl.retention_container,
+                'location_id': (tmpl.retention_location_id
+                                or company.pharma_retention_location_id).id,
+                'retention_period_months': tmpl.retention_period_months,
+                'exam_interval_months': tmpl.retention_exam_interval_months,
+            })
 
     def action_confirm(self):
         """Confirm the sample as retained; its storage location must be set."""
@@ -241,12 +263,13 @@ class PharmaRetentionSample(models.Model):
                              precision_rounding=sample.product_uom_id.rounding or 0.0001) <= 0:
                 raise UserError(self.env._("Enter the quantity set aside."))
             interval = sample.exam_interval_months
-            sample.with_context(**{INTERNAL_CTX: True}).write({
-                'state': 'retained',
-                'retained_by': self.env.user.id,
-                'retained_on': now,
-                'next_exam_date': today + relativedelta(months=interval) if interval else False,
-            })
+            with internal_write():
+                sample.write({
+                    'state': 'retained',
+                    'retained_by': self.env.user.id,
+                    'retained_on': now,
+                    'next_exam_date': today + relativedelta(months=interval) if interval else False,
+                })
             if activity_type:
                 sample.lot_id.sudo().activity_ids.filtered(
                     lambda a: a.activity_type_id == activity_type
@@ -266,7 +289,8 @@ class PharmaRetentionSample(models.Model):
             if self.exam_interval_months:
                 vals['next_exam_date'] = withdrawal.date + relativedelta(
                     months=self.exam_interval_months)
-            self.with_context(**{INTERNAL_CTX: True}).write(vals)
+            with internal_write():
+                self.write(vals)
             if withdrawal.exam_result == 'unsatisfactory':
                 self.message_post(body=self.env._(
                     "Periodic examination on %s was UNSATISFACTORY. Consider "
@@ -277,6 +301,8 @@ class PharmaRetentionSample(models.Model):
         self.ensure_one()
         if self.state != 'retained':
             raise UserError(self.env._("Nothing can be withdrawn from a disposed sample."))
+        if self.remaining_qty <= 0:
+            raise UserError(self.env._("No quantity is left in retention sample %s.", self.name))
         return {
             'name': self.env._('Record Withdrawal'),
             'type': 'ir.actions.act_window',

@@ -20,8 +20,8 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Vendor Qualification',
-    'version': '19.0.1.0.0',
+    'name': 'Pharmaceutical ERP - Vendor Qualification',
+    'version': '19.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Vendor qualification, Approved Vendor List (AVL) and '
                'purchase-order AVL enforcement for the Pharmaceutical ERP suite.',
@@ -52,8 +52,14 @@
         'views/product_template_views.xml',
         'views/mrp_bom_views.xml',
         'views/menus.xml',
+        'views/pharma_reporting_views.xml',
+        'wizard/pharma_vendor_qualification_confirm_wizard_views.xml',
     ],
     'images': ['static/description/banner.jpg'],
+    'demo': [
+        'demo/pharma_vendor_qualification_demo.xml',
+    ],
+
     'assets': {
         'web.assets_frontend': [
             'pharma_vendor_qualification/static/src/css/vendor_questionnaire.css',

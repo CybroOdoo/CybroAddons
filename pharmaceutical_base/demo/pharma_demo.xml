@@ -1,0 +1,1309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Demo data: Medilane Pharmaceuticals Inc., a US (New Jersey) solid-
+         oral-dose manufacturer. US conventions throughout: USD, US addresses
+         and phone numbers, USP/NF test methods, FDA/NDC references, US
+         customary units (lb) for bulk materials and °F alongside °C. -->
+    <data noupdate="1">
+        <!-- Company: US address, USD -->
+        <record id="base.main_partner" model="res.partner">
+            <field name="name">Medilane Pharmaceuticals Inc.</field>
+            <field name="street">100 College Road East</field>
+            <field name="street2">Suite 400</field>
+            <field name="city">Princeton</field>
+            <field name="state_id" ref="base.state_us_25"/>
+            <field name="zip">08540</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (609) 555-0142</field>
+            <field name="email">info@medilanepharma.example.com</field>
+            <field name="website">https://www.medilanepharma.example.com</field>
+        </record>
+        <record id="base.main_company" model="res.company">
+            <field name="name">Medilane Pharmaceuticals Inc.</field>
+            <field name="currency_id" ref="base.USD"/>
+        </record>
+
+        <!-- Segregation cage outside WH/Stock, so rejected material is never reserved -->
+        <record id="demo_location_rejected" model="stock.location">
+            <field name="name">Rejected Material Cage</field>
+            <field name="usage">internal</field>
+            <field name="location_id" model="res.partner" eval="obj().env.ref('stock.warehouse0').view_location_id.id"/>
+        </record>
+        <record id="base.main_company" model="res.company">
+            <field name="pharma_rejected_location_id" ref="demo_location_rejected"/>
+        </record>
+        <record id="demo_storage_crt" model="stock.storage.category">
+            <field name="name">Controlled Room Temperature 68-77°F (20-25°C)</field>
+        </record>
+        <record id="demo_storage_cool" model="stock.storage.category">
+            <field name="name">Cool / Dry 46-59°F (8-15°C)</field>
+        </record>
+
+        <!-- Demo users, one per pharma role (password: demo) -->
+        <record id="demo_user_admin" model="res.users">
+            <field name="name">Robert Hayes</field>
+            <field name="login">robert.hayes@medilanepharma.example.com</field>
+            <field name="email">robert.hayes@medilanepharma.example.com</field>
+            <field name="password">demo</field>
+            <field name="tz">America/New_York</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="company_ids" eval="[Command.link(ref('base.main_company'))]"/>
+            <field name="group_ids" eval="[Command.set([ref('base.group_user'), ref('group_pharma_role_admin'), ref('stock.group_stock_manager'), ref('mrp.group_mrp_manager'), ref('purchase.group_purchase_manager')])]"/>
+        </record>
+        <record id="demo_user_qa" model="res.users">
+            <field name="name">Sarah Mitchell</field>
+            <field name="login">sarah.mitchell@medilanepharma.example.com</field>
+            <field name="email">sarah.mitchell@medilanepharma.example.com</field>
+            <field name="password">demo</field>
+            <field name="tz">America/New_York</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="company_ids" eval="[Command.link(ref('base.main_company'))]"/>
+            <field name="group_ids" eval="[Command.set([ref('base.group_user'), ref('group_pharma_role_qa'), ref('stock.group_stock_user'), ref('mrp.group_mrp_user')])]"/>
+        </record>
+        <record id="demo_user_analyst" model="res.users">
+            <field name="name">Emily Rodriguez</field>
+            <field name="login">emily.rodriguez@medilanepharma.example.com</field>
+            <field name="email">emily.rodriguez@medilanepharma.example.com</field>
+            <field name="password">demo</field>
+            <field name="tz">America/New_York</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="company_ids" eval="[Command.link(ref('base.main_company'))]"/>
+            <field name="group_ids" eval="[Command.set([ref('base.group_user'), ref('group_pharma_role_user'), ref('stock.group_stock_user'), ref('mrp.group_mrp_user')])]"/>
+        </record>
+        <record id="demo_user_operator" model="res.users">
+            <field name="name">James Walker</field>
+            <field name="login">james.walker@medilanepharma.example.com</field>
+            <field name="email">james.walker@medilanepharma.example.com</field>
+            <field name="password">demo</field>
+            <field name="tz">America/New_York</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="company_ids" eval="[Command.link(ref('base.main_company'))]"/>
+            <field name="group_ids" eval="[Command.set([ref('base.group_user'), ref('group_pharma_role_user'), ref('stock.group_stock_user'), ref('mrp.group_mrp_user')])]"/>
+        </record>
+        <record id="demo_user_buyer" model="res.users">
+            <field name="name">Kevin O'Brien</field>
+            <field name="login">kevin.obrien@medilanepharma.example.com</field>
+            <field name="email">kevin.obrien@medilanepharma.example.com</field>
+            <field name="password">demo</field>
+            <field name="tz">America/New_York</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="company_ids" eval="[Command.link(ref('base.main_company'))]"/>
+            <field name="group_ids" eval="[Command.set([ref('base.group_user'), ref('group_pharma_role_user'), ref('stock.group_stock_user'), ref('mrp.group_mrp_user'), ref('purchase.group_purchase_user')])]"/>
+        </record>
+        <function model="res.partner" name="write">
+            <value model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_user_admin').partner_id.ids"/>
+            <value eval="{'function': 'VP Quality &amp; Compliance', 'phone': '+1 (609) 555-0150'}"/>
+        </function>
+        <function model="res.partner" name="write">
+            <value model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_user_qa').partner_id.ids"/>
+            <value eval="{'function': 'QA Manager', 'phone': '+1 (609) 555-0151'}"/>
+        </function>
+        <function model="res.partner" name="write">
+            <value model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_user_analyst').partner_id.ids"/>
+            <value eval="{'function': 'QC Analyst', 'phone': '+1 (609) 555-0152'}"/>
+        </function>
+        <function model="res.partner" name="write">
+            <value model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_user_operator').partner_id.ids"/>
+            <value eval="{'function': 'Production Operator', 'phone': '+1 (609) 555-0153'}"/>
+        </function>
+        <function model="res.partner" name="write">
+            <value model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_user_buyer').partner_id.ids"/>
+            <value eval="{'function': 'Senior Buyer', 'phone': '+1 (609) 555-0154'}"/>
+        </function>
+
+        <!-- Suppliers -->
+        <record id="demo_vendor_keystone" model="res.partner">
+            <field name="name">Keystone Fine Chemicals LLC</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">1200 Industrial Highway</field>
+            <field name="city">Allentown</field>
+            <field name="state_id" ref="base.state_us_39"/>
+            <field name="zip">18109</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (610) 555-0187</field>
+            <field name="email">sales@keystonefinechem.example.com</field>
+            <field name="supplier_rank" eval="1"/>
+        </record>
+        <record id="demo_vendor_lonestar" model="res.partner">
+            <field name="name">Lone Star API Manufacturing LP</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">8800 Bay Area Boulevard</field>
+            <field name="city">Pasadena</field>
+            <field name="state_id" ref="base.state_us_44"/>
+            <field name="zip">77507</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (281) 555-0123</field>
+            <field name="email">orders@lonestarapi.example.com</field>
+            <field name="supplier_rank" eval="1"/>
+        </record>
+        <record id="demo_vendor_greatlakes" model="res.partner">
+            <field name="name">Great Lakes Excipients Inc.</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">455 Portage Street</field>
+            <field name="city">Kalamazoo</field>
+            <field name="state_id" ref="base.state_us_35"/>
+            <field name="zip">49007</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (269) 555-0164</field>
+            <field name="email">customercare@glexcipients.example.com</field>
+            <field name="supplier_rank" eval="1"/>
+        </record>
+        <record id="demo_vendor_carolina" model="res.partner">
+            <field name="name">Carolina Pharma Packaging Corp.</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">2100 Westinghouse Boulevard</field>
+            <field name="city">Charlotte</field>
+            <field name="state_id" ref="base.state_us_28"/>
+            <field name="zip">28273</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (704) 555-0119</field>
+            <field name="email">quotes@carolinapack.example.com</field>
+            <field name="supplier_rank" eval="1"/>
+        </record>
+
+        <!-- Customers (US drug wholesalers) -->
+        <record id="demo_customer_atlantic" model="res.partner">
+            <field name="name">Atlantic Health Distributors Inc.</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">701 East Pratt Street</field>
+            <field name="city">Baltimore</field>
+            <field name="state_id" ref="base.state_us_33"/>
+            <field name="zip">21202</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (410) 555-0176</field>
+            <field name="email">purchasing@atlantichealth.example.com</field>
+            <field name="customer_rank" eval="1"/>
+        </record>
+        <record id="demo_customer_midwest" model="res.partner">
+            <field name="name">Midwest Pharmacy Supply Co.</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">250 West Broad Street</field>
+            <field name="city">Columbus</field>
+            <field name="state_id" ref="base.state_us_30"/>
+            <field name="zip">43215</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (614) 555-0138</field>
+            <field name="email">buyers@midwestrx.example.com</field>
+            <field name="customer_rank" eval="1"/>
+        </record>
+        <record id="demo_customer_sunbelt" model="res.partner">
+            <field name="name">Sunbelt Wholesale Drug Co.</field>
+            <field name="is_company" eval="True"/>
+            <field name="street">1180 Peachtree Street NE</field>
+            <field name="city">Atlanta</field>
+            <field name="state_id" ref="base.state_us_11"/>
+            <field name="zip">30309</field>
+            <field name="country_id" ref="base.us"/>
+            <field name="phone">+1 (404) 555-0191</field>
+            <field name="email">orders@sunbeltdrug.example.com</field>
+            <field name="customer_rank" eval="1"/>
+        </record>
+
+        <!-- Materials and finished goods (lot tracked, USP/NF grade) -->
+        <record id="demo_prod_apap" model="product.template">
+            <field name="name">Acetaminophen USP (Fine Powder)</field>
+            <field name="default_code">RM-APAP-001</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">api</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_lb"/>
+            <field name="standard_price" eval="4.85"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_crt"/>
+            <field name="hsn_code">2924.29.4700</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_ibuprofen" model="product.template">
+            <field name="name">Ibuprofen USP (Grade 40)</field>
+            <field name="default_code">RM-IBU-001</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">api</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_lb"/>
+            <field name="standard_price" eval="9.4"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_crt"/>
+            <field name="hsn_code">2916.39.1500</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_mcc" model="product.template">
+            <field name="name">Microcrystalline Cellulose NF (PH-102)</field>
+            <field name="default_code">EX-MCC-102</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">excipient</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_lb"/>
+            <field name="standard_price" eval="2.35"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_cool"/>
+            <field name="hsn_code">3912.90.0010</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_starch" model="product.template">
+            <field name="name">Pregelatinized Starch NF</field>
+            <field name="default_code">EX-PGS-001</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">excipient</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_lb"/>
+            <field name="standard_price" eval="1.6"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_cool"/>
+            <field name="hsn_code">1108.12.0000</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_povidone" model="product.template">
+            <field name="name">Povidone K30 USP</field>
+            <field name="default_code">EX-PVP-030</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">excipient</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_lb"/>
+            <field name="standard_price" eval="7.25"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_cool"/>
+            <field name="hsn_code">3905.99.8000</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_mgst" model="product.template">
+            <field name="name">Magnesium Stearate NF (Vegetable)</field>
+            <field name="default_code">EX-MGS-001</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">excipient</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_lb"/>
+            <field name="standard_price" eval="3.1"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_cool"/>
+            <field name="hsn_code">2915.70.0100</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_bottle" model="product.template">
+            <field name="name">HDPE Bottle 150 cc, 38 mm Neck, White</field>
+            <field name="default_code">PK-BTL-150</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">packaging</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="standard_price" eval="0.14"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_crt"/>
+            <field name="hsn_code">3923.30.0090</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_cap" model="product.template">
+            <field name="name">Child-Resistant Cap 38 mm with Induction Seal</field>
+            <field name="default_code">PK-CAP-038</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">packaging</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="standard_price" eval="0.06"/>
+            <field name="list_price" eval="0"/>
+            <field name="storage_category_id" ref="demo_storage_crt"/>
+            <field name="hsn_code">3923.50.0000</field>
+            <field name="sale_ok" eval="False"/>
+        </record>
+        <record id="demo_prod_apap_tab" model="product.template">
+            <field name="name">Acetaminophen Tablets USP, 500 mg (100 ct)</field>
+            <field name="default_code">FG-APAP-500-100</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">finished_goods</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="standard_price" eval="1.05"/>
+            <field name="list_price" eval="4.99"/>
+            <field name="storage_category_id" ref="demo_storage_crt"/>
+            <field name="hsn_code">3004.90.9220</field>
+            <field name="sale_ok" eval="True"/>
+        </record>
+        <record id="demo_prod_ibu_tab" model="product.template">
+            <field name="name">Ibuprofen Tablets USP, 200 mg (100 ct)</field>
+            <field name="default_code">FG-IBU-200-100</field>
+            <field name="type">consu</field>
+            <field name="is_storable" eval="True"/>
+            <field name="tracking">lot</field>
+            <field name="product_type_pharma">finished_goods</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="standard_price" eval="1.35"/>
+            <field name="list_price" eval="5.79"/>
+            <field name="storage_category_id" ref="demo_storage_crt"/>
+            <field name="hsn_code">3004.90.9220</field>
+            <field name="sale_ok" eval="True"/>
+        </record>
+        <record id="demo_prod_apap_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_keystone"/>
+            <field name="product_tmpl_id" ref="demo_prod_apap"/>
+            <field name="price" eval="4.7"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="21"/>
+        </record>
+        <record id="demo_prod_ibuprofen_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_lonestar"/>
+            <field name="product_tmpl_id" ref="demo_prod_ibuprofen"/>
+            <field name="price" eval="9.12"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="21"/>
+        </record>
+        <record id="demo_prod_mcc_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_greatlakes"/>
+            <field name="product_tmpl_id" ref="demo_prod_mcc"/>
+            <field name="price" eval="2.28"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="14"/>
+        </record>
+        <record id="demo_prod_starch_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_greatlakes"/>
+            <field name="product_tmpl_id" ref="demo_prod_starch"/>
+            <field name="price" eval="1.55"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="14"/>
+        </record>
+        <record id="demo_prod_povidone_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_greatlakes"/>
+            <field name="product_tmpl_id" ref="demo_prod_povidone"/>
+            <field name="price" eval="7.03"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="14"/>
+        </record>
+        <record id="demo_prod_mgst_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_greatlakes"/>
+            <field name="product_tmpl_id" ref="demo_prod_mgst"/>
+            <field name="price" eval="3.01"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="14"/>
+        </record>
+        <record id="demo_prod_bottle_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_carolina"/>
+            <field name="product_tmpl_id" ref="demo_prod_bottle"/>
+            <field name="price" eval="0.14"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="14"/>
+        </record>
+        <record id="demo_prod_cap_seller" model="product.supplierinfo">
+            <field name="partner_id" ref="demo_vendor_carolina"/>
+            <field name="product_tmpl_id" ref="demo_prod_cap"/>
+            <field name="price" eval="0.06"/>
+            <field name="min_qty" eval="1"/>
+            <field name="delay" eval="14"/>
+        </record>
+
+        <!-- QC specifications (USP/NF methods). Lines are separate records so
+             test results below can point at them. -->
+        <record id="demo_spec_apap_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_apap"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Sample per USP &lt;1097&gt;: sqrt(n)+1 drums. Composite for assay; test each drum for identity.</field>
+        </record>
+        <record id="demo_spec_apap_in_id" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Identification (IR)</field>
+            <field name="test_method">USP &lt;197K&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.0"/>
+            <field name="acceptance_criteria">IR spectrum matches USP Acetaminophen RS</field>
+        </record>
+        <record id="demo_spec_apap_in_assay" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Assay (anhydrous basis, %)</field>
+            <field name="test_method">HPLC, USP &lt;621&gt;</field>
+            <field name="min_value" eval="98.0"/>
+            <field name="max_value" eval="101.0"/>
+        </record>
+        <record id="demo_spec_apap_in_water" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="sequence" eval="30"/>
+            <field name="parameter_name">Water (%)</field>
+            <field name="test_method">USP &lt;921&gt; Method I</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.5"/>
+        </record>
+        <record id="demo_spec_apap_in_roi" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="sequence" eval="40"/>
+            <field name="parameter_name">Residue on Ignition (%)</field>
+            <field name="test_method">USP &lt;281&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.1"/>
+        </record>
+        <record id="demo_spec_apap_in_pap" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="sequence" eval="50"/>
+            <field name="parameter_name">4-Aminophenol (ppm)</field>
+            <field name="test_method">HPLC, USP monograph</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="50.0"/>
+        </record>
+        <record id="demo_spec_ibu_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_ibuprofen"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Sample per USP &lt;1097&gt;. Retain 2x full test quantity.</field>
+        </record>
+        <record id="demo_spec_ibu_in_id" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_ibu_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Identification (IR)</field>
+            <field name="test_method">USP &lt;197K&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.0"/>
+            <field name="acceptance_criteria">IR spectrum matches USP Ibuprofen RS</field>
+        </record>
+        <record id="demo_spec_ibu_in_assay" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_ibu_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Assay (anhydrous basis, %)</field>
+            <field name="test_method">HPLC, USP &lt;621&gt;</field>
+            <field name="min_value" eval="97.0"/>
+            <field name="max_value" eval="103.0"/>
+        </record>
+        <record id="demo_spec_ibu_in_water" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_ibu_in"/>
+            <field name="sequence" eval="30"/>
+            <field name="parameter_name">Water (%)</field>
+            <field name="test_method">USP &lt;921&gt; Method Ia</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="1.0"/>
+        </record>
+        <record id="demo_spec_ibu_in_rcc" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_ibu_in"/>
+            <field name="sequence" eval="40"/>
+            <field name="parameter_name">Ibuprofen Related Compound C (%)</field>
+            <field name="test_method">HPLC, USP monograph</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.1"/>
+        </record>
+        <record id="demo_spec_mcc_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_mcc"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Sample 1 in 5 bags, minimum 3.</field>
+        </record>
+        <record id="demo_spec_mcc_in_lod" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_mcc_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Loss on Drying (%)</field>
+            <field name="test_method">USP &lt;731&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="7.0"/>
+        </record>
+        <record id="demo_spec_mcc_in_ph" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_mcc_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">pH (aqueous extract)</field>
+            <field name="test_method">USP &lt;791&gt;</field>
+            <field name="min_value" eval="5.0"/>
+            <field name="max_value" eval="7.5"/>
+        </record>
+        <record id="demo_spec_mcc_in_tamc" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_mcc_in"/>
+            <field name="sequence" eval="30"/>
+            <field name="parameter_name">Total Aerobic Microbial Count (cfu/g)</field>
+            <field name="test_method">USP &lt;61&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="1000.0"/>
+        </record>
+        <record id="demo_spec_starch_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_starch"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Sample 1 in 5 bags, minimum 3.</field>
+        </record>
+        <record id="demo_spec_starch_in_lod" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_starch_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Loss on Drying (%)</field>
+            <field name="test_method">USP &lt;731&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="14.0"/>
+        </record>
+        <record id="demo_spec_starch_in_ph" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_starch_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">pH</field>
+            <field name="test_method">USP &lt;791&gt;</field>
+            <field name="min_value" eval="4.5"/>
+            <field name="max_value" eval="7.0"/>
+        </record>
+        <record id="demo_spec_pvp_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_povidone"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Sample each container.</field>
+        </record>
+        <record id="demo_spec_pvp_in_kval" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_pvp_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">K-Value</field>
+            <field name="test_method">USP monograph (viscosity)</field>
+            <field name="min_value" eval="27.0"/>
+            <field name="max_value" eval="32.4"/>
+        </record>
+        <record id="demo_spec_pvp_in_water" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_pvp_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Water (%)</field>
+            <field name="test_method">USP &lt;921&gt; Method I</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="5.0"/>
+        </record>
+        <record id="demo_spec_mgst_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_mgst"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Sample each container.</field>
+        </record>
+        <record id="demo_spec_mgst_in_lod" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_mgst_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Loss on Drying (%)</field>
+            <field name="test_method">USP &lt;731&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="6.0"/>
+        </record>
+        <record id="demo_spec_mgst_in_mg" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_mgst_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Magnesium Content (%)</field>
+            <field name="test_method">Titration, NF monograph</field>
+            <field name="min_value" eval="4.0"/>
+            <field name="max_value" eval="5.0"/>
+        </record>
+        <record id="demo_spec_bottle_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_bottle"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">AQL 1.0 general inspection level II (ANSI/ASQ Z1.4).</field>
+        </record>
+        <record id="demo_spec_bottle_in_neck" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_bottle_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Neck Finish O.D. (mm)</field>
+            <field name="test_method">Caliper, drawing PK-BTL-150 rev C</field>
+            <field name="min_value" eval="37.6"/>
+            <field name="max_value" eval="38.4"/>
+            <field name="uom_id" ref="uom.product_uom_millimeter"/>
+        </record>
+        <record id="demo_spec_bottle_in_wt" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_bottle_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Bottle Weight (g)</field>
+            <field name="test_method">Balance</field>
+            <field name="min_value" eval="18.0"/>
+            <field name="max_value" eval="20.0"/>
+            <field name="uom_id" ref="uom.product_uom_gram"/>
+        </record>
+        <record id="demo_spec_cap_in" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_cap"/>
+            <field name="stage">incoming</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">AQL 1.0 general inspection level II (ANSI/ASQ Z1.4).</field>
+        </record>
+        <record id="demo_spec_cap_in_torque" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_cap_in"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Removal Torque (in-lb)</field>
+            <field name="test_method">Torque tester, 16 CFR 1700.20</field>
+            <field name="min_value" eval="8.0"/>
+            <field name="max_value" eval="14.0"/>
+        </record>
+        <record id="demo_spec_cap_in_dia" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_cap_in"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Cap Inner Diameter (mm)</field>
+            <field name="test_method">Caliper</field>
+            <field name="min_value" eval="38.0"/>
+            <field name="max_value" eval="38.6"/>
+            <field name="uom_id" ref="uom.product_uom_millimeter"/>
+        </record>
+        <record id="demo_spec_apap_tab_fg" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_apap_tab"/>
+            <field name="stage">finished</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Release testing per USP monograph Acetaminophen Tablets.</field>
+        </record>
+        <record id="demo_spec_apap_tab_fg_desc" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Description</field>
+            <field name="test_method">Visual</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="0.0"/>
+            <field name="acceptance_criteria">White, capsule-shaped tablet debossed "ML 500"</field>
+        </record>
+        <record id="demo_spec_apap_tab_fg_assay" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Assay (% of label claim)</field>
+            <field name="test_method">HPLC, USP &lt;621&gt;</field>
+            <field name="min_value" eval="90.0"/>
+            <field name="max_value" eval="110.0"/>
+        </record>
+        <record id="demo_spec_apap_tab_fg_diss" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg"/>
+            <field name="sequence" eval="30"/>
+            <field name="parameter_name">Dissolution, 30 min (% dissolved)</field>
+            <field name="test_method">USP &lt;711&gt; Apparatus 2, 50 rpm</field>
+            <field name="min_value" eval="80.0"/>
+            <field name="max_value" eval="100.0"/>
+        </record>
+        <record id="demo_spec_apap_tab_fg_uod" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_fg"/>
+            <field name="sequence" eval="40"/>
+            <field name="parameter_name">Uniformity of Dosage Units (AV)</field>
+            <field name="test_method">USP &lt;905&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="15.0"/>
+        </record>
+        <record id="demo_spec_apap_tab_ipqc" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_apap_tab"/>
+            <field name="stage">ipqc</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Check every 30 minutes during compression (n=10 tablets).</field>
+        </record>
+        <record id="demo_spec_apap_tab_ipqc_wt" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_ipqc"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Average Tablet Weight (mg)</field>
+            <field name="test_method">Balance, n=10</field>
+            <field name="min_value" eval="640.0"/>
+            <field name="max_value" eval="680.0"/>
+        </record>
+        <record id="demo_spec_apap_tab_ipqc_hard" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_ipqc"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Hardness (kp)</field>
+            <field name="test_method">Hardness tester, n=10</field>
+            <field name="min_value" eval="8.0"/>
+            <field name="max_value" eval="14.0"/>
+        </record>
+        <record id="demo_spec_apap_tab_ipqc_fri" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_ipqc"/>
+            <field name="sequence" eval="30"/>
+            <field name="parameter_name">Friability (%)</field>
+            <field name="test_method">USP &lt;1216&gt;</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="1.0"/>
+        </record>
+        <record id="demo_spec_apap_tab_ipqc_thick" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_ipqc"/>
+            <field name="sequence" eval="40"/>
+            <field name="parameter_name">Thickness (mm)</field>
+            <field name="test_method">Micrometer, n=10</field>
+            <field name="min_value" eval="5.4"/>
+            <field name="max_value" eval="5.8"/>
+            <field name="uom_id" ref="uom.product_uom_millimeter"/>
+        </record>
+        <record id="demo_spec_apap_tab_ipqc_len" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_ipqc"/>
+            <field name="sequence" eval="50"/>
+            <field name="parameter_name">Tablet Length (in)</field>
+            <field name="test_method">Caliper, n=10</field>
+            <field name="min_value" eval="0.745"/>
+            <field name="max_value" eval="0.755"/>
+        </record>
+        <record id="demo_spec_apap_tab_ipqc_dis" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_apap_tab_ipqc"/>
+            <field name="sequence" eval="60"/>
+            <field name="parameter_name">Disintegration Time (min)</field>
+            <field name="test_method">USP &lt;701&gt;, water at 98.6°F (37°C)</field>
+            <field name="min_value" eval="0.0"/>
+            <field name="max_value" eval="15.0"/>
+        </record>
+        <record id="demo_spec_ibu_tab_fg" model="pharma.qc.spec">
+            <field name="product_id" ref="demo_prod_ibu_tab"/>
+            <field name="stage">finished</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="notes">Release testing per USP monograph Ibuprofen Tablets.</field>
+        </record>
+        <record id="demo_spec_ibu_tab_fg_assay" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_ibu_tab_fg"/>
+            <field name="sequence" eval="10"/>
+            <field name="parameter_name">Assay (% of label claim)</field>
+            <field name="test_method">HPLC, USP &lt;621&gt;</field>
+            <field name="min_value" eval="90.0"/>
+            <field name="max_value" eval="110.0"/>
+        </record>
+        <record id="demo_spec_ibu_tab_fg_diss" model="pharma.qc.spec.line">
+            <field name="spec_id" ref="demo_spec_ibu_tab_fg"/>
+            <field name="sequence" eval="20"/>
+            <field name="parameter_name">Dissolution, 60 min (% dissolved)</field>
+            <field name="test_method">USP &lt;711&gt; Apparatus 1, 150 rpm</field>
+            <field name="min_value" eval="80.0"/>
+            <field name="max_value" eval="100.0"/>
+        </record>
+        <!-- Analyst submits every spec; QA approves all but the new ibuprofen tablet spec -->
+        <function model="pharma.qc.spec" name="action_submit_review" eval="[[ref('demo_spec_apap_in'), ref('demo_spec_ibu_in'), ref('demo_spec_mcc_in'), ref('demo_spec_starch_in'), ref('demo_spec_pvp_in'), ref('demo_spec_mgst_in'), ref('demo_spec_bottle_in'), ref('demo_spec_cap_in'), ref('demo_spec_apap_tab_fg'), ref('demo_spec_apap_tab_ipqc'), ref('demo_spec_ibu_tab_fg')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.spec" name="action_approve" eval="[[ref('demo_spec_apap_in'), ref('demo_spec_ibu_in'), ref('demo_spec_mcc_in'), ref('demo_spec_starch_in'), ref('demo_spec_pvp_in'), ref('demo_spec_mgst_in'), ref('demo_spec_bottle_in'), ref('demo_spec_cap_in'), ref('demo_spec_apap_tab_fg'), ref('demo_spec_apap_tab_ipqc')]]" uid="demo_user_qa"/>
+
+        <!-- Work centers -->
+        <record id="demo_wc_dispensing" model="mrp.workcenter">
+            <field name="name">Dispensing Booth D-101</field>
+            <field name="code">DSP-101</field>
+            <field name="costs_hour" eval="95.0"/>
+            <field name="time_efficiency" eval="100"/>
+        </record>
+        <record id="demo_wc_blending" model="mrp.workcenter">
+            <field name="name">Blending Suite B-102 (V-Blender 20 cu ft)</field>
+            <field name="code">BLD-102</field>
+            <field name="costs_hour" eval="140.0"/>
+            <field name="time_efficiency" eval="100"/>
+        </record>
+        <record id="demo_wc_compression" model="mrp.workcenter">
+            <field name="name">Compression Room C-201 (36-station press)</field>
+            <field name="code">CMP-201</field>
+            <field name="costs_hour" eval="210.0"/>
+            <field name="time_efficiency" eval="100"/>
+        </record>
+        <record id="demo_wc_packaging" model="mrp.workcenter">
+            <field name="name">Bottling Line P-301</field>
+            <field name="code">PKG-301</field>
+            <field name="costs_hour" eval="175.0"/>
+            <field name="time_efficiency" eval="100"/>
+        </record>
+
+        <!-- Formula: 1,000 bottles x 100 tablets of Acetaminophen 500 mg -->
+        <record id="demo_bom_apap_tab" model="mrp.bom">
+            <field name="product_tmpl_id" ref="demo_prod_apap_tab"/>
+            <field name="product_qty" eval="1000"/>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="type">normal</field>
+            <field name="code">MF-APAP-500 Rev. 3</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="theoretical_yield" eval="98.0"/>
+            <field name="change_ref">CC-2026-014</field>
+            <field name="notes">Wet granulation. Granulate APAP, MCC and starch with povidone solution, dry to LOD NMT 2.0%, mill through 0.039 in (1.0 mm) screen, lubricate 3 min with magnesium stearate, compress at 660 mg, fill 100 tablets/bottle.</field>
+            <field name="bom_line_ids" model="res.partner" eval="[Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id, 'product_qty': 113.0}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_mcc').product_variant_id.id, 'product_qty': 19.5}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_starch').product_variant_id.id, 'product_qty': 9.0}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_povidone').product_variant_id.id, 'product_qty': 3.5}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_mgst').product_variant_id.id, 'product_qty': 0.75}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_bottle').product_variant_id.id, 'product_qty': 1000.0}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_cap').product_variant_id.id, 'product_qty': 1000.0})]"/>
+        </record>
+        <record id="demo_op_apap_dispense" model="mrp.routing.workcenter">
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="name">Dispensing and Line Clearance</field>
+            <field name="workcenter_id" ref="demo_wc_dispensing"/>
+            <field name="sequence" eval="10"/>
+            <field name="time_cycle_manual" eval="30.0"/>
+        </record>
+        <record id="demo_op_apap_blend" model="mrp.routing.workcenter">
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="name">Wet Granulation, Drying and Blending</field>
+            <field name="workcenter_id" ref="demo_wc_blending"/>
+            <field name="sequence" eval="20"/>
+            <field name="time_cycle_manual" eval="240.0"/>
+        </record>
+        <record id="demo_op_apap_compress" model="mrp.routing.workcenter">
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="name">Tablet Compression</field>
+            <field name="workcenter_id" ref="demo_wc_compression"/>
+            <field name="sequence" eval="30"/>
+            <field name="time_cycle_manual" eval="300.0"/>
+        </record>
+        <record id="demo_op_apap_pack" model="mrp.routing.workcenter">
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="name">Bottling, Capping and Induction Sealing</field>
+            <field name="workcenter_id" ref="demo_wc_packaging"/>
+            <field name="sequence" eval="40"/>
+            <field name="time_cycle_manual" eval="180.0"/>
+        </record>
+        <function model="mrp.bom" name="action_approve_formula" eval="[[ref('demo_bom_apap_tab')]]" uid="demo_user_qa"/>
+        <!-- Ibuprofen 200 mg formula still in development (draft) -->
+        <record id="demo_bom_ibu_tab" model="mrp.bom">
+            <field name="product_tmpl_id" ref="demo_prod_ibu_tab"/>
+            <field name="product_qty" eval="1000"/>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="type">normal</field>
+            <field name="code">MF-IBU-200 Rev. 1</field>
+            <field name="pharmacopoeial_ref">usp</field>
+            <field name="theoretical_yield" eval="97.5"/>
+            <field name="bom_line_ids" model="res.partner" eval="[Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_ibuprofen').product_variant_id.id, 'product_qty': 46.0}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_mcc').product_variant_id.id, 'product_qty': 21.0}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_mgst').product_variant_id.id, 'product_qty': 0.5}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_bottle').product_variant_id.id, 'product_qty': 1000.0}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_cap').product_variant_id.id, 'product_qty': 1000.0})]"/>
+        </record>
+
+        <!-- Released raw-material lots on hand (received in quarantine) -->
+        <record id="demo_lot_apap_1" model="stock.lot">
+            <field name="name">APAP-26-0412</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">KFC-25118A</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-120)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1340)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=610)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_mcc_1" model="stock.lot">
+            <field name="name">MCC-26-0398</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mcc').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">GLE-1025-334</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-150)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1675)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=580)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_starch_1" model="stock.lot">
+            <field name="name">PGS-26-0401</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_starch').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">GLE-1025-351</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-140)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=900)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=500)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_pvp_1" model="stock.lot">
+            <field name="name">PVP-26-0377</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_povidone').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">GLE-0925-207</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-200)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=900)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=400)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_mgst_1" model="stock.lot">
+            <field name="name">MGS-26-0385</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mgst').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">GLE-0925-219</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-190)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=900)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=420)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_bottle_1" model="stock.lot">
+            <field name="name">BTL-26-0420</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_bottle').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">CPP-77310</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-60)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1765)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_cap_1" model="stock.lot">
+            <field name="name">CAP-26-0421</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_cap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">CPP-77344</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-60)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1765)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_apap_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_apap_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="330.75"/>
+        </record>
+        <record id="demo_lot_mcc_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mcc').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_mcc_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="120.0"/>
+        </record>
+        <record id="demo_lot_starch_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_starch').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_starch_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="55.0"/>
+        </record>
+        <record id="demo_lot_pvp_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_povidone').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_pvp_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="22.0"/>
+        </record>
+        <record id="demo_lot_mgst_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mgst').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_mgst_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="11.0"/>
+        </record>
+        <record id="demo_lot_bottle_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_bottle').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_bottle_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="6000.0"/>
+        </record>
+        <record id="demo_lot_cap_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_cap').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_cap_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="6000.0"/>
+        </record>
+        <function model="stock.quant" name="action_apply_inventory">
+            <function eval="[[('id', 'in', [ref('demo_lot_apap_1_quant'), ref('demo_lot_mcc_1_quant'), ref('demo_lot_starch_1_quant'), ref('demo_lot_pvp_1_quant'), ref('demo_lot_mgst_1_quant'), ref('demo_lot_bottle_1_quant'), ref('demo_lot_cap_1_quant')])]]" model="stock.quant" name="search"/>
+        </function>
+
+        <!-- Incoming QC: every component of the approved formula has passed -->
+        <record id="demo_qc_apap_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_apap_1"/>
+            <field name="product_id" ref="demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_apap_in_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.6, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_apap_in_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.21, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_apap_in_roi'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.03, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_apap_in_pap'), 'expected_min': 0.0, 'expected_max': 50.0, 'has_min': True, 'has_max': True, 'actual_value': 18.0, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_apap_1')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_qc_apap_1')]]" uid="demo_user_qa"/>
+        <record id="demo_qc_mcc_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_mcc_1"/>
+            <field name="product_id" ref="demo_prod_mcc"/>
+            <field name="spec_id" ref="demo_spec_mcc_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_mcc_in_lod'), 'expected_min': 0.0, 'expected_max': 7.0, 'has_min': True, 'has_max': True, 'actual_value': 4.6, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_mcc_in_ph'), 'expected_min': 5.0, 'expected_max': 7.5, 'has_min': True, 'has_max': True, 'actual_value': 6.2, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_mcc_in_tamc'), 'expected_min': 0.0, 'expected_max': 1000.0, 'has_min': True, 'has_max': True, 'actual_value': 120.0, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_mcc_1')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_qc_mcc_1')]]" uid="demo_user_qa"/>
+        <record id="demo_qc_starch_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_starch_1"/>
+            <field name="product_id" ref="demo_prod_starch"/>
+            <field name="spec_id" ref="demo_spec_starch_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_starch_in_lod'), 'expected_min': 0.0, 'expected_max': 14.0, 'has_min': True, 'has_max': True, 'actual_value': 10.8, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_starch_in_ph'), 'expected_min': 4.5, 'expected_max': 7.0, 'has_min': True, 'has_max': True, 'actual_value': 5.9, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_starch_1')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_qc_starch_1')]]" uid="demo_user_qa"/>
+        <record id="demo_qc_pvp_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_pvp_1"/>
+            <field name="product_id" ref="demo_prod_povidone"/>
+            <field name="spec_id" ref="demo_spec_pvp_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_pvp_in_kval'), 'expected_min': 27.0, 'expected_max': 32.4, 'has_min': True, 'has_max': True, 'actual_value': 29.8, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_pvp_in_water'), 'expected_min': 0.0, 'expected_max': 5.0, 'has_min': True, 'has_max': True, 'actual_value': 3.1, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_pvp_1')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_qc_pvp_1')]]" uid="demo_user_qa"/>
+        <record id="demo_qc_mgst_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_mgst_1"/>
+            <field name="product_id" ref="demo_prod_mgst"/>
+            <field name="spec_id" ref="demo_spec_mgst_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_mgst_in_lod'), 'expected_min': 0.0, 'expected_max': 6.0, 'has_min': True, 'has_max': True, 'actual_value': 3.9, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_mgst_in_mg'), 'expected_min': 4.0, 'expected_max': 5.0, 'has_min': True, 'has_max': True, 'actual_value': 4.4, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_mgst_1')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_qc_mgst_1')]]" uid="demo_user_qa"/>
+        <record id="demo_qc_bottle_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_bottle_1"/>
+            <field name="product_id" ref="demo_prod_bottle"/>
+            <field name="spec_id" ref="demo_spec_bottle_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_bottle_in_neck'), 'expected_min': 37.6, 'expected_max': 38.4, 'has_min': True, 'has_max': True, 'actual_value': 38.05, 'uom': 'mm'}), Command.create({'parameter_id': ref('demo_spec_bottle_in_wt'), 'expected_min': 18.0, 'expected_max': 20.0, 'has_min': True, 'has_max': True, 'actual_value': 19.1, 'uom': 'g'})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_bottle_1')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_qc_bottle_1')]]" uid="demo_user_qa"/>
+        <record id="demo_qc_cap_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_cap_1"/>
+            <field name="product_id" ref="demo_prod_cap"/>
+            <field name="spec_id" ref="demo_spec_cap_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_cap_in_torque'), 'expected_min': 8.0, 'expected_max': 14.0, 'has_min': True, 'has_max': True, 'actual_value': 11.5, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_cap_in_dia'), 'expected_min': 38.0, 'expected_max': 38.6, 'has_min': True, 'has_max': True, 'actual_value': 38.3, 'uom': 'mm'})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_cap_1')]]" uid="demo_user_analyst"/>
+        <function model="pharma.qc.test.order" name="action_approve" eval="[[ref('demo_qc_cap_1')]]" uid="demo_user_qa"/>
+
+        <!-- Finished-goods batch numbers -->
+        <record id="demo_lot_apap_tab_1" model="stock.lot">
+            <field name="name">APT500-26101</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-6)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1089)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_apap_tab_2" model="stock.lot">
+            <field name="name">APT500-26102</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-1)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1094)).strftime('%Y-%m-%d')"/>
+        </record>
+
+        <!-- Batch APT500-26101: executed, QA-completed and closed. Completing the
+             BMR closes the MO and raises the finished-goods QC test order. -->
+        <record id="demo_mo_apap_1" model="mrp.production">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="product_qty" eval="1000"/>
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="lot_producing_ids" eval="[Command.set([ref('demo_lot_apap_tab_1')])]"/>
+            <field name="origin">Forecast Q4 / Atlantic Health</field>
+            <field name="user_id" ref="demo_user_operator"/>
+        </record>
+        <!-- Confirming checks the approved formula and QC-passed components, then opens the BMR -->
+        <function model="mrp.production" name="action_confirm" eval="[[ref('demo_mo_apap_1')]]"/>
+        <function model="mrp.production" name="action_assign" eval="[[ref('demo_mo_apap_1')]]"/>
+        <function model="pharma.bmr" name="write">
+            <value model="pharma.bmr" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).ids"/>
+            <value eval="{'enable_ipqc': True}"/>
+        </function>
+        <function model="pharma.bmr" name="action_start" uid="demo_user_operator">
+            <value model="pharma.bmr" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).ids"/>
+        </function>
+        <function model="pharma.bmr.step" name="action_operator_sign" uid="demo_user_operator">
+            <value model="pharma.bmr.step" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_1'))], order='sequence').ids"/>
+        </function>
+        <record id="demo_mo_apap_1_ipqc_wt" model="pharma.ipqc.result">
+            <field name="bmr_id" model="res.partner" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).id"/>
+            <field name="step_id" model="res.partner" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_1')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="demo_spec_apap_tab_ipqc_wt"/>
+            <field name="expected_min" eval="640.0"/>
+            <field name="expected_max" eval="680.0"/>
+            <field name="actual_value" eval="661.4"/>
+        </record>
+        <record id="demo_mo_apap_1_ipqc_hard" model="pharma.ipqc.result">
+            <field name="bmr_id" model="res.partner" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).id"/>
+            <field name="step_id" model="res.partner" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_1')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="demo_spec_apap_tab_ipqc_hard"/>
+            <field name="expected_min" eval="8.0"/>
+            <field name="expected_max" eval="14.0"/>
+            <field name="actual_value" eval="11.2"/>
+        </record>
+        <record id="demo_mo_apap_1_ipqc_fri" model="pharma.ipqc.result">
+            <field name="bmr_id" model="res.partner" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).id"/>
+            <field name="step_id" model="res.partner" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_1')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="demo_spec_apap_tab_ipqc_fri"/>
+            <field name="expected_min" eval="0.0"/>
+            <field name="expected_max" eval="1.0"/>
+            <field name="actual_value" eval="0.32"/>
+        </record>
+        <record id="demo_mo_apap_1_ipqc_thick" model="pharma.ipqc.result">
+            <field name="bmr_id" model="res.partner" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).id"/>
+            <field name="step_id" model="res.partner" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_1')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="demo_spec_apap_tab_ipqc_thick"/>
+            <field name="expected_min" eval="5.4"/>
+            <field name="expected_max" eval="5.8"/>
+            <field name="actual_value" eval="5.61"/>
+        </record>
+        <function model="pharma.ipqc.result" name="action_sign" uid="demo_user_operator" eval="[[ref('demo_mo_apap_1_ipqc_wt'), ref('demo_mo_apap_1_ipqc_hard'), ref('demo_mo_apap_1_ipqc_fri'), ref('demo_mo_apap_1_ipqc_thick')]]"/>
+        <function model="pharma.bmr.step" name="action_supervisor_sign" uid="demo_user_qa">
+            <value model="pharma.bmr.step" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_1'))], order='sequence').ids"/>
+        </function>
+        <function model="pharma.bmr" name="write">
+            <value model="pharma.bmr" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).ids"/>
+            <value eval="{'yield_actual': 968.0}"/>
+        </function>
+        <function model="pharma.bmr" name="action_complete" uid="demo_user_qa">
+            <value model="pharma.bmr" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_1'))]).ids"/>
+        </function>
+
+        <!-- Batch APT500-26102: in compression; dispensing and granulation signed -->
+        <record id="demo_mo_apap_2" model="mrp.production">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="product_qty" eval="1000"/>
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="lot_producing_ids" eval="[Command.set([ref('demo_lot_apap_tab_2')])]"/>
+            <field name="origin">Forecast Q4 / Midwest Pharmacy</field>
+            <field name="user_id" ref="demo_user_operator"/>
+        </record>
+        <!-- Confirming checks the approved formula and QC-passed components, then opens the BMR -->
+        <function model="mrp.production" name="action_confirm" eval="[[ref('demo_mo_apap_2')]]"/>
+        <function model="mrp.production" name="action_assign" eval="[[ref('demo_mo_apap_2')]]"/>
+        <function model="pharma.bmr" name="write">
+            <value model="pharma.bmr" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_2'))]).ids"/>
+            <value eval="{'enable_ipqc': True}"/>
+        </function>
+        <function model="pharma.bmr" name="action_start" uid="demo_user_operator">
+            <value model="pharma.bmr" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_2'))]).ids"/>
+        </function>
+        <function model="pharma.bmr.step" name="action_operator_sign" uid="demo_user_operator">
+            <value model="pharma.bmr.step" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_2')), ('sequence', 'in', [10, 20, 30])], order='sequence').ids"/>
+        </function>
+        <function model="pharma.bmr.step" name="action_supervisor_sign" uid="demo_user_qa">
+            <value model="pharma.bmr.step" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_2')), ('sequence', 'in', [10, 20])], order='sequence').ids"/>
+        </function>
+        <record id="demo_mo_apap_2_ipqc_wt" model="pharma.ipqc.result">
+            <field name="bmr_id" model="res.partner" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_2'))]).id"/>
+            <field name="step_id" model="res.partner" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_2')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="demo_spec_apap_tab_ipqc_wt"/>
+            <field name="expected_min" eval="640.0"/>
+            <field name="expected_max" eval="680.0"/>
+            <field name="actual_value" eval="658.9"/>
+        </record>
+        <record id="demo_mo_apap_2_ipqc_hard" model="pharma.ipqc.result">
+            <field name="bmr_id" model="res.partner" eval="obj().env['pharma.bmr'].search([('production_id', '=', ref('demo_mo_apap_2'))]).id"/>
+            <field name="step_id" model="res.partner" eval="obj().env['pharma.bmr.step'].search([('bmr_id.production_id', '=', ref('demo_mo_apap_2')), ('sequence', '=', 30)]).id"/>
+            <field name="parameter_id" ref="demo_spec_apap_tab_ipqc_hard"/>
+            <field name="expected_min" eval="8.0"/>
+            <field name="expected_max" eval="14.0"/>
+            <field name="actual_value" eval="10.7"/>
+        </record>
+        <function model="pharma.ipqc.result" name="action_sign" uid="demo_user_operator" eval="[[ref('demo_mo_apap_2_ipqc_wt'), ref('demo_mo_apap_2_ipqc_hard')]]"/>
+
+        <!-- Batch for next week, not yet confirmed -->
+        <record id="demo_mo_apap_3" model="mrp.production">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap_tab').product_variant_id.id"/>
+            <field name="uom_id" ref="uom.product_uom_unit"/>
+            <field name="product_qty" eval="1000"/>
+            <field name="bom_id" ref="demo_bom_apap_tab"/>
+            <field name="origin">Forecast Q1 / Sunbelt Wholesale</field>
+            <field name="date_start" eval="(DateTime.today() + relativedelta(days=7)).strftime('%Y-%m-%d') + ' 08:00:00'"/>
+        </record>
+
+        <!-- Newer receipts, still in QC (added after the batches reserved stock) -->
+        <record id="demo_lot_apap_2" model="stock.lot">
+            <field name="name">APAP-26-0533</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">KFC-26031C</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-20)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1440)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=710)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_ibu_1" model="stock.lot">
+            <field name="name">IBU-26-0519</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_ibuprofen').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">LSA-2610-0447</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-35)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1060)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=695)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_mcc_2" model="stock.lot">
+            <field name="name">MCC-26-0541</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mcc').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">GLE-1126-012</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-12)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1810)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=715)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_mgst_2" model="stock.lot">
+            <field name="name">MGS-26-0547</field>
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mgst').product_variant_id.id"/>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="vendor_lot_number">GLE-1126-031</field>
+            <field name="manufacture_date" eval="(DateTime.today() + relativedelta(days=-10)).strftime('%Y-%m-%d')"/>
+            <field name="expiry_date" eval="(DateTime.today() + relativedelta(days=1085)).strftime('%Y-%m-%d')"/>
+            <field name="retest_date" eval="(DateTime.today() + relativedelta(days=720)).strftime('%Y-%m-%d')"/>
+        </record>
+        <record id="demo_lot_apap_2_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_apap_2"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="220.5"/>
+        </record>
+        <record id="demo_lot_ibu_1_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_ibuprofen').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_ibu_1"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="154.0"/>
+        </record>
+        <record id="demo_lot_mcc_2_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mcc').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_mcc_2"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="88.0"/>
+        </record>
+        <record id="demo_lot_mgst_2_quant" model="stock.quant" context="{'inventory_mode': True}">
+            <field name="product_id" model="res.partner" eval="obj().env.ref('pharmaceutical_base.demo_prod_mgst').product_variant_id.id"/>
+            <field name="lot_id" ref="demo_lot_mgst_2"/>
+            <field name="location_id" ref="stock.stock_location_stock"/>
+            <field name="inventory_quantity" eval="11.0"/>
+        </record>
+        <function model="stock.quant" name="action_apply_inventory">
+            <function eval="[[('id', 'in', [ref('demo_lot_apap_2_quant'), ref('demo_lot_ibu_1_quant'), ref('demo_lot_mcc_2_quant'), ref('demo_lot_mgst_2_quant')])]]" model="stock.quant" name="search"/>
+        </function>
+        <!-- Second acetaminophen lot: analyst has started testing -->
+        <record id="demo_qc_apap_2" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_apap_2"/>
+            <field name="product_id" ref="demo_prod_apap"/>
+            <field name="spec_id" ref="demo_spec_apap_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_apap_in_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_apap_in_assay'), 'expected_min': 98.0, 'expected_max': 101.0, 'has_min': True, 'has_max': True, 'actual_value': 99.9, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_apap_in_water'), 'expected_min': 0.0, 'expected_max': 0.5, 'has_min': True, 'has_max': True, 'actual_value': 0.18, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_apap_2')]]" uid="demo_user_analyst"/>
+        <!-- Ibuprofen lot: assay out of specification, OOS investigation opened -->
+        <record id="demo_qc_ibu_1" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_ibu_1"/>
+            <field name="product_id" ref="demo_prod_ibuprofen"/>
+            <field name="spec_id" ref="demo_spec_ibu_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_ibu_in_id'), 'expected_min': 0.0, 'expected_max': 0.0, 'has_min': True, 'has_max': True, 'actual_value': 0.0, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_ibu_in_water'), 'expected_min': 0.0, 'expected_max': 1.0, 'has_min': True, 'has_max': True, 'actual_value': 0.42, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_ibu_in_rcc'), 'expected_min': 0.0, 'expected_max': 0.1, 'has_min': True, 'has_max': True, 'actual_value': 0.04, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_ibu_1')]]" uid="demo_user_analyst"/>
+        <record id="demo_qc_ibu_1_assay" model="pharma.qc.result.line">
+            <field name="test_order_id" ref="demo_qc_ibu_1"/>
+            <field name="parameter_id" ref="demo_spec_ibu_in_assay"/>
+            <field name="expected_min" eval="97.0"/>
+            <field name="expected_max" eval="103.0"/>
+            <field name="has_min" eval="True"/>
+            <field name="has_max" eval="True"/>
+            <field name="actual_value" eval="96.4"/>
+        </record>
+        <!-- Microcrystalline cellulose lot: microbial count failed, lot rejected and
+             moved to the rejected-material cage -->
+        <record id="demo_qc_mcc_2" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_mcc_2"/>
+            <field name="product_id" ref="demo_prod_mcc"/>
+            <field name="spec_id" ref="demo_spec_mcc_in"/>
+            <field name="stage">incoming</field>
+            <field name="entered_by" ref="demo_user_analyst"/>
+            <field name="result_line_ids" eval="[Command.create({'parameter_id': ref('demo_spec_mcc_in_lod'), 'expected_min': 0.0, 'expected_max': 7.0, 'has_min': True, 'has_max': True, 'actual_value': 5.1, 'uom': ''}), Command.create({'parameter_id': ref('demo_spec_mcc_in_ph'), 'expected_min': 5.0, 'expected_max': 7.5, 'has_min': True, 'has_max': True, 'actual_value': 6.4, 'uom': ''})]"/>
+        </record>
+        <function model="pharma.qc.test.order" name="action_start_test" eval="[[ref('demo_qc_mcc_2')]]" uid="demo_user_analyst"/>
+        <record id="demo_qc_mcc_2_tamc" model="pharma.qc.result.line">
+            <field name="test_order_id" ref="demo_qc_mcc_2"/>
+            <field name="parameter_id" ref="demo_spec_mcc_in_tamc"/>
+            <field name="expected_min" eval="0.0"/>
+            <field name="expected_max" eval="1000.0"/>
+            <field name="has_min" eval="True"/>
+            <field name="has_max" eval="True"/>
+            <field name="actual_value" eval="2400.0"/>
+        </record>
+        <function model="pharma.oos.investigation" name="write">
+            <value model="pharma.oos.investigation" eval="obj().search([('result_line_id', '=', ref('demo_qc_mcc_2_tamc'))]).ids"/>
+            <value eval="{'lab_error_found': False, 'investigated_by': ref('demo_user_analyst'), 'conclusion_notes': 'Retest of retained sample confirmed 2,300 cfu/g. No laboratory error: media growth promotion and negative controls acceptable. Confirmed OOS - reject lot.', 'disposition': 'reject'}"/>
+        </function>
+        <function model="pharma.oos.investigation" name="action_escalate_to_phase_2" uid="demo_user_qa">
+            <value model="pharma.oos.investigation" eval="obj().search([('result_line_id', '=', ref('demo_qc_mcc_2_tamc'))]).ids"/>
+        </function>
+        <function model="pharma.oos.investigation" name="action_close_investigation" uid="demo_user_qa">
+            <value model="pharma.oos.investigation" eval="obj().search([('result_line_id', '=', ref('demo_qc_mcc_2_tamc'))]).ids"/>
+        </function>
+        <!-- Magnesium stearate lot: sampled, waiting for the analyst -->
+        <record id="demo_qc_mgst_2" model="pharma.qc.test.order">
+            <field name="lot_id" ref="demo_lot_mgst_2"/>
+            <field name="product_id" ref="demo_prod_mgst"/>
+            <field name="spec_id" ref="demo_spec_mgst_in"/>
+            <field name="stage">incoming</field>
+        </record>
+
+        <!-- Purchase orders (USD) -->
+        <record id="demo_po_keystone" model="purchase.order">
+            <field name="partner_id" ref="demo_vendor_keystone"/>
+            <field name="partner_ref">KFC-SO-88412</field>
+            <field name="user_id" ref="demo_user_buyer"/>
+            <field name="order_line" model="res.partner" eval="[Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_apap').product_variant_id.id, 'product_qty': 551.25, 'price_unit': 4.7, 'uom_id': ref('uom.product_uom_lb'), 'date_planned': (DateTime.today() + relativedelta(days=18)).strftime('%Y-%m-%d')})]"/>
+        </record>
+        <function model="purchase.order" name="button_confirm" eval="[[ref('demo_po_keystone')]]"/>
+        <record id="demo_po_greatlakes" model="purchase.order">
+            <field name="partner_id" ref="demo_vendor_greatlakes"/>
+            <field name="user_id" ref="demo_user_buyer"/>
+            <field name="order_line" model="res.partner" eval="[Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_mcc').product_variant_id.id, 'product_qty': 220.5, 'price_unit': 2.28, 'uom_id': ref('uom.product_uom_lb'), 'date_planned': (DateTime.today() + relativedelta(days=12)).strftime('%Y-%m-%d')}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_starch').product_variant_id.id, 'product_qty': 110.25, 'price_unit': 1.55, 'uom_id': ref('uom.product_uom_lb'), 'date_planned': (DateTime.today() + relativedelta(days=12)).strftime('%Y-%m-%d')}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_mgst').product_variant_id.id, 'product_qty': 22.05, 'price_unit': 3.0, 'uom_id': ref('uom.product_uom_lb'), 'date_planned': (DateTime.today() + relativedelta(days=12)).strftime('%Y-%m-%d')})]"/>
+        </record>
+        <record id="demo_po_carolina" model="purchase.order">
+            <field name="partner_id" ref="demo_vendor_carolina"/>
+            <field name="user_id" ref="demo_user_buyer"/>
+            <field name="order_line" model="res.partner" eval="[Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_bottle').product_variant_id.id, 'product_qty': 12000.0, 'price_unit': 0.135, 'uom_id': ref('uom.product_uom_unit'), 'date_planned': (DateTime.today() + relativedelta(days=25)).strftime('%Y-%m-%d')}), Command.create({'product_id': obj().env.ref('pharmaceutical_base.demo_prod_cap').product_variant_id.id, 'product_qty': 12000.0, 'price_unit': 0.058, 'uom_id': ref('uom.product_uom_unit'), 'date_planned': (DateTime.today() + relativedelta(days=25)).strftime('%Y-%m-%d')})]"/>
+        </record>
+    </data>
+</odoo>

@@ -23,6 +23,11 @@ from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
 CALIBRATION_OK = ('ok', 'due_soon', 'not_required')
+SNAPSHOT_FIELDS = {
+    'instrument_calibration_date',
+    'instrument_calibration_due',
+    'instrument_calibration_ok',
+}
 
 
 class PharmaQcResultLine(models.Model):
@@ -114,6 +119,10 @@ class PharmaQcResultLine(models.Model):
 
     def write(self, vals):
         """Check and snapshot the instrument whenever a value is entered."""
+        if not self.env.su and SNAPSHOT_FIELDS & set(vals):
+            raise ValidationError(self.env._(
+                'The instrument calibration snapshot is taken from the '
+                'instrument when the result is entered.'))
         res = super().write(vals)
         touched = {'actual_value', 'instrument_id', 'support_instrument_ids'}
         if touched & set(vals):
@@ -192,4 +201,4 @@ class PharmaQcResultLine(models.Model):
                     bool(instrument) and instrument.calibration_state in CALIBRATION_OK),
             }
             # None of these fields triggers the checks in write() above.
-            line.write(vals)
+            line.sudo().write(vals)
