@@ -16,7 +16,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Finished Goods Distribution',
+    'name': 'Pharmaceutical ERP - Finished Goods Distribution',
     'version': '20.0.1.0.0',
     'category': 'Sales/Sales',
     'summary': 'Customer qualification, license checks on sales and expired '
@@ -77,5 +77,6 @@
             'pharma_distribution/static/src/js/portal_registration.js',
         ],
     },
+    'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
 }

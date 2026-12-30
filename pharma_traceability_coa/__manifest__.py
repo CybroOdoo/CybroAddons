@@ -20,7 +20,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Traceability, CoA & Audit Trail',
+    'name': 'Pharmaceutical ERP - Traceability, CoA & Audit Trail',
     'version': '20.0.1.0.2',
     'category': 'Manufacturing',
     'summary': 'Certificate of Analysis, Batch Genealogy and Audit Trail for '

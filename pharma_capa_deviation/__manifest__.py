@@ -20,7 +20,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — CAPA & Deviations',
+    'name': 'Pharmaceutical ERP - CAPA & Deviations',
     'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Quality Deviation and Corrective & Preventive Action (CAPA) '

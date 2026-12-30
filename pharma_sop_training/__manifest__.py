@@ -20,7 +20,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — SOP & Training',
+    'name': 'Pharmaceutical ERP - SOP & Training',
     'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Standard Operating Procedure lifecycle and employee training '

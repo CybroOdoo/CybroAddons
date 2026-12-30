@@ -20,7 +20,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Trend Monitoring (OOT)',
+    'name': 'Pharmaceutical ERP - Trend Monitoring (OOT)',
     'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Flags QC results outside the normal range QA approved for a '

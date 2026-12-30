@@ -16,7 +16,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Returns, Complaints & Recall',
+    'name': 'Pharmaceutical ERP - Returns, Complaints & Recall',
     'version': '20.0.1.0.0',
     'category': 'Manufacturing',
     'summary': (

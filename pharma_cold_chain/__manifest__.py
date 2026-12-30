@@ -16,7 +16,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Cold Chain Management',
+    'name': 'Pharmaceutical ERP - Cold Chain Management',
     'version': '20.0.1.0.0',
     'category': 'Manufacturing/Quality',
     'summary': 'Stage 3 Cold chain monitoring: temperature limits, logger readings, '
@@ -59,6 +59,7 @@
         'report/report_cold_chain_shipment.xml',
         'views/menus.xml',
     ],
+    'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
 }
 

@@ -20,7 +20,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Equipment Qualification & Maintenance',
+    'name': 'Pharmaceutical ERP - Equipment Qualification & Maintenance',
     'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'GMP equipment register with qualification, calibration, '

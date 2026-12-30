@@ -20,7 +20,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Vendor Qualification',
+    'name': 'Pharmaceutical ERP - Vendor Qualification',
     'version': '20.0.1.0.1',
     'category': 'Manufacturing',
     'summary': 'Vendor qualification, Approved Vendor List (AVL) and '

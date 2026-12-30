@@ -16,7 +16,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Dispatch & Transportation',
+    'name': 'Pharmaceutical ERP - Dispatch & Transportation',
     'version': '20.0.1.0.0',
     'category': 'Inventory/Inventory',
     'summary': 'Shipments of packed deliveries per customer address, deliveries '

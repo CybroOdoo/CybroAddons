@@ -20,7 +20,7 @@
 #
 #############################################################################
 {
-    'name': 'Pharmaceutical ERP — Retention Samples',
+    'name': 'Pharmaceutical ERP - Retention Samples',
     'version': '20.0.1.0.3',
     'category': 'Manufacturing',
     'summary': 'Reserve (retention) sample register for released batches: '
