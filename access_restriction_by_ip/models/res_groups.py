@@ -19,5 +19,20 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 ################################################################################
-from . import access_restriction_by_ip
-from . import session
+from odoo import models
+
+
+class ResGroups(models.Model):
+    """Keep exactly one IP configurator when members are edited on groups."""
+    _inherit = 'res.groups'
+
+    def write(self, vals):
+        if not {'user_ids', 'all_user_ids', 'implied_ids',
+                'implied_by_ids'} & set(vals):
+            return super().write(vals)
+        users = self.env['res.users']
+        previous = users._ip_configurators()
+        was_valid = all(map(users._is_valid_ip_configurator, previous))
+        res = super().write(vals)
+        users._check_ip_configurator(previous, was_valid)
+        return res

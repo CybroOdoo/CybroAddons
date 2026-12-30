@@ -19,7 +19,10 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 ################################################################################
-from odoo import fields, models
+from odoo import SUPERUSER_ID, api, fields, models
+from odoo.exceptions import ValidationError
+
+from .res_users import normalize_ip
 
 
 class AllowedIPs(models.Model):
@@ -32,3 +35,19 @@ class AllowedIPs(models.Model):
                                  help='User associated with the allowed IP')
     ip_address = fields.Char(string='Allowed IP', help='The allowed IP address'
                                                        ' for the User.')
+
+    @api.constrains('ip_address')
+    def _check_ip_address(self):
+        """Reject values that are not a single IPv4 or IPv6 address."""
+        for record in self:
+            if record.ip_address and not normalize_ip(record.ip_address):
+                raise ValidationError(self.env._(
+                    "'%s' is not a valid IP address.", record.ip_address))
+
+    @api.constrains('user_ip_id', 'ip_address')
+    def _check_not_own_ip(self):
+        """Nobody, the IP configurator included, configures their own IPs."""
+        # by uid: constraints run in sudo mode, which keeps the acting user
+        if self.env.uid != SUPERUSER_ID and self.env.uid in self.user_ip_id.ids:
+            raise ValidationError(self.env._(
+                'You cannot configure allowed IP addresses for yourself.'))
