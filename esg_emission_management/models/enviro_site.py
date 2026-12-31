@@ -89,8 +89,14 @@ class EnviroSite(models.Model):
 
     @api.constrains("parent_id")
     def _check_parent_id(self) -> None:
-        if not self._check_recursion():
-            raise ValidationError(_("A site cannot be its own parent (circular reference)."))
+        for site in self:
+            current = site.parent_id
+            seen = {site.id}
+            while current:
+                if current.id in seen:
+                    raise ValidationError(_("A site cannot be its own parent (circular reference)."))
+                seen.add(current.id)
+                current = current.parent_id
 
     def _compute_entry_count(self) -> None:
         grouped = self.env["enviro.emission.record"]._read_group(

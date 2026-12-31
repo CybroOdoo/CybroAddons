@@ -46,7 +46,7 @@ class EnviroFactorRule(models.Model):
     partner_id = fields.Many2one("res.partner", string="Vendor/Partner")
     account_id = fields.Many2one("account.account", string="Account", check_company=True)
 
-    @api.constrains("product_id", "partner_id", "account_id")
+    @api.constrains("product_id", "partner_id", "account_id", "factor_id")
     def _check_any_condition(self) -> None:
         for rule in self:
             if not (rule.product_id or rule.partner_id or rule.account_id):
