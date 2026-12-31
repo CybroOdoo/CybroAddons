@@ -58,11 +58,11 @@ class PosOrder(models.Model):
     def _create_and_send_greetings(self):
         """Create a POS greeting for each paid order that has a customer
         with a phone number, then send it when greetings are enabled."""
-        params = self.env['ir.config_parameter'].sudo()
-        if not params.get_param('all_in_one_pos_kit.customer_msg'):
+        ICP = self.env['ir.config_parameter'].sudo()
+        if not ICP.search([('key', '=', 'all_in_one_pos_kit.customer_msg')], limit=1).value:
             return
-        body = params.get_param('all_in_one_pos_kit.sms_body')
-        twilio_number = params.get_param('all_in_one_pos_kit.twilio_number')
+        body = ICP.search([('key', '=', 'all_in_one_pos_kit.sms_body')], limit=1).value
+        twilio_number = ICP.search([('key', '=', 'all_in_one_pos_kit.twilio_number')], limit=1).value
         greetings = self.env['pos.greetings'].sudo()
         for order in self:
             partner = order.partner_id
@@ -303,7 +303,7 @@ class PosOrder(models.Model):
         self.check_access('read')
         company_id = self.env.company.id
         self.env.cr.execute("""
-            SELECT product_category.complete_name AS product_category,
+            SELECT product_category.name AS product_category,
                    SUM(qty) AS total_quantity
               FROM pos_order_line
              INNER JOIN product_product

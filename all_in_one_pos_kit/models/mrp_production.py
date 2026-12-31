@@ -51,14 +51,12 @@ class MrpProduction(models.Model):
             mrp_order = self.create({
                 "product_id": product.id,
                 "product_qty": pdata["qty"],
-                "product_uom_id": product.uom_id.id,
                 "origin": f"POS-{pdata['pos_reference']}",
                 "bom_id": bom.id,
             })
             moves = [(0, 0, {
                 "raw_material_production_id": mrp_order.id,
                 "product_id": line.product_id.id,
-                "product_uom": line.product_uom_id.id,
                 "product_uom_qty": line.product_qty * pdata["qty"],
                 "picking_type_id": mrp_order.picking_type_id.id,
                 "location_id": mrp_order.location_src_id.id,

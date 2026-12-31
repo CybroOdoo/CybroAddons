@@ -144,8 +144,8 @@ class PosConfig(models.Model):
     def _compute_custom_tip_percentage(self):
         """Global tip percentage, stored as a system parameter by the
         settings page."""
-        value = float(self.env['ir.config_parameter'].sudo().get_param(
-            'all_in_one_pos_kit.custom_tip_percentage') or 0.0)
+        value = float(self.env['ir.config_parameter'].sudo().search(
+            [('key', '=', 'all_in_one_pos_kit.custom_tip_percentage')], limit=1).value or 0.0)
         for rec in self:
             rec.custom_tip_percentage = value
 
@@ -179,8 +179,8 @@ class PosConfig(models.Model):
         record = read_records[0]
         # Custom tip percentage is a global setting (ir.config_parameter)
         record['custom_tip_percentage'] = float(
-            self.env['ir.config_parameter'].sudo().get_param(
-                'all_in_one_pos_kit.custom_tip_percentage') or 0.0)
+            self.env['ir.config_parameter'].sudo().search(
+                [('key', '=', 'all_in_one_pos_kit.custom_tip_percentage')], limit=1).value or 0.0)
         if config.customer_details:
             record['customer_name'] = config.customer_name
             record['customer_address'] = config.customer_address
@@ -193,8 +193,8 @@ class PosConfig(models.Model):
     def _compute_is_session(self):
         """To check the service charge is set up for session wise or
         globally"""
-        is_session = self.env['ir.config_parameter'].sudo().get_param(
-            'all_in_one_pos_kit.visibility') == 'session'
+        is_session = (self.env['ir.config_parameter'].sudo().search(
+            [('key', '=', 'all_in_one_pos_kit.visibility')], limit=1).value or '') == 'session'
         for rec in self:
             rec.is_session = is_session
 

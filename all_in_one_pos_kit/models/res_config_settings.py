@@ -143,21 +143,8 @@ class ResConfigSettings(models.TransientModel):
         """Override method to set configuration values.
             :return: Result of the super method"""
         res = super(ResConfigSettings, self).set_values()
-        self.env['ir.config_parameter'].set_param(
-            'pos.sms_body', self.sms_body)
-        # The service product is a computed (not related) field, so it has
-        # to be written to the POS configuration explicitly, otherwise the
-        # selected product is lost on save.
         for rec in self:
             if rec.pos_config_id and rec.pos_is_service_charges:
                 rec.pos_config_id.service_product_id = (
                     rec.pos_service_product_id)
-        return res
-
-    def get_values(self):
-        """Override method to get configuration values.
-           :return: Dictionary of configuration values"""
-        res = super(ResConfigSettings, self).get_values()
-        res.update(sms_body=self.env['ir.config_parameter'].sudo().get_param(
-            'pos.sms_body'))
         return res

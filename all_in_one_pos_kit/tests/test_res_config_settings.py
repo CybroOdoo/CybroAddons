@@ -31,10 +31,7 @@ class TestResConfigSettings(TransactionCase):
         })
 
         settings.set_values()
-        values = settings.get_values()
 
-        self.assertEqual(
-            self.env["ir.config_parameter"].sudo().get_param("pos.sms_body"),
-            "Thank you for shopping",
-        )
-        self.assertEqual(values["sms_body"], "Thank you for shopping")
+        param = self.env["ir.config_parameter"].sudo().search(
+            [("key", "=", "all_in_one_pos_kit.sms_body")], limit=1)
+        self.assertEqual(param.value, "Thank you for shopping")

@@ -41,7 +41,7 @@ class TestMultiBarcodeProduct(TransactionCase):
             "product_multi_id",
             "template_multi_id",
         ])
-        self.assertEqual(model._load_pos_data_domain({}, False), [])
+        self.assertEqual(model._load_pos_data_domain({}), [])
 
     def test_get_barcode_val(self):
         barcode = self.env["multi.barcode.products"].create({

@@ -48,9 +48,9 @@ class TestPosGreetings(TransactionCase):
         self.assertFalse(self.greeting.send_sms)
 
     def test_greeting_sent_with_credentials(self):
-        params = self.env["ir.config_parameter"].sudo()
-        params.set_param("all_in_one_pos_kit.account_sid", "AC123")
-        params.set_param("all_in_one_pos_kit.twilio_auth_token", "token")
+        ICP = self.env["ir.config_parameter"].sudo()
+        ICP.create({"key": "all_in_one_pos_kit.account_sid", "value": "AC123"})
+        ICP.create({"key": "all_in_one_pos_kit.twilio_auth_token", "value": "token"})
         with patch(REQUESTS_POST, return_value=MagicMock()) as post:
             self.greeting.action_send_greeting()
         post.assert_called_once()

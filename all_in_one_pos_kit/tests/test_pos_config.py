@@ -36,6 +36,7 @@ class TestPosConfig(TransactionCase):
         })
         cls.payment_method = cls.env["pos.payment.method"].create({
             "name": "Config Test Payment",
+            "type": "cash",
         })
         cls.pos_config = cls.env["pos.config"].create({
             "name": "Config Test POS",
@@ -44,10 +45,12 @@ class TestPosConfig(TransactionCase):
 
 
     def test_compute_is_session(self):
-        self.env["ir.config_parameter"].sudo().set_param(
-            "all_in_one_pos_kit.visibility",
-            "session",
-        )
+        ICP = self.env["ir.config_parameter"].sudo()
+        rec = ICP.search([("key", "=", "all_in_one_pos_kit.visibility")], limit=1)
+        if rec:
+            rec.value = "session"
+        else:
+            ICP.create({"key": "all_in_one_pos_kit.visibility", "value": "session"})
 
         self.pos_config._compute_is_session()
 

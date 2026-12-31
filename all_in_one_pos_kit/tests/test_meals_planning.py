@@ -31,6 +31,7 @@ class TestMealsPlanning(TransactionCase):
         super().setUpClass()
         cls.payment_method = cls.env["pos.payment.method"].create({
             "name": "Meals Planning Payment",
+            "type": "cash",
         })
         cls.pos_config = cls.env["pos.config"].create({
             "name": "Meals Planning POS",

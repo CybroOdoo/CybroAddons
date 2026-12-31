@@ -56,9 +56,9 @@ class PosGreetings(models.Model):
         Credentials are read from the system parameters, so the token is
         never stored on the greeting record. A failure is logged and does
         not stop the POS order from being saved."""
-        params = self.env['ir.config_parameter'].sudo()
-        account_sid = params.get_param('all_in_one_pos_kit.account_sid')
-        auth_token = params.get_param('all_in_one_pos_kit.twilio_auth_token')
+        ICP = self.env['ir.config_parameter'].sudo()
+        account_sid = ICP.search([('key', '=', 'all_in_one_pos_kit.account_sid')], limit=1).value
+        auth_token = ICP.search([('key', '=', 'all_in_one_pos_kit.twilio_auth_token')], limit=1).value
         for greeting in self.filtered(lambda g: not g.send_sms):
             if not (account_sid and auth_token and greeting.twilio_number
                     and greeting.to_number):
