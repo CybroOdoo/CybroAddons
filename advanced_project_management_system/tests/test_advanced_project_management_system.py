@@ -137,7 +137,7 @@ class TestAdvancedProjectManagementSystem(TransactionCase):
             'name': 'test_document.pdf',
             'res_model': 'project.task',
             'res_id': self.task.id,
-            'datas': b'',
+            'raw': b'test content',
         })
         self.task._compute_document_count()
         self.assertEqual(self.task.document_count, 1)
@@ -147,7 +147,7 @@ class TestAdvancedProjectManagementSystem(TransactionCase):
             'name': 'project_document.pdf',
             'res_model': 'project.project',
             'res_id': self.project.id,
-            'datas': b'',
+            'raw': b'test content',
         })
         self.project._compute_document_count()
         self.assertEqual(self.project.document_count, 1)

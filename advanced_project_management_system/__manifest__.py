@@ -68,8 +68,6 @@
     'assets': {
         'web.assets_backend': [
             'advanced_project_management_system/static/src/scss/style.scss',
-            'advanced_project_management_system/static/src/xml/chatter_templates.xml',
-            'advanced_project_management_system/static/src/js/composer_patch.js',
 
         ],
     'web.assets_backend_lazy': [
