@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_base_automation_form" model="ir.ui.view">
+        <field name="name">base.automation.view.form.inherit.workflow.automation.studio</field>
+        <field name="model">base.automation</field>
+        <field name="inherit_id" ref="base_automation.view_base_automation_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_workflow_runs" type="object" class="oe_stat_button"
+                        icon="history" invisible="not id or not is_workflow or workflow_is_template">
+                    <field name="workflow_run_count" widget="statinfo" string="Runs"/>
+                </button>
+                <button name="action_view_workflow_runs" type="object" class="oe_stat_button text-danger"
+                        icon="error" invisible="not workflow_failed_run_count"
+                        context="{'workflow_failed_only': True}">
+                    <field name="workflow_failed_run_count" widget="statinfo" string="Failed"/>
+                </button>
+            </div>
+            <field name="active" position="after">
+                <field name="is_workflow" invisible="1"/>
+                <field name="workflow_is_template" invisible="1"/>
+                <field name="workflow_step_ids" invisible="1"/>
+            </field>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <div class="alert alert-info" role="status" invisible="not workflow_is_template">
+                    This is a template: it never runs. Use it from the Templates menu to
+                    create your own workflow.
+                </div>
+                <div class="alert alert-info" role="status" invisible="not workflow_call_only">
+                    This workflow only runs when another workflow calls it, or when it is run
+                    on a record from the builder. Its trigger is ignored.
+                </div>
+            </xpath>
+            <xpath expr="//group[@groups='!base.group_no_one']//field[@name='model_id']" position="attributes">
+                <attribute name="readonly">workflow_step_ids</attribute>
+            </xpath>
+            <xpath expr="//group[@groups='base.group_no_one']//field[@name='model_id']" position="attributes">
+                <attribute name="readonly">workflow_step_ids</attribute>
+            </xpath>
+            <xpath expr="//page[@name='actions']" position="attributes">
+                <attribute name="invisible">is_workflow</attribute>
+            </xpath>
+            <xpath expr="//page[@name='actions']" position="before">
+                <page string="Workflow" name="workflow" invisible="not is_workflow">
+                    <widget name="workflow_studio_flow_builder"/>
+                </page>
+                <page string="Run Settings" name="workflow_settings" invisible="not is_workflow">
+                    <group>
+                        <group>
+                            <field name="workflow_error_policy" widget="radio"/>
+                            <field name="workflow_allow_reentry"/>
+                            <field name="workflow_call_only"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="base_automation_view_list_workflow" model="ir.ui.view">
+        <field name="name">base.automation.view.list.workflow</field>
+        <field name="model">base.automation</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Workflows">
+                <field name="name" string="Workflow"/>
+                <field name="model_id"/>
+                <field name="trigger"/>
+                <field name="workflow_run_count"/>
+                <field name="workflow_failed_run_count" string="Failed" decoration-danger="workflow_failed_run_count"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="base_automation_view_kanban_workflow_template" model="ir.ui.view">
+        <field name="name">base.automation.view.kanban.workflow.template</field>
+        <field name="model">base.automation</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <kanban create="false" records_draggable="false" class="o_workflow_studio_template_kanban">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="model_id" class="text-muted"/>
+                        <field name="description" class="mt-2"/>
+                        <footer class="pt-2">
+                            <button name="action_workflow_use_template" type="object"
+                                    string="Use This Template" class="btn btn-primary btn-sm"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="base_automation_action_workflow" model="ir.actions.act_window">
+        <field name="name">Workflows</field>
+        <field name="res_model">base.automation</field>
+        <field name="path">workflows</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_workflow', '=', True), ('workflow_is_template', '=', False)]</field>
+        <field name="context">{'default_is_workflow': True}</field>
+        <field name="search_view_id" ref="base_automation.view_base_automation_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('base_automation_view_list_workflow')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('base_automation.view_base_automation_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first workflow</p>
+            <p>
+                A workflow starts on a trigger, like a new record or a date, then runs its
+                steps one after the other: actions, conditions, delays and more.
+                You can also start from a template.
+            </p>
+        </field>
+    </record>
+
+    <record id="base_automation_action_workflow_template" model="ir.actions.act_window">
+        <field name="name">Workflow Templates</field>
+        <field name="res_model">base.automation</field>
+        <field name="path">workflow-templates</field>
+        <field name="view_mode">kanban,form</field>
+        <field name="domain">[('workflow_is_template', '=', True)]</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('base_automation_view_kanban_workflow_template')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('base_automation.view_base_automation_form')})]"/>
+    </record>
+
+    <!-- Templates are inactive automation rules: keep them out of the standard
+         Automation Rules list, which shows archived rules by default. The
+         uninstall hook removes this domain. -->
+    <record id="base_automation.base_automation_act" model="ir.actions.act_window">
+        <field name="domain">[('workflow_is_template', '=', False)]</field>
+    </record>
+</odoo>

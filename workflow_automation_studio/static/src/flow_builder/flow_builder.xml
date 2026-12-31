@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="workflow_automation_studio.FlowBuilder">
+        <div class="o_workflow_studio_builder">
+            <div class="o_workflow_studio_toolbar d-flex flex-wrap align-items-center gap-2 mb-3">
+                <button type="button" class="btn btn-secondary" t-att-disabled="!this.state.tree"
+                        t-on-click="() => this.previewPath()">
+                    <i class="oi me-1" data-icon="visibility"/>Preview Path
+                </button>
+                <button type="button" class="btn btn-secondary" t-att-disabled="!this.state.tree or this.props.readonly"
+                        t-on-click="() => this.runOnRecord()">
+                    <i class="oi me-1" data-icon="play_circle"/>Run on a Record
+                </button>
+                <t t-if="this.state.preview">
+                    <span class="o_workflow_studio_preview_note ms-md-auto">
+                        Path of <strong t-out="this.state.preview.recordName"/>. Nothing was changed.
+                    </span>
+                    <button type="button" class="btn btn-link px-1" t-on-click="() => this.clearPreview()">Clear</button>
+                </t>
+            </div>
+
+            <div t-if="!this.state.tree" class="o_workflow_studio_empty text-muted text-center p-4">
+                Save the workflow to start adding steps.
+            </div>
+            <div t-else="" class="o_workflow_studio_canvas">
+                <div class="o_workflow_studio_sequence">
+                    <div class="o_workflow_studio_card o_workflow_studio_card_trigger">
+                        <i class="oi o_workflow_studio_card_icon" data-icon="flag"/>
+                        <div class="o_workflow_studio_card_body">
+                            <span class="o_workflow_studio_kind">Trigger</span>
+                            <span class="o_workflow_studio_title" t-out="this.triggerLabel()"/>
+                        </div>
+                    </div>
+                    <t t-call="workflow_automation_studio.FlowBuilder.steps"
+                       steps="this.state.tree.steps"
+                       location="this.rootLocation"/>
+                    <div class="o_workflow_studio_end">End</div>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- A list of steps (the main path or one branch), with an insertion
+         point before the first step and after each step.
+         Parameters: steps, location -->
+    <t t-name="workflow_automation_studio.FlowBuilder.steps">
+        <t t-call="workflow_automation_studio.FlowBuilder.insert" index="0"/>
+        <t t-foreach="steps" t-as="step" t-key="step.id">
+            <t t-call="workflow_automation_studio.FlowBuilder.card"/>
+            <div t-if="step.branches.length" class="o_workflow_studio_branches">
+                <t t-foreach="step.branches" t-as="branch" t-key="branch.branch + '_' + branch.case_id">
+                    <div class="o_workflow_studio_branch">
+                        <span class="o_workflow_studio_branch_label"
+                              t-att-class="'o_workflow_studio_branch_label_' + branch.branch"
+                              t-out="branch.label"/>
+                        <t t-call="workflow_automation_studio.FlowBuilder.steps"
+                           steps="branch.steps"
+                           location="this.branchLocation(step, branch, location)"/>
+                        <div t-if="!this.branchEndsWithStop(branch)"
+                             class="o_workflow_studio_link o_workflow_studio_link_fill"/>
+                        <div t-else="" class="o_workflow_studio_fill"/>
+                    </div>
+                </t>
+            </div>
+            <t t-if="step.type !== 'stop'">
+                <t t-call="workflow_automation_studio.FlowBuilder.insert" index="step_index + 1"/>
+            </t>
+        </t>
+    </t>
+
+    <!-- Connector with a "+" menu. Parameters: location, index -->
+    <t t-name="workflow_automation_studio.FlowBuilder.insert">
+        <div class="o_workflow_studio_link"/>
+        <t t-if="!this.props.readonly">
+            <Dropdown position="'bottom'">
+                <button type="button" class="o_workflow_studio_add" title="Add a step" aria-label="Add a step">
+                    <i class="oi" data-icon="add"/>
+                </button>
+                <t t-set-slot="content">
+                    <t t-foreach="this.stepTypes" t-as="stepType" t-key="stepType.type">
+                        <DropdownItem t-if="this.canAdd(stepType.type, location)"
+                                      onSelected="() => this.addStep(stepType.type, location, index)">
+                            <i class="oi me-2" t-att-data-icon="stepType.icon"/>
+                            <t t-out="stepType.label"/>
+                        </DropdownItem>
+                    </t>
+                </t>
+            </Dropdown>
+            <div class="o_workflow_studio_link"/>
+        </t>
+    </t>
+
+    <!-- The card of one step. Parameters: step, step_first, step_last -->
+    <t t-name="workflow_automation_studio.FlowBuilder.card">
+        <t t-set="result" t-value="this.previewResult(step)"/>
+        <div class="o_workflow_studio_card" t-att-class="this.cardClass(step)">
+            <i class="oi o_workflow_studio_card_icon" t-att-data-icon="this.typeInfo(step.type).icon"/>
+            <button type="button" class="o_workflow_studio_card_body"
+                    t-att-disabled="step.type === 'stop'"
+                    title="Edit step"
+                    t-on-click="() => this.editStep(step)">
+                <span class="o_workflow_studio_kind" t-out="this.typeInfo(step.type).label"/>
+                <span class="o_workflow_studio_title" t-out="step.title"/>
+                <span t-if="step.subtitle" class="o_workflow_studio_subtitle" t-out="step.subtitle"/>
+                <span t-if="step.warning" class="o_workflow_studio_warning">
+                    <i class="oi me-1" data-icon="warning"/><t t-out="step.warning"/>
+                </span>
+                <span t-if="result" class="o_workflow_studio_result">
+                    <i class="oi me-1" t-att-data-icon="this.previewStatus(result).icon"/><t t-out="result.message"/>
+                </span>
+            </button>
+            <div t-if="!this.props.readonly" class="o_workflow_studio_card_tools">
+                <button type="button" class="btn btn-link" title="Move up" aria-label="Move up"
+                        t-att-disabled="step_first" t-on-click="() => this.moveStep(step, -1)">
+                    <i class="oi" data-icon="keyboard_arrow_up"/>
+                </button>
+                <button type="button" class="btn btn-link" title="Move down" aria-label="Move down"
+                        t-att-disabled="step_last" t-on-click="() => this.moveStep(step, 1)">
+                    <i class="oi" data-icon="keyboard_arrow_down"/>
+                </button>
+                <button type="button" class="btn btn-link text-danger" title="Delete" aria-label="Delete"
+                        t-on-click="() => this.deleteStep(step)">
+                    <i class="oi" data-icon="delete"/>
+                </button>
+            </div>
+        </div>
+    </t>
+
+</templates>

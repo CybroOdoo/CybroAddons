@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workflow_studio_run_view_list" model="ir.ui.view">
+        <field name="name">workflow.studio.run.view.list</field>
+        <field name="model">workflow.studio.run</field>
+        <field name="arch" type="xml">
+            <list string="Workflow Runs" create="false" edit="false"
+                  decoration-muted="state == 'cancelled'">
+                <field name="date_start"/>
+                <field name="automation_id"/>
+                <field name="record_name"/>
+                <field name="next_step_id" optional="show"/>
+                <field name="resume_at" optional="show"/>
+                <field name="date_end" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'running'" decoration-warning="state == 'waiting'"
+                       decoration-success="state == 'done'" decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Used on small screens, where the list would hide the status. -->
+    <record id="workflow_studio_run_view_kanban" model="ir.ui.view">
+        <field name="name">workflow.studio.run.view.kanban</field>
+        <field name="model">workflow.studio.run</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_mobile" create="false">
+                <templates>
+                    <t t-name="card" class="gap-1">
+                        <div class="d-flex justify-content-between gap-2">
+                            <field name="record_name" class="fw-bold text-truncate"/>
+                            <field name="state" widget="badge"
+                                   decoration-info="state == 'running'" decoration-warning="state == 'waiting'"
+                                   decoration-success="state == 'done'" decoration-danger="state == 'failed'"/>
+                        </div>
+                        <field name="automation_id" class="text-truncate"/>
+                        <div class="d-flex justify-content-between gap-2 text-muted small">
+                            <field name="next_step_id" class="text-truncate"/>
+                            <field name="date_start"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="workflow_studio_run_view_form" model="ir.ui.view">
+        <field name="name">workflow.studio.run.view.form</field>
+        <field name="model">workflow.studio.run</field>
+        <field name="arch" type="xml">
+            <form string="Workflow Run" create="false" edit="false">
+                <header>
+                    <button name="action_retry" type="object" string="Retry" class="btn-primary"
+                            invisible="state != 'failed'"/>
+                    <button name="action_resume_now" type="object" string="Resume Now"
+                            invisible="state != 'waiting'"
+                            confirm="Skip the remaining waiting time and continue this run now?"/>
+                    <button name="action_cancel" type="object" string="Cancel Run"
+                            invisible="state not in ('running', 'waiting', 'failed')"
+                            confirm="Cancel this run? Its remaining steps will not be executed."/>
+                    <field name="state" widget="statusbar" statusbar_visible="running,waiting,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_record" type="object" class="oe_stat_button"
+                                icon="open_in_new" string="Record"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="record_name"/></h1>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'failed'">
+                        <field name="error_message"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="automation_id"/>
+                            <field name="res_model_label"/>
+                            <field name="next_step_id"/>
+                            <field name="parent_run_id" invisible="not parent_run_id"/>
+                        </group>
+                        <group>
+                            <field name="date_start"/>
+                            <field name="resume_at" invisible="state != 'waiting'"/>
+                            <field name="wait_deadline" invisible="not wait_deadline"/>
+                            <field name="date_end" invisible="not date_end"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Log" name="log">
+                            <field name="log_ids">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="step_name"/>
+                                    <field name="status" widget="badge"
+                                           decoration-success="status == 'done'"
+                                           decoration-warning="status == 'waiting'"
+                                           decoration-danger="status == 'failed'"/>
+                                    <field name="message"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="workflow_studio_run_view_search" model="ir.ui.view">
+        <field name="name">workflow.studio.run.view.search</field>
+        <field name="model">workflow.studio.run</field>
+        <field name="arch" type="xml">
+            <search string="Workflow Runs">
+                <field name="record_name"/>
+                <field name="automation_id"/>
+                <filter string="Running" name="filter_running" domain="[('state', '=', 'running')]"/>
+                <filter string="Waiting" name="filter_waiting" domain="[('state', '=', 'waiting')]"/>
+                <filter string="Failed" name="filter_failed" domain="[('state', '=', 'failed')]"/>
+                <filter string="Completed" name="filter_done" domain="[('state', '=', 'done')]"/>
+                <filter string="Cancelled" name="filter_cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter string="Started On" name="filter_date_start" date="date_start"/>
+                <group>
+                    <filter string="Workflow" name="group_by_automation" context="{'group_by': 'automation_id'}"/>
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="workflow_studio_run_action" model="ir.actions.act_window">
+        <field name="name">Workflow Runs</field>
+        <field name="res_model">workflow.studio.run</field>
+        <field name="path">workflow-runs</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="workflow_studio_run_view_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No workflow runs yet</p>
+            <p>A run is created each time a workflow starts for a record. Follow its steps, retry it when it fails or cancel it here.</p>
+        </field>
+    </record>
+</odoo>

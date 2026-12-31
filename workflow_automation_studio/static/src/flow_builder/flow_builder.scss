@@ -1,0 +1,271 @@
+// Vertical workflow builder: cards stacked top to bottom, joined by
+// connectors; the branches of a container step sit side by side.
+
+$o-workflow-studio-card-width: 15.5rem;
+$o-workflow-studio-link-height: 0.875rem;
+$o-workflow-studio-branch-gap: 1rem;
+
+.o_workflow_studio_builder {
+    --workflow-studio__line-color: var(--border-color, #{$border-color});
+}
+
+.o_workflow_studio_canvas {
+    overflow-x: auto;
+    padding: 1rem 0 1.5rem;
+}
+
+.o_workflow_studio_sequence {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: max-content;
+}
+
+.o_workflow_studio_link {
+    width: 2px;
+    height: $o-workflow-studio-link-height;
+    background-color: var(--workflow-studio__line-color);
+}
+
+.o_workflow_studio_link_fill {
+    flex: 1 1 auto;
+    min-height: $o-workflow-studio-link-height;
+}
+
+// End of a branch that stops: keep a gap so it does not look joined.
+.o_workflow_studio_fill {
+    flex: 1 1 auto;
+    min-height: $o-workflow-studio-link-height;
+}
+
+.o_workflow_studio_add {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--workflow-studio__line-color);
+    border-radius: 50%;
+    background-color: $o-view-background-color;
+    color: $text-muted;
+
+    &:hover,
+    &:focus-visible {
+        border-color: $primary;
+        color: $primary;
+    }
+}
+
+.o_workflow_studio_card {
+    --workflow-studio__accent: #{$secondary};
+
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    width: $o-workflow-studio-card-width;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--workflow-studio__line-color);
+    border-left: 3px solid var(--workflow-studio__accent);
+    border-radius: $border-radius-lg;
+    background-color: $o-view-background-color;
+    box-shadow: $box-shadow-sm;
+
+    &:hover .o_workflow_studio_card_tools,
+    &:focus-within .o_workflow_studio_card_tools {
+        opacity: 1;
+    }
+}
+
+.o_workflow_studio_card_icon {
+    margin-top: 0.125rem;
+    color: var(--workflow-studio__accent);
+    font-size: 1.25rem;
+}
+
+.o_workflow_studio_card_body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: start;
+
+    &:disabled {
+        opacity: 1;
+        cursor: default;
+    }
+}
+
+.o_workflow_studio_kind {
+    color: var(--workflow-studio__accent);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.o_workflow_studio_title {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.o_workflow_studio_subtitle {
+    color: $text-muted;
+    font-size: 0.85em;
+}
+
+.o_workflow_studio_warning {
+    color: $warning;
+    font-size: 0.85em;
+}
+
+.o_workflow_studio_result {
+    margin-top: 0.25rem;
+    color: var(--workflow-studio__accent);
+    font-size: 0.85em;
+}
+
+.o_workflow_studio_card_tools {
+    display: flex;
+    flex-direction: column;
+    opacity: 0;
+    transition: opacity 0.15s;
+
+    .btn {
+        padding: 0 0.125rem;
+        line-height: 1;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+}
+
+.o_workflow_studio_card_trigger {
+    --workflow-studio__accent: #{$warning};
+}
+
+.o_workflow_studio_card_action {
+    --workflow-studio__accent: #{$primary};
+}
+
+.o_workflow_studio_card_condition,
+.o_workflow_studio_card_switch {
+    --workflow-studio__accent: #{$info};
+}
+
+.o_workflow_studio_card_delay,
+.o_workflow_studio_card_wait {
+    --workflow-studio__accent: #{$gray-700};
+}
+
+.o_workflow_studio_card_loop,
+.o_workflow_studio_card_call {
+    --workflow-studio__accent: #{$success};
+}
+
+.o_workflow_studio_card_stop {
+    --workflow-studio__accent: #{$danger};
+}
+
+// Preview states come after the type accents, so they override them.
+.o_workflow_studio_preview_ok {
+    --workflow-studio__accent: #{$success};
+}
+
+.o_workflow_studio_preview_error {
+    --workflow-studio__accent: #{$danger};
+}
+
+.o_workflow_studio_preview_wait {
+    --workflow-studio__accent: #{$warning};
+}
+
+.o_workflow_studio_preview_stop {
+    --workflow-studio__accent: #{$danger};
+}
+
+.o_workflow_studio_preview_skipped {
+    opacity: 0.45;
+}
+
+.o_workflow_studio_branches {
+    display: flex;
+    align-items: stretch;
+}
+
+.o_workflow_studio_branch {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 $o-workflow-studio-branch-gap * 0.5;
+
+    // Horizontal connectors above and below the columns.
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        left: 0;
+        height: 2px;
+        background-color: var(--workflow-studio__line-color);
+    }
+
+    &::before {
+        top: 0;
+    }
+
+    &::after {
+        bottom: 0;
+    }
+
+    &:first-child::before,
+    &:first-child::after {
+        left: 50%;
+    }
+
+    &:last-child::before,
+    &:last-child::after {
+        right: 50%;
+    }
+}
+
+.o_workflow_studio_branch_label {
+    max-width: $o-workflow-studio-card-width;
+    margin-top: 0.75rem;
+    padding: 0.0625rem 0.5rem;
+    border: 1px solid var(--workflow-studio__line-color);
+    border-radius: $border-radius-pill;
+    background-color: $o-view-background-color;
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.o_workflow_studio_branch_label_yes {
+    border-color: $success;
+    color: $success;
+}
+
+.o_workflow_studio_branch_label_no {
+    border-color: $danger;
+    color: $danger;
+}
+
+.o_workflow_studio_end {
+    padding: 0.125rem 0.875rem;
+    border: 1px solid var(--workflow-studio__line-color);
+    border-radius: $border-radius-pill;
+    color: $text-muted;
+    font-size: 0.8rem;
+}
+
+.o_workflow_studio_preview_note {
+    color: $text-muted;
+}

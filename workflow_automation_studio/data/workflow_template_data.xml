@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Templates are inactive workflows flagged as templates: they never run
+         and are copied into new workflows from the Templates menu. -->
+
+    <!-- ============================================================ -->
+    <!-- 1. Welcome new contacts                                       -->
+    <!-- ============================================================ -->
+    <record id="mail_template_workflow_welcome" model="mail.template">
+        <field name="name">Workflow Studio: Welcome a new contact</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="subject">Welcome, {{ object.name }}</field>
+        <field name="partner_to">{{ object.id }}</field>
+        <field name="body_html" type="html">
+<div>
+    <p>Hello <t t-out="object.name or ''">Contact</t>,</p>
+    <p>Thank you for getting in touch with <t t-out="object.env.company.name or ''">our company</t>.
+        We are glad to have you with us and remain available for any question.</p>
+    <p>Best regards,<br/><t t-out="object.env.company.name or ''">The team</t></p>
+</div>
+        </field>
+        <field name="auto_delete" eval="True"/>
+    </record>
+
+    <record id="workflow_template_welcome" model="base.automation">
+        <field name="name">Welcome new contacts</field>
+        <field name="description" type="html"><p>Sends a welcome email to every new contact that has an email address.</p></field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="trigger">on_create</field>
+        <field name="filter_domain">[('email', '!=', False)]</field>
+        <field name="is_workflow" eval="True"/>
+        <field name="workflow_is_template" eval="True"/>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="workflow_template_welcome_action_email" model="ir.actions.server">
+        <field name="name">Send the welcome email</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="usage">workflow_studio</field>
+        <field name="workflow_automation_id" ref="workflow_template_welcome"/>
+        <field name="state">mail_post</field>
+        <field name="template_id" ref="mail_template_workflow_welcome"/>
+    </record>
+    <record id="workflow_template_welcome_step_email" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_welcome"/>
+        <field name="sequence">10</field>
+        <field name="step_type">action</field>
+        <field name="action_id" ref="workflow_template_welcome_action_email"/>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- 2. Follow up on new contacts after a week                     -->
+    <!-- ============================================================ -->
+    <record id="workflow_template_follow_up" model="base.automation">
+        <field name="name">Follow up on new contacts after a week</field>
+        <field name="description" type="html"><p>Waits 7 days after a contact is created. If nothing is planned with them by then, schedules a follow-up activity for their salesperson.</p></field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="trigger">on_create</field>
+        <field name="is_workflow" eval="True"/>
+        <field name="workflow_is_template" eval="True"/>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="workflow_template_follow_up_action_activity" model="ir.actions.server">
+        <field name="name">Schedule a follow-up</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="usage">workflow_studio</field>
+        <field name="workflow_automation_id" ref="workflow_template_follow_up"/>
+        <field name="state">next_activity</field>
+        <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+        <field name="activity_summary">Follow up with this new contact</field>
+        <field name="activity_date_deadline_range">1</field>
+        <field name="activity_date_deadline_range_type">days</field>
+        <field name="activity_user_type">generic</field>
+        <field name="activity_user_field_name">user_id</field>
+    </record>
+    <record id="workflow_template_follow_up_step_delay" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_follow_up"/>
+        <field name="sequence">10</field>
+        <field name="step_type">delay</field>
+        <field name="delay_amount">7</field>
+        <field name="delay_unit">days</field>
+    </record>
+    <record id="workflow_template_follow_up_step_condition" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_follow_up"/>
+        <field name="sequence">20</field>
+        <field name="step_type">condition</field>
+        <field name="name">Nothing planned yet?</field>
+        <field name="condition_domain">[('activity_ids', '=', False)]</field>
+    </record>
+    <record id="workflow_template_follow_up_step_activity" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_follow_up"/>
+        <field name="parent_id" ref="workflow_template_follow_up_step_condition"/>
+        <field name="branch">yes</field>
+        <field name="sequence">10</field>
+        <field name="step_type">action</field>
+        <field name="action_id" ref="workflow_template_follow_up_action_activity"/>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- 3. Chase a missing email address                              -->
+    <!-- ============================================================ -->
+    <record id="workflow_template_missing_email" model="base.automation">
+        <field name="name">Chase a missing email address</field>
+        <field name="description" type="html"><p>When a contact is created without an email address, waits up to 3 days for it to be filled in. If it still is missing, asks the salesperson to collect it.</p></field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="trigger">on_create</field>
+        <field name="filter_domain">[('email', '=', False)]</field>
+        <field name="is_workflow" eval="True"/>
+        <field name="workflow_is_template" eval="True"/>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="workflow_template_missing_email_action_note" model="ir.actions.server">
+        <field name="name">Log that the email was added</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="usage">workflow_studio</field>
+        <field name="workflow_automation_id" ref="workflow_template_missing_email"/>
+        <field name="state">log_note</field>
+        <field name="log_note_note" type="html"><p>The email address was added: the contact is complete.</p></field>
+    </record>
+    <record id="workflow_template_missing_email_action_activity" model="ir.actions.server">
+        <field name="name">Ask for the email address</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="usage">workflow_studio</field>
+        <field name="workflow_automation_id" ref="workflow_template_missing_email"/>
+        <field name="state">next_activity</field>
+        <field name="activity_type_id" ref="mail.mail_activity_data_todo"/>
+        <field name="activity_summary">Collect the email address of this contact</field>
+        <field name="activity_date_deadline_range">1</field>
+        <field name="activity_date_deadline_range_type">days</field>
+        <field name="activity_user_type">generic</field>
+        <field name="activity_user_field_name">user_id</field>
+    </record>
+    <record id="workflow_template_missing_email_step_wait" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_missing_email"/>
+        <field name="sequence">10</field>
+        <field name="step_type">wait</field>
+        <field name="name">Email address added?</field>
+        <field name="condition_domain">[('email', '!=', False)]</field>
+        <field name="delay_amount">3</field>
+        <field name="delay_unit">days</field>
+    </record>
+    <record id="workflow_template_missing_email_step_note" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_missing_email"/>
+        <field name="parent_id" ref="workflow_template_missing_email_step_wait"/>
+        <field name="branch">yes</field>
+        <field name="sequence">10</field>
+        <field name="step_type">action</field>
+        <field name="action_id" ref="workflow_template_missing_email_action_note"/>
+    </record>
+    <record id="workflow_template_missing_email_step_activity" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_missing_email"/>
+        <field name="parent_id" ref="workflow_template_missing_email_step_wait"/>
+        <field name="branch">no</field>
+        <field name="sequence">10</field>
+        <field name="step_type">action</field>
+        <field name="action_id" ref="workflow_template_missing_email_action_activity"/>
+    </record>
+
+    <!-- ============================================================ -->
+    <!-- 4. Archive the contacts of archived companies                 -->
+    <!-- ============================================================ -->
+    <record id="workflow_template_archive_contacts" model="base.automation">
+        <field name="name">Archive the contacts of archived companies</field>
+        <field name="description" type="html"><p>When a company is archived, goes through its contacts and archives each of them too.</p></field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="trigger">on_archive</field>
+        <field name="filter_domain">[('active', '=', False), ('child_ids', '!=', False)]</field>
+        <field name="is_workflow" eval="True"/>
+        <field name="workflow_is_template" eval="True"/>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="workflow_template_archive_contacts_action_archive" model="ir.actions.server">
+        <field name="name">Archive the contact</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="usage">workflow_studio</field>
+        <field name="workflow_automation_id" ref="workflow_template_archive_contacts"/>
+        <field name="state">object_write</field>
+        <field name="update_path">active</field>
+        <field name="evaluation_type">value</field>
+        <field name="update_boolean_value">false</field>
+    </record>
+    <record id="workflow_template_archive_contacts_step_loop" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_archive_contacts"/>
+        <field name="sequence">10</field>
+        <field name="step_type">loop</field>
+        <field name="loop_field_id" ref="base.field_res_partner__child_ids"/>
+        <field name="loop_domain">[('active', '=', True)]</field>
+    </record>
+    <record id="workflow_template_archive_contacts_step_archive" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_archive_contacts"/>
+        <field name="parent_id" ref="workflow_template_archive_contacts_step_loop"/>
+        <field name="branch">body</field>
+        <field name="sequence">10</field>
+        <field name="step_type">action</field>
+        <field name="action_id" ref="workflow_template_archive_contacts_action_archive"/>
+    </record>
+</odoo>
