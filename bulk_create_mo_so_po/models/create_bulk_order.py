@@ -188,7 +188,7 @@ class CreateBulkOrder(models.Model):
                     'product_id': line.product_id.id,
                     'product_qty': line.qty,
                     'bom_id': line.bom_id.id,
-                    'product_uom_id': line.product_id.uom_id.id,
+                    'uom_id': line.product_id.uom_id.id,
                     'bulk_order_id': rec.id,
                 })
             rec.state = 'done'
