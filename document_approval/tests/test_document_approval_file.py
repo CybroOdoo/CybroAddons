@@ -49,7 +49,7 @@ class TestDocumentApprovalFile(common.TransactionCase):
         
         self.file = self.file_model.create({
             'name': 'Test File',
-            'file': base64.b64encode(b'Test content'),
+            'file': base64.b64encode(b'Test content').decode(),
             'approval_id': self.approval.id,
         })
         
