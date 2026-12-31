@@ -71,11 +71,12 @@ class PatientPortal(portal.CustomerPortal):
         """View prescriptions based on the provided ID.
         :param id: The ID of the prescription to view.
         :return: Rendered template with prescription details."""
-        prescription = request.env['dental.prescription'].browse(id)
+        prescription = request.env['dental.prescription'].sudo().browse(id)
+        if not prescription.exists():
+            return request.redirect('/my')
         try:
-            prescription.check_access('read')
+            request.env['dental.prescription'].browse(id).check_access('read')
         except (AccessError, MissingError):
             return request.redirect('/my')
-        prescription = prescription.sudo()
         return request.render('dental_clinical_management.prescription_portal_template',
                               {'prescription_details': prescription, 'page_name': 'prescription'})

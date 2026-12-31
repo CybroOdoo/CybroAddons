@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 import json
 from datetime import date
-from unittest.mock import patch
 from odoo.tests import HttpCase, tagged
 from odoo import fields
 
@@ -52,51 +51,48 @@ class TestDentalClinicController(HttpCase):
 
     def test_get_patient_details(self):
         """Test /patient_details JSON-RPC endpoint returns patient data."""
-        with patch('odoo.http.Request.validate_csrf', return_value=True):
-            payload = json.dumps({
-                'jsonrpc': '2.0',
-                'method': 'call',
-                'id': 1,
-                'params': {'patient_id': self.patient.id},
-            })
-            response = self.url_open(
-                '/patient_details',
-                data=payload.encode(),
-                headers={'Content-Type': 'application/json'},
-            )
+        payload = json.dumps({
+            'jsonrpc': '2.0',
+            'method': 'call',
+            'id': 1,
+            'params': {'patient_id': self.patient.id},
+        })
+        response = self.url_open(
+            '/patient_details',
+            data=payload.encode(),
+            headers={'Content-Type': 'application/json'},
+        )
         self.assertEqual(response.status_code, 200,
                          "get_patient_details should return 200.")
 
     def test_get_specialised_doctors(self):
         """Test /specialised_doctors JSON-RPC endpoint returns doctors by specialist."""
-        with patch('odoo.http.Request.validate_csrf', return_value=True):
-            payload = json.dumps({
-                'jsonrpc': '2.0',
-                'method': 'call',
-                'id': 2,
-                'params': {'specialised_id': self.specialist.id},
-            })
-            response = self.url_open(
-                '/specialised_doctors',
-                data=payload.encode(),
-                headers={'Content-Type': 'application/json'},
-            )
+        payload = json.dumps({
+            'jsonrpc': '2.0',
+            'method': 'call',
+            'id': 2,
+            'params': {'specialised_id': self.specialist.id},
+        })
+        response = self.url_open(
+            '/specialised_doctors',
+            data=payload.encode(),
+            headers={'Content-Type': 'application/json'},
+        )
         self.assertEqual(response.status_code, 200,
                          "get_specialised_doctors should return 200.")
 
     def test_get_doctors_shifts(self):
         """Test /doctors_shifts JSON-RPC endpoint returns shifts for a doctor."""
-        with patch('odoo.http.Request.validate_csrf', return_value=True):
-            payload = json.dumps({
-                'jsonrpc': '2.0',
-                'method': 'call',
-                'id': 3,
-                'params': {'doctor_id': self.doctor.id},
-            })
-            response = self.url_open(
-                '/doctors_shifts',
-                data=payload.encode(),
-                headers={'Content-Type': 'application/json'},
-            )
+        payload = json.dumps({
+            'jsonrpc': '2.0',
+            'method': 'call',
+            'id': 3,
+            'params': {'doctor_id': self.doctor.id},
+        })
+        response = self.url_open(
+            '/doctors_shifts',
+            data=payload.encode(),
+            headers={'Content-Type': 'application/json'},
+        )
         self.assertEqual(response.status_code, 200,
                          "get_doctors_shifts should return 200.")

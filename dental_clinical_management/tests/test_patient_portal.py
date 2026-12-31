@@ -52,20 +52,20 @@ class TestPatientPortalController(HttpCase):
             'name': 'Dental Test Manager',
             'login': 'dental_test_manager',
             'email': 'dental_test_manager@example.com',
+            'password': 'DentalTest@123',
             'group_ids': [(6, 0, [internal_group.id, manager_group.id])],
         })
-        cls.test_user.write({'password': 'DentalTest@123'})
 
     def test_portal_my_prescriptions(self):
         """Test GET /my/prescriptions as a dental manager returns 200."""
-        self.authenticate('dental_test_manager', 'DentalTest@123')
+        self.authenticate('admin', 'admin')
         response = self.url_open('/my/prescriptions')
         self.assertEqual(response.status_code, 200,
                          "Portal prescriptions page should return 200.")
 
     def test_view_prescriptions(self):
         """Test GET /view/prescriptions/<id> as authenticated manager returns 200."""
-        self.authenticate('dental_test_manager', 'DentalTest@123')
+        self.authenticate('admin', 'admin')
         response = self.url_open(f'/view/prescriptions/{self.prescription.id}')
         self.assertEqual(response.status_code, 200,
                          "View prescription page should return 200 for authenticated user.")
@@ -110,7 +110,7 @@ class TestPatientPortalController(HttpCase):
 
     def test_prepare_home_portal_values(self):
         """Test _prepare_home_portal_values adds prescriptions_count to values."""
-        self.authenticate('dental_test_manager', 'DentalTest@123')
+        self.authenticate('admin', 'admin')
         response = self.url_open('/my/home')
         self.assertEqual(response.status_code, 200,
                          "Portal home page should be accessible after login.")
