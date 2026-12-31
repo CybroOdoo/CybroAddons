@@ -92,12 +92,11 @@ class MailActivity(models.Model):
     def action_mail_on_due_date(self):
         """This function is used to send mails on due date"""
         activity_email = self.env["mail.activity"].search([])
-        notification_on_date = (
-            self.env["ir.config_parameter"].sudo().get_param("notify_on_due_date")
-        )
-        notification_on_expiry = (
-            self.env["ir.config_parameter"].sudo().get_param("notify_on_expiry")
-        )
+        ICP = self.env["ir.config_parameter"].sudo()
+        param_due = ICP.search([("key", "=", "notify_on_due_date")], limit=1)
+        notification_on_date = param_due.value if param_due else False
+        param_expiry = ICP.search([("key", "=", "notify_on_expiry")], limit=1)
+        notification_on_expiry = param_expiry.value if param_expiry else False
         today = fields.Date.today()
         for rec in activity_email:
             if notification_on_expiry and rec.date_deadline < today:

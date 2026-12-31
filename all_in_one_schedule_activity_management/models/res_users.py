@@ -29,7 +29,8 @@ class Users(models.Model):
 
     @api.model
     def _get_activity_groups(self):
-        search_limit = int(self.env['ir.config_parameter'].sudo().get_param('mail.activity.systray.limit', 1000))
+        icp = self.env['ir.config_parameter'].sudo().search([('key', '=', 'mail.activity.systray.limit')], limit=1)
+        search_limit = int(icp.value if icp else 1000)
         activities = self.env["mail.activity"].search(
             [("user_id", "=", self.env.uid)], order='id desc', limit=search_limit)
         activities_by_record_by_model_name = defaultdict(lambda: defaultdict(lambda: self.env["mail.activity"]))

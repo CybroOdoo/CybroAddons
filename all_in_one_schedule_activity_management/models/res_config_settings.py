@@ -19,7 +19,7 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
-from odoo import api, fields, models
+from odoo import fields, models
 
 
 class ResConfigSettings(models.TransientModel):
@@ -31,13 +31,3 @@ class ResConfigSettings(models.TransientModel):
     notify_on_expiry = fields.Boolean('Notify on Expiry',
                                       help="Notify the Expiry date",
                                       config_parameter="notify_on_expiry")
-
-    @api.model
-    def get_values(self):
-        """Returns a list of values for the given configuration fields"""
-        res = super(ResConfigSettings, self).get_values()
-        res['notify_on_due_date'] = self.env[
-            'ir.config_parameter'].sudo().get_param('notify_on_due_date')
-        res['notify_on_expiry'] = self.env[
-            'ir.config_parameter'].sudo().get_param('notify_on_expiry')
-        return res
