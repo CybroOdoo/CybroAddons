@@ -30,11 +30,24 @@ class TestHrEmployeeLessHours(TransactionCase):
     """ Test suite for employee less working hour notification module. """
 
     @classmethod
+    def _icp_set(cls, key, value):
+        ICP = cls.env['ir.config_parameter'].sudo()
+        param = ICP.search([('key', '=', key)], limit=1)
+        if param:
+            param.value = value
+        else:
+            ICP.create({'key': key, 'value': value})
+
+    @classmethod
+    def _icp_get(cls, key):
+        return cls.env['ir.config_parameter'].sudo().search(
+            [('key', '=', key)], limit=1).value or False
+
+    @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.Employee = cls.env['hr.employee']
         cls.Attendance = cls.env['hr.attendance']
-        cls.Config = cls.env['ir.config_parameter']
 
         # Setup Company info
         cls.env.company.write({
@@ -44,11 +57,11 @@ class TestHrEmployeeLessHours(TransactionCase):
         })
 
         # Set Config Parameters
-        cls.Config.sudo().set_param(
+        cls._icp_set(
             'employee_less_working_hour_notification.minimum_working_hour',
             '6.5'
         )
-        cls.Config.sudo().set_param(
+        cls._icp_set(
             'employee_less_working_hour_notification.hr_email',
             'hr_test@example.com'
         )
@@ -116,12 +129,12 @@ class TestHrEmployeeLessHours(TransactionCase):
         })
         settings.execute()
 
-        min_hours = self.Config.sudo().get_param(
+        min_hours = self._icp_get(
             'employee_less_working_hour_notification.minimum_working_hour'
         )
         self.assertEqual(float(min_hours), 7.5)
 
-        hr_email = self.Config.sudo().get_param(
+        hr_email = self._icp_get(
             'employee_less_working_hour_notification.hr_email'
         )
         self.assertEqual(hr_email, 'new_hr_test@example.com')

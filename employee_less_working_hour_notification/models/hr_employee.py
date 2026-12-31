@@ -28,9 +28,21 @@ class HrEmployee(models.Model):
     employees. """
     _inherit = 'hr.employee'
 
+    def _get_config_param(self, key):
+        return self.env['ir.config_parameter'].sudo().search(
+            [('key', '=', key)], limit=1).value or False
+
+    def _set_config_param(self, key, value):
+        ICP = self.env['ir.config_parameter'].sudo()
+        param = ICP.search([('key', '=', key)], limit=1)
+        if param:
+            param.value = value
+        else:
+            ICP.create({'key': key, 'value': value})
+
     def action_generate_list(self):
         """ Method for generating list of less worked employees """
-        minimum_working_hour = self.env['ir.config_parameter'].sudo().get_param(
+        minimum_working_hour = self._get_config_param(
             'employee_less_working_hour_notification.minimum_working_hour')
         attendance = (self.env['hr.attendance'].search(
             [('worked_hours', '<', minimum_working_hour)]).filtered(
@@ -65,7 +77,7 @@ class HrEmployee(models.Model):
             )
             email_values = {
                 'email_from': self.env.company.email,
-                'email_to': self.env['ir.config_parameter'].sudo().get_param(
+                'email_to': self._get_config_param(
                     'employee_less_working_hour_notification.hr_email'),
             }
             mail_template.send_mail(self.id, force_send=True,
