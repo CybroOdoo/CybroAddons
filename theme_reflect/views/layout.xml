@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Custom Header Layout -->
+    <template id="reflect_header" inherit_id="website.layout" name="Reflect Header" priority="99">
+        <xpath expr="//header" position="replace">
+            <t t-set="reflect_accessories_url" t-value="'/shop/category/%s' % slug(request.env.ref('theme_reflect.category_accessories').sudo())"/>
+            <header class="header o_affix_enabled">
+                <div class="cmpad">
+                    <div class="navbar flex-between h-auto py-3">
+                        <a href="/" class="logo text-decoration-none text-dark fw-bold">REFLECT</a>
+                        
+                        <!-- Desktop Nav -->
+                        <nav class="nav-links d-none d-lg-flex gap-4 align-items-center">
+                            <a href="/" t-attf-class="text-decoration-none text-dark #{'active' if request.httprequest.path == '/' else ''}">Home</a>
+                            <a href="/shop/new" t-attf-class="text-decoration-none text-dark #{'active' if request.httprequest.path.startswith('/shop/new') else ''}">New In</a>
+                            <a href="/shop" t-attf-class="text-decoration-none text-dark #{'active' if request.httprequest.path == '/shop' and not request.httprequest.query_string else ''}">Shop</a>
+                            <t t-foreach="website.menu_id.child_id" t-as="submenu">
+                                <t t-if="submenu.is_visible and submenu._clean_url() not in ['/', '/shop', '/shop/new', reflect_accessories_url]">
+                                    <a t-att-href="submenu._clean_url()"
+                                       t-attf-class="text-decoration-none text-dark #{'active' if submenu._is_active() else ''}"
+                                       t-att-target="'_blank' if submenu.new_window else None">
+                                        <t t-out="submenu.name"/>
+                                    </a>
+                                </t>
+                            </t>
+                        </nav>
+
+                        <div class="nav-actions d-flex align-items-center gap-3">
+                            <a class="nav-icon cursor-pointer d-flex align-items-center justify-content-center text-decoration-none"
+                               data-bs-target="#o_search_modal" data-bs-toggle="modal" role="button" href="#"
+                               aria-label="Search">
+                                <i class="oi text-dark" data-icon="search"></i>
+                            </a>
+                            <a
+                               href="/shop/wishlist"
+                               class="nav-icon cursor-pointer d-none d-lg-flex align-items-center justify-content-center text-decoration-none position-relative o_wsale_my_wish"
+                               aria-label="Favorites">
+                                <t t-set="wishcount" t-value="len(request.env['product.wishlist'].current())"/>
+                                <i class="oi oi-1x oi-stack text-dark" data-icon="favorite" aria-hidden="true"/>
+                                <sup t-out="wishcount"
+                                     t-attf-class="my_wish_quantity badge bg-dark rounded-pill position-absolute top-0 start-100 translate-middle #{'d-none' if (wishcount == 0) else ''}"/>
+                            </a>
+                            <!-- Cart button refined for mobile -->
+                            <div id="reflect_cart_btn" class="cart-btn reflect-cart-toggle cursor-pointer d-flex align-items-center gap-2 px-3 py-2 border rounded-pill bg-white text-dark shadow-sm">
+                                <i class="oi oi-filled small" data-icon="shopping_bag"></i>
+                                <t t-set="website_sale_cart_quantity" t-value="request.session.get('website_sale_cart_quantity', request.cart.cart_quantity) or 0"/>
+                                <span class="d-none d-md-inline">Cart</span> (<span class="o_wsale_cart_quantity"><t t-out="website_sale_cart_quantity"/></span>)
+                            </div>
+                            <!-- Mobile Menu Toggle -->
+                            <div class="nav-icon d-lg-none reflect-menu-toggle ms-1" data-bs-toggle="offcanvas" data-bs-target="#offcanvasMobileMenu">
+                                <i class="oi text-dark" data-icon="menu"></i>
+                            </div>
+                            <!-- Desktop CTA -->
+                            <a href="/shop" class="btn btn-dark d-none d-lg-block reflect-shop-btn px-4 py-2 fw-bold text-uppercase">
+                                Shop collection
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Mobile Menu Offcanvas (Moved outside header for global stacking) -->
+            <div class="offcanvas offcanvas-end reflect-mobile-menu" tabindex="-1" id="offcanvasMobileMenu" aria-labelledby="offcanvasMobileMenuLabel">
+                <div class="offcanvas-header border-bottom py-4 px-4">
+                    <h5 class="offcanvas-title fw-bold reflect-brand-logo" id="offcanvasMobileMenuLabel">REFLECT</h5>
+                    <button type="button" class="btn-close text-reset shadow-none" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                </div>
+                <div class="offcanvas-body p-0">
+                    <div class="d-flex flex-column h-100">
+                        <nav class="mobile-nav-links p-4">
+                            <a href="/" class="nav-link-mobile py-3 border-bottom d-block text-decoration-none text-dark fs-5 fw-medium">Home</a>
+                            <a href="/shop/new" class="nav-link-mobile py-3 border-bottom d-block text-decoration-none text-dark fs-5 fw-medium">New In</a>
+                            <a href="/shop" class="nav-link-mobile py-3 border-bottom d-block text-decoration-none text-dark fs-5 fw-medium">Shop All</a>
+                            <t t-set="is_mobile" t-value="True"/>
+                            <t t-foreach="website.menu_id.child_id" t-as="submenu">
+                                <t t-if="submenu.is_visible and submenu._clean_url() not in ['/', '/shop', '/shop/new', reflect_accessories_url]">
+                                    <a t-att-href="submenu._clean_url()"
+                                       class="nav-link-mobile py-3 border-bottom d-block text-decoration-none text-dark fs-5 fw-medium"
+                                       t-att-target="'_blank' if submenu.new_window else None">
+                                        <t t-out="submenu.name"/>
+                                    </a>
+                                </t>
+                            </t>
+                        </nav>
+                        <div class="mt-auto p-4 bg-light border-top">
+                            <a href="/shop" class="btn btn-dark w-100 py-3 fw-bold text-uppercase reflect-mobile-shop-cta">Shop collection</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal fade css_editable_mode_hidden" id="o_search_modal" aria-hidden="true" tabindex="-1">
+                <div class="modal-dialog modal-lg pt-5">
+                    <div class="modal-content mt-5">
+                        <t t-call="website.website_search_box_input"
+                           action.f="/website/search" search_type.f="all" _input_group_classes.f="input-group-lg"/>
+                    </div>
+                </div>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Custom Footer Layout -->
+    <template id="reflect_footer" inherit_id="website.layout" name="Reflect Footer" priority="99">
+        <xpath expr="//footer" position="replace">
+            <footer class="footer py-0 reflect-footer-shell">
+                <!-- Newsletter Section -->
+                <section class="s_reflect_newsletter reflect-footer-newsletter o_cc o_cc1 px-3 px-md-4 px-lg-5" data-snippet="s_reflect_newsletter" data-name="Reflect Newsletter">
+                    <div class="cmpad">
+                        <span class="reflect-nl-eyebrow">Join The List</span>
+                        <h2 class="px-2 reflect-nl-title">Exclusive access to new drops.</h2>
+                        <p class="px-2 reflect-nl-sub">Stay close to the collection without the noise. Early access to capsule launches, restocks, and curated outfit edits.</p>
+                        <t t-call="website_mass_mailing.s_newsletter_subscribe_form"
+                           _contentClasses.f="reflect-newsletter-form"
+                           _wrap_classes.f="reflect-newsletter-wrap d-flex flex-column flex-sm-row"
+                           _input_classes.f="reflect-newsletter-input"
+                           _btn_classes.f="btn reflect-newsletter-btn"/>
+                    </div>
+                </section>
+
+                <div class="cmpad px-3 px-md-4 px-lg-0 reflect-footer-main">
+                    <div class="footer-top">
+                        <div class="footer-brand">
+                            <h2 class="logo reflect-footer-logo">REFLECT</h2>
+                            <p class="reflect-footer-tagline">Modern essentials for a quieter wardrobe. Premium fashion presented with a spacious ecommerce experience that puts the product first.</p>
+                        </div>
+                        <div class="footer-links">
+                            <t t-set="cat_women" t-value="request.env.ref('theme_reflect.category_women', raise_if_not_found=False)"/>
+                            <t t-set="cat_men" t-value="request.env.ref('theme_reflect.category_men', raise_if_not_found=False)"/>
+                            <t t-set="cat_accessories" t-value="request.env.ref('theme_reflect.category_accessories', raise_if_not_found=False)"/>
+                            <h4>Shop</h4>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><a href="/shop/new" class="text-decoration-none text-muted">New Arrivals</a></li>
+                                <li class="mb-2"><a t-att-href="'/shop/category/%s' % slug(cat_women.sudo()) if cat_women else '/shop'" class="text-decoration-none text-muted">Women</a></li>
+                                <li class="mb-2"><a t-att-href="'/shop/category/%s' % slug(cat_men.sudo()) if cat_men else '/shop'" class="text-decoration-none text-muted">Men</a></li>
+                                <li class="mb-2"><a t-att-href="'/shop/category/%s' % slug(cat_accessories.sudo()) if cat_accessories else '/shop'" class="text-decoration-none text-muted">Accessories</a></li>
+                            </ul>
+                        </div>
+                        <div class="footer-links">
+                            <h4>About</h4>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><a href="/shop" class="text-decoration-none text-muted">Editorial</a></li>
+                                <li class="mb-2"><a href="/shop/new" class="text-decoration-none text-muted">Journal</a></li>
+                                <li class="mb-2"><a href="/contactus" class="text-decoration-none text-muted">Stores</a></li>
+                                <li class="mb-2"><a href="/contactus" class="text-decoration-none text-muted">Contact</a></li>
+                            </ul>
+                        </div>
+                        <div class="footer-links">
+                            <h4>Support</h4>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><a href="/terms" class="text-decoration-none text-muted">Shipping</a></li>
+                                <li class="mb-2"><a href="/terms" class="text-decoration-none text-muted">Returns</a></li>
+                                <li class="mb-2"><a href="/contactus" class="text-decoration-none text-muted">Size guide</a></li>
+                                <li class="mb-2"><a href="/contactus" class="text-decoration-none text-muted">FAQ</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer-bottom reflect-footer-bottom py-4">
+                    <div class="cmpad flex-between px-3 px-md-4 px-lg-0 flex-column flex-md-row gap-3">
+                        <p class="mb-0 reflect-footer-copy">© 2026 Reflect. All rights reserved.</p>
+                        <div class="footer-legal d-flex gap-4 flex-wrap justify-content-center justify-content-md-end">
+                            <a href="/privacy" class="text-decoration-none">Privacy Policy</a>
+                            <a href="/terms" class="text-decoration-none">Terms of Service</a>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </xpath>
+    </template>
+
+    <!-- Cart Sidebar Drawer -->
+    <template id="reflect_cart_sidebar" inherit_id="website.layout" name="Reflect Cart Sidebar" priority="100">
+        <xpath expr="//div[@id='wrapwrap']" position="inside">
+            <div id="reflect_cart_sidebar" class="reflect-cart-sidebar">
+                <div class="cart-sidebar-inner">
+                    <div class="cart-sidebar-header flex-between">
+                        <h3 class="mb-0">Your Cart (<span class="sidebar-cart-count">0</span>)</h3>
+                        <button class="btn btn-link text-dark p-0 close-cart-sidebar">
+                            <i class="oi" data-icon="close"></i>
+                        </button>
+                    </div>
+
+                    <div class="cart-sidebar-body mt-4">
+                        <div id="cart_sidebar_loading" class="text-center py-5 d-none">
+                            <div class="spinner-border spinner-border-sm text-dark" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                        <div class="cart-sidebar-items-list" id="cart_sidebar_list">
+                            <!-- Items populated via JS -->
+                        </div>
+                    </div>
+
+                    <div class="cart-sidebar-footer mt-auto pt-4">
+                        <div class="flex-between mb-2">
+                            <span class="fw-bold">Subtotal</span>
+                            <span class="fw-bold sidebar-cart-total">$0.00</span>
+                        </div>
+                        <p class="text-muted mb-4 reflect-cart-tax-note">Shipping and taxes calculated at checkout.</p>
+                        <a href="/shop/checkout" class="btn btn-black w-100 py-3 fw-bold text-uppercase reflect-cart-checkout-btn">
+                            Checkout
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div id="reflect_cart_backdrop" class="reflect-cart-backdrop"></div>
+        </xpath>
+    </template>
+
+</odoo>

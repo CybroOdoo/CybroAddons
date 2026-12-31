@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <!-- Inherit the view to add a button called partial payment in order to enable the partial payment -->
+    <t t-name="pos_partial_payment_odoo.PaymentScreenButtons"
+       t-inherit="point_of_sale.PaymentScreenButtons"
+       t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('payment-buttons')]/div[.//button[hasclass('js_invoice')]]" position="after">
+            <t t-if="this.pos.config.partial_payment">
+                <button
+                    class="button js_partial_payment btn btn-secondary btn-lg d-flex justify-content-between align-items-baseline w-100 lh-lg"
+                    t-att-class="{ 'highlight active text-action': this.currentOrder.is_partial_payment }"
+                    t-on-click="() => this.PartialPaymentButton()">
+                    <span>
+                        <i class="oi me-2" data-icon="article"/> Partial Payment
+                    </span>
+                    <i class="oi me-2"
+                       t-att-class="{ 'oi-filled text-action': this.currentOrder.is_partial_payment }"
+                       t-att-data-icon="this.currentOrder.is_partial_payment ? 'check_box' : 'check_box_outline_blank'"/>
+                </button>
+            </t>
+        </xpath>
+    </t>
+
+    <t t-name="pos_partial_payment_odoo.PaymentScreenValidate"
+       t-inherit="point_of_sale.PaymentScreenValidate"
+       t-inherit-mode="extension">
+        <xpath expr="//t[@t-if='this.paymentLines.length']" position="attributes">
+            <attribute name="t-if">this.paymentLines.length or this.currentOrder.is_partial_payment</attribute>
+        </xpath>
+    </t>
+</templates>
