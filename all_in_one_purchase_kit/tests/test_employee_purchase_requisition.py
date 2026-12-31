@@ -35,12 +35,19 @@ class TestEmployeePurchaseRequisition(TransactionCase):
             'name': 'Test Product Transfer',
             'type': 'consu',
         })
+        cls.warehouse = cls.env['stock.warehouse'].search([], limit=1)
+        cls.src_location = cls.warehouse.lot_stock_id
+        cls.dest_location = cls.env['stock.location'].search(
+            [('usage', '=', 'internal'), ('id', '!=', cls.src_location.id)], limit=1
+        ) or cls.src_location
         cls.department = cls.env['hr.department'].create({
             'name': 'Test Dept',
+            'department_location_id': cls.src_location.id,
         })
         cls.employee = cls.env['hr.employee'].create({
             'name': 'Test Employee',
             'department_id': cls.department.id,
+            'employee_location_id': cls.dest_location.id,
         })
         
         cls.requisition = cls.env['employee.purchase.requisition'].create({

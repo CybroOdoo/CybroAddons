@@ -198,7 +198,6 @@ class EmployeePurchaseRequisition(models.Model):
                     'requisition_order': self.name,
                     'move_ids': [(0, 0, {
                         'product_id': rec.product_id.id,
-                        'product_uom': rec.product_id.uom_id.id,
                         'product_uom_qty': rec.quantity,
                         'location_id': self.source_location_id.id,
                         'location_dest_id': self.destination_location_id.id,

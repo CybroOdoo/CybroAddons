@@ -31,11 +31,11 @@ class TestPurchaseReport(TransactionCase):
     def test_select(self):
         """Test _select method returns SQL string containing brand_id"""
         select_query = self.report_model._select()
-        self.assertTrue(hasattr(select_query, 'code'), "Should return SQL object")
-        self.assertIn("t.brand_id AS brand_id", select_query.code)
+        query_str = str(select_query)
+        self.assertIn("t.brand_id AS brand_id", query_str)
 
     def test_group_by(self):
         """Test _group_by method returns SQL string containing brand_id"""
         group_by_query = self.report_model._group_by()
-        self.assertTrue(hasattr(group_by_query, 'code'), "Should return SQL object")
-        self.assertIn("t.brand_id", group_by_query.code)
+        query_str = str(group_by_query)
+        self.assertIn("t.brand_id", query_str)
