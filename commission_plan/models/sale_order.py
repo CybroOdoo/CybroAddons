@@ -70,10 +70,9 @@ class SaleOrder(models.Model):
         self._update_commission_lines()
         return result
 
-    def _create_invoices(self, grouped=False, final=False, date=None):
+    def _create_invoices(self, **kwargs):
         """Update commission lines when the sale order is invoiced."""
-        invoices = super()._create_invoices(grouped=grouped, final=final,
-                                            date=date)
+        invoices = super()._create_invoices(**kwargs)
         self._update_commission_lines()
         return invoices
 
