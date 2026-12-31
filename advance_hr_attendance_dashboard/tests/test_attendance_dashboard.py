@@ -50,8 +50,9 @@ class TestHrAttendanceDashboard(TransactionCase):
 
     def test_res_config_settings(self):
         """Test if the default present and absent marks are configured properly."""
-        config_present = self.env['ir.config_parameter'].sudo().get_param('advance_hr_attendance_dashboard.present')
-        config_absent = self.env['ir.config_parameter'].sudo().get_param('advance_hr_attendance_dashboard.absent')
+        ICP = self.env['ir.config_parameter'].sudo()
+        config_present = ICP.search([('key', '=', 'advance_hr_attendance_dashboard.present')], limit=1).value
+        config_absent = ICP.search([('key', '=', 'advance_hr_attendance_dashboard.absent')], limit=1).value
         self.assertEqual(config_present, 'p')
         self.assertEqual(config_absent, 'a')
 

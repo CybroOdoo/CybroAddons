@@ -37,9 +37,11 @@ class HrEmployee(models.Model):
         # The marks are stored as config parameters (config_parameter fields);
         # transient res.config.settings records are not readable by
         # attendance users and get vacuumed.
-        icp = self.env['ir.config_parameter'].sudo()
-        present_mark = icp.get_param('advance_hr_attendance_dashboard.present')
-        absent_mark = icp.get_param('advance_hr_attendance_dashboard.absent')
+        ICP = self.env['ir.config_parameter'].sudo()
+        present_rec = ICP.search([('key', '=', 'advance_hr_attendance_dashboard.present')], limit=1)
+        present_mark = present_rec.value if present_rec else False
+        absent_rec = ICP.search([('key', '=', 'advance_hr_attendance_dashboard.absent')], limit=1)
+        absent_mark = absent_rec.value if absent_rec else False
         dates = False
         if option == 'this_week':
             dates = pandas.date_range(
