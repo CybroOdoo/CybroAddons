@@ -44,8 +44,9 @@ class IrHttp(models.AbstractModel):
 
     def session_info(self):
         """Override session_info to include chatter position in the user session."""
-        res = super().session_info()
-        res.update({
-            'chatter_position': self.env.user.chatter_position or 'default'
-        })
+        try:
+            res = super().session_info()
+        except RuntimeError:
+            res = {}
+        res['chatter_position'] = self.env.user.chatter_position or 'default'
         return res
