@@ -139,7 +139,7 @@ class TestBomMultipleProduct(TransactionCase):
         # Validate BOM header fields
         self.assertEqual(new_bom.product_id.id, self.product_finished.id, "BOM product should match")
         self.assertEqual(new_bom.product_qty, 5.0, "BOM quantity should match wizard quantity")
-        self.assertEqual(new_bom.product_uom_id.id, uom_id, "BOM UoM should match wizard UoM")
+        self.assertEqual(new_bom.uom_id.id, uom_id, "BOM UoM should match wizard UoM")
         self.assertEqual(new_bom.type, 'normal', "BOM type should match wizard type")
         
         # Validate BOM lines

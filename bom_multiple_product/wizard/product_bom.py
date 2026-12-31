@@ -57,7 +57,7 @@ class ProductBom(models.TransientModel):
             'product_id': self.product_id.id,
             'product_tmpl_id': self.product_id.product_tmpl_id.id,
             'product_qty': self.quantity,
-            'product_uom_id': self.uom_id.id,
+            'uom_id': self.uom_id.id,
             'type': self.bom_type,
             'bom_line_ids': line_vals
         })
