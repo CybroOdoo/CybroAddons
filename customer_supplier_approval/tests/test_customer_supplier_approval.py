@@ -17,27 +17,22 @@ class TestCustomerSupplierApproval(common.TransactionCase):
             'name': 'Base User',
             'login': 'base_user_test',
             'email': 'base_user_test@example.com',
-            'group_ids': [(6, 0, [self.env.ref('base.group_user').id])]
         })
-        
+
         self.user_validator = self.env['res.users'].create({
             'name': 'Validator User',
             'login': 'validator_test',
             'email': 'validator_test@example.com',
-            'group_ids': [(6, 0, [
-                self.env.ref('base.group_user').id, 
-                self.env.ref('customer_supplier_approval.customer_supplier_approval_group_validation').id
-            ])]
+            'group_ids': [(4, self.env.ref(
+                'customer_supplier_approval.customer_supplier_approval_group_validation').id)],
         })
-        
+
         self.user_approver = self.env['res.users'].create({
             'name': 'Approver User',
             'login': 'approver_test',
             'email': 'approver_test@example.com',
-            'group_ids': [(6, 0, [
-                self.env.ref('base.group_user').id, 
-                self.env.ref('customer_supplier_approval.customer_supplier_approval_group_approval').id
-            ])]
+            'group_ids': [(4, self.env.ref(
+                'customer_supplier_approval.customer_supplier_approval_group_approval').id)],
         })
         
         # Create a test partner
