@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- People -->
+    <record id="user_demo_lead" model="res.users">
+        <field name="name">Olivia Grant</field>
+        <field name="login">olivia.grant</field>
+        <field name="email">olivia.grant@yourcompany.example.com</field>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="company_ids" eval="[Command.set([ref('base.main_company')])]"/>
+    </record>
+    <record id="user_demo_finance" model="res.users">
+        <field name="name">Daniel Okafor</field>
+        <field name="login">daniel.okafor</field>
+        <field name="email">daniel.okafor@yourcompany.example.com</field>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="company_ids" eval="[Command.set([ref('base.main_company')])]"/>
+    </record>
+
+    <!-- A button on a document: an entry of the Action menu of contacts -->
+    <record id="partner_category_demo_supplier" model="res.partner.category">
+        <field name="name">Approved Supplier</field>
+    </record>
+    <record id="ir_actions_server_demo_supplier" model="ir.actions.server">
+        <field name="name">Accept as Supplier</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="state">code</field>
+        <field name="code" eval="'records.write({\'category_id\': [Command.link(%d)]})' % ref('partner_category_demo_supplier')"/>
+    </record>
+    <record id="approval_management_flow_demo_supplier" model="approval.management.flow">
+        <field name="name">New suppliers</field>
+        <field name="sequence">1</field>
+        <field name="kind">button</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="button_key" eval="'action:%d' % ref('ir_actions_server_demo_supplier')"/>
+        <field name="domain">[('is_company', '=', True)]</field>
+        <field name="key_field_ids" eval="[Command.set([
+            ref('base.field_res_partner__name'), ref('base.field_res_partner__vat'),
+            ref('base.field_res_partner__country_id'), ref('base.field_res_partner__is_company')])]"/>
+        <field name="level_ids" eval="[
+            Command.create({'sequence': 1, 'name': 'Purchasing', 'user_ids': [
+                Command.set([ref('base.user_admin'), ref('user_demo_lead')])]}),
+            Command.create({'sequence': 2, 'name': 'Finance', 'user_ids': [
+                Command.set([ref('user_demo_finance')])]})]"/>
+    </record>
+
+    <!-- Requests people fill in -->
+    <record id="approval_management_flow_demo_travel" model="approval.management.flow">
+        <field name="name">Travel Request</field>
+        <field name="sequence">2</field>
+        <field name="kind">request</field>
+        <field name="request_properties_definition" eval="[
+            {'name': 'destination', 'string': 'Destination', 'type': 'char'},
+            {'name': 'departure', 'string': 'Departure', 'type': 'date'},
+            {'name': 'transport', 'string': 'Transport', 'type': 'selection',
+             'selection': [['plane', 'Plane'], ['train', 'Train'], ['car', 'Car']]},
+            {'name': 'cost', 'string': 'Estimated Cost', 'type': 'float'}]"/>
+        <field name="level_ids" eval="[
+            Command.create({'sequence': 1, 'name': 'Team Lead', 'user_ids': [
+                Command.set([ref('base.user_admin'), ref('user_demo_lead')])]}),
+            Command.create({'sequence': 2, 'name': 'Finance Director', 'user_ids': [
+                Command.set([ref('user_demo_finance')])],
+                'domain': str([('request_properties.cost', '&gt;', 1000)])})]"/>
+    </record>
+    <record id="approval_management_flow_demo_equipment" model="approval.management.flow">
+        <field name="name">Equipment Purchase</field>
+        <field name="sequence">3</field>
+        <field name="kind">request</field>
+        <field name="request_properties_definition" eval="[
+            {'name': 'item', 'string': 'Item', 'type': 'char'},
+            {'name': 'quantity', 'string': 'Quantity', 'type': 'integer'},
+            {'name': 'price', 'string': 'Unit Price', 'type': 'float'},
+            {'name': 'urgent', 'string': 'Urgent', 'type': 'boolean'}]"/>
+        <field name="level_ids" eval="[
+            Command.create({'sequence': 1, 'name': 'Manager and Finance', 'approval_type': 'all', 'user_ids': [
+                Command.set([ref('base.user_admin'), ref('user_demo_finance')])]})]"/>
+    </record>
+    <record id="approval_management_flow_demo_access" model="approval.management.flow">
+        <field name="name">System Access</field>
+        <field name="sequence">4</field>
+        <field name="kind">request</field>
+        <field name="request_properties_definition" eval="[
+            {'name': 'system', 'string': 'System', 'type': 'char'},
+            {'name': 'until', 'string': 'Needed Until', 'type': 'date'}]"/>
+        <field name="level_ids" eval="[
+            Command.create({'sequence': 1, 'name': 'Administrator', 'approver_type': 'group',
+                            'group_id': ref('base.group_system')})]"/>
+    </record>
+
+    <!-- Requests in every status -->
+    <record id="approval_management_request_demo_draft" model="approval.management.request">
+        <field name="subject">Two monitors for the design team</field>
+        <field name="flow_id" ref="approval_management_flow_demo_equipment"/>
+        <field name="requester_id" ref="base.user_admin"/>
+        <field name="request_properties" eval="{'item': '27 inch monitor', 'quantity': 2, 'price': 310.0}"/>
+        <field name="description">The current screens are too small for layout work.</field>
+    </record>
+    <record id="approval_management_request_demo_travel" model="approval.management.request">
+        <field name="subject">Customer visit in Berlin</field>
+        <field name="flow_id" ref="approval_management_flow_demo_travel"/>
+        <field name="requester_id" ref="base.user_demo"/>
+        <field name="request_properties" eval="{'destination': 'Berlin', 'transport': 'plane', 'cost': 1450.0,
+            'departure': (DateTime.today() + relativedelta(days=14)).strftime('%Y-%m-%d')}"/>
+        <field name="description">Two days on site to prepare the renewal of the yearly contract.</field>
+    </record>
+    <record id="approval_management_request_demo_laptop" model="approval.management.request">
+        <field name="subject">Laptop for a new colleague</field>
+        <field name="flow_id" ref="approval_management_flow_demo_equipment"/>
+        <field name="requester_id" ref="base.user_demo"/>
+        <field name="request_properties" eval="{'item': 'Laptop 14 inch', 'quantity': 1, 'price': 1290.0, 'urgent': True}"/>
+        <field name="description">She starts on the first of next month.</field>
+    </record>
+    <record id="approval_management_request_demo_training" model="approval.management.request">
+        <field name="subject">Training in Lyon</field>
+        <field name="flow_id" ref="approval_management_flow_demo_travel"/>
+        <field name="requester_id" ref="base.user_demo"/>
+        <field name="request_properties" eval="{'destination': 'Lyon', 'transport': 'train', 'cost': 480.0,
+            'departure': (DateTime.today() + relativedelta(days=6)).strftime('%Y-%m-%d')}"/>
+        <field name="description">Two-day course on the new warehouse process.</field>
+    </record>
+    <record id="approval_management_request_demo_fair" model="approval.management.request">
+        <field name="subject">Trade fair in Lisbon</field>
+        <field name="flow_id" ref="approval_management_flow_demo_travel"/>
+        <field name="requester_id" ref="base.user_demo"/>
+        <field name="request_properties" eval="{'destination': 'Lisbon', 'transport': 'plane', 'cost': 2300.0,
+            'departure': (DateTime.today() + relativedelta(days=40)).strftime('%Y-%m-%d')}"/>
+        <field name="description">Stand and meetings with three possible distributors.</field>
+    </record>
+    <record id="approval_management_request_demo_access" model="approval.management.request">
+        <field name="subject">Read access to the reporting database</field>
+        <field name="flow_id" ref="approval_management_flow_demo_access"/>
+        <field name="requester_id" ref="base.user_demo"/>
+        <field name="request_properties" eval="{'system': 'Reporting database'}"/>
+        <field name="description">Needed for the monthly figures.</field>
+    </record>
+    <record id="approval_management_request_demo_car" model="approval.management.request">
+        <field name="subject">Visit to the Ghent warehouse</field>
+        <field name="flow_id" ref="approval_management_flow_demo_travel"/>
+        <field name="requester_id" ref="base.user_demo"/>
+        <field name="request_properties" eval="{'destination': 'Ghent', 'transport': 'car', 'cost': 120.0}"/>
+        <field name="description">Stock count together with the local team.</field>
+    </record>
+
+    <!-- Course of the requests, played by the people themselves -->
+    <function model="approval.management.request" name="action_submit" uid="base.user_demo"
+              eval="[[ref('approval_management_request_demo_travel')]]"/>
+    <function model="approval.management.request" name="action_submit" uid="base.user_demo"
+              eval="[[ref('approval_management_request_demo_laptop')]]"/>
+    <function model="approval.management.request" name="action_submit" uid="base.user_demo"
+              eval="[[ref('approval_management_request_demo_training')]]"/>
+    <function model="approval.management.request" name="action_submit" uid="base.user_demo"
+              eval="[[ref('approval_management_request_demo_fair')]]"/>
+    <function model="approval.management.request" name="action_submit" uid="base.user_demo"
+              eval="[[ref('approval_management_request_demo_access')]]"/>
+    <function model="approval.management.request" name="action_submit" uid="base.user_demo"
+              eval="[[ref('approval_management_request_demo_car')]]"/>
+    <function model="approval.management.request" name="action_approve" uid="user_demo_finance"
+              eval="[[ref('approval_management_request_demo_laptop')]]"/>
+    <function model="approval.management.request" name="action_approve" uid="user_demo_lead"
+              eval="[[ref('approval_management_request_demo_training')]]"/>
+    <function model="approval.management.request" name="action_approve" uid="user_demo_lead"
+              eval="[[ref('approval_management_request_demo_fair')]]"/>
+    <function model="approval.management.request" name="action_withdraw" uid="base.user_demo"
+              eval="[[ref('approval_management_request_demo_car')]]"/>
+    <record id="approval_management_decision_demo_access" model="approval.management.decision" uid="base.user_admin">
+        <field name="request_id" ref="approval_management_request_demo_access"/>
+        <field name="decision">rejected</field>
+        <field name="reason">Please use the monthly report in the shared folder instead.</field>
+    </record>
+    <function model="approval.management.decision" name="action_confirm" uid="base.user_admin"
+              eval="[[ref('approval_management_decision_demo_access')]]"/>
+
+    <!-- A click on the button of a document that waits for approval -->
+    <function model="approval.management.flow" name="_call_or_hold" uid="base.user_demo" eval="[
+        'ir.actions.server', 'run', [ref('ir_actions_server_demo_supplier')],
+        {'active_model': 'res.partner', 'active_id': ref('base.res_partner_2'), 'active_ids': [ref('base.res_partner_2')]},
+        None]"/>
+    <function model="approval.management.flow" name="_call_or_hold" uid="base.user_demo" eval="[
+        'ir.actions.server', 'run', [ref('ir_actions_server_demo_supplier')],
+        {'active_model': 'res.partner', 'active_id': ref('base.res_partner_3'), 'active_ids': [ref('base.res_partner_3')]},
+        None]"/>
+</odoo>

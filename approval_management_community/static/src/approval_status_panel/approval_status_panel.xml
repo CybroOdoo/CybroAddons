@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="approval_management_community.ApprovalStatusPanel">
+        <div t-foreach="this.state.statuses" t-as="status" t-key="status.id" role="status"
+            class="o_approval_management_panel alert d-flex flex-wrap align-items-center gap-2 py-2 px-3 mb-2 d-print-none"
+            t-attf-class="alert-{{ status.type }}">
+            <span>
+                <t t-if="this.state.statuses.length &gt; 1"><t t-out="status.button"/>: </t><t t-out="status.message"/>
+            </span>
+            <span class="d-flex flex-wrap align-items-center gap-2 small">
+                <t t-foreach="status.levels" t-as="level" t-key="level_index">
+                    <i t-if="!level_first" class="oi text-muted" data-icon="chevron_forward"/>
+                    <span class="text-nowrap" t-att-class="this.getClass(level)" t-att-title="level.state_label">
+                        <i class="oi me-1" t-att-data-icon="this.getIcon(level)"/>
+                        <t t-out="level.name"/>
+                        <t t-if="level.users">: <t t-out="level.users"/></t>
+                        <t t-elif="level.state === 'skipped'"> (<t t-out="level.state_label"/>)</t>
+                    </span>
+                </t>
+            </span>
+            <span class="d-flex gap-1 ms-auto">
+                <button t-if="status.can_decide" type="button" class="btn btn-sm btn-primary"
+                    t-on-click="() => this.onClick(status, 'action_approve')">Approve</button>
+                <button t-if="status.can_decide" type="button" class="btn btn-sm btn-secondary"
+                    t-on-click="() => this.onClick(status, 'action_reject')">Reject</button>
+                <button t-if="status.can_decide_for_others" type="button"
+                    class="btn btn-sm btn-secondary"
+                    t-on-click="() => this.onClick(status, 'action_decide_for_others')">Decide for the Approvers</button>
+                <button t-if="status.can_run" type="button" class="btn btn-sm btn-primary"
+                    t-on-click="() => this.onClick(status, 'action_run_again')">Run Again</button>
+                <button t-if="status.can_withdraw" type="button" class="btn btn-sm btn-secondary"
+                    t-on-click="() => this.onWithdraw(status)">Withdraw</button>
+            </span>
+        </div>
+    </t>
+
+</templates>

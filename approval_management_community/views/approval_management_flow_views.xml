@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_management_flow_view_list" model="ir.ui.view">
+        <field name="name">approval.management.flow.view.list</field>
+        <field name="model">approval.management.flow</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kind" string="What Needs Approval"/>
+                <field name="model_id"/>
+                <field name="button_label" string="Button"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="approval_management_flow_view_form" model="ir.ui.view">
+        <field name="name">approval.management.flow.view.form</field>
+        <field name="model">approval.management.flow</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button name="action_open_requests" type="object" class="oe_stat_button" icon="checklist"
+                                invisible="not request_count">
+                            <field name="request_count" widget="statinfo" string="Requests"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="id" invisible="1"/>
+                    <field name="model_name" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name" string="Approval Flow" invisible="kind == 'request'"/>
+                        <label for="name" string="Request Type" invisible="kind == 'button'"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Large sales orders" invisible="kind == 'request'"/>
+                            <field name="name" placeholder="e.g. Travel Request" invisible="kind == 'button'"/>
+                        </h1>
+                    </div>
+                    <div class="alert alert-info d-flex align-items-start gap-2" role="status">
+                        <i class="oi mt-1" data-icon="lightbulb" title="In short"/>
+                        <field name="summary" nolabel="1"/>
+                    </div>
+                    <group>
+                        <group string="What needs approval" name="what">
+                            <field name="kind" widget="radio" nolabel="1" colspan="2" readonly="request_count"/>
+                            <field name="model_id" placeholder="e.g. Sales Order" invisible="kind != 'button'"
+                                   required="kind == 'button' and active" readonly="request_count"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="button_key" widget="approval_button" placeholder="Choose a button"
+                                   invisible="kind != 'button' or not model_id" required="kind == 'button'"
+                                   readonly="request_count"/>
+                            <field name="domain" widget="domain" options="{'model': 'model_name', 'foldable': True}"
+                                   invisible="kind != 'button' or not model_id"/>
+                        </group>
+                        <group string="Options" name="options">
+                            <field name="key_field_ids" widget="many2many_tags" placeholder="No field"
+                                   context="{'hide_model': 1}" options="{'no_create': True, 'no_open': True}"
+                                   invisible="kind != 'button' or not model_id"/>
+                            <field name="allow_own"/>
+                            <field name="company_id" groups="base.group_multi_company" placeholder="All companies"
+                                   options="{'no_create': True}"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                    </group>
+                    <separator string="Who approves, one level after the other"/>
+                    <field name="level_ids">
+                        <list>
+                            <control>
+                                <create string="Add a level"/>
+                            </control>
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="approvers_text"/>
+                            <field name="approval_type"/>
+                            <field name="condition_text"/>
+                        </list>
+                    </field>
+                    <div invisible="kind != 'request'" class="mt-4">
+                        <separator string="What people fill in"/>
+                        <p class="text-muted">
+                            Every request has a subject, a description and files. Add the other fields you need here.
+                        </p>
+                        <field name="request_properties_definition" widget="properties_definition" columns="2"
+                               nolabel="1"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="approval_management_level_view_form" model="ir.ui.view">
+        <field name="name">approval.management.level.view.form</field>
+        <field name="model">approval.management.level</field>
+        <field name="arch" type="xml">
+            <form string="Level">
+                <field name="kind" invisible="1"/>
+                <field name="model_id" invisible="1"/>
+                <field name="condition_model" invisible="1"/>
+                <group>
+                    <field name="name" placeholder="e.g. Department Manager"/>
+                    <field name="approver_type" widget="radio" options="{'horizontal': True}"
+                           invisible="kind == 'request'"/>
+                    <field name="approver_type" widget="filterable_selection"
+                           options="{'blacklisted_values': ['field']}" invisible="kind != 'request'"/>
+                    <field name="user_ids" widget="many2many_tags_avatar" placeholder="Choose people"
+                           options="{'no_create': True}"
+                           invisible="approver_type != 'user'" required="approver_type == 'user'"/>
+                    <field name="group_id" placeholder="Choose a group" options="{'no_create': True, 'no_open': True}"
+                           invisible="approver_type != 'group'" required="approver_type == 'group'"/>
+                    <field name="user_field_id" placeholder="e.g. Salesperson" context="{'hide_model': 1}"
+                           options="{'no_create': True, 'no_open': True}"
+                           invisible="approver_type != 'field'" required="approver_type == 'field'"/>
+                    <field name="approval_type" widget="radio" options="{'horizontal': True}"
+                           invisible="approver_type == 'field'"/>
+                    <field name="domain" widget="domain" options="{'model': 'condition_model', 'foldable': True}"
+                           invisible="not condition_model"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <record id="approval_management_flow_view_search" model="ir.ui.view">
+        <field name="name">approval.management.flow.view.search</field>
+        <field name="model">approval.management.flow</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="model_id"/>
+                <filter name="button" string="Buttons on Documents" domain="[('kind', '=', 'button')]"/>
+                <filter name="request" string="Requests to Fill In" domain="[('kind', '=', 'request')]"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="approval_management_flow_action" model="ir.actions.act_window">
+        <field name="name">Approval Flows</field>
+        <field name="res_model">approval.management.flow</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first approval flow</p>
+            <p>Choose a button, such as Confirm on a sales order, or create a request people fill in, such as a
+                travel request. Then say who approves.</p>
+        </field>
+    </record>
+</odoo>
