@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.AppDialog">
+        <Dialog title="this.getTitle()" size="'lg'" contentClass="'o_studio_community_dialog'">
+            <div class="o_studio_community_dialog_body o_studio_community_app_dialog">
+                <div class="o_studio_community_app_dialog_main">
+                    <label class="o_studio_community_prop">
+                        <span t-if="this.isApp()">App name</span>
+                        <span t-else="">Model name</span>
+                        <input type="text" class="o_studio_community_control"
+                            t-att-placeholder="this.isApp() ? 'e.g. Field Service' : 'e.g. Service Request'"
+                            t-att-value="this.state.name" t-on-input="(ev) => this.state.name = ev.target.value"/>
+                    </label>
+                    <label t-if="this.isApp()" class="o_studio_community_prop">
+                        <span>What does it manage?</span>
+                        <input type="text" class="o_studio_community_control" placeholder="e.g. Service Request"
+                            t-att-value="this.state.modelName"
+                            t-on-input="(ev) => this.state.modelName = ev.target.value"/>
+                        <small class="o_studio_community_hint">The first model of the app. Defaults to the app name.</small>
+                    </label>
+
+                    <div t-if="this.isApp()" class="o_studio_community_prop">
+                        <span>Icon</span>
+                        <div class="o_studio_community_icon_picker">
+                            <span class="o_studio_community_app_icon o_studio_community_app_icon_large"
+                                t-att-style="'background:' + this.state.color">
+                                <i class="oi" t-att-data-icon="this.state.icon"/>
+                            </span>
+                            <div>
+                                <div class="o_studio_community_swatches" role="radiogroup" aria-label="Icon colour">
+                                    <button t-foreach="this.colors" t-as="color" t-key="color" type="button" role="radio"
+                                        t-att-aria-checked="color === this.state.color ? 'true' : 'false'"
+                                        t-att-aria-label="color"
+                                        t-att-class="{ o_studio_community_active: color === this.state.color }"
+                                        t-att-style="'background:' + color"
+                                        t-on-click="() => this.state.color = color"/>
+                                </div>
+                                <div class="o_studio_community_icon_grid" role="radiogroup" aria-label="Icon">
+                                    <button t-foreach="this.icons" t-as="icon" t-key="icon" type="button" role="radio"
+                                        t-att-aria-checked="icon === this.state.icon ? 'true' : 'false'"
+                                        t-att-aria-label="icon"
+                                        t-att-class="{ o_studio_community_active: icon === this.state.icon }"
+                                        t-on-click="() => this.state.icon = icon">
+                                        <i class="oi" t-att-data-icon="icon"/>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="o_studio_community_prop">
+                    <span>Start with</span>
+                    <div class="o_studio_community_features">
+                        <label t-foreach="this.features" t-as="feature" t-key="feature.key"
+                            class="o_studio_community_feature"
+                            t-att-class="{ o_studio_community_active: this.state.features.has(feature.key) }">
+                            <input type="checkbox" t-att-checked="this.state.features.has(feature.key)"
+                                t-on-change="() => this.toggleFeature(feature.key)"/>
+                            <span>
+                                <strong t-out="feature.label"/>
+                                <small t-out="feature.help"/>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="o_studio_community_btn o_studio_community_btn_primary" t-att-disabled="this.state.isCreating" t-on-click="() => this.confirm()">
+                    <t t-if="this.isApp()">Create app</t>
+                    <t t-else="">Create model</t>
+                </button>
+                <button class="o_studio_community_btn" t-on-click="() => this.props.close()">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.ListCanvas">
+        <t t-set="editor" t-value="this.getEditor()"/>
+        <t t-set="tree" t-value="this.getTree()"/>
+        <div class="o_studio_community_list" t-att-class="editor.getDropClass(tree.path)"
+            t-on-dragover="(ev) => editor.onDragOver(ev, tree.path, 'inside')"
+            t-on-drop="(ev) => editor.onDrop(ev)">
+            <table t-if="this.getColumns().length">
+                <thead>
+                    <tr>
+                        <th t-foreach="this.getColumns()" t-as="column" t-key="column.path"
+                            class="o_studio_community_node o_studio_community_column"
+                            t-att-class="this.getNodeClass(column)" draggable="true"
+                            t-att-data-studio-path="column.path"
+                            t-on-click="(ev) => this.onSelect(ev, column)"
+                            t-on-dragstart="(ev) => this.onDragStart(ev, column)"
+                            t-on-dragend="() => editor.onDragEnd()"
+                            t-on-dragover="(ev) => editor.onDragOver(ev, column.path, 'horizontal')"
+                            t-on-drop="(ev) => editor.onDrop(ev)">
+                            <span class="o_studio_community_column_head"
+                                t-att-class="{ o_studio_community_numeric: this.isNumeric(column) }">
+                                <StudioIcon name="'grip'" size="13" className="'o_studio_community_grip'"/>
+                                <span t-out="this.getLabel(column)"/>
+                                <span t-if="column.attrs.optional" class="o_studio_community_chip">Optional</span>
+                            </span>
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="this.rows" t-as="row" t-key="row">
+                        <td t-foreach="this.getColumns()" t-as="column" t-key="column.path"
+                            t-att-class="{
+                                o_studio_community_selected_cell: editor.isSelected(column.path),
+                                o_studio_community_numeric: this.isNumeric(column),
+                            }">
+                            <span class="o_studio_community_bar" t-att-style="'width:' + this.getBarWidth(column, row)"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-else="" class="o_studio_community_empty o_studio_community_empty_large">
+                Drop a field here to add the first column
+            </div>
+        </div>
+    </t>
+
+</templates>

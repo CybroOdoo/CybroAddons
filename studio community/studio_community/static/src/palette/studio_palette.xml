@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.StudioPalette">
+        <aside class="o_studio_community_panel o_studio_community_palette">
+            <div class="o_studio_community_tabs" role="tablist">
+                <button role="tab" t-att-class="{ o_studio_community_active: this.state.tab === 'new' }"
+                    t-on-click="() => this.state.tab = 'new'">New</button>
+                <button role="tab" t-att-class="{ o_studio_community_active: this.state.tab === 'existing' }"
+                    t-on-click="() => this.state.tab = 'existing'">Existing</button>
+                <button t-if="this.getComponents().length" role="tab"
+                    t-att-class="{ o_studio_community_active: this.state.tab === 'components' }"
+                    t-on-click="() => this.state.tab = 'components'">Layout</button>
+            </div>
+
+            <div t-if="this.state.tab === 'new'" class="o_studio_community_panel_body">
+                <p class="o_studio_community_hint">Drag a field onto the view, or click to add it.</p>
+                <div class="o_studio_community_tiles">
+                    <button t-foreach="this.fieldKinds" t-as="fieldKind" t-key="fieldKind.key"
+                        class="o_studio_community_tile" draggable="true"
+                        t-on-dragstart="(ev) => this.onDragStart(ev, { kind: 'new', fieldKind })"
+                        t-on-dragend="() => this.props.editor.onDragEnd()"
+                        t-on-click="() => this.add({ kind: 'new', fieldKind })">
+                        <StudioIcon name="fieldKind.icon" size="18"/>
+                        <span t-out="fieldKind.label"/>
+                    </button>
+                </div>
+            </div>
+
+            <div t-elif="this.state.tab === 'existing'" class="o_studio_community_panel_body">
+                <div class="o_studio_community_search">
+                    <StudioIcon name="'search'" size="15"/>
+                    <input type="text" placeholder="Search fields…" aria-label="Search fields"
+                        t-att-value="this.state.search"
+                        t-on-input="(ev) => this.state.search = ev.target.value"/>
+                </div>
+                <div class="o_studio_community_field_list">
+                    <button t-foreach="this.getExistingFields()" t-as="field" t-key="field.name"
+                        class="o_studio_community_field_item" draggable="true"
+                        t-att-class="{ o_studio_community_in_view: field.inView }"
+                        t-att-title="field.name"
+                        t-on-dragstart="(ev) => this.onDragStart(ev, { kind: 'existing', name: field.name })"
+                        t-on-dragend="() => this.props.editor.onDragEnd()"
+                        t-on-click="() => this.add({ kind: 'existing', name: field.name })">
+                        <StudioIcon name="field.icon" size="15"/>
+                        <span class="o_studio_community_field_item_label" t-out="field.string"/>
+                        <span t-if="field.manual" class="o_studio_community_chip">Custom</span>
+                        <StudioIcon t-if="field.inView" name="'check'" size="13"/>
+                    </button>
+                    <p t-if="!this.getExistingFields().length" class="o_studio_community_hint">No field matches.</p>
+                </div>
+            </div>
+
+            <div t-else="" class="o_studio_community_panel_body">
+                <p class="o_studio_community_hint">Structure the view with these blocks.</p>
+                <div class="o_studio_community_tiles">
+                    <button t-foreach="this.getComponents()" t-as="component" t-key="component.key"
+                        class="o_studio_community_tile" draggable="true"
+                        t-on-dragstart="(ev) => this.onDragStart(ev, component.item)"
+                        t-on-dragend="() => this.props.editor.onDragEnd()"
+                        t-on-click="() => this.add(component.item)">
+                        <StudioIcon name="component.icon" size="18"/>
+                        <span t-out="component.label"/>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </t>
+
+</templates>

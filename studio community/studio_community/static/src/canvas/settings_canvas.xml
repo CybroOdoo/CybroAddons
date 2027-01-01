@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.SettingsCanvas">
+        <t t-set="editor" t-value="this.getEditor()"/>
+        <t t-set="tree" t-value="this.getTree()"/>
+        <t t-set="viewType" t-value="this.getViewType()"/>
+        <div class="o_studio_community_settings_view">
+            <div class="o_studio_community_sketch">
+                <div t-if="viewType === 'calendar'" class="o_studio_community_sketch_calendar">
+                    <span t-foreach="this.days" t-as="day" t-key="day"
+                        t-att-class="{ o_studio_community_active: day % 6 === 2 }"/>
+                </div>
+                <div t-elif="viewType === 'pivot'" class="o_studio_community_sketch_pivot">
+                    <span t-foreach="[...Array(20).keys()]" t-as="cell" t-key="cell"
+                        t-att-class="{ o_studio_community_active: cell &lt; 4 or cell % 4 === 0 }"/>
+                </div>
+                <div t-else="" class="o_studio_community_sketch_graph">
+                    <span t-foreach="this.barHeights" t-as="height" t-key="height_index"
+                        t-att-style="'height:' + height + '%'"/>
+                </div>
+            </div>
+
+            <section class="o_studio_community_search_section" t-att-class="editor.getDropClass(tree.path)"
+                t-on-dragover="(ev) => editor.onDragOver(ev, tree.path, 'inside')"
+                t-on-drop="(ev) => editor.onDrop(ev)">
+                <h3 t-if="viewType === 'calendar'">Fields shown on an event</h3>
+                <h3 t-else="">Rows and measures</h3>
+                <p class="o_studio_community_hint">
+                    Drag fields here. The main settings of the view are in the panel on the right.
+                </p>
+                <div class="o_studio_community_chip_row">
+                    <button t-foreach="this.getViewFields()" t-as="node" t-key="node.path" type="button"
+                        class="o_studio_community_node o_studio_community_search_chip"
+                        t-att-class="this.getNodeClass(node)" draggable="true"
+                        t-att-data-studio-path="node.path"
+                        t-on-click="(ev) => this.onSelect(ev, node)"
+                        t-on-dragstart="(ev) => this.onDragStart(ev, node)"
+                        t-on-dragend="() => editor.onDragEnd()"
+                        t-on-dragover="(ev) => editor.onDragOver(ev, node.path, 'horizontal')"
+                        t-on-drop="(ev) => editor.onDrop(ev)">
+                        <StudioIcon name="this.getIcon(node)" size="14"/>
+                        <span t-out="this.getLabel(node)"/>
+                        <span t-if="this.getTypeLabel(node)" class="o_studio_community_chip" t-out="this.getTypeLabel(node)"/>
+                    </button>
+                    <span t-if="!this.getViewFields().length" class="o_studio_community_empty">Drop fields here</span>
+                </div>
+            </section>
+        </div>
+    </t>
+
+</templates>

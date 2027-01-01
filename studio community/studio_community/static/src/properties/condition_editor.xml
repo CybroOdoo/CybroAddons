@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.ConditionEditor">
+        <div class="o_studio_community_condition">
+            <t t-if="this.state.isRaw">
+                <textarea class="o_studio_community_control o_studio_community_code" rows="2"
+                    aria-label="Condition expression"
+                    t-att-value="this.state.raw"
+                    t-on-input="(ev) => this.setRaw(ev.target.value)"/>
+                <p class="o_studio_community_hint">A Python expression on the fields of the record, e.g. <code>x_stage == 'done'</code>.</p>
+            </t>
+            <t t-else="">
+                <div t-foreach="this.state.rows" t-as="row" t-key="row_index" class="o_studio_community_condition_row">
+                    <select class="o_studio_community_control" aria-label="Field"
+                        t-on-change="(ev) => this.updateRow(row, 'field', ev.target.value)">
+                        <option t-foreach="this.getFieldOptions()" t-as="field" t-key="field.name"
+                            t-att-value="field.name" t-att-selected="field.name === row.field" t-out="field.string"/>
+                    </select>
+                    <div class="o_studio_community_condition_value">
+                        <select class="o_studio_community_control" aria-label="Operator"
+                            t-on-change="(ev) => this.updateRow(row, 'operator', ev.target.value)">
+                            <option t-foreach="this.getOperators(row)" t-as="operator" t-key="operator.key"
+                                t-att-value="operator.key" t-att-selected="operator.key === row.operator"
+                                t-out="operator.label"/>
+                        </select>
+                        <t t-if="!this.isUnary(row)">
+                            <select t-if="this.getSelection(row)" class="o_studio_community_control" aria-label="Value"
+                                t-on-change="(ev) => this.updateRow(row, 'value', ev.target.value)">
+                                <option value=""/>
+                                <option t-foreach="this.getSelection(row)" t-as="option" t-key="option[0]"
+                                    t-att-value="option[0]" t-att-selected="option[0] === row.value" t-out="option[1]"/>
+                            </select>
+                            <input t-else="" type="text" class="o_studio_community_control" aria-label="Value"
+                                t-att-value="row.value"
+                                t-on-change="(ev) => this.updateRow(row, 'value', ev.target.value)"/>
+                        </t>
+                        <button type="button" class="o_studio_community_icon_btn" title="Remove condition"
+                            aria-label="Remove condition" t-on-click="() => this.removeRow(row_index)">
+                            <StudioIcon name="'close'" size="13"/>
+                        </button>
+                    </div>
+                    <span t-if="row_index &lt; this.state.rows.length - 1" class="o_studio_community_connector"
+                        t-out="this.state.connector"/>
+                </div>
+                <div class="o_studio_community_condition_actions">
+                    <button type="button" class="o_studio_community_link" t-on-click="() => this.addRow()">+ Add condition</button>
+                    <select t-if="this.state.rows.length > 1" class="o_studio_community_control o_studio_community_control_small"
+                        aria-label="Match"
+                        t-on-change="(ev) => this.setConnector(ev.target.value)">
+                        <option value="and" t-att-selected="this.state.connector === 'and'">All must match</option>
+                        <option value="or" t-att-selected="this.state.connector === 'or'">Any can match</option>
+                    </select>
+                </div>
+            </t>
+            <button t-if="this.state.isDirty" type="button"
+                class="o_studio_community_btn o_studio_community_btn_primary" t-on-click="() => this.apply()">
+                Apply condition
+            </button>
+            <button type="button" class="o_studio_community_link" t-on-click="() => this.toggleRaw()"
+                t-att-disabled="this.state.isRaw and !this.canLeaveRaw()">
+                <t t-if="this.state.isRaw">Use the simple editor</t>
+                <t t-else="">Write an expression</t>
+            </button>
+        </div>
+    </t>
+
+</templates>

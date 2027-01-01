@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.AccessTable">
+        <t t-set="screen" t-value="this.props.screen"/>
+        <table class="o_studio_community_access_table">
+            <thead>
+                <tr>
+                    <th t-out="this.props.heading"/>
+                    <th t-foreach="screen.operations" t-as="operation" t-key="operation.letter"
+                        class="o_studio_community_cell_center" t-out="operation.label"/>
+                    <th>Only records matching</th>
+                    <th class="o_studio_community_cell_center">Active</th>
+                    <th/>
+                </tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="this.props.accesses" t-as="access" t-key="access.id"
+                    t-att-class="{ o_studio_community_inactive: !access.active }">
+                    <td>
+                        <strong t-if="access.group_name" t-out="access.group_name"/>
+                        <strong t-else="">Everyone</strong>
+                        <span t-if="access.is_standard" class="o_studio_community_chip">From an app</span>
+                    </td>
+                    <td t-foreach="screen.operations" t-as="operation" t-key="operation.letter"
+                        class="o_studio_community_cell_center">
+                        <input type="checkbox" t-att-aria-label="operation.label"
+                            t-att-checked="access.operation.includes(operation.letter)"
+                            t-on-change="(ev) => screen.toggleOperation(access, operation.letter, ev.target.checked)"/>
+                    </td>
+                    <td>
+                        <input type="text" class="o_studio_community_control o_studio_community_code"
+                            placeholder="All records" aria-label="Records concerned"
+                            t-att-value="access.domain"
+                            t-on-change="(ev) => screen.setDomain(access, ev.target.value)"/>
+                    </td>
+                    <td class="o_studio_community_cell_center">
+                        <input type="checkbox" class="o_studio_community_switch" role="switch" aria-label="Active"
+                            t-att-checked="access.active"
+                            t-on-change="(ev) => screen.save({ id: access.id, active: ev.target.checked })"/>
+                    </td>
+                    <td class="o_studio_community_cell_center">
+                        <button t-if="!access.is_standard"
+                            class="o_studio_community_icon_btn o_studio_community_icon_btn_danger"
+                            title="Delete" aria-label="Delete" t-on-click="() => screen.remove(access)">
+                            <StudioIcon name="'trash'" size="14"/>
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </t>
+
+    <t t-name="studio_community.StudioAccess">
+        <div class="o_studio_community_screen o_studio_community_access">
+            <StudioTopbar navigate="this.props.navigate" close="this.props.close" active="'models'"/>
+            <div t-if="this.state.data" class="o_studio_community_page_body">
+                <header class="o_studio_community_page_header">
+                    <div>
+                        <h1>Access rights</h1>
+                        <p class="o_studio_community_lead">
+                            <t t-out="this.state.data.model_name"/> · <code t-out="this.state.data.model"/>
+                        </p>
+                    </div>
+                    <button class="o_studio_community_btn" t-on-click="() => this.editViews()">
+                        <StudioIcon name="'pencil'" size="15"/>
+                        <span>Edit views</span>
+                    </button>
+                </header>
+
+                <section class="o_studio_community_card_panel">
+                    <header>
+                        <div>
+                            <h2>Permissions</h2>
+                            <p class="o_studio_community_hint">
+                                What each group may do. A user gets the sum of the permissions of their groups.
+                            </p>
+                        </div>
+                        <select class="o_studio_community_control o_studio_community_control_auto" aria-label="Add a group"
+                            t-on-change="(ev) => this.addPermission(ev)">
+                            <option value="">+ Add a group…</option>
+                            <option t-foreach="this.state.groups" t-as="group" t-key="group.id"
+                                t-att-value="group.id" t-out="group.full_name"/>
+                        </select>
+                    </header>
+                    <AccessTable t-if="this.getPermissions().length" screen="this"
+                        heading="this.groupHeading" accesses="this.getPermissions()"/>
+                    <p t-else="" class="o_studio_community_hint">
+                        No group has access: only the superuser can reach these records.
+                    </p>
+                </section>
+
+                <section class="o_studio_community_card_panel">
+                    <header>
+                        <div>
+                            <h2>Restrictions</h2>
+                            <p class="o_studio_community_hint">
+                                Rules applying to every user, on top of the permissions: only matching records can be reached.
+                            </p>
+                        </div>
+                        <button class="o_studio_community_btn" t-on-click="() => this.addRestriction()">
+                            <StudioIcon name="'plus'" size="15"/>
+                            <span>Add a restriction</span>
+                        </button>
+                    </header>
+                    <AccessTable t-if="this.getRestrictions().length" screen="this"
+                        heading="this.restrictionHeading" accesses="this.getRestrictions()"/>
+                    <p t-else="" class="o_studio_community_hint">No restriction: permissions alone decide.</p>
+                </section>
+            </div>
+        </div>
+    </t>
+
+</templates>

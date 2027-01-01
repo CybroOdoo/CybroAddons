@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.StudioEditor">
+        <div class="o_studio_community_screen o_studio_community_editor">
+            <StudioTopbar navigate="this.props.navigate" close="this.props.close">
+                <t t-if="this.state.data">
+                <div class="o_studio_community_crumb">
+                    <StudioIcon name="'db'" size="15"/>
+                    <strong t-out="this.state.data.model_name"/>
+                </div>
+                <div class="o_studio_community_view_switcher" role="tablist">
+                    <button t-foreach="this.state.data.available_types" t-as="view" t-key="view.type"
+                        role="tab"
+                        t-att-class="{
+                            o_studio_community_active: view.type === this.state.viewType,
+                            o_studio_community_missing: !view.exists,
+                        }"
+                        t-att-title="view.exists ? '' : 'Create this view'"
+                        t-on-click="() => this.switchView(view.type)">
+                        <StudioIcon name="this.viewTypes.find((v) => v.type === view.type).icon" size="15"/>
+                        <span t-out="this.viewTypes.find((v) => v.type === view.type).label"/>
+                        <StudioIcon t-if="!view.exists" name="'plus'" size="12"/>
+                    </button>
+                </div>
+                <div class="o_studio_community_history_buttons">
+                    <button class="o_studio_community_icon_btn" title="Undo (Ctrl+Z)" aria-label="Undo"
+                        t-att-disabled="!this.state.data.can_undo or this.state.isSaving"
+                        t-on-click="() => this.undo()">
+                        <StudioIcon name="'undo'" size="16"/>
+                    </button>
+                    <button class="o_studio_community_icon_btn" title="Redo (Ctrl+Y)" aria-label="Redo"
+                        t-att-disabled="!this.state.data.can_redo or this.state.isSaving"
+                        t-on-click="() => this.redo()">
+                        <StudioIcon name="'redo'" size="16"/>
+                    </button>
+                    <button class="o_studio_community_icon_btn" title="Reset view" aria-label="Reset view"
+                        t-att-disabled="!this.state.data.studio_view_id"
+                        t-on-click="() => this.resetView()">
+                        <StudioIcon name="'reset'" size="16"/>
+                    </button>
+                </div>
+                </t>
+            </StudioTopbar>
+
+            <div t-if="!this.state.data" class="o_studio_community_loading">Loading the view…</div>
+            <t t-else="">
+            <div class="o_studio_community_workspace">
+                <StudioPalette editor="this"/>
+                <main class="o_studio_community_stage" t-on-click="() => this.select(null)">
+                    <div class="o_studio_community_canvas"
+                        t-att-class="'o_studio_community_device_' + this.state.device">
+                        <t t-component="this.getCanvas()" editor="this" t-key="this.state.viewType"/>
+                    </div>
+                </main>
+                <StudioProperties editor="this"/>
+            </div>
+
+            <footer class="o_studio_community_footer">
+                <span class="o_studio_community_saved" t-att-class="{ o_studio_community_saving: this.state.isSaving }">
+                    <span class="o_studio_community_dot"/>
+                    <t t-if="this.state.isSaving">Saving…</t>
+                    <t t-else="">All changes saved</t>
+                </span>
+                <span class="o_studio_community_muted">
+                    <t t-out="this.state.sessionChanges"/> changes this session
+                </span>
+                <code class="o_studio_community_technical" t-out="this.state.data.model"/>
+                <span class="o_studio_community_spacer"/>
+                <label class="o_studio_community_check">
+                    <input type="checkbox" t-att-checked="this.state.showInvisible"
+                        t-on-change="(ev) => this.state.showInvisible = ev.target.checked"/>
+                    <span>Show hidden elements</span>
+                </label>
+                <div class="o_studio_community_segment" role="group" aria-label="Preview size">
+                    <button t-foreach="['desktop', 'tablet', 'phone']" t-as="device" t-key="device"
+                        t-att-class="{ o_studio_community_active: this.state.device === device }"
+                        t-att-title="device" t-att-aria-label="device"
+                        t-on-click="() => this.state.device = device">
+                        <StudioIcon name="device" size="15"/>
+                    </button>
+                </div>
+                <button class="o_studio_community_btn o_studio_community_btn_primary"
+                    t-on-click="() => this.props.close({ preview: true })">
+                    <StudioIcon name="'eye'" size="15"/>
+                    <span>Preview</span>
+                </button>
+            </footer>
+            </t>
+        </div>
+    </t>
+
+</templates>

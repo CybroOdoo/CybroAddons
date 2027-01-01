@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.SearchChip">
+        <t t-set="node" t-value="this.props.node"/>
+        <button type="button" class="o_studio_community_node o_studio_community_search_chip"
+            t-att-class="this.getNodeClass(node)" draggable="true"
+            t-att-data-studio-path="node.path"
+            t-on-click="(ev) => this.onSelect(ev, node)"
+            t-on-dragstart="(ev) => this.onDragStart(ev, node)"
+            t-on-dragend="() => this.getEditor().onDragEnd()"
+            t-on-dragover="(ev) => this.getEditor().onDragOver(ev, node.path, 'horizontal')"
+            t-on-drop="(ev) => this.getEditor().onDrop(ev)">
+            <StudioIcon name="this.props.icon" size="14"/>
+            <span t-out="this.getLabel(node)"/>
+        </button>
+    </t>
+
+    <t t-name="studio_community.SearchCanvas">
+        <t t-set="editor" t-value="this.getEditor()"/>
+        <t t-set="tree" t-value="this.getTree()"/>
+        <div class="o_studio_community_search_view">
+            <div class="o_studio_community_fake_searchbar">
+                <StudioIcon name="'search'" size="16"/>
+                <span>Search…</span>
+            </div>
+
+            <section class="o_studio_community_search_section" t-att-class="editor.getDropClass(tree.path)"
+                t-on-dragover="(ev) => editor.onDragOver(ev, tree.path, 'inside')"
+                t-on-drop="(ev) => editor.onDrop(ev)">
+                <h3>Searchable fields</h3>
+                <p class="o_studio_community_hint">What users can type in the search bar. Drag fields here.</p>
+                <div class="o_studio_community_chip_row">
+                    <t t-foreach="this.getSearchFields()" t-as="node" t-key="node.path">
+                        <SearchChip editor="editor" node="node" icon="this.getIcon(node)"/>
+                    </t>
+                    <span t-if="!this.getSearchFields().length" class="o_studio_community_empty">Drop fields here</span>
+                </div>
+            </section>
+
+            <section class="o_studio_community_search_section">
+                <h3>Filters</h3>
+                <p class="o_studio_community_hint">Ready-made conditions in the Filters menu.</p>
+                <div class="o_studio_community_chip_row">
+                    <t t-foreach="this.getFilters()" t-as="node" t-key="node.path">
+                        <SearchChip editor="editor" node="node" icon="'filter'"/>
+                    </t>
+                    <button type="button" class="o_studio_community_add_chip" t-on-click.stop="() => this.addFilter()">
+                        <StudioIcon name="'plus'" size="14"/>
+                        <span>Add filter</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="o_studio_community_search_section">
+                <h3>Group by</h3>
+                <p class="o_studio_community_hint">Fields offered in the Group By menu.</p>
+                <div class="o_studio_community_chip_row">
+                    <t t-foreach="this.getGroupBys()" t-as="node" t-key="node.path">
+                        <SearchChip editor="editor" node="node" icon="'layers'"/>
+                    </t>
+                    <select class="o_studio_community_add_select" aria-label="Add a group by"
+                        t-on-click.stop="() => {}" t-on-change="(ev) => this.addGroupBy(ev)">
+                        <option value="">+ Add group by</option>
+                        <option t-foreach="this.getGroupableFields()" t-as="field" t-key="field.name"
+                            t-att-value="field.name" t-out="field.string"/>
+                    </select>
+                </div>
+            </section>
+        </div>
+    </t>
+
+</templates>

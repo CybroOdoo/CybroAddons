@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.FormCanvas">
+        <div class="o_studio_community_form">
+            <FormNode editor="this.props.editor" node="this.getTree()"/>
+        </div>
+    </t>
+
+    <t t-name="studio_community.FormNode">
+        <t t-set="node" t-value="this.getNode()"/>
+        <t t-set="editor" t-value="this.getEditor()"/>
+        <t t-if="!this.isVisible(node)"/>
+
+        <!-- Field -->
+        <div t-elif="node.tag === 'field'"
+            class="o_studio_community_node o_studio_community_field"
+            t-att-class="this.getNodeClass(node)" draggable="true"
+            t-att-data-studio-path="node.path"
+            t-on-click="(ev) => this.onSelect(ev, node)"
+            t-on-dragstart="(ev) => this.onDragStart(ev, node)"
+            t-on-dragend="() => editor.onDragEnd()"
+            t-on-dragover="(ev) => editor.onDragOver(ev, node.path)"
+            t-on-drop="(ev) => editor.onDrop(ev)">
+            <label t-if="this.showLabel()" class="o_studio_community_field_label">
+                <span t-out="this.getLabel(node)"/>
+                <span t-if="this.isRequired(node)" class="o_studio_community_required" title="Required">*</span>
+            </label>
+            <t t-set="shape" t-value="this.getFieldShape()"/>
+            <div t-if="shape === 'status'" class="o_studio_community_status">
+                <span t-foreach="this.getStatusOptions()" t-as="option" t-key="option[0]"
+                    t-att-class="{ o_studio_community_active: option_index === 0 }" t-out="option[1]"/>
+            </div>
+            <div t-elif="shape === 'stars'" class="o_studio_community_stars">
+                <StudioIcon name="'star'" size="16"/><StudioIcon name="'star'" size="16"/><StudioIcon name="'star'" size="16"/>
+            </div>
+            <div t-elif="shape === 'check'" class="o_studio_community_checkmark"/>
+            <div t-elif="shape === 'image'" class="o_studio_community_image_box">
+                <StudioIcon name="'image'" size="22"/>
+            </div>
+            <div t-elif="shape === 'table'" class="o_studio_community_mini_table">
+                <div/><div/><div/>
+            </div>
+            <div t-elif="shape === 'tags'" class="o_studio_community_tag_row">
+                <span/><span/><span/>
+            </div>
+            <div t-else="" class="o_studio_community_input"
+                t-att-class="{ o_studio_community_input_area: shape === 'area' }">
+                <span t-if="!this.showLabel()" class="o_studio_community_input_text" t-out="this.getLabel(node)"/>
+                <span t-elif="node.attrs.placeholder" class="o_studio_community_input_text" t-out="node.attrs.placeholder"/>
+                <StudioIcon t-if="shape === 'select'" name="'chevron_down'" size="14"/>
+            </div>
+        </div>
+
+        <!-- Group -->
+        <div t-elif="node.tag === 'group'"
+            class="o_studio_community_node o_studio_community_group"
+            t-att-class="this.getNodeClass(node)"
+            t-att-data-studio-path="node.path"
+            t-on-click="(ev) => this.onSelect(ev, node)"
+            t-on-dragover="(ev) => editor.onDragOver(ev, node.path, 'inside')"
+            t-on-drop="(ev) => editor.onDrop(ev)">
+            <div t-if="node.attrs.string" class="o_studio_community_group_title" t-out="node.attrs.string"/>
+            <div class="o_studio_community_group_body"
+                t-att-class="{ o_studio_community_group_columns: this.hasSubGroups() }">
+                <FormNode t-foreach="node.children" t-as="child" t-key="child.path"
+                    editor="editor" node="child" inGroup="true"/>
+                <div t-if="!node.children.length" class="o_studio_community_empty">Drop fields here</div>
+            </div>
+        </div>
+
+        <!-- Notebook -->
+        <div t-elif="node.tag === 'notebook'"
+            class="o_studio_community_node o_studio_community_notebook"
+            t-att-class="this.getNodeClass(node)"
+            t-on-click="(ev) => this.onSelect(ev, node)">
+            <t t-set="activePage" t-value="this.getActivePage()"/>
+            <div class="o_studio_community_notebook_tabs" role="tablist">
+                <button t-foreach="this.getPages()" t-as="page" t-key="page.path" role="tab"
+                    t-att-class="{
+                        o_studio_community_active: activePage and page.path === activePage.path,
+                        o_studio_community_selected: editor.isSelected(page.path),
+                        o_studio_community_hidden: page.attrs.invisible === '1',
+                    }"
+                    t-on-click="(ev) => this.onPageClick(ev, page, page_index)"
+                    t-on-dragover="(ev) => editor.onDragOver(ev, page.path, 'inside')"
+                    t-on-drop="(ev) => editor.onDrop(ev)"
+                    t-out="page.attrs.string or 'Tab'"/>
+            </div>
+            <div t-if="activePage" class="o_studio_community_page"
+                t-att-class="editor.getDropClass(activePage.path)"
+                t-on-dragover="(ev) => editor.onDragOver(ev, activePage.path, 'inside')"
+                t-on-drop="(ev) => editor.onDrop(ev)">
+                <FormNode t-foreach="activePage.children" t-as="child" t-key="child.path"
+                    editor="editor" node="child"/>
+                <div t-if="!activePage.children.length" class="o_studio_community_empty">Drop fields here</div>
+            </div>
+        </div>
+
+        <!-- Status bar and header buttons -->
+        <div t-elif="node.tag === 'header'" class="o_studio_community_form_header">
+            <FormNode t-foreach="node.children" t-as="child" t-key="child.path" editor="editor" node="child"/>
+        </div>
+
+        <button t-elif="node.tag === 'button'" type="button"
+            class="o_studio_community_node o_studio_community_fake_button"
+            t-att-class="this.getNodeClass(node)"
+            t-on-click="(ev) => this.onSelect(ev, node)"
+            t-out="node.attrs.string or node.attrs.name or 'Button'"/>
+
+        <div t-elif="node.tag === 'separator'"
+            class="o_studio_community_node o_studio_community_separator"
+            t-att-class="this.getNodeClass(node)" draggable="true"
+            t-on-click="(ev) => this.onSelect(ev, node)"
+            t-on-dragstart="(ev) => this.onDragStart(ev, node)"
+            t-on-dragend="() => editor.onDragEnd()"
+            t-on-dragover="(ev) => editor.onDragOver(ev, node.path)"
+            t-on-drop="(ev) => editor.onDrop(ev)">
+            <span t-out="node.attrs.string or ''"/>
+        </div>
+
+        <div t-elif="node.tag === 'label'"
+            class="o_studio_community_node o_studio_community_text"
+            t-att-class="this.getNodeClass(node)"
+            t-on-click="(ev) => this.onSelect(ev, node)"
+            t-out="this.getLabel(node)"/>
+
+        <div t-elif="node.tag === 'widget'" class="o_studio_community_widget">
+            <StudioIcon name="'sparkle'" size="13"/>
+            <span t-out="node.attrs.name"/>
+        </div>
+
+        <div t-elif="node.tag === 'chatter'" class="o_studio_community_chatter">
+            <StudioIcon name="'users'" size="16"/>
+            <span>Messages, notes and activities</span>
+        </div>
+
+        <!-- Sheet and form: the main drop areas -->
+        <div t-elif="this.isContainer()"
+            t-att-class="this.getContainerClass(node)"
+            t-on-dragover="(ev) => editor.onDragOver(ev, node.path, 'inside')"
+            t-on-drop="(ev) => editor.onDrop(ev)">
+            <FormNode t-foreach="node.children" t-as="child" t-key="child.path" editor="editor" node="child"/>
+        </div>
+
+        <!-- Any other element only matters for what it contains -->
+        <div t-elif="this.hasContent(node)" class="o_studio_community_block"
+            t-att-class="{
+                o_studio_community_title_block: (node.attrs.class or '').includes('oe_title'),
+                o_studio_community_button_box: (node.attrs.class or '').includes('oe_button_box'),
+            }">
+            <FormNode t-foreach="node.children" t-as="child" t-key="child.path" editor="editor" node="child"/>
+        </div>
+    </t>
+
+</templates>

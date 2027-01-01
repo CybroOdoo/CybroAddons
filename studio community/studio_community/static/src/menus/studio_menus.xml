@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.StudioMenus">
+        <t t-set="selected" t-value="this.getSelected()"/>
+        <div class="o_studio_community_screen o_studio_community_menus">
+            <StudioTopbar navigate="this.props.navigate" close="this.props.close" active="'menus'"/>
+            <div class="o_studio_community_workspace">
+                <aside class="o_studio_community_panel o_studio_community_app_list">
+                    <header class="o_studio_community_panel_title">
+                        <h2>Apps</h2>
+                        <button class="o_studio_community_icon_btn" title="New app" aria-label="New app"
+                            t-on-click="() => this.newApp()">
+                            <StudioIcon name="'plus'" size="16"/>
+                        </button>
+                    </header>
+                    <div class="o_studio_community_panel_body">
+                        <button t-foreach="this.getApps()" t-as="app" t-key="app.id" draggable="true"
+                            class="o_studio_community_field_item"
+                            t-att-class="{
+                                o_studio_community_active: app.id === this.state.appId,
+                                o_studio_community_drop_before: this.getDropClass(app) === 'o_studio_community_drop_before',
+                                o_studio_community_drop_after: this.getDropClass(app) === 'o_studio_community_drop_after',
+                            }"
+                            t-on-click="() => this.selectApp(app.id)"
+                            t-on-dragstart="(ev) => this.onDragStart(ev, app)"
+                            t-on-dragend="() => this.onDragEnd()"
+                            t-on-dragover="(ev) => this.onDragOver(ev, app, false)"
+                            t-on-drop="(ev) => this.onDrop(ev)">
+                            <t t-set="icon" t-value="this.getAppIcon(app)"/>
+                            <span t-if="icon" class="o_studio_community_app_icon o_studio_community_app_icon_small"
+                                t-att-style="'background:' + icon.background + ';color:' + icon.color">
+                                <i class="oi" t-att-data-icon="icon.icon"/>
+                            </span>
+                            <img t-elif="app.has_icon_image" alt=""
+                                class="o_studio_community_app_icon o_studio_community_app_icon_small"
+                                t-attf-src="/web/image/ir.ui.menu/{{ app.id }}/web_icon_data"/>
+                            <span t-else="" class="o_studio_community_app_icon o_studio_community_app_icon_small">
+                                <StudioIcon name="'apps'" size="14"/>
+                            </span>
+                            <span class="o_studio_community_field_item_label" t-out="app.name"/>
+                        </button>
+                    </div>
+                </aside>
+
+                <main class="o_studio_community_stage">
+                    <div class="o_studio_community_menu_tree">
+                        <header>
+                            <div>
+                                <h2 t-out="this.getMenu(this.state.appId) ? this.getMenu(this.state.appId).name : ''"/>
+                                <p class="o_studio_community_hint">Drag a menu to reorder it, or onto another one to nest it.</p>
+                            </div>
+                            <button class="o_studio_community_btn o_studio_community_btn_primary" t-on-click="() => this.addMenu()">
+                                <StudioIcon name="'plus'" size="15"/>
+                                <span>Add menu</span>
+                            </button>
+                        </header>
+                        <div t-foreach="this.getRows()" t-as="row" t-key="row.menu.id" draggable="true"
+                            class="o_studio_community_menu_row"
+                            t-att-class="{
+                                o_studio_community_selected: row.menu.id === this.state.menuId,
+                                o_studio_community_drop_before: this.getDropClass(row.menu) === 'o_studio_community_drop_before',
+                                o_studio_community_drop_after: this.getDropClass(row.menu) === 'o_studio_community_drop_after',
+                                o_studio_community_drop_inside: this.getDropClass(row.menu) === 'o_studio_community_drop_inside',
+                            }"
+                            t-att-style="'margin-left:' + (row.depth * 28) + 'px'"
+                            t-on-click="() => this.selectMenu(row.menu.id)"
+                            t-on-dragstart="(ev) => this.onDragStart(ev, row.menu)"
+                            t-on-dragend="() => this.onDragEnd()"
+                            t-on-dragover="(ev) => this.onDragOver(ev, row.menu, true)"
+                            t-on-drop="(ev) => this.onDrop(ev)">
+                            <StudioIcon name="'grip'" size="14" className="'o_studio_community_grip'"/>
+                            <span class="o_studio_community_menu_name" t-out="row.menu.name"/>
+                            <code t-if="row.menu.res_model" t-out="row.menu.res_model"/>
+                            <span t-elif="!row.menu.action_id" class="o_studio_community_chip">Folder</span>
+                        </div>
+                        <div t-if="!this.getRows().length" class="o_studio_community_empty o_studio_community_empty_large">
+                            This app has no menu yet. Add the first one.
+                        </div>
+                    </div>
+                </main>
+
+                <aside t-if="selected" class="o_studio_community_panel o_studio_community_properties">
+                    <header class="o_studio_community_properties_header">
+                        <span class="o_studio_community_properties_icon"><StudioIcon name="'menu'" size="18"/></span>
+                        <div>
+                            <small t-if="selected.parent_id">Menu</small>
+                            <small t-else="">App</small>
+                            <strong t-out="selected.name"/>
+                        </div>
+                    </header>
+                    <div class="o_studio_community_panel_body">
+                        <label class="o_studio_community_prop">
+                            <span>Name</span>
+                            <input type="text" class="o_studio_community_control"
+                                t-att-value="selected.name" t-on-change="(ev) => this.rename(ev.target.value)"/>
+                        </label>
+
+                        <div class="o_studio_community_prop">
+                            <span>Opens</span>
+                            <p t-if="selected.res_model" class="o_studio_community_fact_line">
+                                <StudioIcon name="'db'" size="15"/><code t-out="selected.res_model"/>
+                            </p>
+                            <p t-elif="selected.action_id" class="o_studio_community_hint">A custom action of an app.</p>
+                            <p t-else="" class="o_studio_community_hint">Nothing: it only groups its submenus.</p>
+                            <button class="o_studio_community_btn o_studio_community_btn_block" t-on-click="() => this.chooseModel()">
+                                <StudioIcon name="'link'" size="15"/>
+                                <span>Choose an existing model</span>
+                            </button>
+                            <button class="o_studio_community_btn o_studio_community_btn_block" t-on-click="() => this.newModel()">
+                                <StudioIcon name="'plus'" size="15"/>
+                                <span>New model in a submenu</span>
+                            </button>
+                        </div>
+
+                        <t t-if="this.state.action">
+                            <div class="o_studio_community_prop">
+                                <span>Views</span>
+                                <label t-foreach="this.actionViewTypes" t-as="view" t-key="view.type"
+                                    class="o_studio_community_check">
+                                    <input type="checkbox" t-att-checked="this.getActionModes().includes(view.type)"
+                                        t-on-change="(ev) => this.toggleMode(view.type, ev.target.checked)"/>
+                                    <span t-out="view.label"/>
+                                </label>
+                            </div>
+                            <label class="o_studio_community_prop">
+                                <span>Only records matching</span>
+                                <input type="text" class="o_studio_community_control o_studio_community_code"
+                                    placeholder="[('active', '=', True)]"
+                                    t-att-value="this.state.action.domain or ''"
+                                    t-on-change="(ev) => this.setActionValue('domain', ev.target.value)"/>
+                            </label>
+                            <label class="o_studio_community_prop">
+                                <span>Context</span>
+                                <input type="text" class="o_studio_community_control o_studio_community_code"
+                                    placeholder="{'search_default_my': 1}"
+                                    t-att-value="this.state.action.context or ''"
+                                    t-on-change="(ev) => this.setActionValue('context', ev.target.value || '{}')"/>
+                            </label>
+                            <button class="o_studio_community_btn o_studio_community_btn_primary o_studio_community_btn_block"
+                                t-on-click="() => this.editViews()">
+                                <StudioIcon name="'pencil'" size="15"/>
+                                <span>Edit its views</span>
+                            </button>
+                        </t>
+
+                        <div class="o_studio_community_danger_zone">
+                            <p t-if="selected.is_standard" class="o_studio_community_hint">
+                                This menu belongs to an app: an update of that app can restore it.
+                            </p>
+                            <button class="o_studio_community_btn o_studio_community_btn_danger o_studio_community_btn_block"
+                                t-on-click="() => this.deleteMenu()">
+                                <StudioIcon name="'trash'" size="15"/>
+                                <span>Delete</span>
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </t>
+
+</templates>

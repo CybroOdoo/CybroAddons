@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.FieldDialog">
+        <Dialog title="this.getTitle()" size="'md'" contentClass="'o_studio_community_dialog'">
+            <div class="o_studio_community_dialog_body">
+                <div t-if="this.isRelational()" class="o_studio_community_prop">
+                    <span>Linked model</span>
+                    <ModelPicker value="this.state.relation" onSelect="(model) => this.selectModel(model)"/>
+                    <small t-if="this.getType() === 'one2many'" class="o_studio_community_hint">
+                        A link back to this record is added on the chosen model.
+                    </small>
+                </div>
+
+                <t t-if="this.getType() === 'related'">
+                    <label class="o_studio_community_prop">
+                        <span>Through</span>
+                        <select class="o_studio_community_control" t-on-change="(ev) => this.selectLink(ev.target.value)">
+                            <option value="">Choose a linked record…</option>
+                            <option t-foreach="this.getLinkFields()" t-as="link" t-key="link.name"
+                                t-att-value="link.name" t-out="link.string"/>
+                        </select>
+                    </label>
+                    <label t-if="this.state.relatedVia" class="o_studio_community_prop">
+                        <span>Field to display</span>
+                        <select class="o_studio_community_control" t-on-change="(ev) => this.selectRelated(ev.target.value)">
+                            <option value="">Choose a field…</option>
+                            <option t-foreach="this.getRelatedOptions()" t-as="option" t-key="option.name"
+                                t-att-value="option.name" t-out="option.string"/>
+                        </select>
+                    </label>
+                </t>
+
+                <label class="o_studio_community_prop">
+                    <span>Label</span>
+                    <input type="text" class="o_studio_community_control" placeholder="e.g. Delivery instructions"
+                        t-att-value="this.state.label" t-on-input="(ev) => this.state.label = ev.target.value"/>
+                </label>
+
+                <div t-if="this.getType() === 'selection'" class="o_studio_community_prop">
+                    <span>Options</span>
+                    <SelectionEditor options="[]" onChange="(options) => this.state.options = options"/>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="o_studio_community_btn o_studio_community_btn_primary" t-on-click="() => this.confirm()">Add field</button>
+                <button class="o_studio_community_btn" t-on-click="() => this.props.close()">Cancel</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

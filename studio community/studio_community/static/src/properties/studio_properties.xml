@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.StudioProperties">
+        <t t-set="node" t-value="this.getNode()"/>
+        <t t-set="field" t-value="this.getField()"/>
+        <aside class="o_studio_community_panel o_studio_community_properties">
+            <header class="o_studio_community_properties_header">
+                <span class="o_studio_community_properties_icon"><StudioIcon name="this.getIcon()" size="18"/></span>
+                <div>
+                    <small t-out="this.getKind()"/>
+                    <strong t-out="this.getTitle()"/>
+                </div>
+            </header>
+
+            <div class="o_studio_community_panel_body">
+                <!-- Definition of a field -->
+                <t t-if="field">
+                    <label class="o_studio_community_prop">
+                        <span>Label</span>
+                        <input type="text" class="o_studio_community_control"
+                            t-att-value="this.getTitle()" t-on-change="(ev) => this.setLabel(ev.target.value)"/>
+                        <small t-if="!field.manual" class="o_studio_community_hint">Standard field: renamed in this view only.</small>
+                    </label>
+                    <label t-if="field.manual" class="o_studio_community_prop">
+                        <span>Help tooltip</span>
+                        <textarea class="o_studio_community_control" rows="2"
+                            t-att-value="field.help or ''" t-on-change="(ev) => this.setHelp(ev.target.value)"/>
+                    </label>
+                    <div t-if="this.canEditOptions()" class="o_studio_community_prop">
+                        <span>Options</span>
+                        <SelectionEditor t-key="field.name + field.selection.length" options="field.selection"
+                            onChange="(options) => this.setSelectionDraft(options)"/>
+                        <button t-if="this.getSelectionDraft()" type="button"
+                            class="o_studio_community_btn o_studio_community_btn_primary o_studio_community_btn_block"
+                            t-on-click="() => this.saveOptions()">Save options</button>
+                    </div>
+                </t>
+
+                <!-- Attributes -->
+                <t t-foreach="this.getSchema()" t-as="descriptor" t-key="descriptor.attr">
+                    <label t-if="descriptor.type === 'toggle'" class="o_studio_community_prop o_studio_community_prop_toggle">
+                        <span t-out="descriptor.label"/>
+                        <input type="checkbox" class="o_studio_community_switch" role="switch"
+                            t-att-checked="this.isChecked(descriptor)"
+                            t-on-change="(ev) => this.toggle(descriptor, ev.target.checked)"/>
+                    </label>
+
+                    <label t-elif="descriptor.type === 'select'" class="o_studio_community_prop">
+                        <span t-out="descriptor.label"/>
+                        <select class="o_studio_community_control"
+                            t-on-change="(ev) => this.setValue(descriptor, ev.target.value, ev.target)">
+                            <option t-foreach="descriptor.options" t-as="option" t-key="option[0]"
+                                t-att-value="option[0]" t-att-selected="option[0] === this.getValue(descriptor)"
+                                t-out="option[1]"/>
+                        </select>
+                    </label>
+
+                    <label t-elif="descriptor.type === 'field'" class="o_studio_community_prop">
+                        <span t-out="descriptor.label"/>
+                        <select class="o_studio_community_control"
+                            t-on-change="(ev) => this.setValue(descriptor, ev.target.value, ev.target)">
+                            <option t-if="!descriptor.required" value="">None</option>
+                            <option t-foreach="this.getFieldOptions(descriptor)" t-as="option" t-key="option.name"
+                                t-att-value="option.name" t-att-selected="option.name === this.getValue(descriptor)"
+                                t-out="option.string"/>
+                        </select>
+                    </label>
+
+                    <div t-elif="descriptor.type === 'condition'" class="o_studio_community_prop">
+                        <span t-out="descriptor.label"/>
+                        <t t-set="mode" t-value="this.getConditionMode(descriptor)"/>
+                        <div class="o_studio_community_segment o_studio_community_segment_full" role="group">
+                            <button type="button" t-att-class="{ o_studio_community_active: mode === 'never' }"
+                                t-on-click="() => this.setConditionMode(descriptor, 'never')">No</button>
+                            <button type="button" t-att-class="{ o_studio_community_active: mode === 'always' }"
+                                t-on-click="() => this.setConditionMode(descriptor, 'always')">Always</button>
+                            <button type="button" t-att-class="{ o_studio_community_active: mode === 'conditional' }"
+                                t-on-click="() => this.setConditionMode(descriptor, 'conditional')">When…</button>
+                        </div>
+                        <ConditionEditor t-if="mode === 'conditional'"
+                            t-key="node.path + descriptor.attr + this.getConditionValue(descriptor)"
+                            value="this.getConditionValue(descriptor)"
+                            fields="this.getEditor().getFields()"
+                            onChange="(expression) => this.setCondition(descriptor, expression)"/>
+                    </div>
+
+                    <div t-elif="descriptor.type === 'groups'" class="o_studio_community_prop">
+                        <span t-out="descriptor.label"/>
+                        <GroupsPicker value="this.getValue(descriptor)"
+                            onChange="(value) => this.setValue(descriptor, value)"/>
+                    </div>
+
+                    <label t-elif="descriptor.type === 'code'" class="o_studio_community_prop">
+                        <span t-out="descriptor.label"/>
+                        <input type="text" class="o_studio_community_control o_studio_community_code"
+                            t-att-placeholder="descriptor.placeholder or ''"
+                            t-att-value="this.getValue(descriptor)"
+                            t-on-change="(ev) => this.setValue(descriptor, ev.target.value, ev.target)"/>
+                    </label>
+
+                    <label t-else="" class="o_studio_community_prop">
+                        <span t-out="descriptor.label"/>
+                        <input class="o_studio_community_control"
+                            t-att-type="descriptor.type === 'number' ? 'number' : 'text'"
+                            t-att-placeholder="descriptor.placeholder or ''"
+                            t-att-value="this.getValue(descriptor)"
+                            t-on-change="(ev) => this.setValue(descriptor, ev.target.value, ev.target)"/>
+                    </label>
+                </t>
+
+                <p t-if="this.isView() and !this.getSchema().length" class="o_studio_community_hint">
+                    Select an element of the view to change its properties.
+                </p>
+
+                <!-- Technical details and removal -->
+                <dl t-if="field" class="o_studio_community_facts">
+                    <dt>Technical name</dt><dd><code t-out="field.name"/></dd>
+                    <dt>Type</dt><dd t-out="field.type"/>
+                    <t t-if="field.relation"><dt>Related model</dt><dd><code t-out="field.relation"/></dd></t>
+                </dl>
+                <dl t-elif="this.isView()" class="o_studio_community_facts">
+                    <dt>Model</dt><dd><code t-out="this.getEditor().state.data.model"/></dd>
+                    <t t-if="this.getEditor().state.data.view_xml_id">
+                        <dt>View</dt><dd><code t-out="this.getEditor().state.data.view_xml_id"/></dd>
+                    </t>
+                    <dt>Studio changes</dt><dd t-out="this.getEditor().state.data.change_count"/>
+                </dl>
+
+                <div t-if="!this.isView()" class="o_studio_community_danger_zone">
+                    <button type="button" class="o_studio_community_btn o_studio_community_btn_block"
+                        t-on-click="() => this.removeFromView()">
+                        <StudioIcon name="'eye_off'" size="15"/>
+                        <span>Remove from view</span>
+                    </button>
+                    <button t-if="field and field.manual" type="button"
+                        class="o_studio_community_btn o_studio_community_btn_danger o_studio_community_btn_block"
+                        t-on-click="() => this.deleteField()">
+                        <StudioIcon name="'trash'" size="15"/>
+                        <span>Delete field</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </t>
+
+</templates>

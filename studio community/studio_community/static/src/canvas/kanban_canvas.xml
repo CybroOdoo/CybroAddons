@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.KanbanCanvas">
+        <t t-set="editor" t-value="this.getEditor()"/>
+        <t t-set="card" t-value="this.getCard()"/>
+        <div class="o_studio_community_kanban">
+            <div t-if="!card" class="o_studio_community_empty o_studio_community_empty_large">
+                This kanban view uses a custom layout. Its settings can be changed in the panel on the right.
+            </div>
+            <t t-else="">
+                <div t-foreach="this.getColumnTitles()" t-as="title" t-key="title_index"
+                    class="o_studio_community_kanban_column">
+                    <div class="o_studio_community_kanban_title">
+                        <span t-if="title" t-out="title"/>
+                        <span t-else="" class="o_studio_community_bar" style="width: 40%"/>
+                    </div>
+                    <div t-if="title_index === 0" class="o_studio_community_card"
+                        t-att-class="editor.getDropClass(card.path)"
+                        t-on-dragover="(ev) => editor.onDragOver(ev, card.path, 'inside')"
+                        t-on-drop="(ev) => editor.onDrop(ev)">
+                        <div t-foreach="this.getCardFields()" t-as="field" t-key="field.path"
+                            class="o_studio_community_node o_studio_community_card_field"
+                            t-att-class="this.getNodeClass(field)" draggable="true"
+                            t-att-data-studio-path="field.path"
+                            t-on-click="(ev) => this.onSelect(ev, field)"
+                            t-on-dragstart="(ev) => this.onDragStart(ev, field)"
+                            t-on-dragend="() => editor.onDragEnd()"
+                            t-on-dragover="(ev) => editor.onDragOver(ev, field.path)"
+                            t-on-drop="(ev) => editor.onDrop(ev)">
+                            <StudioIcon name="this.getIcon(field)" size="14"/>
+                            <span t-out="this.getLabel(field)"/>
+                        </div>
+                        <div t-if="!this.getCardFields().length" class="o_studio_community_empty">Drop fields here</div>
+                    </div>
+                    <div t-foreach="title_index === 0 ? [0] : [0, 1]" t-as="sample" t-key="sample"
+                        class="o_studio_community_card o_studio_community_card_sample">
+                        <span class="o_studio_community_bar" style="width: 70%"/>
+                        <span class="o_studio_community_bar" style="width: 45%"/>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+
+</templates>

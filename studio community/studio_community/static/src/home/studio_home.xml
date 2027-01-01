@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="studio_community.StudioHome">
+        <div class="o_studio_community_screen o_studio_community_home">
+            <StudioTopbar navigate="this.props.navigate" close="this.props.close" active="'home'"/>
+            <div class="o_studio_community_home_body">
+                <main class="o_studio_community_home_main">
+                    <h1>Customise your <em>Odoo</em></h1>
+                    <p class="o_studio_community_lead">
+                        Build apps, add fields and reshape any screen, without writing code.
+                    </p>
+                    <div class="o_studio_community_search o_studio_community_search_large">
+                        <StudioIcon name="'search'" size="18"/>
+                        <input type="text" placeholder="Search an app to customise…" aria-label="Search an app"
+                            t-ref="this.searchRef"
+                            t-att-value="this.state.search"
+                            t-on-input="(ev) => this.state.search = ev.target.value"
+                            t-on-keydown="(ev) => this.onSearchKeydown(ev)"/>
+                        <kbd>Ctrl K</kbd>
+                    </div>
+
+                    <h2>Quick actions</h2>
+                    <div class="o_studio_community_quick_actions">
+                        <button t-foreach="this.quickActions" t-as="quickAction" t-key="quickAction.key"
+                            class="o_studio_community_quick_action"
+                            t-att-style="'animation-delay:' + (quickAction_index * 40) + 'ms'"
+                            t-on-click="() => this.runQuickAction(quickAction.key)">
+                            <span class="o_studio_community_quick_icon"><StudioIcon name="quickAction.icon" size="28"/></span>
+                            <strong t-out="quickAction.label"/>
+                            <small t-out="quickAction.help"/>
+                            <span class="o_studio_community_quick_start">
+                                Start <StudioIcon name="'chevron_right'" size="14"/>
+                            </span>
+                        </button>
+                    </div>
+
+                    <h2>Your apps</h2>
+                    <div class="o_studio_community_apps">
+                        <button t-foreach="this.getApps()" t-as="app" t-key="app.id"
+                            class="o_studio_community_app" t-on-click="() => this.openApp(app)">
+                            <span t-if="app.icon" class="o_studio_community_app_icon"
+                                t-att-style="'background:' + app.icon.background + ';color:' + app.icon.color">
+                                <i class="oi" t-att-data-icon="app.icon.icon"/>
+                            </span>
+                            <img t-elif="app.image" class="o_studio_community_app_icon" t-att-src="app.image" alt=""/>
+                            <span t-else="" class="o_studio_community_app_icon"><StudioIcon name="'apps'" size="20"/></span>
+                            <span class="o_studio_community_app_name" t-out="app.name"/>
+                            <StudioIcon name="'chevron_right'" size="15" className="'o_studio_community_app_arrow'"/>
+                        </button>
+                        <p t-if="!this.getApps().length" class="o_studio_community_hint">No app matches your search.</p>
+                    </div>
+                </main>
+
+                <aside class="o_studio_community_home_aside">
+                    <section t-if="this.state.data" class="o_studio_community_card_panel">
+                        <header>
+                            <h2>Recent changes</h2>
+                            <span class="o_studio_community_chip"><t t-out="this.state.data.change_count"/> in total</span>
+                        </header>
+                        <ol class="o_studio_community_timeline">
+                            <li t-foreach="this.state.data.changes" t-as="change" t-key="change.id"
+                                t-att-class="{ o_studio_community_undone: change.state === 'undone' }">
+                                <span class="o_studio_community_timeline_icon">
+                                    <StudioIcon name="this.getKindIcon(change)" size="14"/>
+                                </span>
+                                <div>
+                                    <strong t-out="change.name"/>
+                                    <small>
+                                        <t t-if="change.model_name"><t t-out="change.model_name"/> · </t>
+                                        <t t-out="this.formatDate(change.date)"/> · <t t-out="change.user"/>
+                                    </small>
+                                </div>
+                                <button t-if="change.can_undo" class="o_studio_community_link"
+                                    t-on-click="() => this.undo(change)">Undo</button>
+                            </li>
+                        </ol>
+                        <p t-if="!this.state.data.changes.length" class="o_studio_community_hint">
+                            Nothing yet. Your changes will be listed here, ready to be undone.
+                        </p>
+                        <button class="o_studio_community_btn o_studio_community_btn_block" t-on-click="() => this.openHistory()">
+                            <StudioIcon name="'history'" size="15"/>
+                            <span>View full history</span>
+                        </button>
+                    </section>
+                    <section class="o_studio_community_tip">
+                        <StudioIcon name="'sparkle'" size="18"/>
+                        <strong>Edit what you are looking at</strong>
+                        <p>Open any screen, then use the Studio button at the top right to customise it in place.</p>
+                    </section>
+                </aside>
+            </div>
+        </div>
+    </t>
+
+</templates>
