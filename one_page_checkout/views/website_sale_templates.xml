@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- This template inherits from the website_sale.payment template and
+    is used for the one-page checkout payment step. -->
+    <template id="one_page_checkout_payment" inherit_id="website_sale.payment">
+        <xpath expr="//t[@t-call='website_sale.checkout_layout']" position="replace">
+            <!-- The step is 20 if the partner is inactive, or 40 if the
+            partner is active; it is passed to the layout as an attribute. -->
+            <t t-call="website_sale.checkout_layout"
+               step="20 if website_sale_order.partner_id.active == False else 40">
+                <div class="single_pg_checkout_layout">
+                    <div class='col-auto'/>
+
+                    <div class='col-12'>
+                        <div class="col-12">
+                            <!-- This calls the payment template for the right column.
+                    If the partner is inactive, it adds the "block-ui" class to the column. -->
+                            <div t-attf-class="column #{'block-ui' if website_sale_order.partner_id.active == False else ''}">
+                                <t t-call="one_page_checkout.payment"/>
+                                <!-- This calls the cart_summary and extra_info templates for the left column. -->
+                                <div class="row">
+                                    <t t-call="one_page_checkout.extra_info"/>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <!-- This calls the address column template for the middle column. -->
+                                <div class="col-12">
+                                    <t t-call="one_page_checkout.address_column"/>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- This displays any errors that occur during checkout. -->
+                        <div class="col-12" t-if="errors">
+                            <t t-foreach="errors" t-as="error">
+                                <div class="alert alert-danger" t-if="error" role="alert">
+                                    <h4>
+                                        <t t-out="error[0]"/>
+                                    </h4>
+                                    <t t-out="error[1]"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </xpath>
+    </template>
+    <!-- This template inherits from the website_sale.cart template and is
+    used for the one-page checkout cart feature. -->
+    <template id="one_page_checkout_checkout"
+              inherit_id="website_sale.checkout">
+        <!-- The "redirect" value is now passed as an attribute of the
+        t-call; override it with the URL for the one-page checkout. -->
+        <xpath expr="(//t[@t-call][@*[starts-with(name(), 'redirect')]])[1]" position="attributes">
+            <attribute name="redirect.f"/>
+            <attribute name="redirect.translate"/>
+            <attribute name="redirect">'/shop/checkout?express=1'</attribute>
+        </xpath>
+    </template>
+</odoo>

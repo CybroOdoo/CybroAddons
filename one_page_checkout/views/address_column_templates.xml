@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<!--    Template for the address column   -->
+    <template id="address_column" name="Address Column">
+        <div class="col-12 col-xl order-xl-1 oe_cart">
+            <div class="row"
+                 t-if="not only_services and not is_public_user">
+                <div class="col-lg-12">
+                    <h3 class="o_page_header mt8">
+                        Billing Address
+                    </h3>
+                </div>
+                <!-- Call the address_kanban template for the billing address -->
+                <div class="col-lg-12 one_kanban">
+                    <t t-call="website_sale.address_card"
+                        contact="order.partner_id"
+                        selected="True"
+                        address_type.f="billing"
+                        can_be_edited="True"
+                        new_address_url.f="/shop/address?address_type=billing"/>
+                </div>
+            </div>
+            <!-- Display the shipping address header if the user is not a
+            public user and has permission to access the delivery/invoice address group -->
+            <t t-if="not only_services and not is_public_user"
+               groups="account.group_delivery_invoice_address">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <h3 class="o_page_header mt16 mb4">
+                            Shipping Address
+                        </h3>
+                    </div>
+                </div>
+                <div class="col-lg-12 one_kanban">
+                    <t t-call="website_sale.address_card"
+                        contact="order.partner_shipping_id"
+                        selected="True"
+                        address_type.f="delivery"
+                        can_be_edited="True"
+                        new_address_url.f="/shop/address?address_type=delivery"/>
+                </div>
+                <div class="row all_shipping">
+                    <div class="col-lg-12">
+                        <div class="row mt8">
+                            <!-- Display a button to add a new shipping address -->
+                            <div class="col-md-12 col-lg-12 one_kanban">
+                                <form action="/shop/address"
+                                      method="post"
+                                      class=''>
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           t-att-value="request.csrf_token()"
+                                           t-nocache="The csrf token must always be up to date."/>
+                                    <a role="button"
+                                       href="#"
+                                       class='a-submit btn btn-secondary mb-2 btn-block'>
+                                        <i class="oi oi-filled" data-icon="add_box"/>
+                                        <span>
+                                            Add an address
+                                        </span>
+                                    </a>
+                                </form>
+                            </div>
+                            <!-- Loop over each shipping address and call
+                            the address_kanban template for each address -->
+                            <t t-foreach="shippings"
+                               t-as="ship">
+                                <div class="col-md-12 col-lg-6 one_kanban mb-2">
+                                    <t t-call="website_sale.address_card"
+                                        contact="ship"
+                                        selected="order.partner_shipping_id==ship"
+                                        address_type.f="delivery"
+                                        can_be_edited="not order.partner_id or (ship.id in order.partner_id.child_ids.ids)"
+                                        show_removal="not (order.partner_shipping_id == ship)"
+                                        new_address_url.f="/shop/address?address_type=delivery"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </t>
+            <!-- Call the one_page_checkout.address_form template -->
+            <t t-call="one_page_checkout.address_form"/>
+        </div>
+    </template>
+</odoo>
