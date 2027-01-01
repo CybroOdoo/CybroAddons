@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_scouting_list" model="ir.ui.view">
+        <field name="name">agriculture.scouting.list</field>
+        <field name="model">agriculture.scouting</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'closed'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="cycle_id"/>
+                <field name="plot_id" optional="show"/>
+                <field name="issue_type"/>
+                <field name="issue"/>
+                <field name="severity" widget="badge" decoration-info="severity == 'low'"
+                       decoration-warning="severity == 'medium'" decoration-danger="severity == 'high'"/>
+                <field name="incidence"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_scouting_form" model="ir.ui.view">
+        <field name="name">agriculture.scouting.form</field>
+        <field name="model">agriculture.scouting</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_close" type="object" string="Close" class="btn-primary"
+                            groups="agriculture_basic.group_agri_user" invisible="state != 'open'"/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            groups="agriculture_basic.group_agri_user" invisible="state != 'closed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group string="Where">
+                            <field name="cycle_id" options="{'no_create': True}" readonly="state == 'closed'"/>
+                            <field name="farm_id"/>
+                            <field name="plot_id"/>
+                            <field name="crop_id"/>
+                            <field name="date" readonly="state == 'closed'"/>
+                            <field name="user_id" readonly="state == 'closed'"/>
+                        </group>
+                        <group string="What was found">
+                            <field name="issue_type" readonly="state == 'closed'"/>
+                            <field name="issue" placeholder="e.g. Aphids under the leaves" readonly="state == 'closed'"/>
+                            <field name="severity" widget="radio" options="{'horizontal': true}" readonly="state == 'closed'"/>
+                            <field name="incidence" readonly="state == 'closed'"/>
+                        </group>
+                    </group>
+                    <field name="description" placeholder="Describe what you saw..." readonly="state == 'closed'"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_scouting_search" model="ir.ui.view">
+        <field name="name">agriculture.scouting.search</field>
+        <field name="model">agriculture.scouting</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="issue"/>
+                <field name="cycle_id"/>
+                <field name="farm_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="high" string="High Severity" domain="[('severity', '=', 'high')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_type" string="Issue Type" context="{'group_by': 'issue_type'}"/>
+                    <filter name="group_severity" string="Severity" context="{'group_by': 'severity'}"/>
+                    <filter name="group_cycle" string="Crop Cycle" context="{'group_by': 'cycle_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_scouting" model="ir.actions.act_window">
+        <field name="name">Crop Scouting</field>
+        <field name="res_model">agriculture.scouting</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Note the first finding</p>
+            <p>Walked the field and saw pests, disease or weeds? Write down what it is, how bad it is and how much of the field it touches.</p>
+        </field>
+    </record>
+    <menuitem id="menu_agri_scouting" name="Crop Scouting" parent="menu_agri_operations" action="action_scouting"
+              sequence="30" groups="agriculture_basic.group_feature_health"/>
+
+    <record id="view_crop_cycle_form_scouting" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.scouting</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <button name="action_view_harvests" position="after">
+                <button name="action_view_scouting" type="object" class="oe_stat_button" icon="bug_report"
+                        groups="agriculture_basic.group_feature_health" invisible="state in ('draft', 'cancelled')">
+                    <field name="scouting_open_count" widget="statinfo" string="Open Findings"/>
+                </button>
+            </button>
+        </field>
+    </record>
+</odoo>

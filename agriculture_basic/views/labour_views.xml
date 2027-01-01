@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- #112 workers -->
+    <record id="view_employee_form_agri" model="ir.ui.view">
+        <field name="name">hr.employee.form.agriculture</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <notebook position="inside">
+                <page string="Farm Work" name="agriculture" groups="agriculture_basic.group_feature_labour">
+                    <group>
+                        <group>
+                            <field name="agri_is_worker"/>
+                            <field name="agri_worker_type" invisible="not agri_is_worker" required="agri_is_worker"/>
+                            <field name="agri_farm_id" invisible="not agri_is_worker"/>
+                        </group>
+                    </group>
+                </page>
+            </notebook>
+        </field>
+    </record>
+    <record id="action_agri_worker" model="ir.actions.server">
+        <field name="name">Farm Workers</field>
+        <field name="model_id" ref="model_agriculture_farm"/>
+        <field name="state">code</field>
+        <field name="code">action = env['hr.employee'].action_view_agri_workers()</field>
+    </record>
+    <menuitem id="menu_agri_workers" name="Workers" parent="menu_agri_config" action="action_agri_worker"
+              sequence="45" groups="agriculture_basic.group_feature_labour"/>
+
+    <!-- #113 hours -->
+    <record id="view_field_activity_form_labour" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.form.labour</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="inherit_id" ref="view_field_activity_form"/>
+        <field name="arch" type="xml">
+            <page name="notes" position="before">
+                <page string="Timesheet" name="timesheet" groups="agriculture_basic.group_feature_labour">
+                    <field name="timesheet_ids">
+                        <list editable="bottom">
+                            <field name="date"/>
+                            <field name="employee_id" string="Worker" required="1" domain="[('agri_is_worker', '=', True)]"
+                                   options="{'no_create': True}"/>
+                            <field name="name" string="Work Done" required="0"/>
+                            <field name="unit_amount" string="Hours" widget="float_time" sum="Total"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_harvest_form_labour" model="ir.ui.view">
+        <field name="name">agriculture.harvest.form.labour</field>
+        <field name="model">agriculture.harvest</field>
+        <field name="inherit_id" ref="view_harvest_form"/>
+        <field name="arch" type="xml">
+            <page name="notes" position="before">
+                <page string="Timesheet" name="timesheet" groups="agriculture_basic.group_feature_labour">
+                    <field name="timesheet_ids">
+                        <list editable="bottom">
+                            <field name="date"/>
+                            <field name="employee_id" string="Worker" required="1" domain="[('agri_is_worker', '=', True)]"
+                                   options="{'no_create': True}"/>
+                            <field name="name" string="Work Done" required="0"/>
+                            <field name="unit_amount" string="Hours" widget="float_time" sum="Total"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_agri_timesheet_list" model="ir.ui.view">
+        <field name="name">account.analytic.line.list.agriculture.timesheet</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false">
+                <field name="date"/>
+                <field name="employee_id" string="Worker"/>
+                <field name="agri_cycle_id"/>
+                <field name="agri_activity_id" optional="show"/>
+                <field name="agri_harvest_id" optional="show"/>
+                <field name="name" string="Work Done"/>
+                <field name="unit_amount" string="Hours" widget="float_time" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_agri_timesheet_pivot" model="ir.ui.view">
+        <field name="name">account.analytic.line.pivot.agriculture.timesheet</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="agri_cycle_id" type="row"/>
+                <field name="employee_id" type="row"/>
+                <field name="unit_amount" type="measure" string="Hours" widget="float_time"/>
+                <field name="amount" invisible="1"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_agri_timesheet_search" model="ir.ui.view">
+        <field name="name">account.analytic.line.search.agriculture.timesheet</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id" string="Worker"/>
+                <field name="agri_cycle_id"/>
+                <field name="name"/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_worker" string="Worker" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_cycle" string="Crop Cycle" context="{'group_by': 'agri_cycle_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_agri_timesheet" model="ir.actions.act_window">
+        <field name="name">Farm Timesheets</field>
+        <field name="res_model">account.analytic.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('project_id', '!=', False), ('agri_cycle_id', '!=', False)]</field>
+        <field name="search_view_id" ref="view_agri_timesheet_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_agri_timesheet_list')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_agri_timesheet_pivot')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hours yet</p>
+            <p>Open a field activity or a harvest and add the workers and their hours in the Timesheet tab.</p>
+        </field>
+    </record>
+    <menuitem id="menu_agri_timesheets" name="Timesheets" parent="menu_agri_operations" action="action_agri_timesheet"
+              sequence="50" groups="agriculture_basic.group_feature_labour"/>
+
+    <record id="view_crop_cycle_form_labour" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.labour</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <button name="action_view_harvests" position="after">
+                <button name="action_view_timesheets" type="object" class="oe_stat_button" icon="timer"
+                        groups="agriculture_basic.group_feature_labour" invisible="not timesheet_hours">
+                    <field name="timesheet_hours" widget="statinfo" string="Hours Worked"/>
+                </button>
+            </button>
+        </field>
+    </record>
+</odoo>

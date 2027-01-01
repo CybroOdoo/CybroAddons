@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <div t-name="agriculture_basic.InventoryDashboard" class="o_action o_agri_dashboard">
+        <Layout display="{ controlPanel: {} }">
+            <t t-set-slot="control-panel-buttons">
+                <button class="btn btn-secondary" t-on-click="() => this.load()">Refresh</button>
+            </t>
+
+            <t t-if="!this.data.farms.length" t-call="agriculture_basic.DashboardNoFarm"/>
+
+            <div t-else="" class="container-fluid py-3">
+                <div class="o_agri_dashboard_panel card flex-row p-2 mb-4"><t t-call="agriculture_basic.DashboardFarmFilter"/></div>
+
+                <div class="o_agri_dashboard_grid mb-3">
+                    <DashboardCard tile="'products'" color="'blue'" icon="'inventory_2'" title.translate="Products in stock" value="this.integer(this.data.product_count)"></DashboardCard>
+                    <DashboardCard t-if="this.data.show_value" tile="'value'" color="'green'" icon="'payments'" title.translate="Stock value" value="this.money(this.data.value)"></DashboardCard>
+                    <DashboardCard tile="'out'" color="'amber'" icon="'shopping_basket'" title.translate="Out of stock" value="this.integer(this.data.out_of_stock.count)"></DashboardCard>
+                    <DashboardCard t-if="this.data.negative_count" tile="'negative'" color="'red'" icon="'warning'" title.translate="Below zero" value="this.integer(this.data.negative_count)"><span class="o_agri_dashboard_note">More was used than received</span></DashboardCard>
+                </div>
+
+                <div class="o_agri_dashboard_panels">
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Stock by product type</h3>
+                        <p t-if="!this.data.types.length" class="text-muted">Nothing in stock.</p>
+                        <DashboardBars t-else="" rows="this.rows(this.data.types)" color="'blue'"/>
+                    </section>
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Stock by farm and warehouse</h3>
+                        <p t-if="!this.data.places.length" class="text-muted">Nothing in stock.</p>
+                        <DashboardBars t-else="" rows="this.rows(this.data.places)" color="'teal'"/>
+                    </section>
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Products on hand</h3>
+                        <p t-if="!this.data.products.lines.length" class="text-muted">Nothing in stock.</p>
+                        <div t-else="" class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Product</th><th>Type</th><th class="text-end">On hand</th><th t-if="this.data.show_value" class="text-end">Value</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.data.products.lines" t-as="line" t-key="line.id">
+                                        <td t-out="line.name"/>
+                                        <td t-out="line.type"/>
+                                        <td class="text-end text-nowrap" t-att-class="{ 'text-danger': line.quantity &lt; 0 }"><t t-out="this.float(line.quantity)"/> <t t-out="line.uom"/></td>
+                                        <td t-if="this.data.show_value" class="text-end text-nowrap" t-out="this.money(line.value)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p t-if="this.data.products.count > this.data.products.lines.length" class="text-muted mt-2 mb-0">
+                            Showing <t t-out="this.data.products.lines.length"/> of <t t-out="this.data.products.count"/> products.
+                        </p>
+                    </section>
+                    <section t-if="this.data.out_of_stock.count" class="card p-3">
+                        <h3 class="h5 mb-3">Out of stock</h3>
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Product</th><th>Type</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="this.data.out_of_stock.lines" t-as="line" t-key="line.id">
+                                    <td t-out="line.name"/>
+                                    <td t-out="line.type"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="this.data.out_of_stock.count > this.data.out_of_stock.lines.length" class="text-muted mt-2 mb-0">
+                            Showing <t t-out="this.data.out_of_stock.lines.length"/> of <t t-out="this.data.out_of_stock.count"/> products.
+                        </p>
+                    </section>
+                </div>
+            </div>
+        </Layout>
+    </div>
+</templates>

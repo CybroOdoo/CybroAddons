@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- #108 stock -->
+    <record id="view_seed_stock_list" model="ir.ui.view">
+        <field name="name">product.product.list.agriculture.seed</field>
+        <field name="model">product.product</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="false" decoration-danger="agri_on_hand &lt;= 0">
+                <field name="display_name" string="Seed"/>
+                <field name="agri_crop_id" string="Crop"/>
+                <field name="agri_variety_id" string="Variety"/>
+                <field name="agri_seed_rate"/>
+                <field name="agri_on_hand" string="On Hand"/>
+                <field name="uom_id" string="Unit"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_seed_stock_search" model="ir.ui.view">
+        <field name="name">product.product.search.agriculture.seed</field>
+        <field name="model">product.product</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="agri_crop_id" string="Crop"/>
+                <field name="agri_variety_id" string="Variety"/>
+                <group>
+                    <filter name="group_crop" string="Crop" context="{'group_by': 'agri_crop_id'}"/>
+                    <filter name="group_variety" string="Variety" context="{'group_by': 'agri_variety_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_seed_stock" model="ir.actions.act_window">
+        <field name="name">Seed Stock</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('agri_type', '=', 'seed')]</field>
+        <field name="search_view_id" ref="view_seed_stock_search"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_seed_stock_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No seed yet</p>
+            <p>Open a product, choose Seed as Agriculture type and tell which crop and variety it grows.</p>
+        </field>
+    </record>
+
+    <!-- #111 usage -->
+    <record id="view_seed_usage_list" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.input.list.seed</field>
+        <field name="model">agriculture.field.activity.input</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false" delete="false">
+                <field name="date"/>
+                <field name="cycle_id"/>
+                <field name="farm_id" optional="hide"/>
+                <field name="crop_id"/>
+                <field name="variety_id"/>
+                <field name="product_id" string="Seed"/>
+                <field name="lot_id" optional="show"/>
+                <field name="quantity"/>
+                <field name="uom_id"/>
+                <field name="cost" sum="Total"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_seed_usage_pivot" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.input.pivot.seed</field>
+        <field name="model">agriculture.field.activity.input</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="cycle_id" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="quantity" type="measure"/>
+                <field name="cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_seed_usage_search" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.input.search.seed</field>
+        <field name="model">agriculture.field.activity.input</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="cycle_id"/>
+                <field name="product_id"/>
+                <field name="crop_id"/>
+                <field name="farm_id"/>
+                <filter name="date" string="Used On" date="date"/>
+                <group>
+                    <filter name="group_cycle" string="Crop Cycle" context="{'group_by': 'cycle_id'}"/>
+                    <filter name="group_product" string="Seed" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_crop" string="Crop" context="{'group_by': 'crop_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_seed_usage" model="ir.actions.act_window">
+        <field name="name">Seed Usage</field>
+        <field name="res_model">agriculture.field.activity.input</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('state', '=', 'done'), ('agri_type', '=', 'seed')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No seed used yet</p>
+            <p>Add the seed to a sowing under Field Activities and mark it as done.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_agri_seed_stock" name="Seed Stock" parent="menu_agri_operations" action="action_seed_stock" sequence="40"/>
+    <menuitem id="menu_agri_seed_usage" name="Seed Usage" parent="menu_agri_operations" action="action_seed_usage" sequence="45"/>
+
+    <record id="view_crop_cycle_form_seed" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.seed</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <button name="action_view_harvests" position="after">
+                <button name="action_view_seed_usage" type="object" class="oe_stat_button" icon="shopping_basket"
+                        invisible="not seed_line_count">
+                    <field name="seed_line_count" widget="statinfo" string="Seed Used"/>
+                </button>
+            </button>
+        </field>
+    </record>
+</odoo>

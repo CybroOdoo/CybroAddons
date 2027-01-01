@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- ================= Animal purposes ================= -->
+     <record id="purpose_milk" model="agriculture.animal.purpose">
+        <field name="name">Milk</field><field name="sequence">10</field><field name="color">4</field>
+        <field name="is_milk" eval="True"/>
+    </record>
+    <record id="purpose_meat" model="agriculture.animal.purpose">
+        <field name="name">Meat</field><field name="sequence">20</field><field name="color">1</field>
+    </record>
+    <record id="purpose_breeding" model="agriculture.animal.purpose">
+        <field name="name">Breeding</field><field name="sequence">30</field><field name="color">10</field>
+        <field name="is_breeding" eval="True"/>
+    </record>
+    <!-- ================= Laying hens, received from a hatchery ================= -->
+    <record id="demo_hatchery" model="res.partner">
+        <field name="name">Happy Chicks Hatchery (Demo)</field>
+        <field name="is_company" eval="True"/>
+    </record>
+    <record id="demo_shed_layer" model="agriculture.shed">
+        <field name="name">Layer House</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="capacity">250</field>
+    </record>
+    <record id="demo_breed_layer" model="agriculture.breed">
+        <field name="name">Lohmann Brown</field>
+        <field name="species">poultry</field>
+    </record>
+    <record id="demo_flock_layer" model="agriculture.flock">
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="shed_id" ref="demo_shed_layer"/>
+        <field name="species">poultry</field>
+        <field name="breed_id" ref="demo_breed_layer"/>
+        <field name="start_date" eval="DateTime.today() - relativedelta(days=45)"/>
+    </record>
+    <function model="agriculture.flock" name="action_start" eval="[[ref('demo_flock_layer')]]"/>
+    <record id="demo_receipt_layer_1" model="agriculture.flock.receipt">
+        <field name="flock_id" ref="demo_flock_layer"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=45)"/>
+        <field name="partner_id" ref="demo_hatchery"/>
+        <field name="quantity">150</field>
+        <field name="note">First delivery</field>
+    </record>
+    <record id="demo_receipt_layer_2" model="agriculture.flock.receipt">
+        <field name="flock_id" ref="demo_flock_layer"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=40)"/>
+        <field name="partner_id" ref="demo_hatchery"/>
+        <field name="quantity">50</field>
+        <field name="note">Second delivery</field>
+    </record>
+    <record id="demo_product_layer_feed" model="product.product">
+        <field name="name">Layer Feed</field>
+        <field name="agri_type">feed</field>
+        <field name="is_storable" eval="True"/>
+        <field name="uom_id" ref="uom.product_uom_kgm"/>
+        <field name="standard_price">0.45</field>
+    </record>
+    <record id="demo_quant_layer_feed" model="stock.quant">
+        <field name="product_id" ref="demo_product_layer_feed"/>
+        <field name="inventory_quantity">800</field>
+        <field name="location_id" model="agriculture.farm" eval="obj().env.ref('agriculture_basic.demo_farm_livestock').warehouse_id.lot_stock_id.id"/>
+    </record>
+    <function model="stock.quant" name="action_apply_inventory" eval="[[ref('demo_quant_layer_feed')]]"/>
+    <record id="demo_input_layer_feed" model="agriculture.flock.input">
+        <field name="flock_id" ref="demo_flock_layer"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=8)"/>
+        <field name="category">feed</field>
+        <field name="product_id" ref="demo_product_layer_feed"/>
+        <field name="qty">160</field>
+        <field name="headcount">200</field>
+        <field name="feeding_method">feeder</field>
+        <field name="notes">One week of feed, about 115 g per hen per day</field>
+    </record>
+    <function model="agriculture.flock.input" name="action_done" eval="[[ref('demo_input_layer_feed')]]"/>
+
+    <!-- ================= Mortality ================= -->
+    <record id="demo_mortality_broiler_1" model="agriculture.flock.mortality">
+        <field name="flock_id" ref="demo_flock_broiler"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=18)"/>
+        <field name="quantity">6</field>
+        <field name="cause">Weak chicks</field>
+    </record>
+    <record id="demo_mortality_broiler_2" model="agriculture.flock.mortality">
+        <field name="flock_id" ref="demo_flock_broiler"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=9)"/>
+        <field name="quantity">4</field>
+        <field name="cause">Heat stress</field>
+    </record>
+    <record id="demo_mortality_layer" model="agriculture.flock.mortality">
+        <field name="flock_id" ref="demo_flock_layer"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=30)"/>
+        <field name="quantity">3</field>
+        <field name="cause">Predator</field>
+    </record>
+    <record id="demo_mortality_goat" model="agriculture.flock.mortality">
+        <field name="flock_id" ref="demo_flock_goat"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=12)"/>
+        <field name="quantity">1</field>
+        <field name="cause">Pneumonia</field>
+    </record>
+
+    <!-- ================= Weight samples: the growth of the batch ================= -->
+    <record id="demo_sample_broiler_1" model="agriculture.flock.sample">
+        <field name="flock_id" ref="demo_flock_broiler"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=20)"/>
+        <field name="sample_size">20</field>
+        <field name="total_weight">1.2</field>
+    </record>
+    <record id="demo_sample_broiler_2" model="agriculture.flock.sample">
+        <field name="flock_id" ref="demo_flock_broiler"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=10)"/>
+        <field name="sample_size">20</field>
+        <field name="total_weight">8.4</field>
+    </record>
+    <record id="demo_sample_broiler_3" model="agriculture.flock.sample">
+        <field name="flock_id" ref="demo_flock_broiler"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=1)"/>
+        <field name="sample_size">20</field>
+        <field name="total_weight">19</field>
+    </record>
+    <record id="demo_sample_goat_1" model="agriculture.flock.sample">
+        <field name="flock_id" ref="demo_flock_goat"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=28)"/>
+        <field name="sample_size">10</field>
+        <field name="total_weight">180</field>
+    </record>
+    <record id="demo_sample_goat_2" model="agriculture.flock.sample">
+        <field name="flock_id" ref="demo_flock_goat"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=2)"/>
+        <field name="sample_size">10</field>
+        <field name="total_weight">205</field>
+    </record>
+
+    <!-- ================= Milk and egg production ================= -->
+    <record id="demo_product_milk" model="product.product">
+        <field name="name">Fresh Cow Milk</field>
+        <field name="agri_type">produce</field>
+        <field name="is_storable" eval="True"/>
+        <field name="uom_id" ref="uom.product_uom_litre"/>
+        <field name="standard_price">0.30</field>
+        <field name="list_price">0.70</field>
+        <field name="invoice_policy">order</field>
+    </record>
+    <record id="demo_product_eggs" model="product.product">
+        <field name="name">Farm Eggs</field>
+        <field name="agri_type">produce</field>
+        <field name="is_storable" eval="True"/>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="standard_price">0.05</field>
+        <field name="list_price">0.15</field>
+        <field name="invoice_policy">order</field>
+    </record>
+    <record id="demo_production_milk_1" model="agriculture.flock.production">
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="kind">milk</field>
+        <field name="product_id" ref="demo_product_milk"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=2)"/>
+        <field name="quantity">290</field>
+    </record>
+    <record id="demo_production_milk_2" model="agriculture.flock.production">
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="kind">milk</field>
+        <field name="product_id" ref="demo_product_milk"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=1)"/>
+        <field name="quantity">305</field>
+    </record>
+    <record id="demo_production_milk_3" model="agriculture.flock.production">
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="kind">milk</field>
+        <field name="product_id" ref="demo_product_milk"/>
+        <field name="date" eval="DateTime.today()"/>
+        <field name="quantity">298</field>
+    </record>
+    <record id="demo_production_eggs_1" model="agriculture.flock.production">
+        <field name="flock_id" ref="demo_flock_layer"/>
+        <field name="kind">egg</field>
+        <field name="product_id" ref="demo_product_eggs"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=2)"/>
+        <field name="quantity">168</field>
+    </record>
+    <record id="demo_production_eggs_2" model="agriculture.flock.production">
+        <field name="flock_id" ref="demo_flock_layer"/>
+        <field name="kind">egg</field>
+        <field name="product_id" ref="demo_product_eggs"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=1)"/>
+        <field name="quantity">172</field>
+    </record>
+    <record id="demo_production_eggs_3" model="agriculture.flock.production">
+        <field name="flock_id" ref="demo_flock_layer"/>
+        <field name="kind">egg</field>
+        <field name="product_id" ref="demo_product_eggs"/>
+        <field name="date" eval="DateTime.today()"/>
+        <field name="quantity">170</field>
+    </record>
+    <!-- validating receives the produce into stock; today's records stay in draft -->
+    <function model="agriculture.flock.production" name="action_done" eval="[[ref('demo_production_milk_1'), ref('demo_production_milk_2'), ref('demo_production_eggs_1'), ref('demo_production_eggs_2')]]"/>
+
+    <!-- ================= Animals with ear tags and their health events ================= -->
+    <record id="demo_animal_cow_1" model="agriculture.animal">
+        <field name="ear_tag">DEMO-COW-001</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="species">cattle</field>
+        <field name="breed_id" ref="demo_breed_holstein"/>
+        <field name="sex">female</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=970)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_milk'), ref('purpose_breeding')])]"/>
+    </record>
+    <record id="demo_animal_cow_2" model="agriculture.animal">
+        <field name="ear_tag">DEMO-COW-002</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="species">cattle</field>
+        <field name="breed_id" ref="demo_breed_holstein"/>
+        <field name="sex">female</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=1040)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_milk'), ref('purpose_breeding')])]"/>
+    </record>
+    <record id="demo_animal_cow_3" model="agriculture.animal">
+        <field name="ear_tag">DEMO-COW-003</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="species">cattle</field>
+        <field name="breed_id" ref="demo_breed_holstein"/>
+        <field name="sex">female</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=1110)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_milk'), ref('purpose_breeding')])]"/>
+    </record>
+    <record id="demo_animal_cow_4" model="agriculture.animal">
+        <field name="ear_tag">DEMO-COW-004</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="species">cattle</field>
+        <field name="breed_id" ref="demo_breed_holstein"/>
+        <field name="sex">female</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=1180)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_milk'), ref('purpose_breeding')])]"/>
+    </record>
+    <record id="demo_animal_cow_5" model="agriculture.animal">
+        <field name="ear_tag">DEMO-COW-005</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_dairy"/>
+        <field name="species">cattle</field>
+        <field name="breed_id" ref="demo_breed_holstein"/>
+        <field name="sex">female</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=1250)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_milk'), ref('purpose_breeding')])]"/>
+    </record>
+    <record id="demo_animal_goat_1" model="agriculture.animal">
+        <field name="ear_tag">DEMO-GOAT-001</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_goat"/>
+        <field name="species">goat</field>
+        <field name="breed_id" ref="demo_breed_boer"/>
+        <field name="sex">male</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=320)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_meat')])]"/>
+    </record>
+    <record id="demo_animal_goat_2" model="agriculture.animal">
+        <field name="ear_tag">DEMO-GOAT-002</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_goat"/>
+        <field name="species">goat</field>
+        <field name="breed_id" ref="demo_breed_boer"/>
+        <field name="sex">female</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=340)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_meat')])]"/>
+    </record>
+    <record id="demo_animal_goat_3" model="agriculture.animal">
+        <field name="ear_tag">DEMO-GOAT-003</field>
+        <field name="farm_id" ref="demo_farm_livestock"/>
+        <field name="flock_id" ref="demo_flock_goat"/>
+        <field name="species">goat</field>
+        <field name="breed_id" ref="demo_breed_boer"/>
+        <field name="sex">female</field>
+        <field name="birth_date" eval="DateTime.today() - relativedelta(days=360)"/>
+        <field name="purpose_ids" eval="[Command.set([ref('purpose_meat')])]"/>
+    </record>
+    <function model="agriculture.animal" name="action_mark_dead" eval="[[ref('demo_animal_goat_3')]]"/>
+    <record id="demo_health_1" model="agriculture.animal.health">
+        <field name="animal_id" ref="demo_animal_cow_1"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=3)"/>
+        <field name="kind">treatment</field>
+        <field name="medicine_id" ref="demo_product_dewormer"/>
+        <field name="withdrawal_days">10</field>
+        <field name="note">In withdrawal: do not sell the milk</field>
+    </record>
+    <record id="demo_health_2" model="agriculture.animal.health">
+        <field name="animal_id" ref="demo_animal_cow_2"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=40)"/>
+        <field name="kind">deworming</field>
+        <field name="medicine_id" ref="demo_product_dewormer"/>
+        <field name="withdrawal_days">10</field>
+        <field name="note">Withdrawal is over</field>
+    </record>
+    <record id="demo_health_3" model="agriculture.animal.health">
+        <field name="animal_id" ref="demo_animal_cow_3"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=15)"/>
+        <field name="kind">checkup</field>
+        <field name="note">Pregnancy check, healthy</field>
+    </record>
+    <record id="demo_health_4" model="agriculture.animal.health">
+        <field name="animal_id" ref="demo_animal_goat_1"/>
+        <field name="date" eval="DateTime.today() - relativedelta(days=5)"/>
+        <field name="kind">deworming</field>
+        <field name="medicine_id" ref="demo_product_dewormer"/>
+        <field name="withdrawal_days">7</field>
+        <field name="note">Routine deworming</field>
+    </record>
+
+    <!-- ================= Buying goats: order, receipt and posted bill ================= -->
+    <record id="demo_product_goat" model="product.product">
+        <field name="name">Live Goat</field>
+        <field name="agri_type">livestock</field>
+        <field name="is_storable" eval="True"/>
+        <field name="uom_id" ref="uom.product_uom_unit"/>
+        <field name="standard_price">60.00</field>
+        <field name="list_price">110.00</field>
+        <field name="purchase_method">receive</field>
+        <field name="invoice_policy">order</field>
+    </record>
+    <record id="demo_supplier_goat" model="res.partner">
+        <field name="name">Hill Side Goat Farm (Demo)</field>
+        <field name="is_company" eval="True"/>
+    </record>
+    <record id="demo_purchase_goat" model="purchase.order">
+        <field name="partner_id" ref="demo_supplier_goat"/>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="order_line" eval="[Command.create({'product_id': ref('demo_product_goat'), 'product_qty': 10, 'price_unit': 60, 'agri_flock_id': ref('demo_flock_goat')})]"/>
+    </record>
+    <function model="purchase.order" name="button_confirm" eval="[[ref('demo_purchase_goat')]]"/>
+    <function model="stock.picking" name="button_validate">
+        <function model="stock.picking" name="search" eval="[[('purchase_id', '=', ref('demo_purchase_goat'))]]"/>
+    </function>
+    <function model="purchase.order" name="action_create_invoice" eval="[[ref('demo_purchase_goat')]]"/>
+    <function model="account.move" name="write">
+        <function model="account.move" name="search" eval="[[('invoice_line_ids.purchase_line_id.order_id', '=', ref('demo_purchase_goat'))]]"/>
+        <value eval="{'invoice_date': DateTime.today()}"/>
+    </function>
+    <function model="account.move" name="action_post">
+        <function model="account.move" name="search" eval="[[('invoice_line_ids.purchase_line_id.order_id', '=', ref('demo_purchase_goat'))]]"/>
+    </function>
+
+    <!-- ================= Selling goats and eggs: order, delivery and posted invoice ================= -->
+    <record id="demo_customer_butcher" model="res.partner">
+        <field name="name">Town Meat and Eggs (Demo)</field>
+        <field name="is_company" eval="True"/>
+    </record>
+    <record id="demo_sale_livestock" model="sale.order">
+        <field name="partner_id" ref="demo_customer_butcher"/>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="order_line" eval="[
+            Command.create({'product_id': ref('demo_product_goat'), 'product_uom_qty': 4, 'price_unit': 110, 'agri_flock_id': ref('demo_flock_goat')}),
+            Command.create({'product_id': ref('demo_product_eggs'), 'product_uom_qty': 300, 'price_unit': 0.15, 'agri_flock_id': ref('demo_flock_layer')})]"/>
+    </record>
+    <function model="sale.order" name="action_confirm" eval="[[ref('demo_sale_livestock')]]"/>
+    <function model="stock.picking" name="button_validate">
+        <function model="stock.picking" name="search" eval="[[('sale_id', '=', ref('demo_sale_livestock'))]]"/>
+    </function>
+    <function model="sale.order" name="_create_invoices" eval="[[ref('demo_sale_livestock')]]"/>
+    <function model="account.move" name="action_post">
+        <function model="account.move" name="search" eval="[[('line_ids.sale_line_ids.order_id', '=', ref('demo_sale_livestock'))]]"/>
+    </function>
+</odoo>

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="agriculture_basic.DashboardBars">
+        <div t-attf-class="o_agri_{{ this.props.color }}">
+            <div t-foreach="this.props.rows" t-as="row" t-key="row.key" class="mb-3">
+                <div class="d-flex justify-content-between gap-2 mb-1">
+                    <span t-out="row.label"/>
+                    <span class="text-nowrap fw-bold" t-out="row.text"/>
+                </div>
+                <div class="o_agri_dashboard_track rounded-1">
+                    <div class="o_agri_dashboard_bar rounded-end-1" t-attf-style="width: {{ this.width(row) }}%"/>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="agriculture_basic.DashboardCard">
+        <div t-attf-class="o_agri_dashboard_card o_agri_{{ this.props.color }} card p-3" t-att-data-tile="this.props.tile">
+            <div class="d-flex justify-content-between gap-2">
+                <div class="d-flex flex-column gap-1 min-w-0">
+                    <span class="text-muted" t-out="this.props.title"/>
+                    <span class="fs-2 fw-bold lh-sm" t-out="this.props.value"/>
+                </div>
+                <span class="o_agri_dashboard_icon flex-shrink-0" aria-hidden="true"><i class="oi" t-att-data-icon="this.props.icon"/></span>
+            </div>
+            <div class="o_agri_dashboard_notes d-flex flex-wrap gap-1 mt-2"><t t-call-slot="default"/></div>
+        </div>
+    </t>
+
+    <t t-name="agriculture_basic.DashboardFarmFilter">
+        <select class="form-select w-auto" name="farm" aria-label="Farm" t-on-change="(ev) => this.onChangeFarm(ev)">
+            <option value="">All farms</option>
+            <option t-foreach="this.data.farms" t-as="farm" t-key="farm.id" t-att-value="farm.id"
+                    t-att-selected="farm.id === this.data.farm_id" t-out="farm.name"/>
+        </select>
+    </t>
+
+    <t t-name="agriculture_basic.DashboardFilters">
+        <div class="o_agri_dashboard_panel card flex-row flex-wrap align-items-center gap-2 p-2 mb-4">
+            <t t-call="agriculture_basic.DashboardFarmFilter"/>
+            <select class="form-select w-auto" name="plot" aria-label="Plot" t-on-change="(ev) => this.onChangePlot(ev)"
+                    t-att-disabled="!this.data.farm_id" data-tooltip="Choose a farm first to see its plots">
+                <option value="">All plots</option>
+                <option t-foreach="this.data.plots" t-as="plot" t-key="plot.id" t-att-value="plot.id"
+                        t-att-selected="plot.id === this.data.plot_id" t-out="plot.name"/>
+            </select>
+            <select class="form-select w-auto" name="crop_type" aria-label="Crop type" t-on-change="(ev) => this.onChangeCropType(ev)">
+                <option value="">All crop types</option>
+                <option t-foreach="this.data.crop_types" t-as="type" t-key="type.id" t-att-value="type.id"
+                        t-att-selected="type.id === this.data.crop_type" t-out="type.name"/>
+            </select>
+            <select class="form-select w-auto" name="crop" aria-label="Crop" t-on-change="(ev) => this.onChangeCrop(ev)">
+                <option value="">All crops</option>
+                <option t-foreach="this.data.crops" t-as="crop" t-key="crop.id" t-att-value="crop.id"
+                        t-att-selected="crop.id === this.data.crop_id" t-out="crop.name"/>
+            </select>
+            <div class="d-flex flex-wrap align-items-center gap-2 ms-lg-auto">
+                <select class="form-select w-auto" name="period" aria-label="Period" t-on-change="(ev) => this.onChangePeriod(ev)">
+                    <option value="month" t-att-selected="this.data.period.key === 'month'">Month</option>
+                    <option value="quarter" t-att-selected="this.data.period.key === 'quarter'">Quarter</option>
+                    <option value="year" t-att-selected="this.data.period.key === 'year'">Year</option>
+                    <option value="all" t-att-selected="this.data.period.key === 'all'">All dates</option>
+                </select>
+                <div t-if="this.data.period.start" class="d-flex align-items-center">
+                    <button class="btn btn-secondary px-2" name="previous" aria-label="Previous period"
+                            t-on-click="() => this.onMovePeriod(this.data.period.previous)"><i class="oi" data-icon="chevron_left"/></button>
+                    <span class="o_agri_dashboard_period fw-bold text-center px-2" t-out="this.data.period.label"/>
+                    <button class="btn btn-secondary px-2" name="next" aria-label="Next period"
+                            t-on-click="() => this.onMovePeriod(this.data.period.next)"><i class="oi" data-icon="chevron_right"/></button>
+                </div>
+                <button class="btn btn-link" name="reset" t-att-disabled="!this.isFiltered" t-on-click="() => this.onResetFilters()">Reset</button>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="agriculture_basic.DashboardNoFarm">
+        <div class="text-center text-muted py-5">
+            <p class="fs-3">No farms to show yet</p>
+            <p>Create a farm in Cultivation, Farms, or ask a Farm Manager to assign one to you.</p>
+        </div>
+    </t>
+</templates>

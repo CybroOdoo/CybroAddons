@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <div t-name="agriculture_basic.FinanceDashboard" class="o_action o_agri_dashboard">
+        <Layout display="{ controlPanel: {} }">
+            <t t-set-slot="control-panel-buttons">
+                <button class="btn btn-secondary" t-on-click="() => this.load()">Refresh</button>
+            </t>
+
+            <t t-if="!this.data.farms.length" t-call="agriculture_basic.DashboardNoFarm"/>
+
+            <div t-else="" class="container-fluid py-3">
+                <t t-call="agriculture_basic.DashboardFilters"/>
+
+                <div class="o_agri_dashboard_grid mb-3">
+                    <DashboardCard tile="'cost'" color="'orange'" icon="'payments'" title.translate="Cost" value="this.money(this.data.cost)"></DashboardCard>
+                    <DashboardCard tile="'revenue'" color="'blue'" icon="'sell'" title.translate="Revenue" value="this.money(this.data.revenue)"></DashboardCard>
+                    <DashboardCard tile="'profit'" color="this.data.profit &lt; 0 ? 'red' : 'green'" icon="'show_chart'" title.translate="Profit" value="this.money(this.data.profit)"><span t-if="this.data.profit &lt; 0" class="o_agri_dashboard_note"><i class="oi me-1" data-icon="warning"/>Loss</span></DashboardCard>
+                    <DashboardCard tile="'margin'" color="'purple'" icon="'percent'" title.translate="Profit margin" value="this.data.margin === false ? '–' : this.float(this.data.margin) + ' %'"><span t-if="this.data.margin === false" class="o_agri_dashboard_note">No revenue yet</span></DashboardCard>
+                </div>
+
+                <section t-if="this.data.timeline.length" class="o_agri_dashboard_panel card p-3 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+                        <h3 class="h5 mb-0">Cost and revenue over time</h3>
+                        <div class="d-flex gap-3">
+                            <span class="d-flex align-items-center gap-1"><i class="o_agri_dashboard_key o_agri_dashboard_cost rounded-1"/>Cost</span>
+                            <span class="d-flex align-items-center gap-1"><i class="o_agri_dashboard_key o_agri_dashboard_revenue rounded-1"/>Revenue</span>
+                        </div>
+                    </div>
+                    <div class="o_agri_dashboard_columns d-flex">
+                        <div t-foreach="this.data.timeline" t-as="point" t-key="point.key"
+                             class="d-flex flex-fill h-100 align-items-end justify-content-center gap-1" role="img"
+                             t-attf-aria-label="{{ point.label }}: {{ this.money(point.cost) }}, {{ this.money(point.revenue) }}">
+                            <div class="o_agri_dashboard_column o_agri_dashboard_cost" t-attf-style="height: {{ this.height(point.cost) }}%"
+                                 t-att-data-tooltip="this.money(point.cost)"/>
+                            <div class="o_agri_dashboard_column o_agri_dashboard_revenue" t-attf-style="height: {{ this.height(point.revenue) }}%"
+                                 t-att-data-tooltip="this.money(point.revenue)"/>
+                        </div>
+                    </div>
+                    <div class="o_agri_dashboard_months d-flex text-muted">
+                        <span t-foreach="this.data.timeline" t-as="point" t-key="point.key" class="flex-fill w-0 text-center" style="flex-basis: 0" t-out="point.label"/>
+                    </div>
+                </section>
+
+                <div class="o_agri_dashboard_panels">
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Cost by category</h3>
+                        <p t-if="!this.data.categories.length" class="text-muted">No costs in this period.</p>
+                        <DashboardBars t-else="" rows="this.categoryRows" color="'orange'"/>
+                    </section>
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Profit by crop cycle and batch</h3>
+                        <p t-if="!this.data.units.lines.length" class="text-muted">No costs or revenue in this period.</p>
+                        <div t-else="" class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Crop cycle / batch</th><th class="text-end">Cost</th><th class="text-end">Revenue</th><th class="text-end">Profit</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.data.units.lines" t-as="line" t-key="line.id">
+                                        <td t-out="line.name"/>
+                                        <td class="text-end text-nowrap" t-out="this.money(line.cost)"/>
+                                        <td class="text-end text-nowrap" t-out="this.money(line.revenue)"/>
+                                        <td class="text-end text-nowrap" t-att-class="{ 'text-danger': line.profit &lt; 0 }" t-out="this.money(line.profit)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p t-if="this.data.units.count > this.data.units.lines.length" class="text-muted mt-2 mb-0">
+                            Showing the <t t-out="this.data.units.lines.length"/> largest of <t t-out="this.data.units.count"/>. See Reporting, Profitability for all of them.
+                        </p>
+                    </section>
+                </div>
+            </div>
+        </Layout>
+    </div>
+</templates>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Cost and revenue lines of a crop cycle or batch, grouped by category (inputs, labour, equipment ...) -->
+    <record id="view_agri_cost_line_list" model="ir.ui.view">
+        <field name="name">account.analytic.line.list.agri.cost</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0" default_order="date desc, id desc">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="agri_category" string="Category"/>
+                <field name="agri_unit_account_id" optional="hide"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- The entries behind the reports: cost and revenue in their own columns -->
+    <record id="view_agri_profit_line_list" model="ir.ui.view">
+        <field name="name">account.analytic.line.list.agri.profit</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" default_order="date desc, id desc">
+                <field name="date"/>
+                <field name="agri_unit_account_id"/>
+                <field name="name"/>
+                <field name="agri_category" string="Category"/>
+                <field name="agri_revenue" sum="Total" column_invisible="context.get('agri_costs_only')"/>
+                <field name="agri_cost" sum="Total"/>
+                <field name="amount" string="Profit" sum="Total" column_invisible="context.get('agri_costs_only')"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_agri_cost_line_search" model="ir.ui.view">
+        <field name="name">account.analytic.line.search.agri.cost</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="agri_unit_account_id" string="Crop Cycle / Batch"/>
+                <field name="agri_category" string="Category"/>
+                <filter name="costs" string="Costs" domain="[('agri_cost', '!=', 0)]"/>
+                <filter name="revenue" string="Revenue" domain="[('agri_revenue', '!=', 0)]"/>
+                <separator/>
+                <filter name="this_year" string="Date" date="date"/>
+                <group>
+                    <filter name="group_category" string="Category" context="{'group_by': 'agri_category'}"/>
+                    <filter name="group_unit" string="Crop Cycle / Batch" context="{'group_by': 'agri_unit_account_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_agri_cost_line_pivot" model="ir.ui.view">
+        <field name="name">account.analytic.line.pivot.agri.cost</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <pivot string="Cost Analysis">
+                <field name="agri_unit_account_id" type="row"/>
+                <field name="agri_category" type="col"/>
+                <field name="agri_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_agri_cost_line_graph" model="ir.ui.view">
+        <field name="name">account.analytic.line.graph.agri.cost</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <graph string="Cost by Category" type="bar">
+                <field name="agri_category"/>
+                <field name="agri_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_agri_cost_analysis" model="ir.actions.act_window">
+        <field name="name">Cost Analysis</field>
+        <field name="res_model">account.analytic.line</field>
+        <field name="domain">[('agri_unit_account_id', '!=', False), ('agri_cost', '!=', 0)]</field>
+        <field name="context">{'agri_costs_only': True}</field>
+        <field name="search_view_id" ref="view_agri_cost_line_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_agri_cost_line_pivot')}),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('view_agri_cost_line_graph')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_agri_profit_line_list')})]"/>
+    </record>
+
+    <!-- ================= Profitability of each crop cycle and batch ================= -->
+    <record id="view_agri_profit_pivot" model="ir.ui.view">
+        <field name="name">account.analytic.line.pivot.agri.profit</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <pivot string="Profitability">
+                <field name="agri_unit_account_id" type="row"/>
+                <field name="agri_revenue" type="measure"/>
+                <field name="agri_cost" type="measure"/>
+                <field name="amount" type="measure" string="Profit"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_agri_profit_graph" model="ir.ui.view">
+        <field name="name">account.analytic.line.graph.agri.profit</field>
+        <field name="model">account.analytic.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <graph string="Profit by Crop Cycle / Batch" type="bar">
+                <field name="agri_unit_account_id"/>
+                <field name="amount" type="measure" string="Profit"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_agri_profitability" model="ir.actions.act_window">
+        <field name="name">Profitability</field>
+        <field name="res_model">account.analytic.line</field>
+        <field name="domain">[('agri_unit_account_id', '!=', False), '|', ('agri_cost', '!=', 0), ('agri_revenue', '!=', 0)]</field>
+        <field name="search_view_id" ref="view_agri_cost_line_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_agri_profit_pivot')}),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('view_agri_profit_graph')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_agri_profit_line_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No cost or revenue yet</p>
+            <p>Charge bills, invoices or farm costs to a crop cycle or a livestock batch to see its profit here.</p>
+        </field>
+    </record>
+</odoo>

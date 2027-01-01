@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_crop_list" model="ir.ui.view">
+        <field name="name">agriculture.crop.list</field>
+        <field name="model">agriculture.crop</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="image_128" widget="image" options="{'size': [32, 32]}" string=" "/>
+                <field name="name"/>
+                <field name="short_code"/>
+                <field name="category"/>
+                <field name="duration_days"/>
+                <field name="product_tmpl_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_crop_form" model="ir.ui.view">
+        <field name="name">agriculture.crop.form</field>
+        <field name="model">agriculture.crop</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'image_128'}"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Crop name"/></h1>
+                        <h3 class="text-muted"><field name="short_code" placeholder="Short code, e.g. APP"/></h3>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category"/>
+                            <field name="crop_type"/>
+                            <field name="soil_type_ids" widget="many2many_tags"/>
+                            <field name="product_tmpl_id"/>
+                        </group>
+                        <group>
+                            <field name="duration_days"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Varieties" name="varieties">
+                            <field name="variety_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="maturity_days"/>
+                                    <field name="expected_yield_per_acre"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Growth Stages" name="stages">
+                            <field name="stage_ids">
+                                <list editable="bottom" default_order="sequence">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="typical_days"/>
+                                    <field name="color" widget="color_picker"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_crop_search" model="ir.ui.view">
+        <field name="name">agriculture.crop.search</field>
+        <field name="model">agriculture.crop</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="short_code"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_crop" model="ir.actions.act_window">
+        <field name="name">Crops</field>
+        <field name="res_model">agriculture.crop</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_season_list" model="ir.ui.view">
+        <field name="name">agriculture.season.list</field>
+        <field name="model">agriculture.season</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_season_search" model="ir.ui.view">
+        <field name="name">agriculture.season.search</field>
+        <field name="model">agriculture.season</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="current" string="Current Season"
+                        domain="[('date_start', '&lt;=', context_today().strftime('%Y-%m-%d')), ('date_end', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_season" model="ir.actions.act_window">
+        <field name="name">Seasons</field>
+        <field name="res_model">agriculture.season</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_season_search"/>
+    </record>
+
+    <!-- Soil types: the choices a crop supports (the codes match the Soil Type field of a plot) -->
+    <record id="view_soil_type_list" model="ir.ui.view">
+        <field name="name">agriculture.soil.type.list</field>
+        <field name="model">agriculture.soil.type</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="code"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_soil_type_search" model="ir.ui.view">
+        <field name="name">agriculture.soil.type.search</field>
+        <field name="model">agriculture.soil.type</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="code"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_soil_type" model="ir.actions.act_window">
+        <field name="name">Soil Types</field>
+        <field name="res_model">agriculture.soil.type</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

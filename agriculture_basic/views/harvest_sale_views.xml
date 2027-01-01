@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_harvest_form_sale" model="ir.ui.view">
+        <field name="name">agriculture.harvest.form.sale</field>
+        <field name="model">agriculture.harvest</field>
+        <field name="inherit_id" ref="view_harvest_form"/>
+        <field name="arch" type="xml">
+            <button name="action_done" position="after">
+                <field name="can_sell" invisible="1"/>
+                <button name="action_create_sale_order" type="object" string="Create Sales Order" class="btn-primary"
+                        invisible="not can_sell"/>
+            </button>
+            <div class="oe_title" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_sales" type="object" class="oe_stat_button" icon="attach_money"
+                            groups="sales_team.group_sale_salesman" invisible="not sale_order_count">
+                        <field name="sale_order_count" widget="statinfo" string="Sales"/>
+                    </button>
+                </div>
+            </div>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='lot_id']" position="after">
+                <field name="left_qty" column_invisible="parent.state != 'done'" sum="Total"
+                       groups="agriculture_basic.group_feature_sale"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_crop_cycle_form_sale" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.sale</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <button name="action_view_harvests" position="after">
+                <button name="action_view_sales" type="object" class="oe_stat_button" icon="attach_money"
+                        groups="sales_team.group_sale_salesman" invisible="not sale_order_count">
+                    <field name="sale_order_count" widget="statinfo" string="Sales"/>
+                </button>
+            </button>
+        </field>
+    </record>
+
+    <record id="view_order_form_harvest" model="ir.ui.view">
+        <field name="name">sale.order.form.agri.harvest</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list/column[@name='sol_qty']" position="before">
+                <field name="agri_harvest_line_id" optional="show" options="{'no_create': True, 'no_open': True}"
+                       groups="agriculture_basic.group_feature_sale"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_cost_statement" model="ir.actions.report">
+        <field name="name">Cost Statement</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">agriculture_basic.report_cost_statement</field>
+        <field name="print_report_name">'Cost Statement - %s' % object.name.replace('/', '-')</field>
+        <field name="group_ids" eval="[(6, 0, [ref('agriculture_basic.group_feature_finance')])]"/>
+        <field name="binding_model_id" ref="model_agriculture_crop_cycle"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_cost_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <t t-set="data" t-value="doc._get_cost_statement_data()"/>
+                    <t t-set="budget" t-value="data['budget']"/>
+                    <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+                    <div class="page">
+                        <h2>Cost Statement: <span t-field="doc.name"/></h2>
+                        <table class="table table-sm table-borderless mt-3">
+                            <tr>
+                                <td><strong>Crop</strong></td>
+                                <td><span t-field="doc.crop_id"/><t t-if="doc.variety_id"> (<span t-field="doc.variety_id"/>)</t></td>
+                                <td><strong>Season</strong></td>
+                                <td><span t-field="doc.season_id"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Farm</strong></td>
+                                <td><span t-field="doc.farm_id"/></td>
+                                <td><strong>Plot</strong></td>
+                                <td><span t-field="doc.plot_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Area</strong></td>
+                                <td><span t-field="doc.area"/> acres</td>
+                                <td><strong>Status</strong></td>
+                                <td><span t-field="doc.state"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Sowing</strong></td>
+                                <td><span t-out="doc.date_sowing_actual or doc.date_sowing_planned" t-options="{'widget': 'date'}"/></td>
+                                <td><strong>Harvest</strong></td>
+                                <td><span t-out="doc.date_harvest_actual or doc.date_harvest_planned" t-options="{'widget': 'date'}"/></td>
+                            </tr>
+                        </table>
+
+                        <h4 class="mt-4">Costs by category</h4>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr><th>Category</th><th class="text-end">Entries</th><th class="text-end">Amount</th><th class="text-end">Share</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="data['costs']" t-as="cost">
+                                    <td><span t-out="cost['label']"/></td>
+                                    <td class="text-end"><span t-out="cost['count']"/></td>
+                                    <td class="text-end"><span t-out="cost['amount']" t-options="money"/></td>
+                                    <td class="text-end"><span t-out="cost['share']" t-options="{'widget': 'float', 'precision': 1}"/>%</td>
+                                </tr>
+                                <tr t-if="not data['costs']"><td colspan="4" class="text-muted">No costs recorded yet.</td></tr>
+                                <tr class="fw-bold">
+                                    <td colspan="2">Total cost</td>
+                                    <td class="text-end"><span t-field="doc.total_cost"/></td>
+                                    <td/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4 class="mt-4">Result</h4>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th/>
+                                    <th t-if="budget or data['planned_cost']" class="text-end">Planned</th>
+                                    <th class="text-end">Actual</th>
+                                    <th class="text-end">Actual per acre</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Cost</td>
+                                    <td t-if="budget or data['planned_cost']" class="text-end"><span t-out="data['planned_cost']" t-options="money"/></td>
+                                    <td class="text-end"><span t-field="doc.total_cost"/></td>
+                                    <td class="text-end"><span t-out="data['cost_per_acre']" t-options="money"/></td>
+                                </tr>
+                                <tr>
+                                    <td>Revenue</td>
+                                    <td t-if="budget or data['planned_cost']" class="text-end"><span t-if="budget" t-field="budget.planned_revenue"/></td>
+                                    <td class="text-end"><span t-field="doc.revenue"/></td>
+                                    <td class="text-end"><span t-out="data['revenue_per_acre']" t-options="money"/></td>
+                                </tr>
+                                <tr class="fw-bold">
+                                    <td>Profit</td>
+                                    <td t-if="budget or data['planned_cost']" class="text-end"><span t-if="budget" t-field="budget.planned_profit"/></td>
+                                    <td class="text-end"><span t-field="doc.profit"/></td>
+                                    <td class="text-end"><span t-out="data['profit_per_acre']" t-options="money"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="doc.harvested_qty">
+                            Harvested quantity: <span t-field="doc.harvested_qty"/>.
+                            Cost per unit: <span t-out="data['cost_per_unit']" t-options="money"/>.
+                        </p>
+
+                        <t t-if="data['moves']">
+                            <h4 class="mt-4">Bills and invoices charged to this crop cycle</h4>
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr><th>Number</th><th>Date</th><th>Type</th><th>Partner</th><th class="text-end">Amount before tax</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="data['moves']" t-as="move">
+                                        <td><span t-out="move['name']"/></td>
+                                        <td><span t-out="move['date']" t-options="{'widget': 'date'}"/></td>
+                                        <td><span t-out="move['type']"/></td>
+                                        <td><span t-out="move['partner']"/></td>
+                                        <td class="text-end"><span t-out="move['amount']" t-options="money"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

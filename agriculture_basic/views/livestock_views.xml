@@ -1,0 +1,587 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================= Sheds ================= -->
+    <record id="view_shed_list" model="ir.ui.view">
+        <field name="name">agriculture.shed.list</field>
+        <field name="model">agriculture.shed</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="farm_id"/>
+                <field name="capacity"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_shed_form" model="ir.ui.view">
+        <field name="name">agriculture.shed.form</field>
+        <field name="model">agriculture.shed</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Shed / pen name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="farm_id"/>
+                            <field name="capacity"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Batches" name="batches">
+                            <field name="flock_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="species"/>
+                                    <field name="current_count"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_shed_search" model="ir.ui.view">
+        <field name="name">agriculture.shed.search</field>
+        <field name="model">agriculture.shed</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="farm_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_shed" model="ir.actions.act_window">
+        <field name="name">Sheds and Pens</field>
+        <field name="res_model">agriculture.shed</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_shed_search"/>
+    </record>
+
+    <!-- ================= Breeds and purposes (configuration) ================= -->
+    <record id="view_breed_list" model="ir.ui.view">
+        <field name="name">agriculture.breed.list</field>
+        <field name="model">agriculture.breed</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="species"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_breed_search" model="ir.ui.view">
+        <field name="name">agriculture.breed.search</field>
+        <field name="model">agriculture.breed</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="species"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_species" string="Species" context="{'group_by': 'species'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_breed" model="ir.actions.act_window">
+        <field name="name">Breeds</field>
+        <field name="res_model">agriculture.breed</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_breed_search"/>
+    </record>
+
+    <record id="view_animal_purpose_list" model="ir.ui.view">
+        <field name="name">agriculture.animal.purpose.list</field>
+        <field name="model">agriculture.animal.purpose</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="is_milk"/>
+                <field name="is_breeding"/>
+                <field name="color" widget="color_picker"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_animal_purpose" model="ir.actions.act_window">
+        <field name="name">Animal Purposes</field>
+        <field name="res_model">agriculture.animal.purpose</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- ================= Livestock batches ================= -->
+    <record id="view_flock_list" model="ir.ui.view">
+        <field name="name">agriculture.flock.list</field>
+        <field name="model">agriculture.flock</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'closed'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="farm_id"/>
+                <field name="shed_id" optional="show"/>
+                <field name="species"/>
+                <field name="breed_id" optional="show"/>
+                <field name="start_date"/>
+                <field name="current_count"/>
+                <field name="mortality_rate" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'running'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_flock_form" model="ir.ui.view">
+        <field name="name">agriculture.flock.form</field>
+        <field name="model">agriculture.flock</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" string="Start Batch" type="object" class="btn-primary"
+                            invisible="state != 'draft'" groups="agriculture_basic.group_agri_user"/>
+                    <button name="action_close" string="Close Batch" type="object"
+                            invisible="state != 'running'" groups="agriculture_basic.group_agri_user"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,running,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_costs" type="object" class="oe_stat_button" icon="payments"
+                                invisible="not analytic_account_id" groups="agriculture_basic.group_agri_manager">
+                            <field name="total_cost" widget="statinfo" string="Cost"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="farm_id" readonly="state != 'draft'"/>
+                            <field name="species" readonly="state != 'draft'"/>
+                            <field name="breed_id" readonly="state == 'closed'"/>
+                            <field name="shed_id" readonly="state == 'closed'"/>
+                            <field name="purpose_ids" widget="many2many_tags" readonly="state == 'closed'"/>
+                        </group>
+                        <group>
+                            <field name="start_date" readonly="state == 'closed'"/>
+                            <field name="end_date" invisible="state != 'closed'"/>
+                            <field name="initial_count" readonly="state == 'closed'"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="analytic_account_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Summary" name="summary">
+                        <group>
+                            <field name="current_count"/>
+                            <field name="mortality_qty"/>
+                            <field name="mortality_rate"/>
+                            <field name="produced_qty"/>
+                        </group>
+                        <group>
+                            <field name="avg_weight" groups="agriculture_basic.group_feature_growth"/>
+                            <field name="daily_gain" groups="agriculture_basic.group_feature_growth"/>
+                            <field name="cost_per_head"/>
+                            <field name="cost_per_unit"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Feed and Medicine" name="inputs">
+                            <field name="input_ids" readonly="state == 'closed'">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="category"/>
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="headcount" optional="show"/>
+                                    <field name="feeding_method" optional="hide"/>
+                                    <field name="cost_shown" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <button name="action_done" type="object" string="Confirm" icon="fa-check"
+                                            invisible="state != 'draft'" groups="agriculture_basic.group_agri_user"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Mortality" name="mortality">
+                            <field name="mortality_ids" readonly="state == 'closed'">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="animal_id" optional="show"/>
+                                    <field name="kind"/>
+                                    <field name="quantity" sum="Total" readonly="animal_id"/>
+                                    <field name="cause"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Production" name="production">
+                            <field name="production_ids" readonly="state == 'closed'">
+                                <list editable="bottom">
+                                    <field name="date" readonly="state == 'done'"/>
+                                    <field name="kind" readonly="state == 'done'"/>
+                                    <field name="product_id" readonly="state == 'done'"/>
+                                    <field name="quantity" sum="Total" readonly="state == 'done'"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="lot_id" optional="hide"/>
+                                    <field name="note" readonly="state == 'done'"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'"/>
+                                    <button name="action_done" type="object" string="Validate"
+                                            invisible="state == 'done'" groups="agriculture_basic.group_agri_user"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Weight Samples" name="samples" groups="agriculture_basic.group_feature_growth">
+                            <field name="sample_ids" readonly="state == 'closed'">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="sample_size"/>
+                                    <field name="total_weight"/>
+                                    <field name="average_weight"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Receipts" name="receipts" groups="agriculture_basic.group_feature_poultry">
+                            <field name="receipt_ids" readonly="state == 'closed'">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="partner_id"/>
+                                    <field name="quantity" sum="Total"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Animals" name="animals" groups="agriculture_basic.group_feature_animal">
+                            <field name="animal_ids" readonly="1">
+                                <list>
+                                    <field name="ear_tag"/>
+                                    <field name="sex"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_flock_search" model="ir.ui.view">
+        <field name="name">agriculture.flock.search</field>
+        <field name="model">agriculture.flock</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="farm_id"/>
+                <field name="species"/>
+                <field name="shed_id"/>
+                <filter name="running" string="Running" domain="[('state', '=', 'running')]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <group>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_species" string="Species" context="{'group_by': 'species'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_flock" model="ir.actions.act_window">
+        <field name="name">Livestock Batches</field>
+        <field name="res_model">agriculture.flock</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_flock_search"/>
+        <field name="context">{'search_default_running': 1}</field>
+    </record>
+
+    <!-- ================= Animals ================= -->
+    <record id="view_animal_list" model="ir.ui.view">
+        <field name="name">agriculture.animal.list</field>
+        <field name="model">agriculture.animal</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="in_withdrawal" decoration-muted="state != 'active'">
+                <field name="ear_tag"/>
+                <field name="farm_id"/>
+                <field name="flock_id" optional="show"/>
+                <field name="species"/>
+                <field name="breed_id" optional="show"/>
+                <field name="purpose_ids" widget="many2many_tags" optional="show"/>
+                <field name="sex" optional="show"/>
+                <field name="birth_date" optional="hide"/>
+                <field name="withdrawal_end" optional="show"/>
+                <field name="in_withdrawal" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'"
+                       decoration-info="state == 'sold'" decoration-danger="state == 'dead'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_animal_search" model="ir.ui.view">
+        <field name="name">agriculture.animal.search</field>
+        <field name="model">agriculture.animal</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="ear_tag"/>
+                <field name="farm_id"/>
+                <field name="flock_id"/>
+                <field name="species"/>
+                <filter name="active_animals" string="Active" domain="[('state', '=', 'active')]"/>
+                <filter name="withdrawal" string="In Withdrawal" domain="[('in_withdrawal', '=', True)]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_flock" string="Batch" context="{'group_by': 'flock_id'}"/>
+                    <filter name="group_species" string="Species" context="{'group_by': 'species'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_animal_form" model="ir.ui.view">
+        <field name="name">agriculture.animal.form</field>
+        <field name="model">agriculture.animal</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_mark_sold" string="Mark Sold" type="object"
+                            invisible="state != 'active'" groups="agriculture_basic.group_agri_user"/>
+                    <button name="action_mark_dead" string="Mark Dead" type="object"
+                            invisible="state != 'active'" groups="agriculture_basic.group_agri_user"/>
+                    <button name="action_set_active" string="Set Active" type="object"
+                            invisible="state == 'active'" groups="agriculture_basic.group_agri_user"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Withdrawal" bg_color="text-bg-warning"
+                            invisible="not in_withdrawal or not active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="in_withdrawal" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="ear_tag" placeholder="Ear tag"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="farm_id"/>
+                            <field name="flock_id"/>
+                            <field name="species"/>
+                            <field name="breed_id"/>
+                        </group>
+                        <group>
+                            <field name="sex"/>
+                            <field name="birth_date"/>
+                            <field name="purpose_ids" widget="many2many_tags"/>
+                            <field name="withdrawal_end" invisible="not withdrawal_end"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Health" name="health">
+                            <field name="health_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="kind"/>
+                                    <field name="medicine_id"/>
+                                    <field name="withdrawal_days"/>
+                                    <field name="withdrawal_end"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_animal" model="ir.actions.act_window">
+        <field name="name">Animals</field>
+        <field name="res_model">agriculture.animal</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_animal_search"/>
+        <field name="context">{'search_default_active_animals': 1}</field>
+    </record>
+
+    <!-- ================= Feed and Medicine ================= -->
+    <record id="view_flock_input_list" model="ir.ui.view">
+        <field name="name">agriculture.flock.input.list</field>
+        <field name="model">agriculture.flock.input</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="date"/>
+                <field name="flock_id"/>
+                <field name="category"/>
+                <field name="product_id"/>
+                <field name="qty"/>
+                <field name="uom_id" optional="show"/>
+                <field name="headcount" optional="show"/>
+                <field name="feeding_method" optional="hide"/>
+                <field name="extra_cost"/>
+                <field name="cost_shown" sum="Total"/>
+                <field name="state" widget="badge"
+                       decoration-success="state in ('done', 'paid', 'posted', 'active', 'approved', 'passed', 'valid', 'completed', 'received', 'resolved', 'delivered', 'harvested', 'sold', 'repaired', 'growing', 'stocked', 'treated', 'visited', 'available')"
+                       decoration-info="state in ('in_progress', 'running', 'open', 'sent', 'submitted', 'confirmed', 'planning', 'in_transit', 'traced', 'processing', 'loaded', 'started', 'billed', 'occupied')"
+                       decoration-warning="state in ('planned', 'harvesting', 'pending', 'maintenance', 'waiting', 'scheduled', 'expiring', 'to_approve', 'skipped', 'fallow', 'empty')"
+                       decoration-danger="state in ('cancelled', 'failed', 'rejected', 'expired', 'overdue', 'lost', 'recalled', 'scrapped', 'blocked')"
+                       decoration-primary="state in ('closed',)"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_flock_input_form" model="ir.ui.view">
+        <field name="name">agriculture.flock.input.form</field>
+        <field name="model">agriculture.flock.input</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" string="Confirm" type="object" class="btn-primary"
+                            invisible="state != 'draft'" groups="agriculture_basic.group_agri_user"/>
+                    <button name="action_draft" string="Set to Draft" type="object"
+                            invisible="state != 'done'" groups="agriculture_basic.group_agri_manager"
+                            confirm="The stock goes back and the cost is taken off the batch. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="flock_id" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="category" readonly="state != 'draft'"/>
+                            <field name="product_id" readonly="state != 'draft'"/>
+                            <field name="headcount" readonly="state != 'draft'"/>
+                            <field name="feeding_method" readonly="state != 'draft'"
+                                   invisible="category == 'medicine'"/>
+                            <field name="species" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="qty" readonly="state != 'draft'"/>
+                            <field name="uom_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="extra_cost" readonly="state != 'draft'"/>
+                            <field name="cost_shown"/>
+                            <field name="notes"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_flock_input" model="ir.actions.act_window">
+        <field name="name">Feed and Medicine</field>
+        <field name="res_model">agriculture.flock.input</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- ================= Livestock Production ================= -->
+    <record id="view_flock_production_list" model="ir.ui.view">
+        <field name="name">agriculture.flock.production.list</field>
+        <field name="model">agriculture.flock.production</field>
+        <field name="arch" type="xml">
+            <list>
+                <header>
+                    <button name="action_done" type="object" string="Validate"
+                            groups="agriculture_basic.group_agri_user"/>
+                </header>
+                <field name="date"/>
+                <field name="flock_id"/>
+                <field name="kind"/>
+                <field name="product_id" optional="show"/>
+                <field name="quantity" sum="Total"/>
+                <field name="uom_id" optional="show"/>
+                <field name="lot_id" optional="hide"/>
+                <field name="note" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_flock_production_form" model="ir.ui.view">
+        <field name="name">agriculture.flock.production.form</field>
+        <field name="model">agriculture.flock.production</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Validate" class="btn-primary"
+                            invisible="state == 'done'" groups="agriculture_basic.group_agri_user"/>
+                    <button name="action_draft" type="object" string="Set to Draft"
+                            invisible="state != 'done'" groups="agriculture_basic.group_agri_manager"
+                            confirm="The stock movement of this record is taken back. Continue?"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="flock_id" domain="[('state', '=', 'running')]" options="{'no_create': True}"
+                                   readonly="state == 'done'"/>
+                            <field name="date" readonly="state == 'done'"/>
+                            <field name="kind" readonly="state == 'done'"/>
+                            <field name="note" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+                            <field name="product_id" readonly="state == 'done'"/>
+                            <field name="quantity" readonly="state == 'done'"/>
+                            <field name="uom_id" invisible="not product_id"/>
+                            <field name="lot_id" invisible="not lot_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_flock_production_search" model="ir.ui.view">
+        <field name="name">agriculture.flock.production.search</field>
+        <field name="model">agriculture.flock.production</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="flock_id"/>
+                <field name="product_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_flock" string="Batch" context="{'group_by': 'flock_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_flock_production" model="ir.actions.act_window">
+        <field name="name">Livestock Production</field>
+        <field name="res_model">agriculture.flock.production</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_flock_production_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Record the first eggs, milk or meat</p>
+            <p>Choose a product to receive the quantity into the farm warehouse when you validate the record.</p>
+        </field>
+    </record>
+</odoo>

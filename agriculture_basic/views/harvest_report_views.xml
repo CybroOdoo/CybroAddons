@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================= Harvest yield analysis: what was picked, by crop, grade, plot and month ================= -->
+    <record id="view_harvest_line_pivot" model="ir.ui.view">
+        <field name="name">agriculture.harvest.line.pivot</field>
+        <field name="model">agriculture.harvest.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Harvest Yield Analysis">
+                <field name="crop_id" type="row"/>
+                <field name="grade_id" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_harvest_line_graph" model="ir.ui.view">
+        <field name="name">agriculture.harvest.line.graph</field>
+        <field name="model">agriculture.harvest.line</field>
+        <field name="arch" type="xml">
+            <graph string="Harvest by Month" type="bar" stacked="1">
+                <field name="date" interval="month"/>
+                <field name="crop_id"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_harvest_line_list" model="ir.ui.view">
+        <field name="name">agriculture.harvest.line.list</field>
+        <field name="model">agriculture.harvest.line</field>
+        <field name="arch" type="xml">
+            <list string="Harvest Lines" create="0" edit="0" delete="0" default_order="date desc, id desc">
+                <field name="date"/>
+                <field name="harvest_id"/>
+                <field name="crop_id"/>
+                <field name="cycle_id"/>
+                <field name="farm_id" optional="show"/>
+                <field name="plot_id" optional="show"/>
+                <field name="grade_id"/>
+                <field name="qty"/>
+                <field name="uom_id"/>
+                <field name="state" widget="badge" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_harvest_line_search" model="ir.ui.view">
+        <field name="name">agriculture.harvest.line.search</field>
+        <field name="model">agriculture.harvest.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="crop_id"/>
+                <field name="cycle_id"/>
+                <field name="farm_id"/>
+                <field name="plot_id"/>
+                <field name="grade_id"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="saleable" string="Saleable" domain="[('grade_id.is_waste', '=', False)]"/>
+                <filter name="waste" string="Waste" domain="[('grade_id.is_waste', '=', True)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_crop" string="Crop" context="{'group_by': 'crop_id'}"/>
+                    <filter name="group_cycle" string="Crop Cycle" context="{'group_by': 'cycle_id'}"/>
+                    <filter name="group_season" string="Season" context="{'group_by': 'season_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_plot" string="Plot" context="{'group_by': 'plot_id'}"/>
+                    <filter name="group_grade" string="Grade" context="{'group_by': 'grade_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_harvest_yield" model="ir.actions.act_window">
+        <field name="name">Harvest Yield Analysis</field>
+        <field name="res_model">agriculture.harvest.line</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'search_default_done': 1}</field>
+        <field name="search_view_id" ref="view_harvest_line_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No completed harvest yet</p>
+            <p>Set a harvest to Done to see its quantities here.</p>
+        </field>
+    </record>
+    <menuitem id="menu_agri_harvest_yield" name="Harvest Yield Analysis" parent="menu_agri_reporting"
+              action="action_harvest_yield" sequence="12"/>
+
+    <!-- ================= Yield of each crop cycle, next to its plan ================= -->
+    <record id="view_crop_cycle_yield_list" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.list.yield</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Yield per Acre" create="0" edit="0" delete="0" duplicate="0">
+                <field name="name"/>
+                <field name="crop_id"/>
+                <field name="variety_id" optional="hide"/>
+                <field name="season_id" optional="hide"/>
+                <field name="farm_id" optional="show"/>
+                <field name="plot_id"/>
+                <field name="area" sum="Total"/>
+                <field name="planned_yield"/>
+                <field name="harvested_qty"/>
+                <field name="harvest_uom_id"/>
+                <field name="yield_per_acre"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_crop_cycle_yield" model="ir.actions.act_window">
+        <field name="name">Yield per Acre</field>
+        <field name="res_model">agriculture.crop.cycle</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('harvest_ids.state', '=', 'done')]</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_crop_cycle_yield_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_crop_cycle_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No completed harvest yet</p>
+            <p>Every crop cycle with a completed harvest is listed here with its yield per acre.</p>
+        </field>
+    </record>
+    <menuitem id="menu_agri_crop_cycle_yield" name="Yield per Acre" parent="menu_agri_reporting"
+              action="action_crop_cycle_yield" sequence="14"/>
+</odoo>

@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- #116 the machines: equipment of Odoo's Maintenance app -->
+    <record id="view_equipment_form_agri" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.agriculture</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_agri_usage" type="object" class="oe_stat_button" icon="timer"
+                        groups="agriculture_basic.group_feature_equipment" invisible="not agri_equipment">
+                    <field name="agri_hours_used" widget="statinfo" string="Hours Used"/>
+                </button>
+            </div>
+            <field name="category_id" position="after">
+                <field name="agri_equipment" groups="agriculture_basic.group_feature_equipment"/>
+            </field>
+            <page name="description" position="before">
+                <page string="Farm Use" name="agriculture" invisible="not agri_equipment"
+                      groups="agriculture_basic.group_feature_equipment">
+                    <group>
+                        <group>
+                            <field name="agri_currency_id" invisible="1"/>
+                            <field name="agri_ownership"/>
+                            <field name="agri_hourly_rate"/>
+                            <field name="agri_farm_ids" widget="many2many_tags" options="{'no_create': True}"
+                                   placeholder="All farms"/>
+                        </group>
+                        <group>
+                            <field name="agri_status" widget="badge" decoration-success="agri_status == 'available'"
+                                   decoration-danger="agri_status == 'repair'"/>
+                            <field name="agri_repair_cost"/>
+                        </group>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+    <record id="view_equipment_category_form_agri" model="ir.ui.view">
+        <field name="name">maintenance.equipment.category.form.agriculture</field>
+        <field name="model">maintenance.equipment.category</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_category_view_form"/>
+        <field name="arch" type="xml">
+            <field name="technician_user_id" position="after">
+                <field name="agri_equipment" groups="agriculture_basic.group_feature_equipment"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_equipment_list_agri" model="ir.ui.view">
+        <field name="name">maintenance.equipment.list.agriculture</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="agri_currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="agri_ownership"/>
+                <field name="agri_farm_ids" widget="many2many_tags" optional="show"/>
+                <field name="agri_hourly_rate"/>
+                <field name="agri_hours_used" widget="float_time"/>
+                <field name="agri_repair_cost" string="Repair Cost" optional="show"/>
+                <field name="agri_status" widget="badge" decoration-success="agri_status == 'available'"
+                       decoration-danger="agri_status == 'repair'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_equipment_search_agri" model="ir.ui.view">
+        <field name="name">maintenance.equipment.search.agriculture</field>
+        <field name="model">maintenance.equipment</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="agri_farm_ids"/>
+                <filter name="repair" string="Under Repair"
+                        domain="[('maintenance_ids', 'any', [('maintenance_type', '=', 'corrective'), ('state', 'not in', ('done', 'cancelled')), ('stage_id.fold', '=', False)])]"/>
+                <separator/>
+                <filter name="owned" string="Owned" domain="[('agri_ownership', '=', 'owned')]"/>
+                <filter name="rented" string="Rented" domain="[('agri_ownership', '=', 'rented')]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_category" string="Category" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_ownership" string="Ownership" context="{'group_by': 'agri_ownership'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_agri_equipment" model="ir.actions.act_window">
+        <field name="name">Farm Machinery</field>
+        <field name="res_model">maintenance.equipment</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('agri_equipment', '=', True)]</field>
+        <field name="context">{'default_agri_equipment': True}</field>
+        <field name="search_view_id" ref="view_equipment_search_agri"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_equipment_list_agri')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('maintenance.hr_equipment_view_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first machine</p>
+            <p>Tractors, pumps, sprayers, harvesters: give each one its hourly rate, then log its hours on the field
+                work.
+            </p>
+        </field>
+    </record>
+
+    <!-- #117 hours of use -->
+    <record id="view_equipment_usage_list" model="ir.ui.view">
+        <field name="name">agriculture.equipment.usage.list</field>
+        <field name="model">agriculture.equipment.usage</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="date"/>
+                <field name="name" optional="hide"/>
+                <field name="equipment_id"/>
+                <field name="cycle_id"/>
+                <field name="activity_id" optional="show"/>
+                <field name="harvest_id" optional="show"/>
+                <field name="hours" widget="float_time" sum="Total"/>
+                <field name="rate"/>
+                <field name="cost" sum="Total"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_equipment_usage_form" model="ir.ui.view">
+        <field name="name">agriculture.equipment.usage.form</field>
+        <field name="model">agriculture.equipment.usage</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Work">
+                            <field name="cycle_id" options="{'no_create': True}"/>
+                            <field name="farm_id"/>
+                            <field name="activity_id" options="{'no_create': True}"/>
+                            <field name="harvest_id" options="{'no_create': True}"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Machine">
+                            <field name="equipment_id" options="{'no_create': True}"/>
+                            <field name="date"/>
+                            <field name="hours" widget="float_time"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="rate"/>
+                            <field name="cost"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Notes" name="internal_notes">
+                            <field name="notes" placeholder="Anything worth remembering about this work..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_equipment_usage_pivot" model="ir.ui.view">
+        <field name="name">agriculture.equipment.usage.pivot</field>
+        <field name="model">agriculture.equipment.usage</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="equipment_id" type="row"/>
+                <field name="cycle_id" type="row"/>
+                <field name="hours" type="measure" widget="float_time"/>
+                <field name="cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_equipment_usage_search" model="ir.ui.view">
+        <field name="name">agriculture.equipment.usage.search</field>
+        <field name="model">agriculture.equipment.usage</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="equipment_id"/>
+                <field name="cycle_id"/>
+                <field name="farm_id"/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_equipment" string="Machine" context="{'group_by': 'equipment_id'}"/>
+                    <filter name="group_cycle" string="Crop Cycle" context="{'group_by': 'cycle_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_equipment_usage" model="ir.actions.act_window">
+        <field name="name">Equipment Usage</field>
+        <field name="res_model">agriculture.equipment.usage</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Log the first hours of a machine</p>
+            <p>Add them here, or in the Equipment tab of a field activity or a harvest.</p>
+        </field>
+    </record>
+
+    <record id="view_field_activity_form_equipment" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.form.equipment</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="inherit_id" ref="view_field_activity_form"/>
+        <field name="arch" type="xml">
+            <page name="notes" position="before">
+                <page string="Equipment" name="equipment" groups="agriculture_basic.group_feature_equipment">
+                    <field name="equipment_usage_ids" readonly="state == 'cancelled'"
+                           context="{'default_cycle_id': cycle_id, 'default_date': date_planned}">
+                        <list editable="bottom">
+                            <field name="farm_id" column_invisible="True"/>
+                            <field name="company_id" column_invisible="True"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="date"/>
+                            <field name="equipment_id" options="{'no_create': True}"/>
+                            <field name="hours" widget="float_time" sum="Total"/>
+                            <field name="rate"/>
+                            <field name="cost" sum="Total"/>
+                            <field name="notes" optional="hide"/>
+                        </list>
+                    </field>
+                    <div class="text-muted">The cost of the machines is added to the crop cycle when this record is
+                        done.
+                    </div>
+                </page>
+            </page>
+        </field>
+    </record>
+    <record id="view_harvest_form_equipment" model="ir.ui.view">
+        <field name="name">agriculture.harvest.form.equipment</field>
+        <field name="model">agriculture.harvest</field>
+        <field name="inherit_id" ref="view_harvest_form"/>
+        <field name="arch" type="xml">
+            <page name="notes" position="before">
+                <page string="Equipment" name="equipment" groups="agriculture_basic.group_feature_equipment">
+                    <field name="equipment_usage_ids" readonly="state == 'cancelled'"
+                           context="{'default_cycle_id': cycle_id, 'default_date': date}">
+                        <list editable="bottom">
+                            <field name="farm_id" column_invisible="True"/>
+                            <field name="company_id" column_invisible="True"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="date"/>
+                            <field name="equipment_id" options="{'no_create': True}"/>
+                            <field name="hours" widget="float_time" sum="Total"/>
+                            <field name="rate"/>
+                            <field name="cost" sum="Total"/>
+                            <field name="notes" optional="hide"/>
+                        </list>
+                    </field>
+                    <div class="text-muted">The cost of the machines is added to the crop cycle when this record is
+                        done.
+                    </div>
+                </page>
+            </page>
+        </field>
+    </record>
+    <record id="view_crop_cycle_form_equipment" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.equipment</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <button name="action_view_harvests" position="after">
+                <button name="action_view_equipment_usage" type="object" class="oe_stat_button" icon="build"
+                        groups="agriculture_basic.group_feature_equipment" invisible="not machine_hours">
+                    <field name="machine_hours" widget="statinfo" string="Machine Hours"/>
+                </button>
+            </button>
+        </field>
+    </record>
+
+    <!-- #119 repairs and services: Odoo maintenance requests -->
+    <record id="view_maintenance_request_form_agri" model="ir.ui.view">
+        <field name="name">maintenance.request.form.agriculture</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_form"/>
+        <field name="arch" type="xml">
+            <field name="maintenance_type" position="after">
+                <field name="agri_equipment" invisible="1"/>
+                <field name="agri_currency_id" invisible="1"/>
+                <field name="agri_cost" invisible="not agri_equipment"
+                       groups="agriculture_basic.group_feature_equipment"/>
+            </field>
+        </field>
+    </record>
+    <!-- the same form, opened from the farm menu: only farm machines can be chosen -->
+    <record id="view_maintenance_request_form_farm" model="ir.ui.view">
+        <field name="name">maintenance.request.form.farm</field>
+        <field name="model">maintenance.request</field>
+        <field name="inherit_id" ref="maintenance.hr_equipment_request_view_form"/>
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <field name="name" position="attributes">
+                <attribute name="placeholder">e.g. Oil leak on the tractor</attribute>
+            </field>
+            <field name="equipment_id" position="attributes">
+                <attribute name="string">Machine</attribute>
+                <attribute name="domain">[('agri_equipment', '=', True)]</attribute>
+                <attribute name="options">{'no_create': True}</attribute>
+            </field>
+        </field>
+    </record>
+    <record id="view_maintenance_request_list_agri" model="ir.ui.view">
+        <field name="name">maintenance.request.list.agriculture</field>
+        <field name="model">maintenance.request</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="agri_currency_id" column_invisible="True"/>
+                <field name="name"/>
+                <field name="equipment_id" string="Machine"/>
+                <field name="maintenance_type"/>
+                <field name="schedule_date" string="Planned Date" options="{'show_time': false}"/>
+                <field name="user_ids" string="Assignees" widget="many2many_avatar_user" optional="show"/>
+                <field name="agri_cost" sum="Total"/>
+                <field name="stage_id"/>
+                <field name="state" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_agri_maintenance_request" model="ir.actions.act_window">
+        <field name="name">Repairs and Services</field>
+        <field name="res_model">maintenance.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('equipment_id.agri_equipment', '=', True)]</field>
+        <field name="search_view_id" ref="maintenance.hr_equipment_request_view_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_maintenance_request_list_agri')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_maintenance_request_form_farm')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No repairs or services yet</p>
+            <p>Choose Corrective when a machine is broken and Preventive for a planned service.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_agri_equipment" name="Farm Machinery" parent="menu_agri_operations"
+              action="action_agri_equipment"
+              sequence="60" groups="agriculture_basic.group_feature_equipment"/>
+    <menuitem id="menu_agri_equipment_usage" name="Equipment Usage" parent="menu_agri_operations"
+              action="action_equipment_usage" sequence="70" groups="agriculture_basic.group_feature_equipment"/>
+    <menuitem id="menu_agri_maintenance_request" name="Repairs and Services" parent="menu_agri_operations"
+              action="action_agri_maintenance_request" sequence="80"
+              groups="agriculture_basic.group_feature_equipment"/>
+</odoo>

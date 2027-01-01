@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+<!--    BLOCK-->
+    <record id="view_block_list" model="ir.ui.view">
+        <field name="name">agriculture.block.list</field>
+        <field name="model">agriculture.block</field>
+        <field name="arch" type="xml">
+            <list><field name="farm_id"/><field name="name"/><field name="area"/></list>
+        </field>
+    </record>
+    <record id="view_block_form" model="ir.ui.view">
+        <field name="name">agriculture.block.form</field>
+        <field name="model">agriculture.block</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="farm_id"/>
+                        <field name="area"/>
+                        <field name="description"/>
+                    </group>
+                    <notebook>
+                        <page string="Plots" name="plots">
+                            <field name="plot_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="area" sum="Total"/>
+                                    <field name="soil_type"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_block_search" model="ir.ui.view">
+        <field name="name">agriculture.block.search</field>
+        <field name="model">agriculture.block</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="farm_id"/>
+                <group>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_block" model="ir.actions.act_window">
+        <field name="name">Blocks</field>
+        <field name="res_model">agriculture.block</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_block_search"/>
+    </record>
+
+    <!-- Farm -->
+    <record id="view_farm_list" model="ir.ui.view">
+        <field name="name">agriculture.farm.list</field>
+        <field name="model">agriculture.farm</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="short_code"/>
+                <field name="manager_id"/>
+                <field name="city"/>
+                <field name="plot_count"/>
+                <field name="total_area" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_farm_form" model="ir.ui.view">
+        <field name="name">agriculture.farm.form</field>
+        <field name="model">agriculture.farm</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_plots" type="object" class="oe_stat_button" icon="grid_view">
+                            <field name="plot_count" widget="statinfo" string="Plots"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Farm name"/></h1>
+                        <h3 class="text-muted"><field name="short_code" placeholder="Short code, e.g. NF"/></h3>
+                    </div>
+                    <group>
+                        <group name="grp_general">
+                            <field name="manager_id"/>
+                            <field name="warehouse_id" readonly="1" groups="stock.group_stock_user"/>
+                            <field name="stock_location_id" readonly="1" groups="stock.group_stock_user"/>
+                            <field name="total_area"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group name="grp_address">
+                            <field name="street"/>
+                            <field name="city"/>
+                            <field name="country_id"/>
+                            <field name="state_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Blocks" name="blocks">
+                            <field name="block_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="area"/>
+                                    <field name="description"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Assigned Users" name="users">
+                            <field name="user_ids" widget="many2many_tags_avatar"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_farm_search" model="ir.ui.view">
+        <field name="name">agriculture.farm.search</field>
+        <field name="model">agriculture.farm</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="short_code"/>
+                <field name="manager_id"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_farm" model="ir.actions.act_window">
+        <field name="name">Farms</field>
+        <field name="res_model">agriculture.farm</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <!-- Plot -->
+    <record id="view_plot_list" model="ir.ui.view">
+        <field name="name">agriculture.plot.list</field>
+        <field name="model">agriculture.plot</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="farm_id"/>
+                <field name="block_id"/>
+                <field name="area" sum="Total"/>
+                <field name="soil_type" optional="show"/>
+                <field name="water_source" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'available'"
+                       decoration-info="state == 'occupied'"
+                       decoration-warning="state in ('fallow', 'maintenance')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_plot_form" model="ir.ui.view">
+        <field name="name">agriculture.plot.form</field>
+        <field name="model">agriculture.plot</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Plot name"/></h1>
+                    </div>
+                    <group>
+                        <group name="grp_location">
+                            <field name="farm_id"/>
+                            <field name="block_id" context="{'default_farm_id': farm_id}"/>
+                            <field name="area"/>
+                            <field name="ownership"/>
+                        </group>
+                        <group name="grp_land">
+                            <field name="soil_type"/>
+                            <field name="water_source"/>
+                            <field name="location"/>
+                            <label for="latitude" string="GPS"/>
+                            <div class="o_row"><field name="latitude"/> <field name="longitude"/></div>
+                            <field name="allow_intercropping"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_plot_search" model="ir.ui.view">
+        <field name="name">agriculture.plot.search</field>
+        <field name="model">agriculture.plot</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="farm_id"/>
+                <field name="block_id"/>
+                <filter name="available" string="Available" domain="[('state', '=', 'available')]"/>
+                <filter name="occupied" string="Under Cultivation" domain="[('state', '=', 'occupied')]"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_block" string="Block" context="{'group_by': 'block_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_soil" string="Soil Type" context="{'group_by': 'soil_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_plot" model="ir.actions.act_window">
+        <field name="name">Plots</field>
+        <field name="res_model">agriculture.plot</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <record id="view_farm_kanban" model="ir.ui.view">
+        <field name="name">agriculture.farm.kanban</field>
+        <field name="model">agriculture.farm</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <strong><field name="name"/></strong>
+                        <div class="text-muted"><field name="short_code"/> <span t-if="record.city.value">- <field name="city"/></span></div>
+                        <div><field name="plot_count"/> plots - <field name="total_area"/> acres</div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_plot_kanban" model="ir.ui.view">
+        <field name="name">agriculture.plot.kanban</field>
+        <field name="model">agriculture.plot</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" group_create="false" records_draggable="0">
+                <templates>
+                    <t t-name="card">
+                        <strong><field name="name"/></strong>
+                        <div class="text-muted"><field name="farm_id"/><span t-if="record.block_id.value"> / <field name="block_id"/></span></div>
+                        <div><field name="area"/> acres <span t-if="record.soil_type.value">- <field name="soil_type"/></span></div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+</odoo>

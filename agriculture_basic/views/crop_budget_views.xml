@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================= Crop budgets ================= -->
+    <record id="view_crop_budget_list" model="ir.ui.view">
+        <field name="name">agriculture.crop.budget.list</field>
+        <field name="model">agriculture.crop.budget</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="over_budget" duplicate="0">
+                <field name="name"/>
+                <field name="cycle_id"/>
+                <field name="crop_id"/>
+                <field name="farm_id" optional="show"/>
+                <field name="planned_cost" sum="Total"/>
+                <field name="actual_cost" sum="Total"/>
+                <field name="cost_variance" sum="Total"/>
+                <field name="percent_used" widget="percentage" optional="show"/>
+                <field name="over_budget" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-primary="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_crop_budget_form" model="ir.ui.view">
+        <field name="name">agriculture.crop.budget.form</field>
+        <field name="model">agriculture.crop.budget</field>
+        <field name="arch" type="xml">
+            <form duplicate="0">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary"
+                            invisible="state != 'draft'" groups="agriculture_basic.group_agri_manager"/>
+                    <button name="action_close" string="Close" type="object"
+                            invisible="state != 'approved'" groups="agriculture_basic.group_agri_manager"/>
+                    <button name="action_draft" string="Set to Draft" type="object"
+                            invisible="state == 'draft'" groups="agriculture_basic.group_agri_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Over Budget" bg_color="text-bg-danger" invisible="not over_budget"/>
+                    <field name="over_budget" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="cycle_id" readonly="id" options="{'no_create': True}"/>
+                            <field name="crop_id"/>
+                            <field name="farm_id"/>
+                            <field name="area"/>
+                        </group>
+                        <group>
+                            <field name="expected_yield" readonly="state != 'draft'"/>
+                            <field name="expected_price" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group name="planned_actual">
+                        <group string="Planned">
+                            <field name="planned_cost" string="Cost"/>
+                            <field name="planned_revenue" string="Revenue"/>
+                            <field name="planned_profit" string="Profit"/>
+                        </group>
+                        <group string="Actual">
+                            <field name="actual_cost" string="Cost"/>
+                            <field name="actual_revenue" string="Revenue"/>
+                            <field name="actual_profit" string="Profit"/>
+                        </group>
+                        <group string="Difference (actual minus planned)">
+                            <field name="cost_variance" string="Cost" decoration-danger="cost_variance &gt; 0"/>
+                            <field name="revenue_variance" string="Revenue" decoration-danger="revenue_variance &lt; 0"/>
+                            <field name="profit_variance" string="Profit" decoration-danger="profit_variance &lt; 0"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Cost Categories" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom" decoration-danger="variance &gt; 0">
+                                    <field name="category"/>
+                                    <field name="planned" sum="Planned"/>
+                                    <field name="actual" sum="Actual"/>
+                                    <field name="variance" sum="Difference"/>
+                                    <field name="percent_used" widget="percentage"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Assumptions behind the plan..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_crop_budget_search" model="ir.ui.view">
+        <field name="name">agriculture.crop.budget.search</field>
+        <field name="model">agriculture.crop.budget</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="cycle_id"/>
+                <field name="crop_id"/>
+                <field name="farm_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <group>
+                    <filter name="group_crop" string="Crop" context="{'group_by': 'crop_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_crop_budget" model="ir.actions.act_window">
+        <field name="name">Crop Budgets</field>
+        <field name="res_model">agriculture.crop.budget</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_crop_budget_search"/>
+    </record>
+    <menuitem id="menu_agri_crop_budgets" name="Crop Budgets" parent="menu_agri_cultivation"
+              action="action_crop_budget" sequence="12" groups="agriculture_basic.group_feature_finance"/>
+
+    <!-- ================= Planned versus actual ================= -->
+    <record id="view_planned_actual_list" model="ir.ui.view">
+        <field name="name">agriculture.crop.budget.list.planned.actual</field>
+        <field name="model">agriculture.crop.budget</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Planned versus Actual" create="0" edit="0" delete="0" duplicate="0">
+                <field name="cycle_id"/>
+                <field name="crop_id" optional="show"/>
+                <field name="planned_cost" sum="Total"/>
+                <field name="actual_cost" sum="Total"/>
+                <field name="cost_variance" sum="Total" decoration-danger="cost_variance &gt; 0"/>
+                <field name="planned_revenue" sum="Total"/>
+                <field name="actual_revenue" sum="Total"/>
+                <field name="revenue_variance" sum="Total" decoration-danger="revenue_variance &lt; 0"/>
+                <field name="planned_profit" sum="Total"/>
+                <field name="actual_profit" sum="Total"/>
+                <field name="profit_variance" sum="Total" decoration-danger="profit_variance &lt; 0"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_planned_actual" model="ir.actions.act_window">
+        <field name="name">Planned versus Actual</field>
+        <field name="res_model">agriculture.crop.budget</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_crop_budget_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_planned_actual_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_crop_budget_form')})]"/>
+    </record>
+    <menuitem id="menu_agri_planned_actual" name="Planned versus Actual" parent="menu_agri_reporting"
+              action="action_planned_actual" sequence="25" groups="agriculture_basic.group_feature_finance"/>
+
+    <!-- ================= On the crop cycle ================= -->
+    <record id="view_crop_cycle_form_finance" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.finance</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="agriculture_basic.view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="%(action_report_cost_statement)d" string="Cost Statement" type="action"
+                        invisible="state in ('draft', 'cancelled')"
+                        groups="agriculture_basic.group_feature_finance"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="budget_count" invisible="1"/>
+                <field name="can_create_budget" invisible="1"/>
+                <button name="action_open_budget" type="object" class="oe_stat_button" icon="calculate"
+                        invisible="budget_count == 0" groups="agriculture_basic.group_feature_finance">
+                    <field name="planned_cost" widget="statinfo" string="Budget"/>
+                </button>
+                <button name="action_open_budget" type="object" class="oe_stat_button" icon="calculate"
+                        invisible="not can_create_budget or not id"
+                        groups="agriculture_basic.group_feature_finance">
+                    <div class="o_stat_info"><span class="o_stat_text">Create Budget</span></div>
+                </button>
+                <button name="action_view_account_moves" type="object" class="oe_stat_button" icon="description"
+                        invisible="account_move_count == 0" groups="account.group_account_readonly">
+                    <field name="account_move_count" widget="statinfo" string="Bills / Invoices"/>
+                </button>
+            </xpath>
+            <!-- once there is a budget, the plan is changed on the budget -->
+            <xpath expr="//group[@name='grp_schedule_plan']/field[@name='planned_yield']" position="attributes">
+                <attribute name="readonly">state in ('closed', 'cancelled') or budget_count != 0</attribute>
+            </xpath>
+            <xpath expr="//group[@name='grp_schedule_plan']/field[@name='planned_cost']" position="attributes">
+                <attribute name="readonly">state in ('closed', 'cancelled') or budget_count != 0</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_animal_create_form" model="ir.ui.view">
+        <field name="name">agriculture.animal.create.form</field>
+        <field name="model">agriculture.animal.create</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="order_id" invisible="1"/>
+                        <field name="company_id" invisible="1"/>
+                        <field name="purchase_line_id" context="{'agri_show_product': True}"
+                               options="{'no_create': True, 'no_open': True}"/>
+                        <field name="left"/>
+                        <field name="flock_id" invisible="not flock_id" options="{'no_open': True}"/>
+                        <field name="farm_id" readonly="flock_id" force_save="1" options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="species" readonly="flock_id" force_save="1"/>
+                        <field name="breed_id" options="{'no_create': True}"/>
+                        <field name="quantity"/>
+                        <field name="tag_prefix"/>
+                        <field name="first_number"/>
+                    </group>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="false">
+                        <field name="ear_tag"/>
+                        <field name="sex"/>
+                        <field name="birth_date"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create_animals" type="object" string="Create Animals" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_purchase_order_form_animal" model="ir.ui.view">
+        <field name="name">purchase.order.form.agri.animal</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <field name="agri_can_create_animals" invisible="1"/>
+                <button name="action_agri_create_animals" type="object" string="Create Animals"
+                        invisible="not agri_can_create_animals"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_agri_animals" type="object" class="oe_stat_button" icon="pets"
+                        invisible="not agri_animal_count" groups="agriculture_basic.group_feature_animal">
+                    <field name="agri_animal_count" widget="statinfo" string="Animals"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_animal_form_purchase" model="ir.ui.view">
+        <field name="name">agriculture.animal.form.purchase</field>
+        <field name="model">agriculture.animal</field>
+        <field name="inherit_id" ref="view_animal_form"/>
+        <field name="arch" type="xml">
+            <field name="birth_date" position="after">
+                <field name="purchase_order_id" invisible="not purchase_order_id"
+                       groups="purchase.group_purchase_user"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_weather_log_list" model="ir.ui.view">
+        <field name="name">agriculture.weather.log.list</field>
+        <field name="model">agriculture.weather.log</field>
+        <field name="arch" type="xml">
+            <list editable="top">
+                <field name="date"/>
+                <field name="farm_id" options="{'no_create': True}"/>
+                <field name="temp_min" string="Min (°C)"/>
+                <field name="temp_max" string="Max (°C)"/>
+                <field name="rainfall" sum="Total"/>
+                <field name="humidity" avg="Average"/>
+                <field name="wind_speed" avg="Average"/>
+                <field name="notes" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_weather_log_graph" model="ir.ui.view">
+        <field name="name">agriculture.weather.log.graph</field>
+        <field name="model">agriculture.weather.log</field>
+        <field name="arch" type="xml">
+            <graph type="bar">
+                <field name="date" interval="day"/>
+                <field name="rainfall" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="view_weather_log_search" model="ir.ui.view">
+        <field name="name">agriculture.weather.log.search</field>
+        <field name="model">agriculture.weather.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="farm_id"/>
+                <field name="notes"/>
+                <filter name="rain" string="Rainy Days" domain="[('rainfall', '&gt;', 0)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_weather_log" model="ir.actions.act_window">
+        <field name="name">Weather Logs</field>
+        <field name="res_model">agriculture.weather.log</field>
+        <field name="view_mode">list,graph</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write down the weather of today</p>
+            <p>One line per farm and day: temperature, rain, humidity and wind.</p>
+        </field>
+    </record>
+    <menuitem id="menu_agri_weather_log" name="Weather Logs" parent="menu_agri_operations" action="action_weather_log"
+              sequence="35" groups="agriculture_basic.group_feature_weather"/>
+
+    <record id="view_farm_form_weather" model="ir.ui.view">
+        <field name="name">agriculture.farm.form.weather</field>
+        <field name="model">agriculture.farm</field>
+        <field name="inherit_id" ref="view_farm_form"/>
+        <field name="arch" type="xml">
+            <button name="action_view_plots" position="after">
+                <button name="action_view_weather_logs" type="object" class="oe_stat_button" icon="partly_cloudy_day"
+                        groups="agriculture_basic.group_feature_weather">
+                    <field name="weather_log_count" widget="statinfo" string="Weather Logs"/>
+                </button>
+            </button>
+        </field>
+    </record>
+</odoo>

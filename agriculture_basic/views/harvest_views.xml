@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_harvest_list" model="ir.ui.view">
+        <field name="name">agriculture.harvest.list</field>
+        <field name="model">agriculture.harvest</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="cycle_id"/>
+                <field name="farm_id"/>
+                <field name="plot_id"/>
+                <field name="crop_id"/>
+                <field name="total_qty" sum="Total"/>
+                <field name="good_qty" sum="Saleable"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-danger="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_harvest_form" model="ir.ui.view">
+        <field name="name">agriculture.harvest.form</field>
+        <field name="model">agriculture.harvest</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_done" type="object" string="Validate" class="btn-primary"
+                            groups="agriculture_basic.group_agri_user" invisible="state != 'draft'"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            groups="agriculture_basic.group_agri_user" invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Set to Draft"
+                            groups="agriculture_basic.group_agri_user" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="cycle_id" readonly="state != 'draft'"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="farm_id"/>
+                            <field name="plot_id"/>
+                        </group>
+                        <group>
+                            <field name="crop_id"/>
+                            <field name="product_tmpl_id" invisible="1"/>
+                            <field name="product_id" readonly="state != 'draft'" required="product_tmpl_id"
+                                   options="{'no_create': True}"/>
+                            <field name="uom_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Harvest Lines" name="lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="grade_id" options="{'no_create': True}"/>
+                                    <field name="qty" sum="Total"/>
+                                    <field name="lot_id"/>
+                                </list>
+                            </field>
+                            <group>
+                                <field name="total_qty"/>
+                                <field name="good_qty"/>
+                            </group>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_harvest_search" model="ir.ui.view">
+        <field name="name">agriculture.harvest.search</field>
+        <field name="model">agriculture.harvest</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="cycle_id"/>
+                <field name="crop_id"/>
+                <field name="farm_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_crop" string="Crop" context="{'group_by': 'crop_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_grade_list" model="ir.ui.view">
+        <field name="name">agriculture.grade.list</field>
+        <field name="model">agriculture.grade</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="is_waste"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_harvest" model="ir.actions.act_window">
+        <field name="name">Harvests</field>
+        <field name="res_model">agriculture.harvest</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_grade" model="ir.actions.act_window">
+        <field name="name">Grades</field>
+        <field name="res_model">agriculture.grade</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Activity types -->
+    <record id="view_activity_type_list" model="ir.ui.view">
+        <field name="name">agriculture.activity.type.list</field>
+        <field name="model">agriculture.activity.type</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="category"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_activity_type" model="ir.actions.act_window">
+        <field name="name">Activity Types</field>
+        <field name="res_model">agriculture.activity.type</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Field activities -->
+    <record id="view_field_activity_list" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.list</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancelled'" decoration-danger="is_late">
+                <field name="is_late" column_invisible="True"/>
+                <field name="date_planned"/>
+                <field name="name"/>
+                <field name="type_id" optional="show"/>
+                <field name="cycle_id"/>
+                <field name="farm_id" optional="hide"/>
+                <field name="plot_id" optional="show"/>
+                <field name="responsible_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="date_done" optional="show"/>
+                <field name="input_cost" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge" decoration-info="state == 'planned'"
+                       decoration-warning="state == 'in_progress'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_field_activity_form" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.form</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start" groups="agriculture_basic.group_agri_user"
+                            class="btn-primary" invisible="state != 'planned'"/>
+                    <button name="action_done" type="object" string="Mark as Done" groups="agriculture_basic.group_agri_user"
+                            class="btn-primary" invisible="state != 'in_progress'"/>
+                    <button name="action_done" type="object" string="Mark as Done" groups="agriculture_basic.group_agri_user"
+                            invisible="state != 'planned'"/>
+                    <button name="action_cancel" type="object" string="Cancel" groups="agriculture_basic.group_agri_user"
+                            invisible="state not in ('planned', 'in_progress')"/>
+                    <button name="action_reset" type="object" string="Set to Planned" groups="agriculture_basic.group_agri_user"
+                            invisible="state != 'cancelled' or cycle_state == 'closed'"/>
+                    <button name="action_reopen" type="object" string="Reopen" groups="agriculture_basic.group_agri_manager"
+                            confirm="The products go back into stock and their cost is taken off the crop cycle. Continue?"
+                            invisible="state != 'done'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="planned,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. First sowing" readonly="state == 'done'"/></h1>
+                    </div>
+                    <group>
+                        <group name="what">
+                            <field name="type_id" readonly="state == 'done'" options="{'no_quick_create': True}"/>
+                            <field name="category" invisible="1"/>
+                            <field name="cycle_state" invisible="1"/>
+                            <field name="cycle_id" readonly="state == 'done'" options="{'no_create': True}"/>
+                            <field name="farm_id"/>
+                            <field name="plot_id"/>
+                        </group>
+                        <group name="when">
+                            <field name="date_planned" readonly="state == 'done'"/>
+                            <field name="date_done" invisible="state != 'done'"/>
+                            <field name="responsible_id" readonly="state == 'done'"/>
+                            <field name="input_cost"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Products Used" name="products">
+                            <field name="input_ids" readonly="state in ('done', 'cancelled')">
+                                <list editable="bottom">
+                                    <field name="tracking" column_invisible="True"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="agri_type" optional="show"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="lot_id" readonly="tracking not in ('lot', 'serial')" options="{'no_create': True}"/>
+                                    <field name="cost" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" placeholder="Anything worth remembering about this work..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_field_activity_calendar" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.calendar</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="arch" type="xml">
+            <calendar date_start="date_planned" color="type_id" mode="month" quick_create="0">
+                <field name="cycle_id"/>
+                <field name="plot_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_field_activity_search" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.search</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="cycle_id"/>
+                <field name="farm_id"/>
+                <field name="plot_id"/>
+                <field name="type_id"/>
+                <filter name="open" string="To Do" domain="[('state', 'in', ('planned', 'in_progress'))]"/>
+                <filter name="late" string="Late"
+                        domain="[('state', 'in', ('planned', 'in_progress')), ('date_planned', '&lt;', 'today')]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter name="mine" string="My Activities" domain="[('responsible_id', '=', uid)]"/>
+                <separator/>
+                <filter name="date_planned" string="Planned Date" date="date_planned"/>
+                <group>
+                    <filter name="group_cycle" string="Crop Cycle" context="{'group_by': 'cycle_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'type_id'}"/>
+                    <filter name="group_farm" string="Farm" context="{'group_by': 'farm_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_field_activity" model="ir.actions.act_window">
+        <field name="name">Field Activities</field>
+        <field name="res_model">agriculture.field.activity</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan the first field activity</p>
+            <p>Sowing, fertilizing, spraying, weeding: choose the crop cycle, add the products used and mark it as done.
+               The products leave the farm stock and their cost goes to the crop cycle.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_agri_field_activities" name="Field Activities" parent="menu_agri_operations"
+              action="action_field_activity" sequence="10"/>
+    <menuitem id="menu_agri_activity_types" name="Activity Types" parent="menu_agri_config"
+              action="action_activity_type" sequence="25"/>
+
+    <!-- Crop cycle -->
+    <record id="view_crop_cycle_form_activity" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.activity</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <button name="action_view_harvests" position="before">
+                <button name="action_view_field_activities" type="object" class="oe_stat_button" icon="checklist"
+                        invisible="state in ('draft', 'cancelled') and not field_activity_count">
+                    <field name="field_activity_count" widget="statinfo" string="Activities"/>
+                </button>
+            </button>
+        </field>
+    </record>
+</odoo>

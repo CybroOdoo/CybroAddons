@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_field_activity_form_irrigation" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.form.irrigation</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="inherit_id" ref="view_field_activity_form"/>
+        <field name="arch" type="xml">
+            <notebook position="before">
+                <group string="Irrigation" name="irrigation" invisible="category != 'irrigation'"
+                       groups="agriculture_basic.group_feature_irrigation">
+                    <group>
+                        <field name="irrigation_method" readonly="state == 'done'"/>
+                        <field name="irrigation_hours" widget="float_time" readonly="state == 'done'"/>
+                    </group>
+                    <group>
+                        <field name="water_used" readonly="state == 'done'"/>
+                    </group>
+                </group>
+            </notebook>
+        </field>
+    </record>
+
+    <record id="view_irrigation_list" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.list.irrigation</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancelled'" decoration-danger="is_late">
+                <field name="is_late" column_invisible="True"/>
+                <field name="date_planned"/>
+                <field name="name"/>
+                <field name="cycle_id"/>
+                <field name="farm_id" optional="hide"/>
+                <field name="plot_id"/>
+                <field name="irrigation_method"/>
+                <field name="irrigation_hours" widget="float_time" sum="Total"/>
+                <field name="water_used" sum="Total"/>
+                <field name="state" widget="badge" decoration-info="state == 'planned'"
+                       decoration-warning="state == 'in_progress'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_irrigation_pivot" model="ir.ui.view">
+        <field name="name">agriculture.field.activity.pivot.irrigation</field>
+        <field name="model">agriculture.field.activity</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="cycle_id" type="row"/>
+                <field name="water_used" type="measure"/>
+                <field name="irrigation_hours" type="measure" widget="float_time"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_irrigation" model="ir.actions.act_window">
+        <field name="name">Irrigation</field>
+        <field name="res_model">agriculture.field.activity</field>
+        <field name="view_mode">list,pivot,form</field>
+        <field name="domain">[('category', '=', 'irrigation')]</field>
+        <field name="context" eval="{'default_type_id': ref('activity_type_irrigation'), 'default_name': 'Irrigation'}"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_irrigation_list')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_irrigation_pivot')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Plan the first irrigation</p>
+            <p>Note the method, how long it ran and how much water it used. The crop cycle adds up the water.</p>
+        </field>
+    </record>
+    <menuitem id="menu_agri_irrigation" name="Irrigation" parent="menu_agri_operations" action="action_irrigation"
+              sequence="20" groups="agriculture_basic.group_feature_irrigation"/>
+
+    <record id="view_crop_cycle_form_irrigation" model="ir.ui.view">
+        <field name="name">agriculture.crop.cycle.form.irrigation</field>
+        <field name="model">agriculture.crop.cycle</field>
+        <field name="inherit_id" ref="view_crop_cycle_form"/>
+        <field name="arch" type="xml">
+            <group name="financial_overview" position="before">
+                <group string="Irrigation" name="water" groups="agriculture_basic.group_feature_irrigation"
+                       invisible="not irrigation_count">
+                    <group><field name="irrigation_count"/><field name="water_used"/></group>
+                    <group><field name="water_per_acre"/></group>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

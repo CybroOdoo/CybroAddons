@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <div t-name="agriculture_basic.FarmOverview" class="o_action o_agri_dashboard">
+        <Layout display="{ controlPanel: {} }">
+            <t t-set-slot="control-panel-buttons">
+                <button class="btn btn-secondary" t-on-click="() => this.load()">Refresh</button>
+            </t>
+
+            <t t-if="!this.data.farms.length" t-call="agriculture_basic.DashboardNoFarm"/>
+
+            <div t-else="" class="container-fluid py-3">
+                <t t-call="agriculture_basic.DashboardFilters"/>
+
+                <h2 class="h4 mb-3">Right now</h2>
+                <div class="o_agri_dashboard_grid mb-4">
+                    <DashboardCard tile="'land'" color="'green'" icon="'map'" title.translate="Land (acres)" value="this.float(this.data.land.area)"><span class="o_agri_dashboard_note">Farms: <t t-out="this.integer(this.data.farm_count)"/></span><span class="o_agri_dashboard_note">Plots: <t t-out="this.integer(this.data.land.plot_count)"/></span></DashboardCard>
+                    <DashboardCard tile="'used'" color="'teal'" icon="'eco'" title.translate="Under cultivation (acres)" value="this.float(this.data.land.area_used)"><span class="o_agri_dashboard_note">Plots in use: <t t-out="this.integer(this.data.land.plots_used)"/></span><span class="o_agri_dashboard_note">Available: <t t-out="this.integer(this.data.land.plots_free)"/></span></DashboardCard>
+                    <DashboardCard tile="'cycles'" color="'blue'" icon="'schedule'" title.translate="Active crop cycles" value="this.integer(this.data.cycles.open_count)"><span class="o_agri_dashboard_note">Growing: <t t-out="this.integer(this.data.cycles.growing_count)"/></span></DashboardCard>
+                    <DashboardCard tile="'activities'" color="'purple'" icon="'checklist'" title.translate="Activities to do" value="this.integer(this.data.activities.open_count)"><span t-if="this.data.activities.late_count" class="o_agri_dashboard_note o_agri_red"><i class="oi me-1" data-icon="warning"/>Late: <t t-out="this.integer(this.data.activities.late_count)"/></span><span t-else="" class="o_agri_dashboard_note">Nothing late</span></DashboardCard>
+                    <DashboardCard tile="'due'" color="'amber'" icon="'calendar_today'" title.translate="Harvests due" value="this.integer(this.data.harvests_due.count)"><span class="o_agri_dashboard_note">In the next <t t-out="this.data.harvests_due.days"/> days</span><span t-if="this.data.harvests_due.late_count" class="o_agri_dashboard_note o_agri_red"><i class="oi me-1" data-icon="warning"/>Late: <t t-out="this.integer(this.data.harvests_due.late_count)"/></span></DashboardCard>
+                    <DashboardCard t-if="this.data.livestock" tile="'livestock'" color="'orange'" icon="'pets'" title.translate="Animals" value="this.integer(this.data.livestock.animal_count)"><span class="o_agri_dashboard_note">Running batches: <t t-out="this.integer(this.data.livestock.batch_count)"/></span></DashboardCard>
+                </div>
+
+                <h2 class="h4 mb-3">Money: <t t-out="this.data.period.label"/></h2>
+                <div class="o_agri_dashboard_grid mb-4">
+                    <DashboardCard tile="'cost'" color="'orange'" icon="'payments'" title.translate="Cost" value="this.money(this.data.finance.cost)"></DashboardCard>
+                    <DashboardCard tile="'revenue'" color="'blue'" icon="'sell'" title.translate="Revenue" value="this.money(this.data.finance.revenue)"></DashboardCard>
+                    <DashboardCard tile="'profit'" color="this.profitColor" icon="'show_chart'" title.translate="Profit" value="this.money(this.data.finance.profit)"><span t-if="this.data.finance.profit &lt; 0" class="o_agri_dashboard_note"><i class="oi me-1" data-icon="warning"/>Loss</span></DashboardCard>
+                </div>
+
+                <div class="o_agri_dashboard_panels">
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Plots by status</h3>
+                        <DashboardBars rows="this.plotRows" color="'green'"/>
+                    </section>
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Crop cycles by status</h3>
+                        <DashboardBars rows="this.cycleRows" color="'blue'"/>
+                    </section>
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Harvests due in the next <t t-out="this.data.harvests_due.days"/> days</h3>
+                        <p t-if="!this.data.harvests_due.lines.length" class="text-muted">No harvest is due.</p>
+                        <table t-else="" class="table table-sm mb-0">
+                            <thead><tr><th>Crop</th><th>Plot</th><th>Planned harvest</th><th class="text-end">Due</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="this.data.harvests_due.lines" t-as="line" t-key="line.id">
+                                    <td><t t-out="line.crop"/><div class="text-muted small" t-out="line.name"/></td>
+                                    <td t-out="line.plot"/>
+                                    <td class="text-nowrap" t-out="this.date(line.date)"/>
+                                    <td class="text-end text-nowrap" t-att-class="{ 'text-danger': line.days &lt; 0 }">
+                                        <i t-if="line.days &lt; 0" class="oi me-1" data-icon="warning"/><t t-out="this.dueText(line)"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p t-if="this.data.harvests_due.count > this.data.harvests_due.lines.length" class="text-muted mt-2 mb-0">
+                            Showing the first <t t-out="this.data.harvests_due.lines.length"/> of <t t-out="this.data.harvests_due.count"/>.
+                        </p>
+                    </section>
+                    <section class="card p-3">
+                        <h3 class="h5 mb-3">Harvested: <t t-out="this.data.period.label"/></h3>
+                        <p t-if="!this.data.harvested.length" class="text-muted">Nothing harvested in this period.</p>
+                        <table t-else="" class="table table-sm mb-0">
+                            <thead><tr><th>Crop</th><th class="text-end">Harvests</th><th class="text-end">Saleable quantity</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="this.data.harvested" t-as="line" t-key="line.id">
+                                    <td t-out="line.crop"/>
+                                    <td class="text-end" t-out="this.integer(line.count)"/>
+                                    <td class="text-end"><t t-out="this.float(line.quantity)"/> <t t-out="line.uom"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </section>
+                    <section t-if="this.data.livestock and this.data.livestock.species.length" class="card p-3">
+                        <h3 class="h5 mb-3">Animals by species</h3>
+                        <DashboardBars rows="this.speciesRows" color="'orange'"/>
+                    </section>
+                </div>
+            </div>
+        </Layout>
+    </div>
+</templates>
