@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="access_studio_profile_view_form" model="ir.ui.view">
+        <field name="name">access.studio.profile.view.form</field>
+        <field name="model">access.studio.profile</field>
+        <field name="arch" type="xml">
+            <form string="Access Profile">
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Sales assistants"/></h1>
+                    </div>
+                    <group>
+                        <group string="Who">
+                            <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="company_ids" widget="many2many_tags" options="{'no_create': True}" groups="base.group_multi_company"
+                                   placeholder="All companies"/>
+                        </group>
+                        <group string="When and What">
+                            <label for="date_start" string="Active"/>
+                            <div class="d-flex gap-2">
+                                <field name="date_start" placeholder="Always"/>
+                                <span>to</span>
+                                <field name="date_end" placeholder="No end"/>
+                            </div>
+                            <field name="is_readonly"/>
+                            <field name="hide_chatter"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Models" name="models">
+                            <p class="text-muted">Operations the server refuses, whatever the access rights of the user.</p>
+                            <field name="model_rule_ids" mode="list,kanban">
+                                <list editable="bottom">
+                                    <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="no_read"/>
+                                    <field name="is_readonly"/>
+                                    <field name="no_create" readonly="is_readonly"/>
+                                    <field name="no_write" readonly="is_readonly"/>
+                                    <field name="no_unlink" readonly="is_readonly"/>
+                                    <field name="no_copy"/>
+                                    <field name="no_archive"/>
+                                    <field name="no_import"/>
+                                    <field name="no_export"/>
+                                </list>
+                                <kanban>
+                                    <field name="no_read"/>
+                                    <field name="is_readonly"/>
+                                    <field name="no_create"/>
+                                    <field name="no_write"/>
+                                    <field name="no_unlink"/>
+                                    <field name="no_copy"/>
+                                    <field name="no_archive"/>
+                                    <field name="no_import"/>
+                                    <field name="no_export"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <field name="model_id" class="fw-bold"/>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <span t-if="record.no_read.raw_value" class="badge text-bg-secondary">No Access</span>
+                                                <span t-if="record.is_readonly.raw_value" class="badge text-bg-secondary">Read-Only</span>
+                                                <span t-if="record.no_create.raw_value" class="badge text-bg-secondary">No Create</span>
+                                                <span t-if="record.no_write.raw_value" class="badge text-bg-secondary">No Edit</span>
+                                                <span t-if="record.no_unlink.raw_value" class="badge text-bg-secondary">No Delete</span>
+                                                <span t-if="record.no_copy.raw_value" class="badge text-bg-secondary">No Duplicate</span>
+                                                <span t-if="record.no_archive.raw_value" class="badge text-bg-secondary">No Archive</span>
+                                                <span t-if="record.no_import.raw_value" class="badge text-bg-secondary">No Import</span>
+                                                <span t-if="record.no_export.raw_value" class="badge text-bg-secondary">No Export</span>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form string="Model Rule">
+                                    <group>
+                                        <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="no_read"/>
+                                        <field name="is_readonly"/>
+                                        <field name="no_create" readonly="is_readonly"/>
+                                        <field name="no_write" readonly="is_readonly"/>
+                                        <field name="no_unlink" readonly="is_readonly"/>
+                                        <field name="no_copy"/>
+                                        <field name="no_archive"/>
+                                        <field name="no_import"/>
+                                        <field name="no_export"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Records" name="records">
+                            <p class="text-muted">Only the records matching the filter stay accessible. Several lines add up.</p>
+                            <field name="record_rule_ids">
+                                <list>
+                                    <field name="model_id"/>
+                                    <field name="domain"/>
+                                    <field name="for_read"/>
+                                    <field name="for_write"/>
+                                    <field name="for_create"/>
+                                    <field name="for_unlink"/>
+                                </list>
+                                <form string="Record Limit">
+                                    <group>
+                                        <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
+                                        <field name="model_name" invisible="1"/>
+                                        <field name="domain" widget="domain" invisible="not model_id"
+                                               options="{'model': 'model_name', 'in_dialog': False, 'allow_expressions': True}"/>
+                                    </group>
+                                    <group string="Limited Operations" col="4">
+                                        <field name="for_read"/>
+                                        <field name="for_write"/>
+                                        <field name="for_create"/>
+                                        <field name="for_unlink"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Fields" name="fields">
+                            <p class="text-muted">A hidden field cannot be read, searched, grouped or exported. Values already written in the chatter or printed on a report stay visible.</p>
+                            <field name="field_rule_ids">
+                                <list editable="bottom">
+                                    <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="field_id" options="{'no_create': True, 'no_open': True}" readonly="not model_id"/>
+                                    <field name="access"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Menus" name="menus">
+                            <group>
+                                <field name="hidden_menu_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </group>
+                            <p class="text-muted">Hiding a menu only tidies the screen. To protect the data, restrict the model too.</p>
+                        </page>
+                        <page string="Buttons, Tabs and Filters" name="view_items">
+                            <p class="text-muted">This only tidies the screen. To protect the data, restrict the model, its records or its fields too.</p>
+                            <field name="view_rule_ids">
+                                <list editable="bottom">
+                                    <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
+                                    <field name="item_ids" widget="many2many_tags" options="{'no_create': True}" readonly="not model_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Reports and Actions" name="actions">
+                            <group>
+                                <field name="hidden_report_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                <field name="hidden_action_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            </group>
+                        </page>
+                        <page string="Login" name="login">
+                            <group>
+                                <group>
+                                    <field name="block_login"/>
+                                    <field name="single_session"/>
+                                    <field name="disable_debug"/>
+                                </group>
+                                <group>
+                                    <field name="allowed_ips" placeholder="Any address, or e.g. 192.168.1.0/24"/>
+                                    <label for="idle_minutes"/>
+                                    <div><field name="idle_minutes" class="oe_inline o_input_5ch"/> minutes of inactivity (0: never)</div>
+                                </group>
+                            </group>
+                            <p class="text-muted">Login rules also apply to API keys, except the session options.</p>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="access_studio_profile_view_list" model="ir.ui.view">
+        <field name="name">access.studio.profile.view.list</field>
+        <field name="model">access.studio.profile</field>
+        <field name="arch" type="xml">
+            <list string="Access Profiles">
+                <field name="name"/>
+                <field name="user_ids" widget="many2many_tags"/>
+                <field name="group_ids" widget="many2many_tags"/>
+                <field name="company_ids" widget="many2many_tags" groups="base.group_multi_company" optional="hide"/>
+                <field name="date_start" optional="hide"/>
+                <field name="date_end" optional="hide"/>
+                <field name="is_readonly" optional="show"/>
+                <field name="rule_count"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="access_studio_profile_view_kanban" model="ir.ui.view">
+        <field name="name">access.studio.profile.view.kanban</field>
+        <field name="model">access.studio.profile</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="user_ids" widget="many2many_avatar_user"/>
+                        <field name="group_ids" widget="many2many_tags"/>
+                        <div class="text-muted"><field name="rule_count"/> rules</div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="access_studio_profile_view_search" model="ir.ui.view">
+        <field name="name">access.studio.profile.view.search</field>
+        <field name="model">access.studio.profile</field>
+        <field name="arch" type="xml">
+            <search string="Access Profiles">
+                <field name="name"/>
+                <field name="user_ids"/>
+                <field name="group_ids"/>
+                <filter string="Read-Only System" name="filter_readonly" domain="[('is_readonly', '=', True)]"/>
+                <filter string="Archived" name="filter_archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="access_studio_profile_action" model="ir.actions.act_window">
+        <field name="name">Access Profiles</field>
+        <field name="res_model">access.studio.profile</field>
+        <field name="path">access-profiles</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first access profile</p>
+            <p>A profile removes access from the users or groups you choose. It never gives access.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_access_studio_root" name="Access Studio" sequence="270"
+              web_icon="user_access_studio,static/description/icon.png"
+              groups="group_access_studio_manager"/>
+    <menuitem id="menu_access_studio_profiles" name="Profiles" sequence="10"
+              parent="menu_access_studio_root" action="access_studio_profile_action"/>
+</odoo>
