@@ -23,3 +23,5 @@ from . import test_workflow_builder
 from . import test_workflow_engine
 from . import test_workflow_security
 from . import test_workflow_ui
+from . import test_workflow_search_try
+from . import test_workflow_transfer

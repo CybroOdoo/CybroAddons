@@ -23,6 +23,7 @@ from . import base_automation
 from . import ir_actions_server
 from . import res_config_settings
 from . import workflow_studio_run
+from . import workflow_studio_transfer
 from . import workflow_studio_run_log
 from . import workflow_studio_step
 from . import workflow_studio_step_case

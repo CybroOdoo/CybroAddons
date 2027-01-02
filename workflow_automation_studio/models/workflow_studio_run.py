@@ -103,6 +103,11 @@ class WorkflowStudioRun(models.Model):
     date_start = fields.Datetime(string="Started On", default=fields.Datetime.now, readonly=True)
     date_end = fields.Datetime(string="Ended On", readonly=True)
     error_message = fields.Text(string="Error", readonly=True)
+    caught_error = fields.Text(
+        string="Last Caught Error",
+        readonly=True,
+        help="Last error handled by a Try / Catch step of this run.",
+    )
     log_ids = fields.One2many(
         comodel_name='workflow.studio.run.log',
         inverse_name='run_id',
@@ -164,7 +169,7 @@ class WorkflowStudioRun(models.Model):
         runs = self.filtered(lambda r: r.state == 'failed').sudo()
         if not runs:
             raise UserError(self.env._("Only failed runs can be retried."))
-        runs.write({'state': 'running', 'error_message': False, 'date_end': False})
+        runs.write({'state': 'running', 'error_message': False, 'caught_error': False, 'date_end': False})
         runs._workflow_log_event(self.env._("Retried by %(user)s.", user=self.env.user.name))
         runs._workflow_execute()
 

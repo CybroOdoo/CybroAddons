@@ -193,4 +193,43 @@
         <field name="step_type">action</field>
         <field name="action_id" ref="workflow_template_archive_contacts_action_archive"/>
     </record>
+
+    <!-- ============================================================ -->
+    <!-- 5. Flag possible duplicate contacts                           -->
+    <!-- ============================================================ -->
+    <record id="workflow_template_duplicates" model="base.automation">
+        <field name="name">Flag possible duplicate contacts</field>
+        <field name="description" type="html"><p>When a contact is created, looks for other contacts with the same email address and leaves a note on each of them.</p></field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="trigger">on_create</field>
+        <field name="filter_domain">[('email', '!=', False)]</field>
+        <field name="is_workflow" eval="True"/>
+        <field name="workflow_is_template" eval="True"/>
+        <field name="active" eval="False"/>
+    </record>
+    <record id="workflow_template_duplicates_action_note" model="ir.actions.server">
+        <field name="name">Note the possible duplicate</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="usage">workflow_studio</field>
+        <field name="workflow_automation_id" ref="workflow_template_duplicates"/>
+        <field name="state">log_note</field>
+        <field name="log_note_note" type="html"><p>Another contact was created with the same email address. Check whether they should be merged.</p></field>
+    </record>
+    <record id="workflow_template_duplicates_step_search" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_duplicates"/>
+        <field name="sequence">10</field>
+        <field name="step_type">search</field>
+        <field name="name">Same email address</field>
+        <field name="search_model_id" ref="base.model_res_partner"/>
+        <field name="search_match_field_id" ref="base.field_res_partner__email"/>
+        <field name="loop_limit">20</field>
+    </record>
+    <record id="workflow_template_duplicates_step_note" model="workflow.studio.step">
+        <field name="automation_id" ref="workflow_template_duplicates"/>
+        <field name="parent_id" ref="workflow_template_duplicates_step_search"/>
+        <field name="branch">body</field>
+        <field name="sequence">10</field>
+        <field name="step_type">action</field>
+        <field name="action_id" ref="workflow_template_duplicates_action_note"/>
+    </record>
 </odoo>

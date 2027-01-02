@@ -71,6 +71,32 @@
                         Steps placed inside the loop run once for each related record.
                         They cannot contain Delay or Wait until steps.
                     </div>
+                    <group invisible="step_type != 'search'">
+                        <field name="search_model_name" invisible="1"/>
+                        <field name="search_model_id" required="step_type == 'search'"
+                               options="{'no_create': True, 'no_open': True}"/>
+                        <field name="search_link_field_id" invisible="not search_model_id"
+                               options="{'no_create': True, 'no_open': True}"
+                               placeholder="Any record, or choose a field"/>
+                        <field name="search_match_field_id" invisible="not search_model_id"
+                               options="{'no_create': True, 'no_open': True}"
+                               placeholder="e.g. Email, to find duplicates"/>
+                        <field name="search_skip_self" invisible="search_model_name != model_name"/>
+                        <field name="search_domain" string="Matching" widget="domain" invisible="not search_model_id"
+                               options="{'model': 'search_model_name', 'in_dialog': False, 'allow_expressions': True}"/>
+                        <field name="loop_limit"/>
+                    </group>
+                    <div class="text-muted" invisible="step_type != 'search'">
+                        The steps of the first branch run once for each record found, with full
+                        access rights. They cannot contain Delay or Wait until steps.
+                        "None found" runs when nothing matches.
+                    </div>
+                    <div class="text-muted" invisible="step_type != 'try'">
+                        If a step of the Try branch fails, everything that branch changed is undone
+                        and the run continues with "If it fails" instead of stopping. Python code
+                        and computed values there can read the error as <code>workflow_error</code>.
+                        The Try branch cannot contain Delay or Wait until steps.
+                    </div>
                     <group invisible="step_type != 'call'">
                         <field name="called_automation_id" required="step_type == 'call'"
                                options="{'no_create': True}"/>

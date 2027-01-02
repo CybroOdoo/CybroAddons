@@ -19,12 +19,18 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 #############################################################################
+import logging
+
 from dateutil.relativedelta import relativedelta
+from psycopg2 import OperationalError
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
+from odoo.tools.sql import escape_like_value
 from odoo.tools.safe_eval import safe_eval
+
+_logger = logging.getLogger(__name__)
 
 DELAY_UNITS = {
     'minutes': lambda amount: relativedelta(minutes=amount),
@@ -40,13 +46,19 @@ BRANCHES_BY_TYPE = {
     'wait': {'yes', 'no'},
     'switch': {'case', 'otherwise'},
     'loop': {'body'},
+    'search': {'body', 'no'},
+    'try': {'try', 'catch'},
 }
+
+# Branches executed at once by their container step, which then decides how the
+# run continues. The steps of other branches are executed by the run itself.
+NESTED_BRANCHES = ('body', 'try')
 
 # Steps that pause a run; they cannot be repeated inside a loop.
 PAUSING_STEP_TYPES = ('delay', 'wait')
 
 # Errors raised when a user-written filter cannot be evaluated.
-DOMAIN_ERRORS = (SyntaxError, TypeError, ValueError, NameError, KeyError)
+DOMAIN_ERRORS = (SyntaxError, TypeError, ValueError, NameError, KeyError, AttributeError)
 
 
 class WorkflowStudioStep(models.Model):
@@ -54,9 +66,10 @@ class WorkflowStudioStep(models.Model):
 
     Steps form a tree. The steps without ``parent_id`` are the main path, in
     ``sequence`` order. A container step (If / Else, Wait until, Switch,
-    Loop) owns ordered lists of child steps, one per branch. When a branch
-    is finished, the run continues with the step following its container;
-    the end of a loop body goes back to the loop for its next record.
+    Loop, Find records, Try / Catch) owns ordered lists of child steps, one
+    per branch. When a branch is finished, the run continues with the step
+    following its container; the end of a loop body goes back to the loop
+    for its next record.
     """
     _name = 'workflow.studio.step'
     _description = "Workflow Step"
@@ -77,7 +90,7 @@ class WorkflowStudioStep(models.Model):
         store=True,
         recursive=True,
         help="Model of the records this step works on: the workflow model, or "
-             "the model of the related records inside a loop.",
+             "the model of the records gone through inside a loop or a search.",
     )
     model_name = fields.Char(related='model_id.model', string="Model Name")
     name = fields.Char(
@@ -92,6 +105,8 @@ class WorkflowStudioStep(models.Model):
             ('delay', "Delay"),
             ('wait', "Wait Until"),
             ('loop', "Loop"),
+            ('search', "Find Records"),
+            ('try', "Try / Catch"),
             ('call', "Call Workflow"),
             ('stop', "Stop"),
         ],
@@ -113,6 +128,8 @@ class WorkflowStudioStep(models.Model):
             ('case', "Case"),
             ('otherwise', "Otherwise"),
             ('body', "Loop Body"),
+            ('try', "Try"),
+            ('catch', "Catch"),
         ],
         string="Branch",
     )
@@ -176,7 +193,45 @@ class WorkflowStudioStep(models.Model):
     loop_limit = fields.Integer(
         string="Maximum Records",
         default=500,
-        help="The loop stops after this many records, to protect the server.",
+        help="Records beyond this number are skipped, to protect the server.",
+    )
+    # Find records
+    search_model_id = fields.Many2one(
+        comodel_name='ir.model',
+        string="Records to Find",
+        ondelete='cascade',
+        domain=[('transient', '=', False), ('abstract', '=', False)],
+        help="Type of the records to search for.",
+    )
+    search_model_name = fields.Char(related='search_model_id.model', string="Searched Model")
+    search_link_field_id = fields.Many2one(
+        comodel_name='ir.model.fields',
+        string="Linked Through",
+        ondelete='cascade',
+        domain="[('model_id', '=', search_model_id), ('ttype', '=', 'many2one'), ('relation', '=', model_name)]",
+        help="Optional. Only find records whose field points to the record of "
+             "this step, e.g. the invoices of the customer.",
+    )
+    search_match_field_id = fields.Many2one(
+        comodel_name='ir.model.fields',
+        string="Same Value In",
+        ondelete='cascade',
+        domain="[('model_id', '=', search_model_id), ('store', '=', True), "
+               "('ttype', 'in', ('char', 'many2one', 'selection', 'integer', 'date'))]",
+        help="Optional. Only find records with the same value in this field as "
+             "the record of this step, e.g. the same email address. Nothing is "
+             "found when the record has no value.",
+    )
+    search_skip_self = fields.Boolean(
+        string="Skip This Record",
+        default=True,
+        help="Never find the record of this step itself.",
+    )
+    search_domain = fields.Char(
+        string="Find Records Matching",
+        default='[]',
+        help="Besides the usual variables, \"record\" is the record of this "
+             "step, e.g. [('email', '=', record.email)].",
     )
     # Call workflow
     called_automation_id = fields.Many2one(
@@ -192,8 +247,8 @@ class WorkflowStudioStep(models.Model):
         "The duration of a delay or a wait must be positive.",
     )
     _loop_limit_positive = models.Constraint(
-        "CHECK (step_type != 'loop' OR loop_limit > 0)",
-        "The maximum number of records of a loop must be positive.",
+        "CHECK (step_type NOT IN ('loop', 'search') OR loop_limit > 0)",
+        "The maximum number of records must be positive.",
     )
     _branch_with_parent = models.Constraint(
         "CHECK ((parent_id IS NULL) = (branch IS NULL))",
@@ -206,7 +261,7 @@ class WorkflowStudioStep(models.Model):
     )
 
     @api.depends('automation_id.model_id', 'parent_id.model_id', 'parent_id.step_type',
-                 'parent_id.loop_field_id.relation', 'branch')
+                 'parent_id.loop_field_id.relation', 'parent_id.search_model_id', 'branch')
     def _compute_model_id(self):
         IrModel = self.env['ir.model']
         for step in self:
@@ -214,13 +269,15 @@ class WorkflowStudioStep(models.Model):
             if parent and parent.step_type == 'loop' and step.branch == 'body':
                 relation = parent.loop_field_id.relation
                 step.model_id = IrModel._get(relation) if relation else False
+            elif parent and parent.step_type == 'search' and step.branch == 'body':
+                step.model_id = parent.search_model_id
             elif parent:
                 step.model_id = parent.model_id
             else:
                 step.model_id = step.automation_id.model_id
 
     @api.depends('step_type', 'name', 'action_id.name', 'delay_amount', 'delay_unit',
-                 'called_automation_id.name', 'loop_field_id.field_description')
+                 'called_automation_id.name', 'loop_field_id.field_description', 'search_model_id.name')
     def _compute_display_name(self):
         type_labels = dict(self._fields['step_type']._description_selection(self.env))
         for step in self:
@@ -235,6 +292,9 @@ class WorkflowStudioStep(models.Model):
                 case 'loop':
                     field_label = step.sudo().loop_field_id.field_description
                     name = step.name or (field_label and self.env._("For each: %(field)s", field=field_label))
+                case 'search':
+                    model_label = step.sudo().search_model_id.name
+                    name = step.name or (model_label and self.env._("Find: %(model)s", model=model_label))
                 case 'stop':
                     name = None
                 case _:
@@ -264,10 +324,10 @@ class WorkflowStudioStep(models.Model):
                 raise ValidationError(self.env._(
                     "\"%(step)s\" cannot contain other steps.", step=step.display_name,
                 ))
-            if step.step_type in PAUSING_STEP_TYPES and step._workflow_is_inside_loop():
+            if step.step_type in PAUSING_STEP_TYPES and step._workflow_is_nested():
                 raise ValidationError(self.env._(
-                    "Delay and Wait until steps cannot be placed inside a loop: "
-                    "the loop runs all its records at once.",
+                    "Delay and Wait until steps cannot be placed inside a Loop, a Find "
+                    "records step or a Try branch: these run all their steps at once.",
                 ))
 
     @api.constrains('action_id', 'model_id')
@@ -282,9 +342,40 @@ class WorkflowStudioStep(models.Model):
                     action=action.name, model=step.model_id.name,
                 ))
 
-    @api.constrains('condition_domain', 'loop_domain', 'loop_field_id', 'model_id', 'step_type')
+    @api.constrains('loop_field_id', 'search_model_id')
+    def _check_nested_actions(self):
+        # Changing the records a step goes through changes the model of its
+        # nested steps, whose actions must still fit.
+        self._workflow_get_descendants()._check_action()
+
+    @api.constrains('condition_domain', 'loop_domain', 'loop_field_id', 'model_id', 'step_type',
+                    'search_model_id', 'search_link_field_id', 'search_match_field_id', 'search_domain')
     def _check_filters(self):
         for step in self:
+            if step.step_type == 'search' and step.search_model_id and step.model_id:
+                link_field = step.search_link_field_id
+                if link_field and (
+                    link_field.model_id != step.search_model_id
+                    or link_field.ttype != 'many2one'
+                    or link_field.relation != step.model_id.model
+                ):
+                    raise ValidationError(self.env._(
+                        "The field \"%(field)s\" does not link %(found)s to %(model)s.",
+                        field=link_field.field_description, found=step.search_model_id.name, model=step.model_id.name,
+                    ))
+                match_field = step.search_match_field_id
+                if match_field:
+                    own_field = self.env[step.model_id.model]._fields.get(match_field.name)
+                    if match_field.model_id != step.search_model_id or not own_field \
+                            or own_field.type != match_field.ttype \
+                            or (own_field.relational and own_field.comodel_name != match_field.relation):
+                        raise ValidationError(self.env._(
+                            "%(model)s has no field like \"%(field)s\" to compare with.",
+                            model=step.model_id.name, field=match_field.field_description,
+                        ))
+                step._workflow_validate_domain(
+                    step.search_domain, step.search_model_id.model, record=self.env[step.model_id.model],
+                )
             if step.step_type in ('condition', 'wait'):
                 step._workflow_validate_domain(step.condition_domain, step.model_name)
             if step.step_type == 'loop':
@@ -374,11 +465,12 @@ class WorkflowStudioStep(models.Model):
             depth, step = depth + 1, step.parent_id
         return depth
 
-    def _workflow_is_inside_loop(self):
+    def _workflow_is_nested(self):
+        """Whether this step runs at once inside a container step."""
         self.ensure_one()
         step = self
         while step.parent_id:
-            if step.branch == 'body':
+            if step.branch in NESTED_BRANCHES:
                 return True
             step = step.parent_id
         return False
@@ -395,15 +487,15 @@ class WorkflowStudioStep(models.Model):
         """Step that runs after this one.
 
         The next sibling if there is one. Otherwise the step following the
-        container of this branch, except at the end of a loop body, which
-        returns nothing: the loop itself moves on to its next record.
+        container of this branch, except at the end of a nested branch, which
+        returns nothing: its container decides how the run continues.
         """
         self.ensure_one()
         siblings = list(self._workflow_get_siblings())
         position = siblings.index(self)
         if position + 1 < len(siblings):
             return siblings[position + 1]
-        if self.parent_id and self.branch != 'body':
+        if self.parent_id and self.branch not in NESTED_BRANCHES:
             return self.parent_id._workflow_get_next()
         return self.browse()
 
@@ -434,15 +526,22 @@ class WorkflowStudioStep(models.Model):
                 label = self.env._("For each: %(field)s", field=field_label) if field_label \
                     else self.env._("For each record")
                 return [branch('body', label, model=model)]
+            case 'search':
+                return [
+                    branch('body', self.env._("For each record found"), model=self.search_model_id),
+                    branch('no', self.env._("None found")),
+                ]
+            case 'try':
+                return [branch('try', self.env._("Try")), branch('catch', self.env._("If it fails"))]
         return []
 
     # ------------------------------------------------------------
     # Execution
     # ------------------------------------------------------------
 
-    def _workflow_validate_domain(self, domain_str, model_name):
+    def _workflow_validate_domain(self, domain_str, model_name, record=None):
         try:
-            domain = self._workflow_eval_domain(domain_str)
+            domain = self._workflow_eval_domain(domain_str, record)
             if model_name:
                 domain.validate(self.env[model_name])
         except DOMAIN_ERRORS as error:
@@ -451,8 +550,10 @@ class WorkflowStudioStep(models.Model):
                 step=self.display_name, error=error,
             )) from error
 
-    def _workflow_eval_domain(self, domain_str):
+    def _workflow_eval_domain(self, domain_str, record=None):
         eval_context = self.automation_id._get_eval_context()
+        if record is not None:
+            eval_context['record'] = record
         return Domain(safe_eval(domain_str or '[]', eval_context))
 
     def _workflow_check_condition(self, record):
@@ -491,6 +592,43 @@ class WorkflowStudioStep(models.Model):
         items = record[self.loop_field_id.name].filtered_domain(self._workflow_eval_domain(self.loop_domain))
         return items[:self.loop_limit], len(items) > self.loop_limit
 
+    def _workflow_search_records(self, record):
+        """Records found by this step for ``record``, and whether the maximum
+        number of records left some out."""
+        self.ensure_one()
+        domain = self._workflow_eval_domain(self.search_domain, record)
+        if self.search_link_field_id:
+            domain &= Domain(self.search_link_field_id.name, '=', record.id)
+        match_field = self.search_match_field_id
+        if match_field:
+            value = record[match_field.name]
+            if match_field.ttype == 'char':
+                value = (value or '').strip()
+                domain &= Domain(match_field.name, '=ilike', escape_like_value(value)) if value else Domain.FALSE
+            elif not value and match_field.ttype != 'integer':
+                domain = Domain.FALSE
+            else:
+                domain &= Domain(match_field.name, '=', value.id if match_field.ttype == 'many2one' else value)
+        if self.search_skip_self and record._name == self.search_model_id.model:
+            domain &= Domain('id', '!=', record.id)
+        found = record.env[self.search_model_id.model].search(domain, limit=self.loop_limit + 1)
+        return found[:self.loop_limit], len(found) > self.loop_limit
+
+    def _workflow_execute_branch(self, branch, run, record, current=None):
+        """Execute a nested branch of this step on ``record``.
+
+        :param dict current: receives the step being executed
+        :return: whether a Stop step ended the run
+        """
+        step = self._workflow_get_branch_start(branch)
+        while step:
+            if current is not None:
+                current['step'] = step
+            __, step, stop = step._workflow_execute_on(run, record)
+            if stop:
+                return True
+        return False
+
     def _workflow_execute_on(self, run, record):
         """Execute this step on ``record`` for ``run``.
 
@@ -508,6 +646,7 @@ class WorkflowStudioStep(models.Model):
                     ))
                 action.with_context(
                     active_model=record._name, active_id=record.id, active_ids=record.ids,
+                    workflow_error=run.caught_error or False,
                 ).run()
                 return self.env._("Action done."), self._workflow_get_next(), False
             case 'condition':
@@ -525,6 +664,10 @@ class WorkflowStudioStep(models.Model):
                 return self.env._("No case matched: Otherwise branch."), next_step, False
             case 'loop':
                 return self._workflow_execute_loop(run, record)
+            case 'search':
+                return self._workflow_execute_search(run, record)
+            case 'try':
+                return self._workflow_execute_try(run, record)
             case 'call':
                 return self._workflow_execute_call(run, record)
             case 'stop':
@@ -538,13 +681,9 @@ class WorkflowStudioStep(models.Model):
         if not self.loop_field_id:
             raise UserError(self.env._("The loop \"%(step)s\" has no field configured.", step=self.display_name))
         items, truncated = self._workflow_get_loop_records(record)
-        body_start = self._workflow_get_branch_start('body')
         for item in items:
-            step = body_start
-            while step:
-                __, step, stop = step._workflow_execute_on(run, item)
-                if stop:
-                    return self.env._("Stopped inside the loop."), self.browse(), True
+            if self._workflow_execute_branch('body', run, item):
+                return self.env._("Stopped inside the loop."), self.browse(), True
         if truncated:
             message = self.env._(
                 "Ran for the first %(count)s records; the others were skipped.", count=len(items),
@@ -552,6 +691,51 @@ class WorkflowStudioStep(models.Model):
         else:
             message = self.env._("Ran for %(count)s records.", count=len(items))
         return message, self._workflow_get_next(), False
+
+    def _workflow_execute_search(self, run, record):
+        self.ensure_one()
+        if not self.search_model_id:
+            raise UserError(self.env._("The step \"%(step)s\" has no records to find.", step=self.display_name))
+        items, truncated = self._workflow_search_records(record)
+        if not items:
+            next_step = self._workflow_get_branch_start('no') or self._workflow_get_next()
+            return self.env._("No record found."), next_step, False
+        for item in items:
+            if self._workflow_execute_branch('body', run, item):
+                return self.env._("Stopped while going through the records found."), self.browse(), True
+        if truncated:
+            message = self.env._(
+                "Ran for the first %(count)s records found; the others were skipped.", count=len(items),
+            )
+        else:
+            message = self.env._("Found and ran for %(count)s records.", count=len(items))
+        return message, self._workflow_get_next(), False
+
+    def _workflow_execute_try(self, run, record):
+        """Run the Try branch in a savepoint; on error, undo it and follow the
+        Catch branch, whose actions can read the error as ``workflow_error``."""
+        self.ensure_one()
+        current = {}
+        try:
+            with self.env.cr.savepoint():
+                stopped = self._workflow_execute_branch('try', run, record, current)
+        except OperationalError:
+            # Serialization failures and lost connections are not step errors.
+            raise
+        # A step runs user-configured server actions, which can raise any
+        # exception; the savepoint rolled the branch back.
+        except Exception as error:  # noqa: BLE001
+            failed_step = current.get('step') or self
+            _logger.info("Workflow run %s: error caught at step %s", run.id, failed_step, exc_info=True)
+            run.caught_error = str(error) or error.__class__.__name__
+            message = self.env._(
+                "\"%(step)s\" failed: %(error)s The changes of the Try branch were undone.",
+                step=failed_step.display_name, error=run.caught_error,
+            )
+            return message, self._workflow_get_branch_start('catch') or self._workflow_get_next(), False
+        if stopped:
+            return self.env._("Stopped inside the Try branch."), self.browse(), True
+        return self.env._("Try branch done without error."), self._workflow_get_next(), False
 
     def _workflow_execute_call(self, run, record):
         self.ensure_one()
@@ -608,6 +792,14 @@ class WorkflowStudioStep(models.Model):
                     )), self.browse()
                 case 'loop':
                     return self._workflow_simulate_loop(record)
+                case 'search':
+                    return self._workflow_simulate_search(record)
+                case 'try':
+                    entries, stopped = self._workflow_simulate_branch('try', record)
+                    return [
+                        *entry('ok', self.env._("Would run the Try branch, and the other one only if it fails.")),
+                        *entries,
+                    ], self.browse() if stopped else self._workflow_get_next()
                 case 'call':
                     called = self.sudo().called_automation_id
                     if not called:
@@ -638,13 +830,41 @@ class WorkflowStudioStep(models.Model):
             ),
         }]
         if items:
-            step = self._workflow_get_branch_start('body')
-            while step:
-                body_entries, step = step._workflow_simulate_on(items[0])
-                entries.extend(body_entries)
-                if body_entries[-1]['status'] == 'stop':
-                    return entries, self.browse()
+            body_entries, stopped = self._workflow_simulate_branch('body', items[0])
+            entries.extend(body_entries)
+            if stopped:
+                return entries, self.browse()
         return entries, self._workflow_get_next()
+
+    def _workflow_simulate_branch(self, branch, record):
+        """Preview a nested branch: its entries, and whether a Stop ends the run."""
+        entries = []
+        step = self._workflow_get_branch_start(branch)
+        while step:
+            step_entries, step = step._workflow_simulate_on(record)
+            entries.extend(step_entries)
+            if step_entries[-1]['status'] == 'stop':
+                return entries, True
+        return entries, False
+
+    def _workflow_simulate_search(self, record):
+        self.ensure_one()
+
+        def entry(status, message):
+            return {'step_id': self.id, 'status': status, 'message': message}
+
+        if not self.search_model_id:
+            return [entry('error', self.env._("No records to find."))], self._workflow_get_next()
+        items, __ = self._workflow_search_records(record)
+        if not items:
+            next_step = self._workflow_get_branch_start('no') or self._workflow_get_next()
+            return [entry('ok', self.env._("No record found."))], next_step
+        entries = [entry('ok', self.env._(
+            "Would repeat for %(count)s records found. Steps inside show the first one.", count=len(items),
+        ))]
+        body_entries, stopped = self._workflow_simulate_branch('body', items[0])
+        entries.extend(body_entries)
+        return entries, self.browse() if stopped else self._workflow_get_next()
 
     def _workflow_get_card_data(self):
         """Values displayed by the builder on the card of this step."""
@@ -684,6 +904,12 @@ class WorkflowStudioStep(models.Model):
                 data['subtitle'] = self.env._("Up to %(count)s records", count=self.loop_limit)
                 if not self.loop_field_id:
                     data['warning'] = self.env._("Choose the related records to go through.")
+            case 'search':
+                data['subtitle'] = self.env._("Up to %(count)s records", count=self.loop_limit)
+                if not self.search_model_id:
+                    data['warning'] = self.env._("Choose the records to find.")
+            case 'try':
+                data['subtitle'] = self.env._("Undoes the Try branch if it fails")
             case 'call':
                 if not step.called_automation_id:
                     data['warning'] = self.env._("Choose the workflow to call.")

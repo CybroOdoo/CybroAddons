@@ -57,6 +57,13 @@ class IrActionsServer(models.Model):
                 state for state in action.allowed_states if state != 'workflow_studio'
             ]
 
+    def _get_eval_context(self, action=None):
+        eval_context = super()._get_eval_context(action=action)
+        if action and action.workflow_automation_id:
+            # Error caught by the last Try / Catch step of the run, if any.
+            eval_context['workflow_error'] = self.env.context.get('workflow_error', False)
+        return eval_context
+
     def _get_children_domain(self):
         # A step action belongs to its step: other multi actions must not reuse it.
         return super()._get_children_domain() & Domain('workflow_automation_id', '=', False)

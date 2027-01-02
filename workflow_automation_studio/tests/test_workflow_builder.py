@@ -170,7 +170,7 @@ class TestWorkflowBuilder(WorkflowStudioCommon):
 
     def test_templates_load_cleanly(self):
         templates = self.Automation.with_context(active_test=False).search([('workflow_is_template', '=', True)])
-        self.assertEqual(len(templates), 4)
+        self.assertEqual(len(templates), 5)
         for template in templates:
             for card in template.workflow_get_tree()['steps']:
                 self.assertFalse(card['warning'], f"{template.name}: {card['title']}")

@@ -23,11 +23,18 @@ Usage
    templates in Workflow Studio > Templates.
 #. Choose the model and the trigger, exactly like an Automation Rule.
 #. In the Workflow tab, click a **+** to add steps: Action, If / Else, Switch,
-   Delay, Wait until, Loop, Call workflow or Stop.
+   Delay, Wait until, Loop, Find records, Try / Catch, Call workflow or Stop.
 #. Use **Preview Path** to check the path of a record without changing data,
    or **Run on a Record** to run the workflow on one record.
 #. Follow every run in Workflow Studio > Runs: retry failed runs, resume or
    cancel waiting ones.
+#. Move workflows to another database with **Export**, then Workflow Studio >
+   Configuration > Import Workflows. Only import files you trust: a workflow
+   can run any code. Filters on one precise record must be checked by hand.
+
+Python code in the "If it fails" branch of a Try / Catch step can read the
+error as ``workflow_error``. The filter of a Find records step can use
+``record``, the record the step runs on.
 
 Company
 -------

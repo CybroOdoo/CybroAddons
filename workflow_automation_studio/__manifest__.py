@@ -21,10 +21,10 @@
 #############################################################################
 {
     'name': 'Workflow Automation Studio',
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Productivity',
     'summary': """Visual multi-step workflow builder for Odoo 20 Community:
-    conditions, switches, delays, waits, loops and run history on top of
+    conditions, delays, loops, record search, error handling and run history on top of
     Automation Rules. Workflow automation, no-code automation, odoo20.""",
     'description': """
 Workflow Automation Studio
@@ -40,6 +40,9 @@ multi-step workflows built in a visual, top-to-bottom builder:
   call a webhook, run Python code...).
 * If / Else, Switch, Delay, Wait until a condition, Loop over related
   records, Call another workflow and Stop steps.
+* Find records of any model and run steps for each one found.
+* Try / Catch: undo a failing branch and follow another one instead.
+* Export workflows to a file and import them in another database.
 * Run history per record with a step-by-step log, retry, resume and cancel.
 * Preview the path a record would take, or run a workflow on one record.
 * Ready-to-use templates.
@@ -57,6 +60,7 @@ multi-step workflows built in a visual, top-to-bottom builder:
         'views/workflow_studio_run_views.xml',
         'views/base_automation_views.xml',
         'views/res_config_settings_views.xml',
+        'wizard/workflow_studio_import_views.xml',
         'views/workflow_automation_studio_menus.xml',
         'data/workflow_template_data.xml',
     ],

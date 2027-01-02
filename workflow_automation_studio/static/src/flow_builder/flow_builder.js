@@ -22,13 +22,16 @@ const STEP_TYPES = [
     { type: "delay", icon: "schedule", label: _t("Delay") },
     { type: "wait", icon: "hourglass_empty", label: _t("Wait Until") },
     { type: "loop", icon: "refresh", label: _t("Loop") },
+    { type: "search", icon: "search", label: _t("Find Records") },
+    { type: "try", icon: "security", label: _t("Try / Catch") },
     { type: "call", icon: "open_in_new", label: _t("Call Workflow") },
     { type: "stop", icon: "stop", label: _t("Stop") },
 ];
 const STEP_TYPE_INFO = Object.fromEntries(STEP_TYPES.map((info) => [info.type, info]));
 
-/** Steps that pause a run: not allowed inside a loop. */
+/** Steps that pause a run: not allowed in branches that run all at once. */
 const PAUSING_TYPES = new Set(["delay", "wait"]);
+const NESTED_BRANCHES = new Set(["body", "try"]);
 
 /** Preview statuses: icon and card modifier. */
 const PREVIEW_STATUS = {
@@ -52,7 +55,7 @@ export class FlowBuilder extends Component {
     props = useProps({ ...standardWidgetProps });
 
     stepTypes = STEP_TYPES;
-    rootLocation = { parentId: false, branch: false, caseId: false, insideLoop: false };
+    rootLocation = { parentId: false, branch: false, caseId: false, isNested: false };
 
     setup() {
         this.orm = useService("orm");
@@ -122,7 +125,7 @@ export class FlowBuilder extends Component {
     }
 
     canAdd(type, location) {
-        return !(location.insideLoop && PAUSING_TYPES.has(type));
+        return !(location.isNested && PAUSING_TYPES.has(type));
     }
 
     branchLocation(step, branch, location) {
@@ -131,7 +134,7 @@ export class FlowBuilder extends Component {
             branch: branch.branch,
             caseId: branch.case_id,
             modelId: branch.model_id,
-            insideLoop: location.insideLoop || branch.branch === "body",
+            isNested: location.isNested || NESTED_BRANCHES.has(branch.branch),
         };
     }
 
@@ -289,6 +292,16 @@ export class FlowBuilder extends Component {
 
     clearPreview() {
         this.state.preview = null;
+    }
+
+    async exportWorkflow() {
+        if (!(await this.ensureSaved())) {
+            return;
+        }
+        const action = await this.orm.call(AUTOMATION_MODEL, "action_workflow_export", [
+            [this.props.record.resId],
+        ]);
+        await this.actionService.doAction(action);
     }
 
     async runOnRecord() {

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="workflow_studio_import_view_form" model="ir.ui.view">
+        <field name="name">workflow.studio.import.view.form</field>
+        <field name="model">workflow.studio.import</field>
+        <field name="arch" type="xml">
+            <form string="Import Workflows">
+                <field name="automation_ids" invisible="1"/>
+                <field name="filename" invisible="1"/>
+                <div invisible="automation_ids">
+                    <p>Choose a file exported from Workflow Studio. Only import files you trust:
+                        a workflow can run any code on your database.</p>
+                    <group>
+                        <field name="file" filename="filename" options="{'accepted_file_extensions': '.json'}"/>
+                    </group>
+                    <p class="text-muted">Imported workflows are archived, so you can check them
+                        before turning them on. Filters on one precise record, like a given
+                        user, must be checked by hand.</p>
+                </div>
+                <div invisible="not automation_ids">
+                    <div class="alert alert-warning" role="alert">
+                        The workflows were imported and archived. These records do not exist in
+                        this database: choose others before turning the workflows on.
+                    </div>
+                    <field name="notes"/>
+                </div>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"
+                            invisible="automation_ids"/>
+                    <button name="action_open_workflows" type="object" string="Open Workflows"
+                            class="btn-primary" invisible="not automation_ids"/>
+                    <button special="cancel" string="Cancel" invisible="automation_ids"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="workflow_studio_import_action" model="ir.actions.act_window">
+        <field name="name">Import Workflows</field>
+        <field name="res_model">workflow.studio.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="base_automation_action_export" model="ir.actions.server">
+        <field name="name">Export Workflows</field>
+        <field name="model_id" ref="base_automation.model_base_automation"/>
+        <field name="binding_model_id" ref="base_automation.model_base_automation"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('group_workflow_studio_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_workflow_export()</field>
+    </record>
+</odoo>
