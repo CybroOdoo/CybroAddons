@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="access_studio_new_view_form" model="ir.ui.view">
+        <field name="name">access.studio.new.view.form</field>
+        <field name="model">access.studio.new</field>
+        <field name="arch" type="xml">
+            <form string="New Access Profile">
+                <div invisible="not missing">
+                    <p>The profiles were created and are archived. These items do not exist here and were left out:</p>
+                    <field name="missing"/>
+                </div>
+                <group invisible="missing">
+                    <field name="kind" widget="radio"/>
+                    <field name="user_ids" widget="many2many_tags" options="{'no_create': True}"
+                           invisible="kind == 'file'"/>
+                    <field name="filename" invisible="1"/>
+                    <field name="file" filename="filename" invisible="kind != 'file'" required="kind == 'file'"/>
+                </group>
+                <p class="text-muted" invisible="kind != 'file' or missing">Imported profiles stay archived, without users, until you check and activate them.</p>
+                <footer>
+                    <button name="action_create_profile" type="object" string="Create" class="btn-primary"
+                            invisible="missing"/>
+                    <button name="action_open" type="object" string="Open Profiles" class="btn-primary"
+                            invisible="not missing"/>
+                    <button special="cancel" string="Close" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="access_studio_new_action" model="ir.actions.act_window">
+        <field name="name">New Access Profile</field>
+        <field name="res_model">access.studio.new</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="access_studio_profile_action_export" model="ir.actions.server">
+        <field name="name">Export to File</field>
+        <field name="model_id" ref="model_access_studio_profile"/>
+        <field name="binding_model_id" ref="model_access_studio_profile"/>
+        <field name="group_ids" eval="[Command.link(ref('group_access_studio_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_export()</field>
+    </record>
+
+    <menuitem id="menu_access_studio_new" name="Ready-Made and Import" sequence="15"
+              parent="menu_access_studio_root" action="access_studio_new_action"/>
+</odoo>
